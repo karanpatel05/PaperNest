@@ -190,6 +190,14 @@ import PaperNestTestSupport
         #expect(plan.buttons.count == 3 && plan.buttons[2].looks.contains("Québec"), "\(plan.buttons)")
         #expect(plan.name == "Basic" && plan.buttons.map(\.state) == ["Basic", "Off", "Off"])
         #expect(try PDFForm.fields(in: filled).first { $0.name == "plan" }?.kind == .radio(options: ["Basic", "Premium", "Québec"]))
+
+        // The accented button the one chosen: it stays chosen, by its name.
+        var chosen = radio
+        chosen.value = "Québec"
+        let refilled = try PDFForm.filled(SyntheticDocuments.acroFormPDF(fields: [chosen, .init(name: "customer")]),
+                                          with: ["customer": .text("Ana")])
+        let kept = try #require(field("plan", in: refilled))
+        #expect(kept.name == "Québec" && kept.buttons.map(\.state) == ["Off", "Off", "Québec"], "\(kept.name ?? "nil") \(kept.buttons)")
     }
 
     /// Fields under a parent field are known by their full names, as PDFKit
@@ -272,11 +280,12 @@ import PaperNestTestSupport
 
     /// A filled copy with a radio group and a dropdown, exported unchanged
     /// under a password: still a form, with the choices made, as the export
-    /// sheet's note promises.
+    /// sheet's note promises. The chosen button's name has an accent: the
+    /// password copy is saved through PDFKit too, which would garble it.
     @Test func aFilledChoiceFormKeepsItsFieldsUnderAPassword() async throws {
         let fixture = try ExportFixture()
         let filled = try PDFForm.filled(SyntheticDocuments.acroFormPDF(fields: [radio, dropdown]),
-                                        with: ["plan": .choice("Premium"), "region": .choice("Québec")])
+                                        with: ["plan": .choice("Québec"), "region": .choice("Québec")])
         let item = try await fixture.importer.importItem(.data(filled, name: "Choices"))
         let pages = try await fixture.store.pages(of: item.id)
         let options = ExportOptions(format: .pdf, paperSize: .original)
@@ -287,8 +296,9 @@ import PaperNestTestSupport
         let document = try #require(PDFDocument(data: written))
         #expect(document.isLocked && document.unlock(withPassword: "correct-horse"))
         let plan = try #require(field("plan", in: written, password: "correct-horse"), "the radio group is no longer a field")
-        #expect(plan.name == "Premium")
-        #expect(plan.buttons.map(\.state) == ["Off", "Premium", "Off"])
+        #expect(plan.name == "Québec", "\(plan.name ?? "nil")")
+        #expect(plan.buttons.map(\.state) == ["Off", "Off", "Québec"], "\(plan.buttons)")
+        #expect(plan.buttons.count == 3 && plan.buttons[2].looks.contains("Québec"))
         #expect(field("region", in: written, password: "correct-horse")?.text == "Québec", "the dropdown is no longer a field")
     }
 }

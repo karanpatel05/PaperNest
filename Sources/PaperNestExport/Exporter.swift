@@ -419,7 +419,11 @@ public struct Exporter: Sendable {
         }
         // Beside the file the context wrote, then over it, as the pass-through does.
         let staged = url.deletingLastPathComponent().appendingPathComponent("protected-\(UUID().uuidString).pdf")
-        guard document.write(to: staged, withOptions: [.userPasswordOption: password, .ownerPasswordOption: password]) else {
+        let wrote = PDFKitAnnotationLock.run {
+            PDFForm.restoreButtonNames(in: document)
+            return document.write(to: staged, withOptions: [.userPasswordOption: password, .ownerPasswordOption: password])
+        }
+        guard wrote else {
             try? FileManager.default.removeItem(at: staged)
             throw ExportError.writeFailed
         }

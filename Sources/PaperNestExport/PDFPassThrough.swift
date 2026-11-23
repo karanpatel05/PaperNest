@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import PDFKit
 import PaperNestCore
+import PaperNestRender
 
 extension Exporter {
     /// Whether this page can be copied from its source PDF instead of drawn.
@@ -137,6 +138,9 @@ extension Exporter {
         // An author's limits have to be re-applied here for the same reason,
         // and it matters more: these are pages copied out of a restricted
         // file, and written plainly they come out with no limits at all.
+        // Pages copied out of a form keep its buttons, which PDFKit's save
+        // would rename (`PDFForm.restoreButtonNames`).
+        PDFKitAnnotationLock.run { PDFForm.restoreButtonNames(in: output) }
         let wrote = if let protection {
             output.write(to: staged, withOptions: protection.writeOptions(userPassword: password))
         } else if let password {

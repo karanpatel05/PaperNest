@@ -87,6 +87,7 @@ enum PDFComments {
             guard document.unlock(withPassword: password), !document.isLocked else { throw ExportError.writeFailed }
         }
         try PDFKitAnnotationLock.run {
+            PDFForm.restoreButtonNames(in: document)
             for (index, specs) in links.sorted(by: { $0.key < $1.key }) {
                 guard let page = document.page(at: index) else { throw ExportError.writeFailed }
                 PDFLinks.add(specs, to: page, in: document, paperToPDF: paperToPDF(page))

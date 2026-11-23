@@ -189,17 +189,7 @@ public enum PDFForm {
                 guard options.contains(option) else { throw FormError.notAnOption(name) }
             }
         }
-        // PDFKit reads a button's on-state name as Latin-1 and writes it as
-        // UTF-8, so every save would garble an accented name, chosen or not
-        // (measured: `/Qu#C3#A9bec` written as `/Qu#c3#83#c2#a9bec`, the key
-        // of its look with it). Given the name as the form spells it, PDFKit
-        // writes the form's own bytes back, `/AS`, `/V` and look alike.
-        for group in widgets.values {
-            for button in group where button.widgetFieldType == .button {
-                let name = buttonName(button)
-                if name != button.buttonWidgetStateString { button.buttonWidgetStateString = name }
-            }
-        }
+        restoreButtonNames(in: document)
         for (name, value) in values {
             let group = widgets[name] ?? []
             switch value {
@@ -238,6 +228,29 @@ public enum PDFForm {
                   before.allowsPrinting || !after.allowsPrinting else { throw FormError.writeFailed }
         }
         return written
+    }
+
+    /// Before PDFKit saves a document that can carry buttons. PDFKit reads a
+    /// button's on-state name as Latin-1 and writes it as UTF-8, so a save
+    /// garbles an accented name, chosen or not (measured: `/Qu#C3#A9bec`
+    /// written as `/Qu#c3#83#c2#a9bec`, the key of its look with it; Spanish
+    /// "Sí" is the common case). Given the name as the form spells it, PDFKit
+    /// writes the form's own bytes back, `/AS`, `/V` and look alike. A
+    /// button already on is set on again under its name: PDFKit writes `/AS`
+    /// and `/V` from the state it read, not from the renamed one (measured).
+    ///
+    /// Call with the PDFKit annotation lock held: it reads every widget.
+    static func restoreButtonNames(in document: PDFDocument) {
+        for index in 0..<document.pageCount {
+            guard let page = document.page(at: index) else { continue }
+            for button in page.annotations where button.widgetFieldType == .button {
+                let name = buttonName(button)
+                guard name != button.buttonWidgetStateString else { continue }
+                let wasOn = button.buttonWidgetState == .onState
+                button.buttonWidgetStateString = name
+                if wasOn { button.buttonWidgetState = .onState }
+            }
+        }
     }
 
     private static func isCheckbox(_ widget: PDFAnnotation) -> Bool {
