@@ -1451,3 +1451,7 @@
 "zoomwindow.area" = "Área de la ventana de zoom";
 "zoomwindow.move" = "Mover el área de la ventana de zoom";
 "zoomwindow.strip" = "Área de escritura de la ventana de zoom";
+
+/* Form choices */
+"form.choice.none" = "Sin elegir";
+"form.choice.selected" = "Seleccionado";

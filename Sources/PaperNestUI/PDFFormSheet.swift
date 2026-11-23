@@ -47,10 +47,10 @@ import SwiftUI
             var names = Set<String>()
             fields = discovered.filter { names.insert($0.name).inserted }
             editableNames = Set(Dictionary(grouping: discovered, by: \.name).compactMap { name, widgets in
-                widgets.allSatisfy(\.isFillable) && Set(widgets.map(\.isCheckbox)).count == 1 ? name : nil
+                widgets.allSatisfy(\.isFillable) && Set(widgets.map(\.kind)).count == 1 ? name : nil
             })
             values = Dictionary(uniqueKeysWithValues: fields.filter { editableNames.contains($0.name) }.map {
-                ($0.name, $0.isCheckbox ? FormValue.checked($0.value == "on") : .text($0.value))
+                ($0.name, Self.value(of: $0))
             })
             data = bytes; folderID = item.folderID; pageCount = pages.count
             name = L10n.formCopyName(item.name)
@@ -60,13 +60,27 @@ import SwiftUI
         } catch { loadFailed = true }
     }
 
+    /// What the field holds now, in the kind of answer it takes.
+    static func value(of field: FormField) -> FormValue {
+        switch field.kind {
+        case .checkbox: .checked(field.value == "on")
+        case .choice, .radio: .choice(field.value)
+        case .text, .other: .text(field.value)
+        }
+    }
+
+    /// The answers changed in this sheet. Only these are written: a dropdown
+    /// holding typed words that are none of its options is left as it is
+    /// rather than asked to take them again.
+    var changedValues: [String: FormValue] { values.filter { initialValues[$0.key] != $0.value } }
+
     func saveCopy() async throws -> PaperNestCore.LibraryItem {
         try SubscriptionStore.shared.require(.forms)
         guard !saving, let data, let env = library.environment,
               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw FormError.writeFailed }
         saving = true
         defer { saving = false }
-        let values = values
+        let values = changedValues
         let bytes = try await PDFFormWorker.run { try PDFForm.filled(data, with: values) }
         let prepared = try await env.importer.prepareInBackground(.data(bytes, name: name + ".pdf"))
         let copy = try await env.store.createItem(kind: .document, name: name, folderID: folderID,
@@ -94,6 +108,8 @@ struct PDFFormSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var proFeature: ProFeature?
     @FocusState private var focusedField: String?
+    /// Long option lists opened by their header row.
+    @State private var openChoices: Set<String> = []
 
     init(model: DocumentModel, isEmbedded: Bool = false, onClose: (() -> Void)? = nil,
          beforeAction: (() async -> Bool)? = nil, retainedSession: PDFFormSession? = nil,
@@ -216,6 +232,8 @@ struct PDFFormSheet: View {
                 Text(verbatim: field.value)
                 Text(L10n.formUnsupported).font(.app(.caption)).foregroundStyle(.secondary)
             }.accessibilityIdentifier("form-unsupported-\(field.name)")
+        } else if let options = Self.options(of: field) {
+            choiceRows(field, options)
         } else if field.isCheckbox {
             Toggle(field.name, isOn: Binding(get: {
                 if case .checked(let value) = draft.values[field.name] { return value }; return false
@@ -231,6 +249,88 @@ struct PDFFormSheet: View {
                 .lineLimit(1...5).accessibilityIdentifier("form-field-\(field.name)")
             }
         }
+    }
+
+    /// A radio group's buttons or a dropdown's entries.
+    private static func options(of field: FormField) -> [String]? {
+        switch field.kind {
+        case .choice(let options), .radio(let options): options
+        default: nil
+        }
+    }
+
+    /// One row per option, with a tick on the chosen one: no pop-up menu,
+    /// which would cut French and Spanish entries short. More than five fold
+    /// under a row that says the current choice, open while choosing.
+    @ViewBuilder private func choiceRows(_ field: FormField, _ options: [String]) -> some View {
+        let isLong = options.count > 5
+        let chosen = Binding<String>(get: {
+            if case .choice(let value) = draft.values[field.name] { return value }; return ""
+        }, set: {
+            draft.values[field.name] = .choice($0)
+            if isLong { openChoices.remove(field.name) }
+        })
+        if !isLong {
+            Text(verbatim: field.name).font(.app(.headline))
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("form-choices-\(field.name)")
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                optionRow(field, option, index: index, chosen: chosen)
+            }
+        } else {
+            let isOpen = openChoices.contains(field.name)
+            let current = chosen.wrappedValue.isEmpty ? L10n.formChoiceNone : chosen.wrappedValue
+            Button {
+                if isOpen { openChoices.remove(field.name) } else { openChoices.insert(field.name) }
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: field.name).font(.app(.headline))
+                        Text(verbatim: current).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.app(.caption).weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isOpen ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: field.name))
+            .accessibilityValue(Text(verbatim: current))
+            .accessibilityIdentifier("form-choices-\(field.name)")
+            if isOpen {
+                ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                    optionRow(field, option, index: index, chosen: chosen)
+                }
+            }
+        }
+    }
+
+    private func optionRow(_ field: FormField, _ option: String, index: Int, chosen: Binding<String>) -> some View {
+        let isChosen = chosen.wrappedValue == option
+        return Button { chosen.wrappedValue = option } label: {
+            HStack(spacing: 12) {
+                Text(verbatim: option)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "checkmark")
+                    .font(.app(.body).weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .opacity(isChosen ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .accessibilityValue(isChosen ? L10n.formChoiceSelected : "")
+        .accessibilityIdentifier("form-option-\(field.name)-\(index)")
     }
 
     private func save() async {

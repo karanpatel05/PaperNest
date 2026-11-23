@@ -58,6 +58,18 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — radio buttons and dropdowns in Fill Form (roadmap P0 item 2, the gap left on 2026-11-18), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Fill Form now fills radio groups and dropdowns (or lists choosing one), not only text and checkboxes. The choice goes into the filled copy, which stays a form.
+- Each option is a row with a tick. Lists longer than five fold under a row that shows the current choice.
+- Only the answers changed in the sheet are written.
+- Still unsupported, kept as they were and labelled as such: lists choosing several, options whose exported names differ from their shown names, and radio groups mapping their buttons through `/Opt`. Date pickers and initials are still Not started.
+- **Two PDFKit traps found and handled in `PDFForm.filled`:**
+  - Turning a radio button off after the chosen one is on empties the whole group, so the chosen one is now set last.
+  - PDFKit reads a button's on-state name as Latin-1 and writes it as UTF-8. Every save would therefore garble accented names like "Sí" or "Québec", even when only a text field was filled. Names are now given back to PDFKit as the form spells them.
+- New: `Sources/PaperNestUI/FormChoiceStrings.swift`, `Tests/PaperNestExportTests/PDFFormChoiceTests.swift`, `Tests/PaperNestUITests/PDFFormChoiceWorkflowTests.swift`, `Apps/iOS/UITests/FormChoiceUITests.swift`.
+- Edited: `PDFForm.swift` (`FormFieldKind`, `FormValue.choice`, `FormError.notAnOption`; facts read from the raw field tree), `PDFFormSheet.swift`, `Tests/Support/SyntheticDocuments.swift` (radio groups, option lists, accents and a parent field; existing callers produce the same bytes), the one `PDFFormTests` case that expected a single-choice list to be unfillable, and a "Form choices" block in the three strings files.
+- **For Codex:** identifiers are `form-option-<field>-<index>` (value "Selected" when ticked) and `form-choices-<field>` (the header; for a long list, the folding row, whose value is the current choice).
+- **Not verified:** VoiceOver, Mac interaction, a real device, and a real-world form with these fields; all forms tested were written by the tests.
+
 **Claude released — zoom window for handwriting, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** **Zoom Window** in the bottom bar (iPhone and iPad) opens a strip along the foot of the editor. It shows a box on the page, magnified; writing there lands small inside the box. A stroke ending in the strip's right edge moves the box on along the line. The strip also has Move Back, Move On, New Line, Zoom In/Out and Close, and the box has a drag handle on the page. New: `Sources/PaperNestCore/ZoomWindow.swift`, `Sources/PaperNestUI/ZoomWindowPanel.swift`, `ZoomWindowStrings.swift`, `Tests/PaperNestCoreTests/ZoomWindowTests.swift`, `Apps/iOS/UITests/ZoomWindowUITests.swift`. Edited:
 - `InkCanvas.swift`: an identifier option and a "stroke began" hook.
 - `InkConversion.swift`: **saved ink is drawn no narrower than 3 points in the canvas.** PencilKit dropped finer strokes, so fine ink vanished on a phone whenever a pen was in hand. This was found during this work and affects every notebook.

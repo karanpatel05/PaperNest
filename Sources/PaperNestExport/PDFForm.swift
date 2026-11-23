@@ -18,6 +18,9 @@ public enum FormError: Error, Equatable, Sendable {
     /// A read-only field cannot be changed, including through a writable
     /// widget with the same name as a read-only sibling.
     case readOnlyField(String)
+    /// A choice that is not one of the options the field declares: a button
+    /// the radio group does not have, or a dropdown entry it does not list.
+    case notAnOption(String)
     case writeFailed
 }
 
@@ -28,6 +31,23 @@ public enum FormError: Error, Equatable, Sendable {
 public enum FormValue: Hashable, Sendable {
     case text(String)
     case checked(Bool)
+    /// One of a radio group's buttons or a dropdown's entries, by the name
+    /// the form gives it.
+    case choice(String)
+}
+
+/// What kind of answer a field takes.
+public enum FormFieldKind: Hashable, Sendable {
+    case text
+    case checkbox
+    /// A dropdown, or a list choosing one: one of `options`, in the form's order.
+    case choice(options: [String])
+    /// Radio buttons: one of `options`, each the name the form gives a button.
+    case radio(options: [String])
+    /// Anything this cannot fill: a push button, a signature, a list choosing
+    /// several, options with export names apart from their shown names, a
+    /// radio group mapping its buttons through `/Opt`.
+    case other
 }
 
 public struct FormField: Hashable, Sendable {
@@ -35,17 +55,19 @@ public struct FormField: Hashable, Sendable {
     public let value: String
     /// Which page it sits on, counting from zero.
     public let pageIndex: Int
-    /// Whether `filled(_:with:)` can set it: writable text fields and checkboxes can.
+    /// Whether `filled(_:with:)` can set it: writable text fields,
+    /// checkboxes, radio groups and dropdowns (or lists choosing one) can.
     ///
-    /// A choice field (a dropdown or list) cannot, because picking a value
-    /// means picking from the options the form declares, which this does not
-    /// read. Such a field is reported with `false` rather than left out, so a
-    /// caller can say what it cannot do instead of implying the form is done.
-    /// Repeated names are also unsupported: PDFKit can write only one mirror's
-    /// value or appearance even when every widget is explicitly updated.
+    /// Anything of kind `.other` cannot, and is reported with `false` rather
+    /// than left out, so a caller can say what it cannot do instead of
+    /// implying the form is done. Repeated names are also unsupported, except
+    /// a radio group's buttons: PDFKit can write only one mirror's value or
+    /// appearance even when every widget is explicitly updated, while it
+    /// writes each radio button's own state.
     public let isFillable: Bool
+    public let kind: FormFieldKind
     /// True for a checkbox, which takes `.checked` rather than `.text`.
-    public let isCheckbox: Bool
+    public var isCheckbox: Bool { kind == .checkbox }
 }
 
 /// Reading and filling the form a PDF already carries.
@@ -72,35 +94,53 @@ public enum PDFForm {
     /// PDFKit at the same time as a fill.
     private static let pdfKit = PDFKitAnnotationLock.shared
 
-    /// Every field of the document's form, in page order.
+    /// Every field of the document's form, in page order: one entry per
+    /// widget, so a radio group appears once per button, each entry carrying
+    /// the whole group's options and its one value.
     ///
     /// Empty when there is no form — which is not an error, just an answer.
     public static func fields(in data: Data) throws -> [FormField] {
         pdfKit.lock()
         defer { pdfKit.unlock() }
-        guard let readOnlyNames = try readOnlyFieldNames(in: data) else { return [] }
+        guard let facts = try fieldFacts(in: data) else { return [] }
         guard let document = PDFDocument(data: data) else { throw FormError.writeFailed }
-        var fields: [FormField] = []
+        var found: [(annotation: PDFAnnotation, name: String, page: Int)] = []
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index) else { continue }
-            for annotation in page.annotations where annotation.fieldName != nil {
-                guard let name = annotation.fieldName else { continue }
-                let kind = annotation.widgetFieldType
-                let isCheckbox = kind == .button && annotation.widgetControlType == .checkBoxControl
-                fields.append(FormField(
-                    name: name,
-                    value: isCheckbox
-                        ? (annotation.buttonWidgetState == .onState ? "on" : "off")
-                        : (annotation.widgetStringValue ?? ""),
-                    pageIndex: index,
-                    isFillable: !readOnlyNames.contains(name) && !annotation.isReadOnly && (kind == .text || isCheckbox),
-                    isCheckbox: isCheckbox))
+            for annotation in page.annotations {
+                if let name = annotation.fieldName { found.append((annotation, name, index)) }
             }
         }
-        let counts = Dictionary(grouping: fields, by: \.name).mapValues(\.count)
-        return fields.map { field in
-            FormField(name: field.name, value: field.value, pageIndex: field.pageIndex,
-                      isFillable: field.isFillable && counts[field.name] == 1, isCheckbox: field.isCheckbox)
+        let groups = Dictionary(grouping: found.map(\.annotation), by: { $0.fieldName ?? "" })
+        let counts = groups.mapValues(\.count)
+        return found.map { widget in
+            let annotation = widget.annotation, name = widget.name
+            let group = groups[name] ?? [annotation]
+            let readOnly = facts[name]?.isReadOnly == true || group.contains(where: \.isReadOnly)
+            let kind: FormFieldKind
+            let value: String
+            if isCheckbox(annotation) {
+                kind = .checkbox
+                value = annotation.buttonWidgetState == .onState ? "on" : "off"
+            } else if annotation.widgetFieldType == .text {
+                kind = .text
+                value = annotation.widgetStringValue ?? ""
+            } else if let options = radioOptions(name, group, facts) {
+                kind = .radio(options: options)
+                value = group.first { $0.buttonWidgetState == .onState }.map { buttonName($0) } ?? ""
+            } else if let options = choiceOptions(name, group, facts) {
+                kind = .choice(options: options)
+                value = annotation.widgetStringValue ?? ""
+            } else {
+                kind = .other
+                value = annotation.widgetStringValue ?? ""
+            }
+            // Repeated names stay unfillable, except a radio group's buttons:
+            // PDFKit writes each button's own state, checked by tests.
+            var single = counts[name] == 1
+            if case .radio = kind { single = true }
+            return FormField(name: name, value: value, pageIndex: widget.page,
+                             isFillable: kind != .other && !readOnly && single, kind: kind)
         }
     }
 
@@ -112,7 +152,7 @@ public enum PDFForm {
     public static func filled(_ data: Data, with values: [String: FormValue]) throws -> Data {
         pdfKit.lock()
         defer { pdfKit.unlock() }
-        guard let readOnlyNames = try readOnlyFieldNames(in: data) else { throw FormError.noForm }
+        guard let facts = try fieldFacts(in: data) else { throw FormError.noForm }
         guard let document = PDFDocument(data: data) else { throw FormError.writeFailed }
 
         var widgets: [String: [PDFAnnotation]] = [:]
@@ -133,30 +173,55 @@ public enum PDFForm {
         // inherited read-only flags. Updating only the first leaves stale values
         // or appearances elsewhere in the same form.
         for (name, value) in values {
-            guard !readOnlyNames.contains(name) else { throw FormError.readOnlyField(name) }
-            guard widgets[name]?.count == 1 else { throw FormError.wrongKind(name) }
-            for widget in widgets[name] ?? [] {
-                guard !widget.isReadOnly else { throw FormError.readOnlyField(name) }
-                let isText = widget.widgetFieldType == .text
-                let isCheckbox = widget.widgetFieldType == .button
-                    && widget.widgetControlType == .checkBoxControl
-                switch value {
-                case .text:
-                    guard isText else { throw FormError.wrongKind(name) }
-                case .checked:
-                    guard isCheckbox else { throw FormError.wrongKind(name) }
+            let group = widgets[name] ?? []
+            guard facts[name]?.isReadOnly != true, !group.contains(where: \.isReadOnly) else {
+                throw FormError.readOnlyField(name)
+            }
+            switch value {
+            case .text:
+                guard group.count == 1, group[0].widgetFieldType == .text else { throw FormError.wrongKind(name) }
+            case .checked:
+                guard group.count == 1, isCheckbox(group[0]) else { throw FormError.wrongKind(name) }
+            case .choice(let option):
+                guard let options = radioOptions(name, group, facts) ?? choiceOptions(name, group, facts) else {
+                    throw FormError.wrongKind(name)
                 }
+                guard options.contains(option) else { throw FormError.notAnOption(name) }
+            }
+        }
+        // PDFKit reads a button's on-state name as Latin-1 and writes it as
+        // UTF-8, so every save would garble an accented name, chosen or not
+        // (measured: `/Qu#C3#A9bec` written as `/Qu#c3#83#c2#a9bec`, the key
+        // of its look with it). Given the name as the form spells it, PDFKit
+        // writes the form's own bytes back, `/AS`, `/V` and look alike.
+        for group in widgets.values {
+            for button in group where button.widgetFieldType == .button {
+                let name = buttonName(button)
+                if name != button.buttonWidgetStateString { button.buttonWidgetStateString = name }
             }
         }
         for (name, value) in values {
-            for widget in widgets[name] ?? [] {
-                switch value {
-                case .text(let text):
-                    widget.widgetStringValue = text
-                case .checked(let on):
-                    // PDFKit writes both `/V` and `/AS` from this, using the
-                    // widget's own on-state name rather than an assumed one.
-                    widget.buttonWidgetState = on ? .onState : .offState
+            let group = widgets[name] ?? []
+            switch value {
+            case .text(let text):
+                group.forEach { $0.widgetStringValue = text }
+            case .checked(let on):
+                // PDFKit writes both `/V` and `/AS` from this, using the
+                // widget's own on-state name rather than an assumed one.
+                group.forEach { $0.buttonWidgetState = on ? .onState : .offState }
+            case .choice(let option):
+                if radioOptions(name, group, facts) != nil {
+                    // Each button by its own on-state name: every other one off
+                    // first, then the chosen one on. PDFKit writes the group's
+                    // `/V` and each button's `/AS` from these, its look
+                    // included; turning a button off after the chosen one is on
+                    // empties the whole group (measured: every `/AS` `/Off`, no
+                    // `/V`).
+                    let chosen = group.filter { buttonName($0) == option }
+                    for button in group where buttonName(button) != option { button.buttonWidgetState = .offState }
+                    for button in chosen { button.buttonWidgetState = .onState }
+                } else {
+                    group.forEach { $0.widgetStringValue = option }
                 }
             }
         }
@@ -175,11 +240,75 @@ public enum PDFForm {
         return written
     }
 
-    /// Read flags from the original dictionaries: PDFKit can report a checkbox's
-    /// `/Ff 1` as zero. Follow the form hierarchy to inherit flags and names before
-    /// asking PDFKit to construct widgets. Cycles/deep malformed trees are refused.
-    /// Nil means there is no real document-level form.
-    private static func readOnlyFieldNames(in data: Data) throws -> Set<String>? {
+    private static func isCheckbox(_ widget: PDFAnnotation) -> Bool {
+        widget.widgetFieldType == .button && widget.widgetControlType == .checkBoxControl
+    }
+
+    /// The buttons of a radio group this can fill, by their on-state names in
+    /// the form's order; nil for anything else. Every widget of the name must
+    /// be a radio button, the form's own dictionaries must say so (no facts
+    /// read for the name means no), and the group must not map its buttons
+    /// through `/Opt`, whose export names this does not read.
+    private static func radioOptions(_ name: String, _ group: [PDFAnnotation], _ facts: [String: FieldFacts]) -> [String]? {
+        guard let fact = facts[name], fact.type == "Btn", fact.flags & radioFlag != 0, fact.flags & pushButtonFlag == 0,
+              !fact.hasOptions, !group.isEmpty,
+              group.allSatisfy({ $0.widgetFieldType == .button && $0.widgetControlType == .radioButtonControl })
+        else { return nil }
+        var options: [String] = []
+        for button in group where !options.contains(buttonName(button)) {
+            options.append(buttonName(button))
+        }
+        guard options.allSatisfy({ !$0.isEmpty && $0 != "Off" }) else { return nil }
+        return options
+    }
+
+    /// The entries of a dropdown, or of a list choosing one, as the form's
+    /// `/Opt` lists them; nil for anything else. Not a list choosing several,
+    /// nor options whose exported names differ from those shown (PDFKit
+    /// reads such a choice back wrong), nor a field whose facts were not read.
+    private static func choiceOptions(_ name: String, _ group: [PDFAnnotation], _ facts: [String: FieldFacts]) -> [String]? {
+        guard let fact = facts[name], fact.type == "Ch", fact.flags & multiSelectFlag == 0, !fact.hasExportNames,
+              !fact.options.isEmpty, group.count == 1, group[0].widgetFieldType == .choice else { return nil }
+        return fact.options
+    }
+
+    /// A button's on-state name as the form means it. PDFKit reads a name's
+    /// bytes as Latin-1, so a name written as UTF-8 (`/Qu#C3#A9bec`, as PDF
+    /// asks) comes back as "QuÃ©bec". Read as UTF-8 when its bytes are
+    /// UTF-8; otherwise as PDFKit gives it.
+    private static func buttonName(_ button: PDFAnnotation) -> String {
+        let raw = button.buttonWidgetStateString
+        guard raw.unicodeScalars.contains(where: { $0.value > 0x7F }),
+              raw.unicodeScalars.allSatisfy({ $0.value <= 0xFF }),
+              let decoded = String(bytes: raw.unicodeScalars.map { UInt8($0.value) }, encoding: .utf8) else { return raw }
+        return decoded
+    }
+
+    private static let radioFlag = 1 << 15
+    private static let pushButtonFlag = 1 << 16
+    private static let multiSelectFlag = 1 << 21
+
+    /// What the form's own dictionaries say about a field, by its full name.
+    private struct FieldFacts {
+        var flags = 0
+        /// `/FT`, inherited.
+        var type: String?
+        /// A choice's plain `/Opt` entries, in order.
+        var options: [String] = []
+        /// Some `/Opt` entry is an export name with a shown name (or not text).
+        var hasExportNames = false
+        /// The field has an `/Opt` at all.
+        var hasOptions = false
+        var isReadOnly: Bool { flags & 1 != 0 }
+    }
+
+    /// Read from the original dictionaries: PDFKit can report a checkbox's
+    /// `/Ff 1` as zero, and it does not say which options a dropdown's
+    /// author gave or whether a list may choose several. Follows the form
+    /// hierarchy to inherit flags, type and names before PDFKit is asked to
+    /// construct widgets. Cycles and deep malformed trees are refused. Nil
+    /// means there is no real document-level form.
+    private static func fieldFacts(in data: Data) throws -> [String: FieldFacts]? {
         guard let provider = CGDataProvider(data: data as CFData),
               let document = CGPDFDocument(provider),
               let catalog = document.catalog else { throw FormError.writeFailed }
@@ -188,32 +317,52 @@ public enum PDFForm {
         var fields: CGPDFArrayRef?
         guard CGPDFDictionaryGetArray(form, "Fields", &fields), let fields,
               CGPDFArrayGetCount(fields) > 0 else { return nil }
-        var names = Set<String>()
+        var facts: [String: FieldFacts] = [:]
         var visitedCount = 0
-        func visit(_ field: CGPDFDictionaryRef, prefix: String, inheritedFlags: CGPDFInteger, depth: Int) throws {
+        func visit(_ field: CGPDFDictionaryRef, prefix: String, inheritedFlags: CGPDFInteger, inheritedType: String?,
+                   depth: Int) throws {
             guard depth < 64, visitedCount < 4_096 else { throw FormError.writeFailed }
             visitedCount += 1
             var flags = inheritedFlags
             if !CGPDFDictionaryGetInteger(field, "Ff", &flags) { flags = inheritedFlags }
+            var typeName: UnsafePointer<Int8>?
+            let type = CGPDFDictionaryGetName(field, "FT", &typeName) ? typeName.map { String(cString: $0) } : inheritedType
             var title: CGPDFStringRef?
             let part = CGPDFDictionaryGetString(field, "T", &title)
                 ? title.flatMap { CGPDFStringCopyTextString($0) } as String? : nil
             let name = part.map { prefix.isEmpty ? $0 : "\(prefix).\($0)" } ?? prefix
-            if flags & 1 != 0 { names.insert(name) }
+            var fact = facts[name] ?? FieldFacts()
+            fact.flags |= Int(flags)
+            fact.type = fact.type ?? type
+            var options: CGPDFArrayRef?
+            if CGPDFDictionaryGetArray(field, "Opt", &options), let options {
+                fact.hasOptions = true
+                fact.options = []
+                for index in 0..<CGPDFArrayGetCount(options) {
+                    var entry: CGPDFStringRef?
+                    if CGPDFArrayGetString(options, index, &entry), let entry,
+                       let text = CGPDFStringCopyTextString(entry) as String? {
+                        fact.options.append(text)
+                    } else {
+                        fact.hasExportNames = true
+                    }
+                }
+            }
+            facts[name] = fact
             var children: CGPDFArrayRef?
             if CGPDFDictionaryGetArray(field, "Kids", &children), let children {
                 for index in 0..<CGPDFArrayGetCount(children) {
                     var child: CGPDFDictionaryRef?
                     guard CGPDFArrayGetDictionary(children, index, &child), let child else { throw FormError.writeFailed }
-                    try visit(child, prefix: name, inheritedFlags: flags, depth: depth + 1)
+                    try visit(child, prefix: name, inheritedFlags: flags, inheritedType: type, depth: depth + 1)
                 }
             }
         }
         for index in 0..<CGPDFArrayGetCount(fields) {
             var field: CGPDFDictionaryRef?
             guard CGPDFArrayGetDictionary(fields, index, &field), let field else { throw FormError.writeFailed }
-            try visit(field, prefix: "", inheritedFlags: 0, depth: 0)
+            try visit(field, prefix: "", inheritedFlags: 0, inheritedType: nil, depth: 0)
         }
-        return names
+        return facts
     }
 }

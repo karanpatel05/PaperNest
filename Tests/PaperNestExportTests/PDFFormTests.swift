@@ -140,11 +140,12 @@ import PaperNestTestSupport
 
     @Test(arguments: ["Ch", "Sig", "Btn"])
     func unsupportedWidgetsCannotReceiveText(_ type: String) throws {
-        // A Btn with the pushbutton flag is not a checkbox.
+        // A Btn with the pushbutton flag is not a checkbox. A choice takes a
+        // choice of its options (`PDFFormChoiceTests`), never typed text.
         let data = SyntheticDocuments.acroFormPDF(fields: [
             .init(type: type, name: "unsupported", flags: type == "Btn" ? 65_536 : 0),
         ])
-        #expect(try PDFForm.fields(in: data).first?.isFillable == false)
+        #expect(try PDFForm.fields(in: data).first?.isFillable == (type == "Ch"))
         #expect(throws: FormError.wrongKind("unsupported")) {
             try PDFForm.filled(data, with: ["unsupported": .text("must not write")])
         }

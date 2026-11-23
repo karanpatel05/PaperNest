@@ -269,21 +269,49 @@ extension SyntheticDocuments {
     /// so it cannot show compression working.
     /// One field of a hand-built form.
     public struct FormFieldSpec: Sendable {
-        /// `/FT` — `Tx` for text, `Btn` for a checkbox, `Ch` for a choice.
+        /// `/FT` — `Tx` for text, `Btn` for a checkbox (or, with the radio
+        /// flag 32768 in `flags`, a radio group), `Ch` for a choice.
         public var type: String
         public var name: String
         public var value: String
         public var flags: Int
         public var widgetCount: Int
+        /// A choice's `/Opt` (default `One`, `Two`), or a radio group's
+        /// buttons: one widget per name, its on-state.
+        public var options: [String]?
+        /// Written as the choice's `/Opt` as is, for shapes `options` cannot
+        /// say (export and display pairs).
+        public var rawOptions: String?
+        /// A radio group's own `/Opt`, written as is.
+        public var radioOpt: String?
 
         public init(type: String = "Tx", name: String, value: String = "", flags: Int = 0,
-                    widgetCount: Int = 1) {
+                    widgetCount: Int = 1, options: [String]? = nil, rawOptions: String? = nil, radioOpt: String? = nil) {
             self.type = type
             self.name = name
             self.value = value
             self.flags = flags
             self.widgetCount = widgetCount
+            self.options = options
+            self.rawOptions = rawOptions
+            self.radioOpt = radioOpt
         }
+
+        var isRadio: Bool { type == "Btn" && flags & 32768 != 0 }
+    }
+
+    /// A PDF text string: a literal when ASCII, else UTF-16BE with its mark.
+    static func pdfText(_ text: String) -> String {
+        if text.allSatisfy({ $0.isASCII }) { return "(\(text))" }
+        return "<FEFF" + text.utf16.map { String(format: "%04X", $0) }.joined() + ">"
+    }
+
+    /// A PDF name: bytes outside plain ASCII letters and digits as `#xx` of UTF-8.
+    static func pdfName(_ text: String) -> String {
+        "/" + text.utf8.map { byte in
+            let c = Character(UnicodeScalar(byte))
+            return byte < 0x80 && (c.isLetter || c.isNumber) ? String(c) : String(format: "#%02X", byte)
+        }.joined()
     }
 
     /// A PDF with a **real** document-level `/AcroForm`.
@@ -294,22 +322,29 @@ extension SyntheticDocuments {
     /// annotation on its own is not a form, and PDFKit reports a `fieldName`
     /// for one either way, which misled this project once.
     public static func acroFormPDF(fields: [FormFieldSpec] = [FormFieldSpec(name: "customer")],
-                                   cyclicFieldTree: Bool = false) -> Data {
+                                   cyclicFieldTree: Bool = false, parentName: String? = nil) -> Data {
         let content = Data("BT /Helv 14 Tf 72 700 Td (Agreement) Tj ET\n".utf8)
         // Objects 1...5 are fixed. Multiple widgets share a parent field,
-        // with type, value and flags inherited through /Parent.
+        // with type, value and flags inherited through /Parent. A radio group
+        // has a widget per option. With `parentName`, every field sits under
+        // one more field of that name, which has no value of its own.
         var nextObject = 6
+        let parentID: Int? = parentName == nil ? nil : nextObject
+        if parentID != nil { nextObject += 1 }
         var fieldIDs: [Int] = []
         var widgetIDs: [[Int]] = []
         for field in fields {
             fieldIDs.append(nextObject)
             nextObject += 1
-            if field.widgetCount > 1 {
-                widgetIDs.append(Array(nextObject..<(nextObject + field.widgetCount)))
-                nextObject += field.widgetCount
+            let count = field.isRadio ? (field.options ?? []).count : field.widgetCount
+            if count > 1 || field.isRadio {
+                widgetIDs.append(Array(nextObject..<(nextObject + count)))
+                nextObject += count
             } else { widgetIDs.append([nextObject - 1]) }
         }
-        let fieldRefs = fieldIDs.map { "\($0) 0 R" }.joined(separator: " ")
+        // The radio buttons' looks: a filled square when on, nothing when off.
+        let onLook = nextObject, offLook = nextObject + 1
+        let fieldRefs = (parentID.map { [$0] } ?? fieldIDs).map { "\($0) 0 R" }.joined(separator: " ")
         let annotationRefs = widgetIDs.flatMap { $0 }.map { "\($0) 0 R" }.joined(separator: " ")
         var objects: [String] = [
             "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [\(fieldRefs)] /DA (/Helv 0 Tf 0 g) >> >>",
@@ -319,11 +354,32 @@ extension SyntheticDocuments {
             "<< /Length \(content.count) >>\nstream\n" + String(decoding: content, as: UTF8.self) + "endstream",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         ]
+        if let parentName {
+            objects.append("<< /T \(pdfText(parentName)) /Kids [\(fieldIDs.map { "\($0) 0 R" }.joined(separator: " "))] >>")
+        }
+        let parentRef = parentID.map { " /Parent \($0) 0 R" } ?? ""
         for (index, field) in fields.enumerated() {
             let top = 630 - index * 40
-            let attributes = "/FT /\(field.type) /T (\(field.name)) /V (\(field.value)) /Ff \(field.flags) /DA (/Helv 12 Tf 0 g)"
-                + (field.type == "Ch" ? " /Opt [(One) (Two)]" : "")
+            if field.isRadio {
+                let names = field.options ?? []
+                let value = field.value.isEmpty ? "" : " /V \(pdfName(field.value))"
+                let children = widgetIDs[index].map { "\($0) 0 R" }.joined(separator: " ")
+                objects.append("<< /FT /Btn /T \(pdfText(field.name))\(value) /Ff \(field.flags)\(parentRef)"
+                    + (field.radioOpt.map { " /Opt \($0)" } ?? "") + " /Kids [\(children)] >>")
+                for (widget, name) in names.enumerated() {
+                    let left = 72 + widget * 100
+                    let state = name == field.value ? pdfName(name) : "/Off"
+                    objects.append("<< /Type /Annot /Subtype /Widget /Parent \(fieldIDs[index]) 0 R /AS \(state) "
+                        + "/AP << /N << \(pdfName(name)) \(onLook) 0 R /Off \(offLook) 0 R >> >> "
+                        + "/MK << /CA (l) >> /Rect [\(left) \(top - 20) \(left + 20) \(top)] /P 3 0 R /F 4 >>")
+                }
+                continue
+            }
+            let options = field.rawOptions ?? (field.options ?? ["One", "Two"]).map(pdfText).joined(separator: " ")
+            let attributes = "/FT /\(field.type) /T \(pdfText(field.name)) /V \(pdfText(field.value)) /Ff \(field.flags) /DA (/Helv 12 Tf 0 g)"
+                + (field.type == "Ch" ? " /Opt [\(options)]" : "")
                 + (cyclicFieldTree && index == 0 ? " /Kids [\(fieldIDs[index]) 0 R]" : "")
+                + parentRef
             if field.widgetCount > 1 {
                 let children = widgetIDs[index].map { "\($0) 0 R" }.joined(separator: " ")
                 objects.append("<< \(attributes) /Kids [\(children)] >>")
@@ -336,6 +392,11 @@ extension SyntheticDocuments {
                 objects.append("<< /Type /Annot /Subtype /Widget \(attributes) "
                     + "/Rect [72 \(top - 30) 300 \(top)] /P 3 0 R /F 4 >>")
             }
+        }
+        if fields.contains(where: \.isRadio) {
+            let square = "0 0 0 rg 4 4 12 12 re f"
+            objects.append("<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length \(square.utf8.count) >>\nstream\n\(square)\nendstream")
+            objects.append("<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream")
         }
 
         var out = Data("%PDF-1.7\n".utf8)

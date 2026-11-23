@@ -1,3 +1,35 @@
+## 2026-11-23 — Fill Form chooses radio buttons and dropdown entries (Claude, roadmap P0 item 2)
+
+Owner: "Go ahead" (the recommended next feature: forms, signatures and security). The 2026-11-18 entry had already verified forms, signatures and passwords end to end. It left radio buttons, dropdowns, date fields, initials, restricted forms under a password, and restrictions you choose yourself open. This slice closes the first two, the ones most real forms have. iPhone, iPad and Mac share the sheet; Mac interaction was not run.
+
+**What it does**
+- **A radio group** is a row per button with a tick on the chosen one. **A dropdown, or a list choosing one,** is a row per entry. There is no pop-up menu, which would cut French and Spanish entries short. More than five entries fold under a row showing the current choice; it opens to choose and folds again.
+- **The choice is written into the filled copy**, which stays a form. It stays one under a password too, as the export sheet's "fields are kept" note says.
+- **Only the answers changed in the sheet are written.** A dropdown holding typed words that match none of its options is left as it is.
+- **Refused, and kept as they were:** lists choosing several, options with export names apart from their shown names (PDFKit reads such a choice back wrong), radio groups that map buttons through `/Opt`, read-only fields, and any choice the form does not offer (`FormError.notAnOption`).
+
+**Two PDFKit traps, found by reading the written files**
+- **Turning a radio button off after the chosen one is on empties the whole group:** every `/AS` becomes `/Off` and `/V` disappears. The probe that first looked fine had the chosen button last by luck. The others are now turned off first and the chosen one set last.
+- **PDFKit reads a button's on-state name as Latin-1 and writes it as UTF-8.** So every save double-encoded an accented name (`/Qu#C3#A9bec` came out as `/Qu#c3#83#c2#a9bec`, its look's key with it). That happened even when only a text field was filled; Spanish "Sí" is the common case. Before writing, `PDFForm.filled` now sets each button's name as the form spells it, and PDFKit then writes the form's own bytes for `/AS`, `/V` and the look.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `dee2ac5` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New `PDFFormChoiceTests` (12, Export). **Written first, run against the API with the old behaviour: 17 failures.** | **Pass.** All read back through Core Graphics. Options and values are reported. A dropdown stores "Québec" and its new look draws it, not "Ontario". A radio group stores `/V /Premium`, with `/AS` Off, Premium, Off; the chosen `/AS` names a look the button has, and the page drawn with its widgets shows Premium filled and Basic empty. An accented button name round-trips. Filling only text leaves accented names as they were. Fields under a parent work by full name. A dropdown holding typed words can still be chosen. A restricted form stays restricted. Every refusal is checked, with nothing written. Three unsupported shapes and two read-only kinds are refused. A filled copy exported with a password is still a form with its choices, and the sheet's predicate says "kept". |
+| `PDFFormTests` | One case changed: a single-choice list is now fillable by a choice. It still refuses typed text. |
+| New `PDFFormChoiceWorkflowTests` (2, UI module) | **Pass.** The session lists a radio group once and offers all four fields. Only changed answers are sent. The copy holds Premium, Québec and the untouched typed words, the original's bytes are unchanged, and the copy reopens with the choices. A choice the form does not offer is refused and the draft kept. |
+| Form tests together (`PDFForm`, `FormFieldFate`, `ProtectedForm`, `SignedExport`, `WholeSourceCopy`, `RestrictedPDF`, `AnnotationExport`, `PDFPassThrough`) | **103 tests passed.** |
+| `./scripts/test.sh`, whole suite | **1,827 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| New iOS UI test `FormChoiceUITests`, iPhone 17 and iPad Pro 13 (M5) | **Passed on both** (fourth run). On a seeded order form, ticks move between rows: Premium, Québec, and XL from a seven-entry list that folds and then shows "XL". Save Filled Copy is tapped, and the copy in the library stores `plan` Premium, `region` Québec, `size` XL, and `customer` untouched. Screenshots looked at: the rows with ticks and the folding list on a phone, nothing cut. Earlier runs failed in the test, not the app: a compile slip; my `DisclosureGroup`, whose identifier spread to its rows (replaced by a header row of my own); and rows not yet built below the visible part of the form (the test now scrolls until they exist). |
+| Existing `AppUITests.testPDFFormFilledCopyReopensWithFields`, iPhone 17 | **Passed** (81.8 s), with its library seeded by `scripts/seed-pdf-workspace-ui.sh`. A text field and a checkbox are filled and saved, and reopen filled, now that the sheet writes only changed answers. Not run on iPad this time. |
+
+**Not done / limits:** date pickers, initials, a restricted or already-encrypted form keeping its fields under a password, and restrictions chosen by the person exporting are still open from 2026-11-18. Every form here was written by the tests: `Tests/Fixtures/Interactive Form.pdf` has no radio or choice fields, and no real-world form with them was tried. Not verified: VoiceOver, native Mac interaction, a real device.
+
 ## 2026-11-23 — Zoom window for handwriting, and fine saved ink no longer vanishes with the pen in hand (Claude)
 
 A GoodNotes feature PaperNest lacked, on iPhone and iPad. **Zoom Window** in the bottom bar (`studio-zoom-window`) opens a strip along the foot of the editor. The strip shows a box on the page, magnified. Writing in the strip lands small, inside the box, through the same ink path as writing on the page: one undo step per stroke, saved before it shows.
