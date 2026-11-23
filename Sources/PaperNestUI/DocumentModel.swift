@@ -21,6 +21,9 @@ final class DocumentModel {
     private(set) var hasLoaded = false
     var selectedPageID: PageID?
     var presentedError: PresentedError?
+    /// A note waiting for a tap on its page, which says where it goes. Set by
+    /// Place on Page and Move; nil once placed or cancelled.
+    var notePlacement: NotePlacement?
     /// A Pro feature that was just refused. The document screen shows the paywall for it.
     var proPaywall: ProFeature?
     /// Pages saved to start other pages from, by name, for the Insert tool.
@@ -1446,10 +1449,28 @@ final class DocumentModel {
         return try await store.objects(on: pageID).filter { $0.commentText != nil }
     }
 
+    /// Saves new words, or deletes the comment with nil text. A placed note
+    /// stays where it is.
     func setComment(on pageID: PageID, replacing expected: PageObject?, text: String?, undoManager: UndoManager?) async throws {
+        try await changeComment(on: pageID, undoManager: undoManager) { store in
+            try await store.setPageComment(on: pageID, replacing: expected, text: text)
+        }
+    }
+
+    /// Saves the words with the note pinned to `spot` on the page, or taken
+    /// off it with nil: placing a note and moving one, each undone as one.
+    func setComment(on pageID: PageID, replacing expected: PageObject?, text: String, spot: CommentSpot?,
+                    undoManager: UndoManager?) async throws {
+        try await changeComment(on: pageID, undoManager: undoManager) { store in
+            try await store.setPageComment(on: pageID, replacing: expected, text: text, spot: spot)
+        }
+    }
+
+    private func changeComment(on pageID: PageID, undoManager: UndoManager?,
+                               _ write: (LibraryStore) async throws -> LibraryStore.PageCommentChange) async throws {
         await finishPendingHistory()
         guard let store, let page = try await store.page(pageID), page.itemID == itemID else { throw StoreError.pageNotFound }
-        let change = try await store.setPageComment(on: pageID, replacing: expected, text: text)
+        let change = try await write(store)
         registerCommentUndo(change.inverse, undoManager: undoManager)
         await load()
         await loadSelectedPageObjects()

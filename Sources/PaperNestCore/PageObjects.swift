@@ -48,8 +48,13 @@ public struct PageObject: Identifiable, Hashable, Codable, Sendable {
         case ink(InkStroke)
         case text(TextBox)
         case image(PlacedImage)
-        /// Page-level private comment; not painted or included in image/PDF exports.
-        case comment(String)
+        /// Private comment, of the whole page or pinned to a spot on it; not
+        /// painted, and in a PDF only as a note when the export asks.
+        ///
+        /// A comment with no spot encodes exactly as it did before spots
+        /// existed (`{"comment":{"_0":…}}`), and a build from before spots
+        /// reads a pinned one as a comment of the whole page.
+        case comment(String, spot: CommentSpot? = nil)
 
         public var kind: String {
             switch self {
@@ -351,7 +356,14 @@ extension PageObject {
     }
 
     public var commentText: String? {
-        if case .comment(let text) = payload { return text }
+        if case .comment(let text, _) = payload { return text }
+        return nil
+    }
+
+    /// Where the comment is pinned, or nil for a comment of the whole page
+    /// (and for anything that is not a comment).
+    public var commentSpot: CommentSpot? {
+        if case .comment(_, let spot) = payload { return spot }
         return nil
     }
 }

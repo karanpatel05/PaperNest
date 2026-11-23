@@ -22,8 +22,19 @@ private typealias NoteColor = UIColor
 /// page keeps what it already carries. The file is then written again under
 /// the same password and author's limits it had, the way pass-through does.
 enum PDFComments {
-    /// A note's icon, in points.
-    static let noteSide: CGFloat = 20
+    /// One comment for a page: its words, and the centre of its icon in the
+    /// paper's space when it is pinned to a spot (nil for a comment of the
+    /// whole page, which goes in the corner column).
+    struct Note: Sendable, Equatable {
+        var text: String
+        var center: CGPoint?
+    }
+
+    /// A note's icon, in points: the size PDFKit writes a text note at,
+    /// whatever bounds it is given, keeping their top-left corner (measured,
+    /// 2026-11-23: 20 points went in, 24 came out). Asking for that size keeps
+    /// a pinned note centred on its spot.
+    static let noteSide: CGFloat = 24
     /// Room between the page's edge and the first note, and between notes.
     static let gap: CGFloat = 6
 
@@ -42,10 +53,30 @@ enum PDFComments {
         }
     }
 
+    /// A pinned note's icon, centred on its spot and kept on the page as it
+    /// sits on the paper.
+    static func placedRect(at center: CGPoint, layout: PaperLayout) -> CGRect {
+        let content = layout.contentRect
+        let side = max(1, min(noteSide, content.width, content.height))
+        let x = min(max(center.x - side / 2, content.minX), content.maxX - side)
+        let y = min(max(center.y - side / 2, content.minY), content.maxY - side)
+        return CGRect(x: x, y: y, width: side, height: side)
+    }
+
+    /// Where each of `notes` goes on a page laid on paper as `layout`, in
+    /// order: pinned ones at their spot, the rest down the corner column.
+    static func rects(for notes: [Note], layout: PaperLayout) -> [CGRect] {
+        var column = noteRects(count: notes.filter { $0.center == nil }.count, layout: layout).makeIterator()
+        return notes.map { note in
+            if let center = note.center { return placedRect(at: center, layout: layout) }
+            return column.next() ?? placedRect(at: CGPoint(x: layout.contentRect.minX, y: layout.contentRect.minY), layout: layout)
+        }
+    }
+
     /// Adds `comments` — by page index, each with the layout that page was
     /// written with — and the links on marks (`PDFLinks`) to the PDF at
     /// `url`, and writes it again in place, once for both.
-    static func attach(_ comments: [Int: (texts: [String], layout: PaperLayout)],
+    static func attach(_ comments: [Int: (notes: [Note], layout: PaperLayout)],
                        links: [Int: [PDFLinks.Spec]] = [:], to url: URL,
                        password: String?, protection: AuthorProtection?) throws {
         guard !comments.isEmpty || !links.isEmpty else { return }
@@ -63,9 +94,9 @@ enum PDFComments {
             for (index, entry) in comments.sorted(by: { $0.key < $1.key }) {
                 guard let page = document.page(at: index) else { throw ExportError.writeFailed }
                 let paperToPDF = paperToPDF(page)
-                for (text, rect) in zip(entry.texts, noteRects(count: entry.texts.count, layout: entry.layout)) {
+                for (comment, rect) in zip(entry.notes, rects(for: entry.notes, layout: entry.layout)) {
                     let note = PDFAnnotation(bounds: rect.applying(paperToPDF), forType: .text, withProperties: nil)
-                    note.contents = text
+                    note.contents = comment.text
                     note.iconType = .comment
                     note.color = NoteColor(red: 1, green: 0.84, blue: 0.2, alpha: 1)
                     page.addAnnotation(note)

@@ -1,3 +1,46 @@
+## 2026-11-23 — Notes placed at a spot on the page (Reader list R6, its second half) (Claude)
+
+Owner: "Start the next feature". R6's first half, comments of the whole page with export, was already in. This is the other half: a comment pinned to a spot on its page. iPhone, iPad and Mac (one shared view; Mac interaction not run).
+
+**What it does**
+- **Comments → Place on Page**, then a tap on the page, then the words. The page shows a thin outline and a bar under the toolbar ("Tap the page where the note goes.", Cancel) while it waits. The tap goes to the note, not to the tool in hand.
+- **The note is a small icon on the current page.** A tap opens it, and a drag moves it. Its editor adds **Move on Page** (the next tap says where) and **Remove from Page** (it stays a comment of the whole page). A comment of the whole page opened from the list offers **Place on Page**.
+- **In an exported PDF with comments**, it is a note centred on its spot, through turns, crops, other paper and a password. Comments without a spot still go down the corner column.
+- **Each place, move or removal is one undo.** A move that another window overtook is refused and said, and the note stays where that window put it.
+
+**Calls I made (for the owner and Codex)**
+- **No schema change.** The spot lives in the comment's payload, in source space like ink. With no spot it encodes byte for byte as before. An older build reads a placed note as a comment of the whole page, and drops the spot if it edits it.
+- **Place and Move need saved words.** They are off while the editor has unsaved changes, with a footer saying to save first. The wait for a tap can end in Cancel, and that must not drop typing.
+- **Turning to another page ends the wait.** The note belongs to the page it was asked for on.
+- **Current page only**, like the badges for links on marks.
+- **Kept on the page.** A note whose page later shrank (a replaced scan) is drawn and exported at the page's edge. Editing its words brings its spot onto the page instead of failing. Replacing a page moves no marks, ink included, so nothing else moves notes.
+- **Not gated**, as comments were not.
+
+**For Codex:** identifiers `comment-place-new`, `comment-place`, `comment-unpin`, `placed-note` (label "Note: …"), `placed-note-target`, `placed-note-bar`, `placed-note-cancel`. The icon is 24 pt, the size of the note in an exported PDF.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `556a609` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New tests: `CommentSpotTests` (7, Core) | **Passed.** The payload without a spot is byte for byte as before. A build from before spots reads the words. The spot is checked, brought onto a smaller source, and mapped through turn and crop. |
+| `PlacedNotesStoreTests` (5, Store) | **Passed.** A note is placed, moved, edited in place and taken off the page. A spot off the page is refused with nothing written. A note off a shrunk page still takes new words. A move undoes as one, and a stale move is refused. |
+| `PlacedNoteExportTests` (7, Export) | **Passed**, read back from the written PDF. A note sits on its spot on a plain page and on a turned one. A cropped page holds a note cropped away. It works on Letter paper and under a password, and mixes with the corner column. |
+| `PlacedNotesWorkflowTests` (8, UI module) | **Passed.** A tap after Place on Page opens a draft at the spot and saves nothing until the words. A tap on another page is ignored. Place waits for saved words and undoes as one. A drag undoes and redoes. A stale drop is refused and said. Remove keeps the comment. Edits keep the spot, and Save as New goes to the same spot. The overlay's mapping is checked on a turned page. |
+| `./scripts/test.sh`, whole suite | **1,804 tests, 0 failures, 0 warnings** (27 more than the last slice, all of them new). |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| iOS UI test `PlacedNotesUITests` (4), iPhone 17 | **4 passed** (third run). The spot is read back from the library after each step. Place by a tap: stored within 6 pt of the tap, nothing drawn, the icon at its spot. Drag: stored within 12 pt of where the finger stopped, and nothing drawn. Move on Page by a tap, then Remove from Page. From the list two sheets deep: unsaved words hold Place back, both sheets close, and the tap pins it. Cancel saves nothing. The bar fits in French and Spanish (screenshots looked at: the French hint wraps to two lines, Cancel in reach). |
+| The same, iPad Pro 13 (M5) | **4 passed** (fourth run, with the final test file). In the third run, one step failed: it waited 5 s for the Comments list at load 120, where the notebook alone took 80 s to open. That step passed on the iPhone and in the iPad's second run. Two waits in that test are now 15 s. The iPhone pass above ran with the 5 s waits and is otherwise the same test. |
+
+Found on the way, by the UI test:
+- **The drag fell behind the finger**, about half the way. It was measured on the note it moved, so each step also moved the ruler. It is now measured in the overlay's own space.
+- **The page moves when the placing bar comes and goes.** The first test version kept the old frame. The stored spots were right.
+- **Once, on a freshly booted iPhone, the debug launch option that opens a document did nothing.** Its lookup gives up quietly, and the app stayed on Home. The test now opens the notebook from Home if the option missed. That option only exists in debug builds.
+
+**Not verified:** VoiceOver (each note is a button; the waiting page has an action that places the note in the middle); Mac interaction; a real device; night mode by eye (the icon uses the same filter as the link badges).
+
 ## 2026-11-23 — Save to Photos: pages exported as pictures go into the photo library (Claude)
 
 Owner: "Start the next feature". "Save to Photos" is one of the file actions in the reference (photos 1 and 3), and PaperNest had no way to put anything into the photo library. R6's other half, notes placed at a spot, waits: the links-on-marks session holds `PageObjects.swift`, `PDFComments.swift` and `DocumentModel.swift`. iPhone and iPad.

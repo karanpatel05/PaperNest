@@ -196,7 +196,7 @@ public struct Exporter: Sendable {
         // Each page's comments, when the export asks for them, with the
         // layout the page is written with. Added as notes once the file is
         // finished, whichever way each page was written.
-        var comments: [Int: (texts: [String], layout: PaperLayout)] = [:]
+        var comments: [Int: (notes: [PDFComments.Note], layout: PaperLayout)] = [:]
         // Each page's links on marks, always: they are part of what the page
         // shows, as its drawing is. Where each page lands in this file, for
         // links that lead to one; the first wins for a page given twice.
@@ -209,8 +209,16 @@ public struct Exporter: Sendable {
             let layout = PaperLayout(pageSize: pageSize, paper: options.paperSize)
             let objects = try await renderer.store.objects(on: page.id)
             if options.includesComments {
-                let texts = objects.compactMap(\.commentText)
-                if !texts.isEmpty { comments[index] = (texts, layout) }
+                // A pinned comment's spot, through the page's geometry onto
+                // the paper; the rest go down the corner column.
+                let toPaper = layout.pageToPaper(pageSize: pageSize)
+                let notes = objects.compactMap { object in
+                    object.commentText.map { text in
+                        PDFComments.Note(text: text,
+                                         center: object.commentSpot.map { $0.pagePoint(in: page.geometry).applying(toPaper) })
+                    }
+                }
+                if !notes.isEmpty { comments[index] = (notes, layout) }
             }
             let specs = PDFLinks.specs(for: objects, on: page, layout: layout, exported: exported)
             if !specs.isEmpty { links[index] = specs }

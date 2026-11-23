@@ -1429,3 +1429,15 @@
 "photos.denied" = "PaperNest is not allowed to add to Photos. You can allow it in Settings, under Privacy & Security, Photos.";
 "photos.failed" = "Couldn’t add to Photos.";
 "photos.archive" = "To save to Photos, choose separate files: Photos takes one picture per page.";
+
+/* Placed notes */
+"notes.placed.add" = "Place on Page";
+"notes.placed.move" = "Move on Page";
+"notes.placed.remove" = "Remove from Page";
+"notes.placed.hint" = "Tap the page where the note goes.";
+"notes.placed.target" = "Where the note goes";
+"notes.placed.target.hint" = "Places the note in the middle of the page.";
+"notes.placed.label" = "Note: %@";
+"notes.placed.onpage" = "On the page";
+"notes.placed.changed" = "The note was changed somewhere else, so it stays where it was.";
+"notes.placed.savefirst" = "Save your changes to place or move the note.";

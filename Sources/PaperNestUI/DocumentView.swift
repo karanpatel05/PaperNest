@@ -312,6 +312,7 @@ struct DocumentView: View {
                         InlineTextRecoveryBar(session: textSession, undoManager: undoManager)
                             .background(Theme.surface)
                     }
+                    if model.notePlacement != nil { NotePlacementBar(model: model) }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -2540,6 +2541,10 @@ private struct PageViewer: View {
             .overlay {
                 if active {
                     let pageSize = page.geometry.pageSize
+                    // Notes placed at a spot, and the tap that places one.
+                    PlacedNotesOverlay(model: model, page: page,
+                        pageToView: CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height),
+                        undoManager: undoManager)
                     MarkLinkBadges(model: model, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),

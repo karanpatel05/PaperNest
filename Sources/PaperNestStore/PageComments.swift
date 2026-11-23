@@ -16,19 +16,57 @@ extension LibraryStore {
     }
 
     /// Nil text deletes an existing comment. Nil expected creates a new one.
+    /// Editing keeps the comment where it is: pinned to its spot, or of the
+    /// whole page.
     public func setPageComment(on pageID: PageID, replacing expected: PageObject?, text: String?) throws -> PageCommentChange {
+        try setPageComment(on: pageID, replacing: expected, text: text, spot: .keep)
+    }
+
+    /// The same, pinning the comment to `spot` on the page, or taking it off
+    /// the page with nil. Placing a new note, moving one and editing its
+    /// words while moving it are all this one change, undone as one.
+    public func setPageComment(on pageID: PageID, replacing expected: PageObject?, text: String?,
+                               spot: CommentSpot?) throws -> PageCommentChange {
+        try setPageComment(on: pageID, replacing: expected, text: text, spot: .set(spot))
+    }
+
+    private enum SpotChoice { case keep, set(CommentSpot?) }
+
+    private func setPageComment(on pageID: PageID, replacing expected: PageObject?, text: String?,
+                                spot choice: SpotChoice) throws -> PageCommentChange {
         try db.transaction {
             let saved: PageObject?
             if let text {
                 let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !clean.isEmpty, clean.count <= 10_000 else { throw StoreError.invalidComment }
+                var spot: CommentSpot?
+                switch choice {
+                case .keep:
+                    // New words for a note kept where it is. Its page may have
+                    // been given a smaller source since (a replaced scan), so
+                    // the spot is brought onto it rather than refusing the
+                    // edit; the note is shown there already.
+                    if let kept = expected?.commentSpot {
+                        guard let page = try page(pageID) else { throw StoreError.pageNotFound }
+                        spot = kept.keptOn(page.geometry.sourceSize)
+                    }
+                case .set(let chosen):
+                    // A spot is untrusted input like any other (it can arrive
+                    // by sync): finite, and on this page's source.
+                    if let chosen {
+                        guard let page = try page(pageID), chosen.isValid(in: page.geometry.sourceSize) else {
+                            throw StoreError.invalidComment
+                        }
+                    }
+                    spot = chosen
+                }
                 if var object = expected {
-                    object.payload = .comment(clean)
+                    object.payload = .comment(clean, spot: spot)
                     object.modifiedAt = Date()
                     saved = object
                 } else {
                     let key = try SortKey.between(try objects(on: pageID).last?.zKey, nil)
-                    saved = PageObject(pageID: pageID, zKey: key, payload: .comment(clean), modifiedAt: Date())
+                    saved = PageObject(pageID: pageID, zKey: key, payload: .comment(clean, spot: spot), modifiedAt: Date())
                 }
             } else {
                 guard expected != nil else { throw StoreError.invalidComment }

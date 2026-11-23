@@ -16,25 +16,14 @@ struct PageCommentsSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Button { draft = PageCommentDraft(model: model, pageID: pageID, original: nil, undoManager: undoManager) } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Image(systemName: "plus.bubble")
-                                .foregroundStyle(EditorChrome.purple)
-                                .accessibilityHidden(true)
-                            Text(L10n.commentAdd)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .multilineTextAlignment(.leading)
-                        }
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .padding(10)
-                            .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12))
-                            .contentShape(RoundedRectangle(cornerRadius: 12))
+                    addRow(L10n.commentAdd, symbol: "plus.bubble", id: "comment-add") {
+                        draft = PageCommentDraft(model: model, pageID: pageID, original: nil, undoManager: undoManager)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("comment-add")
-                    .disabled(!available || model.isChangingNotebookPage)
+                    // A note at a spot: the page takes the next tap, then the
+                    // note is written.
+                    addRow(L10n.placedNotePlace, symbol: "mappin.and.ellipse", id: "comment-place-new") {
+                        model.notePlacement = .newNote(on: pageID)
+                    }
                     if comments.isEmpty {
                         Text(L10n.commentEmpty).foregroundStyle(.primary)
                             .accessibilityIdentifier("comments-empty")
@@ -45,6 +34,12 @@ struct PageCommentsSheet: View {
                                 Text(comment.commentText ?? "").lineLimit(3)
                                     .multilineTextAlignment(.leading)
                                 Spacer()
+                                if comment.commentSpot != nil {
+                                    Image(systemName: "mappin")
+                                        .font(.app(.caption).weight(.semibold))
+                                        .foregroundStyle(EditorChrome.purple)
+                                        .accessibilityLabel(L10n.placedNoteOnPage)
+                                }
                                 Image(systemName: "chevron.right")
                                     .font(.app(.caption).weight(.semibold))
                                     .foregroundStyle(EditorChrome.secondaryText)
@@ -80,6 +75,12 @@ struct PageCommentsSheet: View {
                 }
             }
             .task(id: model.session.changeToken) { await reload() }
+            // Place on Page and Move hand the page the next tap. Closed here
+            // alone, which closes an editor open over the list with it: two
+            // dismissals at once can leave this sheet over the waiting page.
+            .onChange(of: model.notePlacement != nil) { _, placing in
+                if placing { dismiss() }
+            }
             .sheet(item: $draft) { draft in
                 CommentEditorSheet(draft: draft)
             }
@@ -91,6 +92,28 @@ struct PageCommentsSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 360)
         #endif
+    }
+
+    private func addRow(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: symbol)
+                    .foregroundStyle(EditorChrome.purple)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+            }
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(10)
+                .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .disabled(!available || model.isChangingNotebookPage)
     }
 
     private func reload() async {
@@ -107,7 +130,7 @@ struct PageCommentsSheet: View {
     }
 }
 
-private struct CommentEditorSheet: View {
+struct CommentEditorSheet: View {
     @Bindable var draft: PageCommentDraft
     @Environment(\.dismiss) private var dismiss
 
@@ -125,6 +148,24 @@ private struct CommentEditorSheet: View {
                         .accessibilityIdentifier("comment-text")
                 } header: { Text(L10n.commentBody) }
                   footer: { Text(L10n.commentLimit) }
+                if draft.original != nil {
+                    // Put on the page or moved there by a tap, once the words
+                    // are saved; or taken off it, kept for the whole page.
+                    Section {
+                        Button(draft.isPlaced ? L10n.placedNoteMove : L10n.placedNotePlace) {
+                            _ = draft.beginPlacing()
+                        }
+                        .disabled(draft.hasUnsavedWords)
+                        .accessibilityIdentifier("comment-place")
+                        if draft.isPlaced {
+                            Button(L10n.placedNoteRemove) { Task { if await draft.save(unpinning: true) { dismiss() } } }
+                                .disabled(!draft.valid)
+                                .accessibilityIdentifier("comment-unpin")
+                        }
+                    } footer: {
+                        if draft.hasUnsavedWords { Text(L10n.placedNoteSaveFirst) }
+                    }
+                }
                 Section {
                     if draft.original != nil {
                         Button(L10n.delete, role: .destructive) { Task { if await draft.save(deleting: true) { dismiss() } } }

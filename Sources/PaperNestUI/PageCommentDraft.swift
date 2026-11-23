@@ -13,28 +13,56 @@ import PaperNestStore
     private(set) var canSaveAsNew = false
     var failed = false
     private(set) var errorMessage = ""
+    /// Where a new note goes on the page, tapped before it was written; nil
+    /// for a comment of the whole page.
+    let spot: CommentSpot?
+    let pageID: PageID
     private let model: DocumentModel
-    private let pageID: PageID
     private let undoManager: UndoManager?
 
-    init(model: DocumentModel, pageID: PageID, original: PageObject?, undoManager: UndoManager?) {
+    init(model: DocumentModel, pageID: PageID, original: PageObject?, undoManager: UndoManager?, spot: CommentSpot? = nil) {
         self.model = model
         self.pageID = pageID
         self.original = original
         self.undoManager = undoManager
+        self.spot = original == nil ? spot : nil
         text = original?.commentText ?? ""
     }
 
     var cleanText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     var valid: Bool { !cleanText.isEmpty && cleanText.count <= 10_000 }
+    /// Shown as a note on the page, or about to be.
+    var isPlaced: Bool { (original?.commentSpot ?? spot) != nil }
 
-    func save(asNew: Bool = false, deleting: Bool = false) async -> Bool {
+    /// Words typed here and not yet saved. Place and Move wait for them to be
+    /// saved first: the wait can end in Cancel, which must not drop them.
+    var hasUnsavedWords: Bool { original != nil && cleanText != original?.commentText }
+
+    /// Waits for a tap on the page to put this saved comment there, or to
+    /// move it, keeping its saved words. Whoever shows the editor closes it.
+    func beginPlacing() -> Bool {
+        guard let original, !hasUnsavedWords, !saving else { return false }
+        model.notePlacement = NotePlacement(pageID: pageID, comment: original)
+        return true
+    }
+
+    /// Saves the words. `unpinning` also takes a placed note off the page,
+    /// keeping it as a comment of the whole page. Saved as new after a
+    /// conflict, a placed note goes where the original was.
+    func save(asNew: Bool = false, deleting: Bool = false, unpinning: Bool = false) async -> Bool {
         guard !saving, deleting || valid, !asNew || canSaveAsNew else { return false }
         saving = true
         defer { saving = false }
+        let expected = asNew ? nil : original
         do {
-            try await model.setComment(on: pageID, replacing: asNew ? nil : original,
-                                       text: deleting ? nil : cleanText, undoManager: undoManager)
+            if deleting {
+                try await model.setComment(on: pageID, replacing: expected, text: nil, undoManager: undoManager)
+            } else if unpinning || expected == nil {
+                try await model.setComment(on: pageID, replacing: expected, text: cleanText,
+                                           spot: unpinning ? nil : spot ?? original?.commentSpot, undoManager: undoManager)
+            } else {
+                try await model.setComment(on: pageID, replacing: expected, text: cleanText, undoManager: undoManager)
+            }
             canSaveAsNew = false
             return true
         } catch {

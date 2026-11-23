@@ -58,6 +58,15 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — notes placed at a spot on the page (Reader list R6, its second half), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** A comment can be pinned to a spot on its page: Comments → **Place on Page**, a tap on the page, then the words. The note shows as a small icon on the current page. A tap opens it, a drag moves it, and its editor has **Move on Page** and **Remove from Page** (it stays a comment of the whole page). An exported PDF with comments has it as a note at that spot; comments without a spot still go down the corner column. Things to know:
+- The comment payload gains an optional `spot` (source space, like ink). With no spot it encodes byte for byte as before. A build from before spots reads a placed note as a comment of the whole page, and **if that older build edits it, the spot is dropped** and the note goes back to the whole page.
+- Place and Move are off while the editor has unsaved words (a footer says to save first), so Cancel never drops typing.
+- Notes show on the current page only, like the badges for links on marks.
+- New: `Sources/PaperNestCore/CommentSpot.swift`, `Sources/PaperNestUI/PlacedNotesOverlay.swift`, `PlacedNotesStrings.swift`, and tests: `CommentSpotTests`, `PlacedNotesStoreTests`, `PlacedNoteExportTests`, `PlacedNotesWorkflowTests`, `Apps/iOS/UITests/PlacedNotesUITests.swift`.
+- Edited: `PageObjects.swift`, `PageComments.swift`, `Exporter.swift`, `PDFComments.swift`, `DocumentModel.swift`, `PageCommentDraft.swift`, `PageCommentsSheet.swift`, and `DocumentView.swift` in two places: one view in `pageSurfaceTop`'s `if active` overlay, placed before `MarkLinkBadges` as agreed with the zoom-window session, and one `if` row in the top `.safeAreaInset`. Also a "Placed notes" block in the three strings files.
+- **For Codex:** the identifiers are `comment-place-new` (in the list), `comment-place` and `comment-unpin` (in the editor), `placed-note` (label "Note: …"), `placed-note-target`, `placed-note-bar` and `placed-note-cancel`. The icon is a 24 pt purple rounded square with `text.bubble.fill`, the same size as the note in an exported PDF.
+- **Not verified:** VoiceOver (each note is a button and the waiting page has a "place in the middle" action, but no VoiceOver run), Mac interaction, a real device.
+
 **Claude released — Save to Photos, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone and iPad the export sheet has a fourth destination, **Photos**, for JPEG, PNG and HEIC:
 - one photo per page, added in one change;
 - add-only access, asked for the first time;

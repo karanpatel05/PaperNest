@@ -1429,3 +1429,15 @@
 "photos.denied" = "PaperNest no tiene permiso para añadir a Fotos. Puedes permitirlo en Ajustes, en Privacidad y seguridad, Fotos.";
 "photos.failed" = "No se ha podido añadir a Fotos.";
 "photos.archive" = "Para guardar en Fotos, elige archivos separados: Fotos toma una imagen por página.";
+
+/* Placed notes */
+"notes.placed.add" = "Colocar en la página";
+"notes.placed.move" = "Mover en la página";
+"notes.placed.remove" = "Quitar de la página";
+"notes.placed.hint" = "Toca la página donde va la nota.";
+"notes.placed.target" = "Lugar de la nota";
+"notes.placed.target.hint" = "Coloca la nota en el centro de la página.";
+"notes.placed.label" = "Nota: %@";
+"notes.placed.onpage" = "En la página";
+"notes.placed.changed" = "La nota se cambió en otro lugar, así que se queda donde estaba.";
+"notes.placed.savefirst" = "Guarda los cambios para colocar o mover la nota.";
