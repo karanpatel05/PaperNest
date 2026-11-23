@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "PaperNest usa la cámara para escanear documentos y añadir fotos a las notas. Las capturas se guardan en tu biblioteca en este dispositivo.";
 "NSFaceIDUsageDescription" = "PaperNest usa Face ID para desbloquear tu biblioteca cuando activas el bloqueo en los ajustes.";
 "Documents and files" = "Documentos y archivos";
+"NSPhotoLibraryAddUsageDescription" = "PaperNest añade a Fotos las páginas e imágenes que eliges guardar.";

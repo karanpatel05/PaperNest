@@ -3,3 +3,4 @@
 "NSCameraUsageDescription" = "PaperNest utilise l’appareil photo pour numériser des documents et ajouter des photos aux notes. Les captures sont enregistrées dans votre bibliothèque sur cet appareil.";
 "NSFaceIDUsageDescription" = "PaperNest utilise Face ID pour déverrouiller votre bibliothèque lorsque vous activez le verrouillage dans les réglages.";
 "Documents and files" = "Documents et fichiers";
+"NSPhotoLibraryAddUsageDescription" = "PaperNest ajoute à Photos les pages et images que vous choisissez d’y enregistrer.";

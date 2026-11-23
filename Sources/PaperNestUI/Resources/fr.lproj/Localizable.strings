@@ -1422,3 +1422,10 @@
 "marklink.missing.title" = "Impossible de suivre ce lien";
 "marklink.missing" = "La page vers laquelle il mène n’est plus dans votre bibliothèque.";
 "marklink.documentpage" = "Aller à la page %1$lld de « %2$@ »";
+
+/* Save to Photos */
+"photos.destination" = "Photos";
+"photos.added" = "Ajouté à Photos.";
+"photos.denied" = "PaperNest n’est pas autorisé à ajouter à Photos. Vous pouvez l’autoriser dans Réglages, sous Confidentialité et sécurité, Photos.";
+"photos.failed" = "Impossible d’ajouter à Photos.";
+"photos.archive" = "Pour enregistrer dans Photos, choisissez des fichiers séparés : Photos prend une image par page.";

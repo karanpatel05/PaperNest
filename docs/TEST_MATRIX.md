@@ -1,3 +1,39 @@
+## 2026-11-23 — Save to Photos: pages exported as pictures go into the photo library (Claude)
+
+Owner: "Start the next feature". "Save to Photos" is one of the file actions in the reference (photos 1 and 3), and PaperNest had no way to put anything into the photo library. R6's other half, notes placed at a spot, waits: the links-on-marks session holds `PageObjects.swift`, `PDFComments.swift` and `DocumentModel.swift`. iPhone and iPad.
+
+**What it does**
+- **The export sheet has a fourth destination, Photos**, beside Save to Files, Copy and Share. It appears only for JPEG, PNG and HEIC.
+- **One photo per page.** While several pages would go out as one ZIP, the tile is off, and a line says to choose Separate Files.
+- **Add-only access**, asked for the first time. PaperNest never reads the photo library; Import from Photos uses the system picker, which needs no access.
+- **All the pages are added in one change**: every one, or none. The export's temporary files are removed either way.
+- The result is said in the sheet: "Added to Photos." (its value is the number of pictures). A refusal says how to allow access in Settings.
+
+**Calls I made (for the owner and Codex)**
+- **Pictures only.** A PDF, a ZIP, text or Word is not a photo, so the tile is not shown for them.
+- **Not for files kept as files.** A first version put Save to Photos in a file's details for image files. An imported picture becomes a document page, though, so a picture kept as a file is one the importer could not draw, such as an SVG, which Photos cannot take either. That button would mostly fail, so it was dropped.
+- **Free.** The export's format decides any Pro gate, as before.
+- **Not on the Mac.**
+
+**For Codex:** the tile uses the sheet's existing tile style with `photo.on.rectangle`. Identifiers: `export-destination-photos`, `export-photos-archive`, `export-saved-photos` (value: how many).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `afe835d` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New tests: `SaveToPhotosTests` (5, UI module, with a stand-in photo library) | **5 passed.** They cover: pictures in order in one change; nothing asked when nothing is a picture; a refusal adds nothing; a failed change is reported; pictures known by their extension. |
+| `./scripts/test.sh`, whole suite | **1,777 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** The last change, bytes instead of paths, was compiled for iOS by the UI-test builds, which also showed no warnings. |
+| iOS UI test `SaveToPhotosUITests`, iPhone 17 | **Passed, twice.** The tile is absent for PDF, off for a ZIP with the line saying why, and on for separate files. Photos was tapped and the sheet said added, value 2. **The Simulator's own photo folder went from 8 to 10 pictures, then 10 to 12** (`DCIM/100APPLE/IMG_0008.JPG` and on), with add-only access granted before the run. |
+| The same, iPad Pro 13 (M5) | **Passed.** Its photo folder went from 6 to 8. A first iPad run failed in the test, not the app: it swiped across the whole window and missed the centred sheet. It now drags inside the form. |
+
+Found on the way: **handing Photos the files' paths failed.** `assetsd` answered `PHPhotosErrorDomain` 3302 for the exported `Receipts-001.jpg`, and `tccd` logged that it could not issue the add-only sandbox extension, so the photo service could not open a file in PaperNest's temporary folder. The pictures' bytes are handed over instead. After that change, one iPhone run still showed "Couldn't add to Photos." without reaching the photo service. Three runs since, two with the clean code, passed, and the cause of that one was not found.
+
+**Not verified:** a real device; the system's permission question (granted before the run in the Simulator, so it was never answered by tapping); a refusal in the app; VoiceOver.
+
 ## 2026-11-23 — Links on marks: lasso ink, text or a picture to a page or a web address (Claude)
 
 A GoodNotes feature PaperNest lacked. Select marks with the lasso, then ⋯ → **Add Link…**. Choose a page of this document, a page of another document, or a web address. A small badge then sits at the marks' top-right corner. A tap on it follows the link, whatever tool is in hand: pen, highlighter, eraser, lasso, shapes. ⋯ also offers **Edit Link…** and **Remove Link**. iPhone, iPad and Mac (the Mac was built, not driven by hand).

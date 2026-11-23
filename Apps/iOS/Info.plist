@@ -33,6 +33,8 @@
 	<string>PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>PaperNest adds the pages and pictures you choose to save to Photos.</string>
 	<!-- Files other apps send ("Open in PaperNest", Copy to PaperNest, AirDrop)
 	     are copied into Documents/Inbox and land in the library's Inbox
 	     folder (ReceivedFiles.swift). Any file: what does not become pages is

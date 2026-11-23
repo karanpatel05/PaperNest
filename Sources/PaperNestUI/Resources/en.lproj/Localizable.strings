@@ -1422,3 +1422,10 @@
 "marklink.missing.title" = "Can’t Follow This Link";
 "marklink.missing" = "The page it leads to is no longer in your library.";
 "marklink.documentpage" = "Go to page %1$lld of “%2$@”";
+
+/* Save to Photos */
+"photos.destination" = "Photos";
+"photos.added" = "Added to Photos.";
+"photos.denied" = "PaperNest is not allowed to add to Photos. You can allow it in Settings, under Privacy & Security, Photos.";
+"photos.failed" = "Couldn’t add to Photos.";
+"photos.archive" = "To save to Photos, choose separate files: Photos takes one picture per page.";

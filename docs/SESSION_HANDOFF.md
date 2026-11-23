@@ -58,6 +58,22 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Save to Photos, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone and iPad the export sheet has a fourth destination, **Photos**, for JPEG, PNG and HEIC:
+- one photo per page, added in one change;
+- add-only access, asked for the first time;
+- off, with a line saying why, while the pages would go out as one ZIP.
+
+New: `Sources/PaperNestUI/PhotoLibrarySaving.swift`, `SaveToPhotosStrings.swift`; tests `SaveToPhotosTests` and `Apps/iOS/UITests/SaveToPhotosUITests.swift`.
+
+Edited:
+- `ExportSheet.swift` (the tile, the "Added to Photos." result);
+- `Apps/iOS/Info.plist` and the three `InfoPlist.strings` (`NSPhotoLibraryAddUsageDescription`);
+- the strings files (block "Save to Photos").
+
+`FileItemViews.swift` was in the claim but is unchanged: a Save to Photos button for picture files was dropped, since Photos cannot take what is kept as a file. `Exporter.swift` is called, not edited.
+
+**For Codex:** the tile has had no design pass. Identifiers: TEST_MATRIX "Save to Photos".
+
 **Claude released — links on marks, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. Schema v18 is used: the next migration is v19.** GoodNotes-style links: lasso marks, ⋯ → **Add Link…**, then choose a page of this document, a page of another document, or a web address. A badge at the marks' corner follows the link whatever tool is in hand. A web address is asked about first with the whole address shown. **v18** adds one nullable column, `page_objects.link_json`, and rebuilds nothing. New: `Sources/PaperNestCore/MarkLink.swift`, `Sources/PaperNestStore/MarkLinks.swift`, `Sources/PaperNestExport/PDFLinks.swift`, `Sources/PaperNestUI/MarkLinkBadges.swift`, `MarkLinkSheet.swift`, `MarkLinkStrings.swift`; tests in Core, Store, Export, UI and `Apps/iOS/UITests/MarkLinkUITests.swift`. Edited:
 - Core: `PageObjects.swift`, `PageLink.swift`, `SelectionEdits.swift`.
 - Store: `Schema.swift`, `LibraryStore.swift`, `LibraryComposition.swift`, `HandwritingConversion.swift`, `StoreError.swift`, `Sync/SyncRecords.swift`, `Sync/SyncApply.swift`.

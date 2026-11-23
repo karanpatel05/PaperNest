@@ -75,6 +75,8 @@ struct ExportSheet: View {
     /// The files being handed to the system's share UI, while it is up.
     @State private var shareRequest: ShareRequest?
     @State private var phase: Phase = .configuring
+    /// Adding to Photos: every destination waits until it is done.
+    @State private var isSavingToPhotos = false
     @State private var exportTask: Task<Void, Never>?
     @State private var isShowingSaver = false
     @State private var proFeature: ProFeature?
@@ -119,13 +121,15 @@ struct ExportSheet: View {
     /// Where an export goes. Each is its own button: choosing one exports
     /// and hands the file over at once (owner, 2026-11-13). No "More" (the
     /// mockup has one): the share sheet already is "more".
-    enum Destination: Hashable { case save, copy, share }
+    enum Destination: Hashable { case save, copy, share, photos }
 
     enum Phase {
         case configuring
         case exporting(ExportProgress)
         case ready(ExportOutput)
         case copied
+        /// Added to the photo library, one photo per page.
+        case savedToPhotos(Int)
         case failed(String)
     }
 
@@ -781,6 +785,12 @@ struct ExportSheet: View {
             }
             if producesArchive {
                 Text(L10n.exportCopyUnavailable).font(.app(.caption)).foregroundStyle(.secondary)
+                #if os(iOS)
+                if writesPictures {
+                    Text(L10n.photosArchive).font(.app(.caption)).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("export-photos-archive")
+                }
+                #endif
             }
         case .exporting(let progress):
             HStack {
@@ -808,6 +818,16 @@ struct ExportSheet: View {
                 Button(L10n.done) { close() }
                     .keyboardShortcut(.defaultAction)
             }
+        case .savedToPhotos(let count):
+            HStack {
+                Label(L10n.photosAdded, systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .accessibilityIdentifier("export-saved-photos")
+                    .accessibilityValue(String(count))
+                Spacer()
+                Button(L10n.done) { close() }
+                    .keyboardShortcut(.defaultAction)
+            }
         case .failed(let message):
             HStack {
                 Text(message).foregroundStyle(.red)
@@ -824,15 +844,16 @@ struct ExportSheet: View {
     private var showsActions: Bool {
         switch phase {
         case .configuring, .exporting, .ready: true
-        case .copied, .failed: false
+        case .copied, .savedToPhotos, .failed: false
         }
     }
 
     private var actionsEnabled: Bool {
+        guard !isSavingToPhotos else { return false }
         switch phase {
-        case .configuring: canExport
-        case .ready: true
-        default: false
+        case .configuring: return canExport
+        case .ready: return true
+        default: return false
         }
     }
 
@@ -847,6 +868,12 @@ struct ExportSheet: View {
             actionButton(L10n.exportShareTile, systemImage: "square.and.arrow.up", enabled: actionsEnabled,
                          identifier: "export-destination-share") { perform(.share) }
                 .background(SystemSharePresenter(request: $shareRequest, finished: shareFinished))
+            // Pictures only, one per page: a ZIP or a PDF is not a photo.
+            if writesPictures {
+                actionButton(L10n.photosDestination, systemImage: "photo.on.rectangle",
+                             enabled: actionsEnabled && !producesArchive,
+                             identifier: "export-destination-photos") { perform(.photos) }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.exportDestination)
@@ -940,7 +967,33 @@ struct ExportSheet: View {
             } catch {
                 phase = .failed(L10n.exportFailed)
             }
+        case .photos:
+            saveToPhotos(output)
         }
+    }
+
+    /// JPEG, PNG or HEIC: what the photo library takes.
+    private var writesPictures: Bool { [.jpeg, .png, .heic].contains(options.format) }
+
+    /// Adds the export's pictures to Photos, asking for add-only access the
+    /// first time. The files are temporary whatever the outcome: Photos keeps
+    /// its own copies, and a refusal says why and how to allow it.
+    private func saveToPhotos(_ output: ExportOutput) {
+        #if os(iOS)
+        guard !isSavingToPhotos else { return }
+        isSavingToPhotos = true
+        phase = .ready(output)
+        Task {
+            let result = await SaveToPhotos.save(output.files, to: DevicePhotoLibrary())
+            isSavingToPhotos = false
+            output.removeTemporaryFiles()
+            switch result {
+            case .saved(let count): phase = .savedToPhotos(count)
+            case .denied: phase = .failed(L10n.photosDenied)
+            case .nothingToSave, .failed: phase = .failed(L10n.photosFailed)
+            }
+        }
+        #endif
     }
 
     /// A share target has the files: the sheet's work is done. Closed without
@@ -1030,6 +1083,8 @@ struct ExportSheet: View {
                     try Clipboard.write(files: output.files)
                     output.removeTemporaryFiles()
                     phase = .copied
+                case .photos:
+                    saveToPhotos(output)
                 }
             } catch is CancellationError {
                 phase = .configuring
