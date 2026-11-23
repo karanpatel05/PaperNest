@@ -242,7 +242,7 @@ public final class LibraryModel {
         }
     }
 
-    private func openImported(_ id: ItemID) async {
+    func openImported(_ id: ItemID) async {
         guard let env = environment else { return }
         do {
             if let summary = try await env.store.items(in: .all).first(where: { $0.id == id }), summary.file != nil {
@@ -271,19 +271,29 @@ public final class LibraryModel {
     /// Imports each file as its own document. Failures are collected and
     /// reported together; password-protected PDFs are queued for a prompt.
     func importFiles(_ urls: [URL], into target: ItemID? = nil, after pageID: PageID? = nil, chooseLocation: Bool = false) async {
-        guard let env = environment, !urls.isEmpty, !isImporting else { return }
+        _ = await importedItems(from: urls, into: target, after: pageID, chooseLocation: chooseLocation)
+    }
+
+    /// `importFiles`, saying what it did: the new items, or nil when it did
+    /// not run at all (nothing to do, no library yet, or another import still
+    /// going). `folder` puts new documents there instead of in the folder on
+    /// show.
+    func importedItems(from urls: [URL], into target: ItemID? = nil, after pageID: PageID? = nil,
+                       chooseLocation: Bool = false, folder: FolderID? = nil) async -> [ItemID]? {
+        guard let env = environment, !urls.isEmpty, !isImporting else { return nil }
         isImporting = true
         defer { isImporting = false }
         // Keep security-scoped access alive while the destination sheet is open.
         let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
         defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
-        var folderID = currentFolderID
+        var folderID = folder ?? currentFolderID
         if chooseLocation && target == nil {
-            guard let choice = await chooseImportLocation() else { return }
+            guard let choice = await chooseImportLocation() else { return [] }
             do { folderID = try await folderForImport(choice) }
-            catch { presentedError = .saveFailed(); return }
+            catch { presentedError = .saveFailed(); return [] }
         }
         var firstImported: ItemID?
+        var imported: [ItemID] = []
         var failures: [ImportError] = []
         var insertAfter = pageID
         for url in urls {
@@ -295,6 +305,7 @@ public final class LibraryModel {
                     do {
                         let item = try await env.importer.importItem(.file(url), folderID: folderID)
                         if firstImported == nil { firstImported = item.id }
+                        imported.append(item.id)
                     } catch ImportError.unsupportedType {
                         // Word and Excel become pages where the system can lay
                         // them out; anything else is kept as the file it is
@@ -306,6 +317,7 @@ public final class LibraryModel {
                             item = try await FileItemImporter(store: env.store).importFile(at: url, into: folderID)
                         }
                         if firstImported == nil { firstImported = item.id }
+                        imported.append(item.id)
                     }
                 }
             } catch ImportError.passwordRequired(let filename) {
@@ -324,6 +336,7 @@ public final class LibraryModel {
         session.didChange()
         report(failures)
         if chooseLocation, let firstImported { await openImported(firstImported) }
+        return imported
     }
 
     /// Imports in-memory image data (paste, camera) as one new document.

@@ -1,3 +1,49 @@
+## 2026-11-23 — The Inbox: files sent to PaperNest from other apps (Claude)
+
+Owner: "Start the next feature". This is inventory row 11, the system Inbox in the confirmed F2 scope (reference photo 1's file manager). Before this, nothing reached PaperNest from outside: it registered no document types and handled no opened URLs, so "Open in PaperNest", Copy to PaperNest in the share sheet and AirDrop could not reach it. iPhone and iPad.
+
+**What it does**
+- PaperNest is offered for any file: PDF, images, text, RTF, Word, Excel, ZIP, and anything else. It is one document type, as an alternate handler (`LSHandlerRank` Alternate, role Viewer), and is not opened in place.
+- **Each arrival is imported into a folder called Inbox**, made the first time a file comes. What does not become pages is kept as the file it is, as with any import. Password-protected PDFs ask for their password; failures are reported.
+- **One file that becomes a document opens.** One file kept as a file shows its preview. Several show the Inbox.
+- **The copy iOS makes in the app's `Documents/Inbox` is removed once the import has committed.** That directory is also the queue: a copy left by an app killed mid-import is picked up when the library next opens or PaperNest comes to the front.
+
+**Calls I made (for the owner and Codex)**
+- **The Inbox is folder id `inbox` (`FolderID.inbox`), a fixed id, so every device's Inbox is one folder once synced.** No schema change. The folder sync record is an upsert that includes `deletedAt`, and its merge lets "not deleted" win, so bringing it back syncs.
+- **Renamed, it stays the Inbox.** Deleted, it comes back empty for the next file, because deleting a folder moves its contents out. If a folder already called Inbox exists, the system one becomes "Inbox 2". Its name is in the language of the device that made it.
+- **Only the copies in `Documents/Inbox` are ever removed**: regular files directly in it, never a link. A file handed over from anywhere else belongs to the sender and stays.
+- **One import at a time per library**, whichever window asks, so two iPad windows never import the same file twice. If another import is running, the arrivals wait their turn.
+- **Not on the Mac yet**: the Mac's Info.plist is untouched. An unsandboxed Mac build's `Documents/Inbox` would be the user's own folder, so the Mac never sweeps one.
+- **A file sent while the app lock is on** is imported underneath the lock.
+- **A password-protected PDF's bytes are read before its copy is removed.** Cancelling its password prompt drops that copy; the sending app still has its own.
+- `importFiles` is unchanged for its callers. The receive path uses `importedItems(from:…)`, which also says what it imported and whether it ran.
+
+**For Codex and the restyle session:** the Inbox shows as an ordinary folder. Neither its sidebar row nor its tile has a glyph of its own; the restyle rewrote both lines, so that is left to you (`folder.id == .inbox`). `RootView` changed by one line, `.receivesFiles(model)`.
+
+**Test seam, DEBUG builds only:** `-PaperNestDebugReceive <path>` hands a file over once per launch, standing in for the system's delivery and nothing else.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `1c0cae6` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New tests: `ReceivedInboxTests` (4, Store), `ReceivedFilesWorkflowTests` (8, UI module, with a stand-in Inbox directory) | **12 passed.** They cover: the copy imported, opened and removed; a file from elsewhere left in place; several at once show the Inbox; leftovers picked up; two windows asking at once import each file once; nothing lost before the library opens; a deleted Inbox brought back; a link in the directory left alone. |
+| `ImportLocationTests`, `BulkExportTests`, `LocalizationTests` (callers of `importFiles`) | **Passed, 0 warnings.** A first version gave `importFiles` a result, and an existing test's `await task.value` then warned. `importFiles` was put back as it was, and the result-returning call has its own name. |
+| `./scripts/test.sh`, whole suite | **1,736 tests, 1 failure**: `InlineTextSessionTests.deleteDuringPendingSaveCoalescesConcurrentTerminalRequests`, which failed its own "must observe an in-flight operation" check at a load average near 140. Run alone three times, all 12 `InlineTextSessionTests` passed each time. That test is untouched by this slice. 0 warnings. |
+| `./scripts/build-mac-app.sh` (after the last change) | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| iOS UI test `ReceivedFilesUITests`, iPhone 17 | **Passed.** The PDF handed over through the seam opened, in English and then in French. Both arrivals are in the one Inbox, named "Inbox". The library's own document is untouched, and the sender's file is still there. |
+| The same, iPad Pro 13 (M5) | **Passed, on the third run.** The first could not start the app ("(ipc/mig) server died"). The second's runner was killed from outside ("crashed with signal term"; no app crash report) at a load average near 340, with other sessions' UI runs going. |
+
+Found on the way: placed at the top of `RootView`'s chain, the receiving ran the moment the library finished loading. The import worked, but the document did not open on iPhone: the home screen's navigation was not on screen yet. The one line now sits on the loaded library view, beside the DEBUG open-item hook.
+
+**Not verified:**
+- the system's own hand-over: a real "Open in PaperNest" from another app, Copy to PaperNest from the share sheet, AirDrop, a drop onto the app's icon;
+- the copy actually being removed from the real `Documents/Inbox` on a device (`ReceivedFilesWorkflowTests` covers the rule with a stand-in directory);
+- a cold launch by a file;
+- VoiceOver, and a real device.
+
 ## 2026-11-23 — Plus Jakarta Sans across the app, quiet chrome, two-tone icons, Documents buttons (Claude)
 
 Owner: "start implementing" (2026-11-22), after approving the Subframe samples; font scope "Whole app". Then, after a design audit, "Full direction", "600 semibold", "Slate, violet on select". Built in a separate worktree on branch `pjs-restyle`, then rebased onto `701e28e` and landed on the shared branch at the owner's word ("Merge it"). The landing merged into the uncommitted edits already in the tree (OCR panel, Redact, scanner, Theme, this file) without conflicts. Details of the choices: `docs/CLEAN_NATIVE_DESIGN.md`, top entry.

@@ -253,6 +253,7 @@ public struct RootView: View {
         }
         .modifier(LibraryPresentations(model: model, showHome: showHomeAfterScan))
         .focusedSceneValue(\.libraryModel, model)
+        .receivesFiles(model)
         #if DEBUG
         .task { await openDebugItemIfRequested() }
         #endif

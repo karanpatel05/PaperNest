@@ -58,6 +58,24 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Inbox: files sent to PaperNest from other apps, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone and iPad, "Open in PaperNest", Copy to PaperNest in the share sheet and AirDrop now reach PaperNest.
+- Each arrival goes into a folder called Inbox (`FolderID.inbox`, a fixed id, so no schema change), made the first time one comes.
+- One received document opens; several show the Inbox.
+- The copy iOS makes in `Documents/Inbox` is removed once it is imported.
+
+New: `Sources/PaperNestStore/ReceivedInbox.swift`, `Sources/PaperNestUI/ReceivedFiles.swift`, `ReceivedFilesStrings.swift`; tests in Store and UI and `Apps/iOS/UITests/ReceivedFilesUITests.swift`.
+
+Edited:
+- `LibraryModel.swift` (`importedItems(from:…)`; `importFiles` unchanged for its callers);
+- `RootView.swift`: one line, `.receivesFiles(model)`, on the loaded library view;
+- `Apps/iOS/Info.plist` (one document type; not opened in place) and the three `InfoPlist.strings`;
+- the strings files (block "Received files");
+- `docs/REFERENCE_FEATURE_INVENTORY.md` (rows 11 and 28 done).
+
+**For Codex and the restyle session:** the Inbox has no glyph of its own yet (`folder.id == .inbox`).
+
+**DEBUG-only test seam:** `-PaperNestDebugReceive <path>`. The Mac is not done.
+
 **Claude released — comments in exported PDFs, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** The export sheet's **Include Comments** (PDF only, off by default) writes each page's comments into the file as PDF notes that Preview and Acrobat show. New: `Sources/PaperNestExport/PDFComments.swift`, `Tests/PaperNestExportTests/CommentExportTests.swift`, `Apps/iOS/UITests/CommentExportUITests.swift`. Edited: `ExportOptions.swift` (`includesComments`), `Exporter.swift` (reads the comments, adds the notes once the file is written), `ExportSheet.swift` (the switch and its note, in the PDF section), `Localization.swift` and the en/fr/es strings (a "Comments in exported PDFs" block). **For Codex:** the switch has had no design pass. Your uncommitted string edits and the app-lock session's were left out of this commit (blobs built from HEAD). Details: TEST_MATRIX "Comments in exported PDFs".
 
 **Claude released — app lock, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** Settings → Privacy → **Require Face ID** (or Touch ID, Optic ID, Passcode) on iPhone and iPad:

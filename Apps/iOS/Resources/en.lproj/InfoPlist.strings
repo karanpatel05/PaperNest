@@ -2,3 +2,4 @@
 "CFBundleDisplayName" = "PaperNest";
 "NSCameraUsageDescription" = "PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.";
 "NSFaceIDUsageDescription" = "PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.";
+"Documents and files" = "Documents and files";

@@ -33,6 +33,35 @@
 	<string>PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.</string>
+	<!-- Files other apps send ("Open in PaperNest", Copy to PaperNest, AirDrop)
+	     are copied into Documents/Inbox and land in the library's Inbox
+	     folder (ReceivedFiles.swift). Any file: what does not become pages is
+	     kept as the file it is. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Documents and files</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+				<string>public.image</string>
+				<string>public.plain-text</string>
+				<string>public.rtf</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>com.microsoft.word.doc</string>
+				<string>org.openxmlformats.spreadsheetml.sheet</string>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<!-- iCloud sync: the container this build uses (empty = sync not set up),
 	     and permission to be woken by iCloud's silent "something changed" push. -->
 	<key>PaperNestICloudContainer</key>

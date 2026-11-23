@@ -1397,3 +1397,6 @@
 /* Comments in exported PDFs */
 "export.comments" = "Incluir comentarios";
 "export.comments.note" = "Los comentarios de cada página se añaden como notas que otras apps de PDF pueden abrir.";
+
+/* Received files */
+"received.inbox" = "Bandeja de entrada";
