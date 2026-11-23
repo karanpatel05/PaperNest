@@ -39,6 +39,8 @@ Found on the way, by the UI test:
 - **The page moves when the placing bar comes and goes.** The first test version kept the old frame. The stored spots were right.
 - **Once, on a freshly booted iPhone, the debug launch option that opens a document did nothing.** Its lookup gives up quietly, and the app stayed on Home. The test now opens the notebook from Home if the option missed. That option only exists in debug builds.
 
+- **Follow-up, same day:** the placing bar's Cancel lost its Esc shortcut. The find bar, the tool panels and the utilities column already answer Esc and can be up meanwhile. After that change, `./scripts/test.sh --filter "PlacedNote|Localization"`: 25 tests passed, 0 warnings. `xcodebuild -scheme PaperNestUI`, iOS Simulator: built, 0 warnings.
+
 **Not verified:** VoiceOver (each note is a button; the waiting page has an action that places the note in the middle); Mac interaction; a real device; night mode by eye (the icon uses the same filter as the link badges).
 
 ## 2026-11-23 — Save to Photos: pages exported as pictures go into the photo library (Claude)

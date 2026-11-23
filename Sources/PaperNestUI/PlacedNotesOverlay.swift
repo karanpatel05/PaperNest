@@ -217,8 +217,9 @@ struct NotePlacementBar: View {
                 .font(.app(.subheadline))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            // No Esc shortcut: the find bar, the tool panels and the
+            // utilities column already answer Esc and can be up meanwhile.
             Button(L10n.cancel) { model.notePlacement = nil }
-                .keyboardShortcut(.cancelAction)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("placed-note-cancel")
         }
