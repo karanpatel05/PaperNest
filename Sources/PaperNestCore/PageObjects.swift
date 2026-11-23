@@ -14,13 +14,34 @@ public struct PageObject: Identifiable, Hashable, Codable, Sendable {
     public var zKey: String
     public var payload: Payload
     public var modifiedAt: Date
+    /// Where the mark leads when its badge is tapped, or nil for an ordinary
+    /// mark — every mark saved before links existed, which encodes as it did.
+    public var link: MarkLink?
 
-    public init(id: PageObjectID = .make(), pageID: PageID, zKey: String, payload: Payload, modifiedAt: Date) {
+    public init(id: PageObjectID = .make(), pageID: PageID, zKey: String, payload: Payload, modifiedAt: Date,
+                link: MarkLink? = nil) {
         self.id = id
         self.pageID = pageID
         self.zKey = zKey
         self.payload = payload
         self.modifiedAt = modifiedAt
+        self.link = link
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, pageID, zKey, payload, modifiedAt, link
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(PageObjectID.self, forKey: .id)
+        pageID = try values.decode(PageID.self, forKey: .pageID)
+        zKey = try values.decode(String.self, forKey: .zKey)
+        payload = try values.decode(Payload.self, forKey: .payload)
+        modifiedAt = try values.decode(Date.self, forKey: .modifiedAt)
+        // A link of a kind a later build adds reads as no link here rather
+        // than failing the mark, as a text box's unknown stamp style does.
+        link = (try? values.decodeIfPresent(MarkLink.self, forKey: .link)) ?? nil
     }
 
     public enum Payload: Hashable, Codable, Sendable {

@@ -212,7 +212,7 @@ import PaperNestCore
         raw.close()
 
         let store = try LibraryStore(directory: dir.url)
-        #expect(try await store.schemaVersion() == 17)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
         let after = try await store.testAllTriggerNames()
         #expect(before.isSubset(of: after), "every earlier trigger, sync's included, is still there")
         #expect(after.subtracting(before) == Self.handwritingTriggers)

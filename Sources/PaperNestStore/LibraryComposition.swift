@@ -203,10 +203,13 @@ extension LibraryStore {
         }
         // Fresh IDs change the tie-breaker for equal z-keys. Respacing in
         // stored order preserves the exact paint order, even after sync
-        // has left tied keys. Payloads remain fully editable and unchanged.
+        // has left tied keys. Payloads remain fully editable and unchanged,
+        // and a linked mark still leads where it did: a link to a page of
+        // the source document now leads into that document.
         let keys = SortKey.evenlySpaced(count: sourceObjects.count)
         let copies = zip(sourceObjects, keys).map { object, key in
-            PageObject(pageID: destination.id, zKey: key, payload: object.payload, modifiedAt: destination.modifiedAt)
+            PageObject(pageID: destination.id, zKey: key, payload: object.payload, modifiedAt: destination.modifiedAt,
+                       link: object.link)
         }
         let current = try applyObjectChanges(on: destination.id, saving: copies, deleting: [])
         try copyCompositionRecognition(from: source, to: current)

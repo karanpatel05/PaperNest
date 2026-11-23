@@ -703,7 +703,9 @@ final class DocumentModel {
                 var updated = object
                 if part > 0 {
                     previous = try SortKey.between(previous, next)
-                    updated = PageObject(pageID: page.id, zKey: previous, payload: .ink(piece), modifiedAt: Date())
+                    // A piece cut off a linked stroke still leads where it did.
+                    updated = PageObject(pageID: page.id, zKey: previous, payload: .ink(piece), modifiedAt: Date(),
+                                         link: object.link)
                 } else {
                     updated.payload = .ink(piece); updated.modifiedAt = Date()
                 }
@@ -1116,6 +1118,74 @@ final class DocumentModel {
     /// would have to stay upright.
     nonisolated static func canRotate(_ objects: [PageObject]) -> Bool {
         !objects.isEmpty && objects.allSatisfy { if case .ink = $0.payload { true } else { false } }
+    }
+
+    // MARK: - Links on marks
+
+    /// Links a lassoed selection to a page or a web address, or takes its
+    /// link away with nil, as one undo step. The marks share one badge.
+    func linkSelection(_ expected: [PageObject], to target: PageLink.Target?, on page: Page,
+                       undoManager: UndoManager?) async throws {
+        await finishPendingHistory()
+        guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
+        guard !expected.isEmpty else { return }
+        let result = try await store.setLink(target, on: expected, expectedPage: page)
+        replace(result.page)
+        let change = InkChange(pageID: page.id, saved: result.objects, replaced: expected, deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager,
+                        actionName: target == nil ? L10n.markLinkRemove : L10n.markLinkAction)
+        await loadSelectedPageObjects()
+        session.didChange()
+    }
+
+    /// Where a link on a mark leads, as it is now.
+    enum MarkLinkDestination: Equatable {
+        /// A page of this document.
+        case page(PageID)
+        /// A page of another document, to open there.
+        case otherDocument(ItemID, PageID)
+        /// An address outside the library, asked about before it opens.
+        case web(URL)
+        /// The page is deleted or in Recently Deleted, or the address is one
+        /// PaperNest will not open.
+        case missing
+    }
+
+    func destination(of link: MarkLink) async -> MarkLinkDestination {
+        switch link.target {
+        case .url(let url):
+            return MarkLink.isFollowable(url) ? .web(url) : .missing
+        case .page(let id):
+            if pages.contains(where: { $0.id == id }) { return .page(id) }
+            guard let store, let found = try? await store.linkedPage(id) else { return .missing }
+            return found.item.id == itemID ? .page(id) : .otherDocument(found.item.id, id)
+        }
+    }
+
+    /// What a link says to the reader: its page, its document's name too when
+    /// it is another's, or its address.
+    func describe(_ link: MarkLink) async -> String {
+        switch link.target {
+        case .url(let url):
+            return L10n.linkToAddress(url.absoluteString)
+        case .page(let id):
+            if let index = pages.firstIndex(where: { $0.id == id }) { return L10n.linkToPage(index + 1) }
+            guard let store, let found = try? await store.linkedPage(id) else { return L10n.markLinkMissing }
+            return L10n.markLinkToDocumentPage(found.number, found.item.name)
+        }
+    }
+
+    /// The documents and notebooks a link may lead into, this one first.
+    func linkableDocuments() async -> [PaperNestCore.LibraryItem] {
+        guard let store, let all = try? await store.items(in: .all) else { return item.map { [$0] } ?? [] }
+        let others = all.map(\.item).filter { $0.kind != .file && $0.id != itemID }
+        return (item.map { [$0] } ?? []) + others
+    }
+
+    /// The pages of a document a link may lead to, in order.
+    func linkablePages(of id: ItemID) async -> [Page] {
+        if id == itemID { return pages }
+        return (try? await store?.pages(of: id)) ?? []
     }
 
     /// A selection edit's result, or the store's own refusal for one that

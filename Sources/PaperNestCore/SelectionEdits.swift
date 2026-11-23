@@ -163,6 +163,10 @@ public enum SelectionEdits {
     /// The copies come back bottom to top in their originals' paint order,
     /// carrying the originals' sort keys only as that order: the store gives
     /// them their places on the target page.
+    ///
+    /// Linked marks stay linked to the same place, under a link group of their
+    /// own: marks that shared a badge share a new one, apart from the
+    /// originals' (`MarkLink.group`).
     public static func copies(of objects: [PageObject], from origin: PageGeometry, onto target: PageGeometry,
                               pageID: PageID, shiftedBy shift: CGPoint = .zero,
                               at date: Date = Date()) throws -> [PageObject] {
@@ -171,6 +175,7 @@ public enum SelectionEdits {
             .concatenating(CGAffineTransform(translationX: shift.x, y: shift.y))
             .concatenating(target.pageToSource)
         let ordered = objects.sorted { ($0.zKey, $0.id.rawValue) < ($1.zKey, $1.id.rawValue) }
+        var groups: [String: String] = [:]
         let laid = try ordered.map { object -> PageObject in
             let payload: PageObject.Payload
             switch object.payload {
@@ -193,7 +198,13 @@ public enum SelectionEdits {
             case .comment:
                 throw Failure.invalid
             }
-            return PageObject(pageID: pageID, zKey: object.zKey, payload: payload, modifiedAt: date)
+            var link = object.link
+            if let original = link?.group {
+                let group = groups[original] ?? UUID().uuidString
+                groups[original] = group
+                link?.group = group
+            }
+            return PageObject(pageID: pageID, zKey: object.zKey, payload: payload, modifiedAt: date, link: link)
         }
         guard let bounds = pageBounds(of: laid, in: target) else { throw Failure.invalid }
         let page = target.pageSize

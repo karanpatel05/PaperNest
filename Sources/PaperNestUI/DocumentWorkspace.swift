@@ -96,6 +96,9 @@ struct DocumentWorkspace: View {
                 DocumentView(itemID: entry.id, session: session, retainedState: entry,
                              workspaceHeader: AnyView(tabStrip))
                     .id(entry.id)
+                    // A link on a mark that leads into another document opens
+                    // it here, beside this one, at the page it leads to.
+                    .environment(\.openLinkedPage, OpenLinkedPageAction { item, page in openLinked(page, in: item) })
             } else {
                 ProgressView(L10n.loadingLibrary)
             }
@@ -113,6 +116,12 @@ struct DocumentWorkspace: View {
     }
 
     private func finishEditing() async -> Bool { await editingGuard.finish?() ?? true }
+    private func openLinked(_ page: PageID, in item: ItemID) {
+        // Asked for first: a document already open in a tab goes to the page
+        // as it is shown, and one not yet open takes it as it loads.
+        session.requestPage(page, in: item)
+        Task { _ = await tabs.open(item, session: session, finish: finishEditing) }
+    }
     private func choose(_ id: ItemID) { Task { _ = await tabs.select(id, finish: finishEditing) } }
     private func close(_ id: ItemID, discardDrafts: Bool = false) {
         if !discardDrafts, tabs.entries.first(where: { $0.id == id })?.hasUnsavedToolDrafts == true {

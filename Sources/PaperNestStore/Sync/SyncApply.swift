@@ -233,8 +233,8 @@ extension LibraryStore {
             for mark in marks {
                 let markCopy = PageObjectID.make().rawValue
                 try db.run("""
-                    INSERT INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at)
-                    SELECT ?, ?, z_key, kind, payload_json, modified_at FROM page_objects WHERE id = ?
+                    INSERT INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at, link_json)
+                    SELECT ?, ?, z_key, kind, payload_json, modified_at, link_json FROM page_objects WHERE id = ?
                     """, [.text(markCopy), .text(copyID), .text(mark)])
                 try syncEnqueue(SyncRecordKey(.object, markCopy), change: "save", parent: copyID)
             }

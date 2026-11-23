@@ -11,7 +11,9 @@ public struct PageLink: Hashable, Sendable {
         /// An address outside the document. Only kinds a reader would expect
         /// a document to open — see `PageLink.opens(_:)`.
         case url(URL)
-        /// A page of *this* document, not an index into the file it came from.
+        /// A page by its id, not an index into the file it came from. A link
+        /// a PDF carries always leads within its own document; a link someone
+        /// put on their marks (`MarkLink`) may lead to another document.
         case page(PageID)
     }
 

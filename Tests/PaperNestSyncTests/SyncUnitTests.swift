@@ -281,6 +281,33 @@ extension LibraryStore {
         #expect(ck.recordType == "PageObject")
     }
 
+    /// Where a mark leads is content: a web address says as much as writing.
+    @Test func whereAMarkLeadsIsEncryptedAndComesBack() throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let link = #"{"group":"g","url":"https://example.com/private"}"#
+        let record = SyncRecord(key: SyncRecordKey(.object, "o"), fields: [
+            "pageID": .string("p"), "zKey": .string("V"), "kind": .string("ink"), "payload": .string("{}"),
+            "modifiedAt": .double(1), "link": .string(link),
+        ])
+        let ck = try CloudRecordMapper.cloudRecord(for: record, systemFields: nil, temporaryDirectory: scratch)
+        #expect(ck["link"] == nil)
+        #expect(ck.encryptedValues["link"] as String? == link)
+        let back = try #require(CloudRecordMapper.incoming(from: ck))
+        #expect(back.record.string("link") == link)
+    }
+
+    @Test func aLinkChangedOnOneSideAndAMarkMovedOnTheOtherBothStand() {
+        let base: SyncFields = ["pageID": .string("p"), "kind": .string("ink"), "payload": .string("{\"a\":1}"),
+                                "zKey": .string("V"), "modifiedAt": .double(1)]
+        var linked = base, moved = base
+        linked["link"] = .string(#"{"group":"g","page":"P2"}"#)
+        moved["payload"] = .string("{\"a\":2}")
+        let resolution = SyncMerge.resolve(.object, base: base, local: linked, incoming: moved)
+        #expect(!resolution.keepLocalCopy)
+        #expect(resolution.merged["link"] == linked["link"] && resolution.merged["payload"] == moved["payload"])
+    }
+
     @Test func textTooLargeForARecordTravelsAsAFile() throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }

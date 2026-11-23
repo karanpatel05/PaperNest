@@ -100,7 +100,8 @@ extension LibraryStore {
             }.first
         case .object:
             fields = try db.query("""
-                SELECT o.page_id, o.z_key, o.kind, o.payload_json, o.modified_at, a.id, a.kind, a.byte_count, a.original_filename
+                SELECT o.page_id, o.z_key, o.kind, o.payload_json, o.modified_at, a.id, a.kind, a.byte_count, a.original_filename,
+                    o.link_json
                 FROM page_objects o
                 LEFT JOIN assets a ON o.kind = 'image' AND a.id = json_extract(o.payload_json, '$.image._0.assetID')
                 WHERE o.id = ?
@@ -115,6 +116,7 @@ extension LibraryStore {
                 Self.put(&f, "assetKind", text: s, 6)
                 Self.put(&f, "assetBytes", int: s, 7)
                 Self.put(&f, "assetName", text: s, 8)
+                Self.put(&f, "link", text: s, 9)
                 return f
             }.first
         case .signature:
@@ -316,11 +318,18 @@ extension LibraryStore {
             if case .image(let placed) = payload {
                 try ensureAssetRow(placed.assetID, record: record, fallbackKind: .jpeg, bytes: nil)
             }
+            // A link is kept as it arrived, even one of a kind this build
+            // cannot read (it reads as no link here, `decodeLink`), so a newer
+            // device's link is not lost by passing through this one. Only
+            // something that is not a link at all is dropped.
+            let link: SQLValue = record.string("link").map { text in
+                (try? JSONSerialization.jsonObject(with: Data(text.utf8))) is [String: Any] ? .text(text) : .null
+            } ?? .null
             try db.run("""
-                INSERT INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at) VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at, link_json) VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET page_id = excluded.page_id, z_key = excluded.z_key, kind = excluded.kind,
-                    payload_json = excluded.payload_json, modified_at = excluded.modified_at
-                """, [.text(id), .text(pageID), v("zKey"), .text(kind), .text(payloadText), v("modifiedAt")])
+                    payload_json = excluded.payload_json, modified_at = excluded.modified_at, link_json = excluded.link_json
+                """, [.text(id), .text(pageID), v("zKey"), .text(kind), .text(payloadText), v("modifiedAt"), link])
             let item = try db.query("SELECT item_id FROM pages WHERE id = ?", [.text(pageID)]) { ItemID(rawValue: $0.text(0)) }.first
             // A private comment never moved the page's revision when it was
             // written here, and does not when it arrives from elsewhere.

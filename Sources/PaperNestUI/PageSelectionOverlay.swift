@@ -16,6 +16,9 @@ struct PageSelectionOverlay: View {
     var allowed: Set<LassoContent> = Set(LassoContent.allCases)
     let undoManager: UndoManager?
     @Binding var hiddenIDs: Set<PageObjectID>
+    /// Told what the lasso holds whenever that changes, and nothing once the
+    /// lasso is put down.
+    var selectedIDsChanged: (Set<PageObjectID>) -> Void = { _ in }
     let onOpen: (PageObject) -> Void
     @Environment(\.displayScale) private var displayScale
     /// Night mode turns everything drawn over the page, this overlay included.
@@ -32,6 +35,8 @@ struct PageSelectionOverlay: View {
     @State private var movingPreview: CGImage?
     /// Handwriting in the selection that is being turned into text.
     @State private var handwriting: HandwritingRequest?
+    /// The selection being linked to a page or a web address.
+    @State private var linkRequest: MarkLinkRequest?
     /// A resize or turn in progress from one of the selection's handles, with
     /// the exact selection and page it started from.
     @State private var handleDrag: SelectionHandleDrag?
@@ -145,9 +150,13 @@ struct PageSelectionOverlay: View {
         .onChange(of: mode) { _, _ in reset(); clearSelection() }
         // Narrowing what the lasso may hold lets go of anything it no longer may.
         .onChange(of: allowed) { _, _ in reset(); clearSelection() }
-        .onDisappear { hiddenIDs = [] }
+        .onChange(of: selectedIDs) { _, ids in selectedIDsChanged(ids) }
+        .onDisappear { hiddenIDs = []; selectedIDsChanged([]) }
         .sheet(item: $handwriting) { request in
             HandwritingSheet(model: model, request: request, undoManager: undoManager) { clearSelection() }
+        }
+        .sheet(item: $linkRequest) { request in
+            MarkLinkSheet(model: model, request: request, undoManager: undoManager) {}
         }
     }
 
@@ -202,6 +211,8 @@ struct PageSelectionOverlay: View {
                     .accessibilityIdentifier("selection-convert-text")
                 }
                 editingItems
+                Divider()
+                linkItems
                 Divider()
                 Button(L10n.selectAll) { selectAll() }.accessibilityIdentifier("selection-all")
                 Button(L10n.inlineMoveLeft) { nudge(-10, 0) }.accessibilityIdentifier("selection-left")
@@ -362,6 +373,27 @@ struct PageSelectionOverlay: View {
             Button { rotate(by: .pi / 2) } label: { Label(L10n.rotateRight, systemImage: "rotate.right") }
                 .accessibilityIdentifier("selection-rotate-right")
         }
+    }
+
+    /// Link to Page… or a web address, and Remove Link once there is one.
+    @ViewBuilder private var linkItems: some View {
+        let linked = selected.contains { $0.link != nil }
+        Button { linkRequest = MarkLinkRequest(objects: selected, page: page) } label: {
+            Label(linked ? L10n.markLinkEdit : L10n.markLinkAdd, systemImage: "link")
+        }
+        .accessibilityIdentifier("selection-link")
+        if linked {
+            Button(role: .destructive) { removeLink() } label: {
+                Label(L10n.markLinkRemove, systemImage: "minus.circle")
+            }
+            .accessibilityIdentifier("selection-link-remove")
+        }
+    }
+
+    private func removeLink() {
+        let expected = selected, snapshot = page
+        guard !expected.isEmpty else { return }
+        perform { try await model.linkSelection(expected, to: nil, on: snapshot, undoManager: undoManager) }
     }
 
     /// Paste, while the lasso holds nothing and something has been copied.

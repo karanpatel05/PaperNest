@@ -1400,3 +1400,25 @@
 
 /* Received files */
 "received.inbox" = "Bandeja de entrada";
+
+/* Links on marks */
+"marklink.add" = "Añadir enlace…";
+"marklink.edit" = "Editar enlace…";
+"marklink.remove" = "Eliminar enlace";
+"marklink.action" = "Enlace";
+"marklink.title" = "Enlace";
+"marklink.kind" = "Enlazar a";
+"marklink.kind.page" = "Una página";
+"marklink.kind.web" = "Una dirección web";
+"marklink.document" = "Documento";
+"marklink.thisdocument" = "Este documento";
+"marklink.page" = "Página";
+"marklink.page.number" = "Página %lld";
+"marklink.nopages" = "Este documento no tiene páginas.";
+"marklink.address" = "Dirección";
+"marklink.address.placeholder" = "ejemplo.com";
+"marklink.address.invalid" = "PaperNest abre páginas web, direcciones de correo (mailto:) y números de teléfono (tel:).";
+"marklink.save" = "Enlazar";
+"marklink.missing.title" = "No se puede seguir este enlace";
+"marklink.missing" = "La página a la que lleva ya no está en tu biblioteca.";
+"marklink.documentpage" = "Ir a la página %1$lld de «%2$@»";

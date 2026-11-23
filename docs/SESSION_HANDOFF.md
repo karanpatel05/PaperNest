@@ -58,6 +58,16 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — links on marks, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. Schema v18 is used: the next migration is v19.** GoodNotes-style links: lasso marks, ⋯ → **Add Link…**, then choose a page of this document, a page of another document, or a web address. A badge at the marks' corner follows the link whatever tool is in hand. A web address is asked about first with the whole address shown. **v18** adds one nullable column, `page_objects.link_json`, and rebuilds nothing. New: `Sources/PaperNestCore/MarkLink.swift`, `Sources/PaperNestStore/MarkLinks.swift`, `Sources/PaperNestExport/PDFLinks.swift`, `Sources/PaperNestUI/MarkLinkBadges.swift`, `MarkLinkSheet.swift`, `MarkLinkStrings.swift`; tests in Core, Store, Export, UI and `Apps/iOS/UITests/MarkLinkUITests.swift`. Edited:
+- Core: `PageObjects.swift`, `PageLink.swift`, `SelectionEdits.swift`.
+- Store: `Schema.swift`, `LibraryStore.swift`, `LibraryComposition.swift`, `HandwritingConversion.swift`, `StoreError.swift`, `Sync/SyncRecords.swift`, `Sync/SyncApply.swift`.
+- Sync and export: `CloudRecordMapper.swift` (field `link`, encrypted), `Exporter.swift`, `PDFComments.swift` (links written in the same pass as comments).
+- UI: `DocumentModel.swift`, `InkCanvas.swift` (now notices a link change), `PageSelectionOverlay.swift`, `DocumentWorkspace.swift`.
+- `DocumentView.swift`: `pageSurface` is split into three `@inline(never)` functions, `pageReadingLayers`, `pageMarkingLayers` and `pageSurfaceTop`.
+- `ARCHITECTURE.md`, and a "Links on marks" block in the strings.
+
+**For Codex:** the badge, the menu items and the sheet have had no design pass. Your uncommitted string and doc edits were left out of this commit (blobs built from HEAD). Details: TEST_MATRIX "Links on marks".
+
 **Claude released — the Inbox: files sent to PaperNest from other apps, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free.** On iPhone and iPad, "Open in PaperNest", Copy to PaperNest in the share sheet and AirDrop now reach PaperNest.
 - Each arrival goes into a folder called Inbox (`FolderID.inbox`, a fixed id, so no schema change), made the first time one comes.
 - One received document opens; several show the Inbox.

@@ -73,6 +73,35 @@ import PaperNestCore
         #expect(saved.first?.id == original.id)
     }
 
+    /// A link set while the canvas is up — by the lasso, an undo or sync —
+    /// changes no stroke, but it is still a change: the canvas must save the
+    /// marks back with their link, never the copies it held before.
+    @Test func aLinkSetElsewhereIsKeptWhenAStrokeIsLaterErased() throws {
+        let pageID = PageID.make()
+        let original = object(on: pageID)
+        let canvas = InkCanvasView()
+        let coordinator = InkCanvas.Coordinator()
+        coordinator.canvas = canvas
+        coordinator.show(pageID: pageID, objects: [original], sourceToView: .identity)
+        var linked = original
+        linked.link = MarkLink(target: .url(URL(string: "https://example.com")!))
+        coordinator.show(pageID: pageID, objects: [linked], sourceToView: .identity)
+
+        let seed = try #require(canvas.drawing.strokes.first?.randomSeed)
+        let conversion = InkConversion(sourceToView: .identity)
+        let pieces = [
+            InkStroke(tool: .pen, color: .black, width: 3, points: [.init(x: 30, y: 40), .init(x: 50, y: 49, time: 0.2)]),
+            InkStroke(tool: .pen, color: .black, width: 3, points: [.init(x: 80, y: 61, time: 0.5), .init(x: 100, y: 70, time: 0.7)]),
+        ]
+        canvas.drawing = PKDrawing(strokes: pieces.map { conversion.pkStroke(from: $0, seed: seed) })
+        var saved: [PageObject] = [], deleted: [PageObject] = []
+        coordinator.onChange = { saving, deleting in saved = saving; deleted = deleting }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        #expect(saved.count == 2)
+        #expect(saved.allSatisfy { $0.link == linked.link }, "both pieces of the erased stroke still lead there")
+        #expect(deleted.isEmpty)
+    }
+
     private func object(on pageID: PageID) -> PageObject {
         PageObject(pageID: pageID, zKey: "a", payload: .ink(InkStroke(
             tool: .pen, color: .black, width: 3,

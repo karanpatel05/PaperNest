@@ -35,11 +35,15 @@ extension LibraryStore {
             let objects = try objects(on: pageID)
             let current = Dictionary(uniqueKeysWithValues: objects.map { ($0.id, $0) })
             guard expected.allSatisfy({ current[$0.id] == $0 }) else { throw StoreError.pageObjectsChanged }
+            // Writing that led somewhere still does once it is typed, when
+            // every stroke of it led to the same place.
+            let links = Set(expected.map { $0.link?.target })
             let box = PageObject(
                 pageID: pageID, zKey: try SortKey.between(objects.last?.zKey, nil),
                 payload: .text(TextBox(frame: frame, text: words, fontSize: fontSize, color: color,
                                        alignment: .leading)),
-                modifiedAt: Date())
+                modifiedAt: Date(),
+                link: links.count == 1 ? links.first!.map { MarkLink(target: $0) } : nil)
             let removed = keepingInk ? [] : expected
             let updated = try applyObjectChanges(on: pageID, saving: [box], deleting: removed.map(\.id))
             return (updated, box, removed)

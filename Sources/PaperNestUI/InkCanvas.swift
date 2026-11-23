@@ -146,21 +146,31 @@ struct InkCanvas: UIViewRepresentable {
         /// Each stroke on the canvas, by seed: the objects it is stored as,
         /// and its shape when stored (to notice moves and erasing).
         private var known: [UInt32: (objects: [PageObject], shape: [StrokeShape])] = [:]
+        /// What the canvas knows of a mark: what it draws, and where it leads.
+        /// A link set or taken away elsewhere (the lasso, an undo, sync) is a
+        /// change from outside like any other, so the strokes held here never
+        /// write an old link back over a new one.
+        struct MarkState: Hashable {
+            let payload: PageObject.Payload
+            let link: MarkLink?
+            init(_ object: PageObject) { payload = object.payload; link = object.link }
+        }
+
         /// The objects the canvas shows, including its own unsaved changes.
-        private var shown: [PageObjectID: PageObject.Payload] = [:]
+        private var shown: [PageObjectID: MarkState] = [:]
         /// The objects the model last reported, and the states the canvas
         /// has sent since (oldest first). SwiftUI can refresh the canvas
         /// before a change is saved; the model then still reports an older
         /// state, which must not count as an outside change (reloading would
         /// drop the new stroke for a moment and wipe the undo history).
-        private var modelState: [PageObjectID: PageObject.Payload] = [:]
-        private var pending: [[PageObjectID: PageObject.Payload]] = []
+        private var modelState: [PageObjectID: MarkState] = [:]
+        private var pending: [[PageObjectID: MarkState]] = []
         private var topZKey: String?
         private var isLoading = false
         private var nextSeed: UInt32 = 1
 
         func show(pageID: PageID, objects: [PageObject], sourceToView: CGAffineTransform) {
-            let incoming = Dictionary(objects.map { ($0.id, $0.payload) }, uniquingKeysWith: { a, _ in a })
+            let incoming = Dictionary(objects.map { ($0.id, MarkState($0)) }, uniquingKeysWith: { a, _ in a })
             if pageID == self.pageID, sourceToView == conversion.sourceToView {
                 if let caughtUp = pending.firstIndex(of: incoming) {
                     pending.removeFirst(caughtUp + 1)
@@ -190,7 +200,7 @@ struct InkCanvas: UIViewRepresentable {
                 strokes.append(stroke)
                 known[seed] = ([object], [StrokeShape(stroke)])
             }
-            shown = Dictionary(objects.map { ($0.id, $0.payload) }, uniquingKeysWith: { a, _ in a })
+            shown = Dictionary(objects.map { ($0.id, MarkState($0)) }, uniquingKeysWith: { a, _ in a })
             modelState = shown
             pending = []
             topZKey = (objects.map(\.zKey) + [zKeyFloor].compactMap { $0 }).max()
@@ -260,7 +270,7 @@ struct InkCanvas: UIViewRepresentable {
             }
             guard !saving.isEmpty || !deleting.isEmpty else { return }
             for object in deleting { shown[object.id] = nil }
-            for object in saving { shown[object.id] = object.payload }
+            for object in saving { shown[object.id] = MarkState(object) }
             pending.append(shown)
             onChange?(saving, deleting)
         }
@@ -306,7 +316,8 @@ struct InkCanvas: UIViewRepresentable {
                 }
                 let zKey = (try? SortKey.between(topZKey, nil)) ?? UUID().uuidString
                 topZKey = zKey
-                return PageObject(pageID: pageID, zKey: zKey, payload: .ink(ink), modifiedAt: Date())
+                // A piece of a linked stroke, cut off by the eraser, still leads there.
+                return PageObject(pageID: pageID, zKey: zKey, payload: .ink(ink), modifiedAt: Date(), link: old.first?.link)
             }
         }
     }

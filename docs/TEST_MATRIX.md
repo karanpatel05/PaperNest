@@ -1,3 +1,49 @@
+## 2026-11-23 — Links on marks: lasso ink, text or a picture to a page or a web address (Claude)
+
+A GoodNotes feature PaperNest lacked. Select marks with the lasso, then ⋯ → **Add Link…**. Choose a page of this document, a page of another document, or a web address. A small badge then sits at the marks' top-right corner. A tap on it follows the link, whatever tool is in hand: pen, highlighter, eraser, lasso, shapes. ⋯ also offers **Edit Link…** and **Remove Link**. iPhone, iPad and Mac (the Mac was built, not driven by hand).
+
+**How**
+- **Schema v18:** one nullable column, `page_objects.link_json`. Nothing is rebuilt, so every sync (v10) and handwriting (v17) trigger stays. The next migration is v19.
+- **`PageObject.link`** holds a `MarkLink`: a group id, plus a page (by id, in any document) or an address. Marks linked together share a group and show one badge. A link that cannot be read (damaged, or a kind a later build adds) reads as no link, and the page keeps its marks.
+- **Store:** `LibraryStore.setLink` writes all the marks in one guarded write and one undo step. A selection that changed meanwhile is refused (`pageObjectsChanged`). So is an address PaperNest will not open (`invalidLinkTarget`: only http, https, mailto and tel), and so is a deleted page or a page in Recently Deleted (`linkTargetMissing`). `linkedPage` finds a page's document and its number as the reader numbers it now.
+- **Paths that build a new mark from an old one keep the link:**
+  - lasso Duplicate, Copy and Paste, with a new group, so a copy gets a badge of its own;
+  - page duplication and merging documents;
+  - eraser pieces, both the vector eraser and PencilKit's;
+  - handwriting turned to text, when every stroke led to the same place;
+  - sync's conflict copy of a page.
+- **Found and fixed on the way:** the PencilKit canvas compared marks by drawing only. A link set or undone while the pen was up would have been written back without it on the next erase. The canvas now notices a link change.
+- **Following a link:** a page of this document turns to it. Another document opens beside this one as a tab, at that page (`EnvironmentValues.openLinkedPage`, set by `DocumentWorkspace`). A web address is asked about first, with the whole address shown, as the PDF's own links are. A link to a page that is gone says so.
+- **While the lasso holds linked marks, their badge stands down.** The selection bar sits where the badge would be, and ⋯ offers Edit Link….
+- **Sync:** the encrypted field `link`. A link set here and a move made there are both kept.
+- **Export:** links become PDF `/Link` annotations, in the same pass as comments. A page in the file gets a GoTo, an address gets a URI, and no border is drawn. A link to a page the file does not hold is left out.
+- **`DocumentView.pageSurface`** is split into three `@inline(never)` functions, per the device-stack rule in CLAUDE.md, so the badge layer does not lengthen one function's chain.
+- Strings: `MarkLinkStrings.swift`, and a "Links on marks" block in en/fr/es.
+
+| Check | Result |
+|---|---|
+| `MarkLinkTests` (Core, 9 incl. parameterized: stored form, unknown kind, addresses kept and refused, one badge per group, copies get their own group, resize/turn keep it) | **Passed** |
+| `MarkLinkStoreTests` (12: one write and one group; address kept and removed; undo; stale selection, bad address, deleted page, trashed document, comment and other-page refused; `linkedPage` numbering; page duplication, merge and paste keep links; unreadable link costs nothing; **v17 library opens at v18 with the same triggers and indexes**) | **12 passed** |
+| `SyncUnitTests` + `SyncScenarioTests` (new: link field encrypted and read back; link on one side and move on the other merge; a link reaches another device and its removal does too; link here and move there both kept) | **53 passed** |
+| `LinkExportTests` (5: GoTo to the right page and URI with the right address, area over the ink, no border; a link to a page not in the file is left out; a password keeps them; on a cropped, turned page the area lies over the ink; the exported file imported again has links PaperNest's own reader follows) and `CommentExportTests` | **14 passed** |
+| `MarkLinkWorkflowTests` (6: one undo step and one badge; Remove Link undone; stale selection refused with no undo step; following to this document, another, the web, a script address, Recently Deleted and a deleted page; another document opens as a tab and shows the page on first load; move, resize, duplicate and a partial erase keep the link) | **6 passed** |
+| `InkCanvasCoordinatorTests` on iOS (`PaperNest-Canvas`, iPhone 17, iOS 27.0), incl. the new "a link set elsewhere is kept when a stroke is later erased" | **8 passed** |
+| `MarkLinkUITests` (3), iPhone 17 and iPad Pro 13, iOS 27.0: link ink to page 3, the badge reads "Go to page 3", and a tap on it with the **pen** in hand turns to page 3 and draws nothing; a script address refused in the sheet, `example.com/notes` saved as `https://…`, the tap asks first with the whole address, Remove Link and Undo; a link into another notebook opens it at its page 2 | **3 passed on each device.** First iPhone run: 2 failures, both my test expecting "On" where the value reads "Selected"; fixed and rerun. |
+| The four lasso UI tests in `HandwritingUITests` (Delete/Duplicate, Cut/Paste, handles, French and Spanish menu), same two devices | **4 passed on each** |
+| `./scripts/test.sh` (whole Mac suite, on `1c0cae6` + this slice) | **1,760 tests, 0 failures, 0 warnings** |
+| After `5fec50d` (Inbox) landed: its diff and this slice together in the copy, `LocalizationTests`, the link suites, `ReceivedInboxTests`, `ReceivedFilesWorkflowTests`, `AppFontTests`, sync, `build-for-testing` (iOS) | **116 tests passed, 0 warnings; the iOS test build succeeded** |
+| `./scripts/build-mac-app.sh`; `build-for-testing`, `PaperNest-iOS` and `PaperNest-Canvas` | **Built, 0 warnings** |
+
+**Limits, not bugs:**
+- An older build that re-saves a linked mark sends it without its link, which then clears it on every device. A layout-version bump would make older builds refuse every mark instead.
+- Setting a link on ink counts as an ink change, so that page's handwriting is read again.
+- Links appear on the current page only, and not in presentation mode.
+- A link into another document cannot be written into an exported PDF.
+
+**Not verified:** the Mac app driven by hand; VoiceOver and Dynamic Type in the sheet; the sheet in French and Spanish on a phone (the strings are in, the lasso menu test passed in fr/es); Apple Pencil on a device; opening an exported file in Preview or Acrobat (read back with PDFKit only). On iPhone, the way back to the first notebook after following a link is the workspace's tab menu; its placement was not checked.
+
+**For Codex:** the badge, the menu items and the sheet have had no design pass. Identifiers: `selection-link`, `selection-link-remove`, `mark-link`, `marklink-kind-page`, `marklink-kind-web`, `marklink-document`, `marklink-document-row`, `marklink-page-<n>`, `marklink-address`, `marklink-address-invalid`, `marklink-save`, `marklink-cancel`. Screenshots: `/tmp/pn-marklink-shots`.
+
 ## 2026-11-23 — The Inbox: files sent to PaperNest from other apps (Claude)
 
 Owner: "Start the next feature". This is inventory row 11, the system Inbox in the confirmed F2 scope (reference photo 1's file manager). Before this, nothing reached PaperNest from outside: it registered no document types and handled no opened URLs, so "Open in PaperNest", Copy to PaperNest in the share sheet and AirDrop could not reach it. iPhone and iPad.

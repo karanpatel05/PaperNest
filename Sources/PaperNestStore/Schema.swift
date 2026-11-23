@@ -392,5 +392,14 @@ enum Schema {
             DELETE FROM search_index WHERE page_id = OLD.page_id AND field = 'ink';
         END;
         """),
+        // Where a mark leads when its badge is tapped (`MarkLinks.swift`): a
+        // page of any document, or a web address. On the mark's own row, so
+        // moving, resizing, copying, undoing and syncing a mark carry it. A
+        // column added, nothing rebuilt, so v10's sync triggers and v17's
+        // handwriting triggers stay exactly where they were. Null for every
+        // mark that was there before.
+        Migration(version: 18, sql: """
+        ALTER TABLE page_objects ADD COLUMN link_json TEXT;
+        """),
     ]
 }

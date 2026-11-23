@@ -62,7 +62,7 @@ Library/
 
 Tests cover each step: `DurabilityTests`, `LibraryStoreTests`, `DeletionTests`.
 
-### Schema (v17)
+### Schema (v18)
 
 `folders`, `items`, `tags`/`item_tags`, `assets` (keyed by SHA-256, with `availability` local or remoteOnly), `pages`, `page_transform_history`, `page_objects` (ink/text/image/comment JSON payloads), `page_recognition` (OCR, stale when `source_revision` is older than the page's revision), `file_items` (one row per general file: its bytes and what they are), and `search_index` (FTS5, `unicode61 remove_diacritics 2`, derived and rebuildable, holding `title`, `ocr`, `text` and `pdfText` rows).
 
@@ -74,7 +74,7 @@ Sync took **v10**. **v11** adds `bookmarks`, the reader's own place-marks: one r
 - `handwriting_recognition`: a page's handwriting as read, with the ink count it was read at, the engine, and the lines with their confidences.
 - `page_ink_generation`: a per-page count of ink changes. Three triggers on `page_objects` ink rows (`handwriting_ink_inserted`, `_updated`, `_deleted`) keep it, and they also delete the page's `ink` search row. So stale handwriting never answers a search, whatever wrote the ink: an edit, undo, sync, a restore or a purge.
 
-A text box or an image moves neither. The results are derived, not synced, and kept in the backup like OCR. Nothing is rebuilt; v17 adds only its three triggers to v10's (`HandwritingSearchTests`).  The next migration is v18. Shape annotations and embedded PDF text needed none: shapes save as ordinary ink, and `search_index` is derived, rebuildable and has an unconstrained `field`. See `Sources/PaperNestStore/Schema.swift`.
+A text box or an image moves neither. The results are derived, not synced, and kept in the backup like OCR. Nothing is rebuilt; v17 adds only its three triggers to v10's (`HandwritingSearchTests`). **v18** (since 2026-11-23, links on marks) adds one nullable column, `page_objects.link_json`: where a mark leads when its badge is tapped (`MarkLink`: a group shared by the marks linked together, and a page of any document or a web address). On the mark's own row, so moving, resizing, copying, undoing and syncing a mark carry it; every path that builds a new mark from an old one passes it on (`SelectionEdits.copies` under a new group, page duplication and merging, eraser pieces, handwriting turned to text, sync's conflict copy). A link that cannot be read reads as none. Synced as the encrypted field `link`. Exported PDFs carry it as `/Link` annotations (`PDFLinks`). Only a column added, so every trigger stays (`MarkLinkStoreTests`). The next migration is v19. Shape annotations and embedded PDF text needed none: shapes save as ordinary ink, and `search_index` is derived, rebuildable and has an unconstrained `field`. See `Sources/PaperNestStore/Schema.swift`.
 
 ### Ordering
 

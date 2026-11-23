@@ -349,6 +349,57 @@ import PaperNestCore
         try await expectSame(pad, mac)
     }
 
+    /// A link put on marks reaches the other device, encrypted on the way,
+    /// and taking it away does too.
+    @Test func aLinkOnMarksReachesEveryDevice() async throws {
+        let cloud = FakeCloud()
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        let notebook = try await pad.makeNotebook("Linked", pages: 2)
+        let pages = try await pad.pages(notebook)
+        let stroke = try await pad.draw(on: pages[0])
+        let page = try #require(try await pad.store.page(pages[0].id))
+        let url = URL(string: "https://example.com/reading")!
+        let linked = try await pad.store.setLink(.url(url), on: [stroke], expectedPage: page)
+        await sync(pad, mac)
+        #expect(try await mac.store.objects(on: pages[0].id).first?.link == linked.objects[0].link)
+        try await expectSame(pad, mac)
+
+        let onMac = try #require(try await mac.store.page(pages[0].id))
+        _ = try await mac.store.setLink(nil, on: try await mac.store.objects(on: pages[0].id), expectedPage: onMac)
+        await sync(mac, pad)
+        #expect(try await pad.store.objects(on: pages[0].id).first?.link == nil)
+        try await expectSame(pad, mac)
+    }
+
+    /// Linking marks here while they are moved there keeps both: where the
+    /// mark is and where it leads are different things.
+    @Test func aLinkHereAndAMoveThereAreBothKept() async throws {
+        let cloud = FakeCloud()
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        let notebook = try await pad.makeNotebook("Linked", pages: 2)
+        let pages = try await pad.pages(notebook)
+        let stroke = try await pad.draw(on: pages[0])
+        await sync(pad, mac)
+
+        let page = try #require(try await pad.store.page(pages[0].id))
+        let linked = try await pad.store.setLink(.page(pages[1].id), on: [stroke], expectedPage: page)
+        var moved = stroke
+        if case .ink(var ink) = stroke.payload {
+            ink.points = ink.points.map { InkPoint(x: $0.x + 100, y: $0.y + 50) }
+            moved.payload = .ink(ink)
+        }
+        try await mac.store.saveObject(moved)
+        await sync(pad, mac)
+
+        let kept = try #require(try await pad.store.objects(on: pages[0].id).first)
+        #expect(kept.payload == moved.payload)
+        #expect(kept.link == linked.objects[0].link)
+        #expect(pad.sync.conflicts.isEmpty && mac.sync.conflicts.isEmpty)
+        try await expectSame(pad, mac)
+    }
+
     @Test func aDeletedPageIsKeptAsATombstoneWhileSyncIsOn() async throws {
         let cloud = FakeCloud()
         let pad = try await TestDevice.syncing("iPad", cloud: cloud)

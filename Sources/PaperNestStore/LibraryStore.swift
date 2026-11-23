@@ -876,11 +876,20 @@ public actor LibraryStore {
     // MARK: - Page objects and recognition
 
     public func objects(on pageID: PageID) throws -> [PageObject] {
-        try db.query("SELECT id, page_id, z_key, payload_json, modified_at FROM page_objects WHERE page_id = ? ORDER BY z_key, id",
+        try db.query("SELECT id, page_id, z_key, payload_json, modified_at, link_json FROM page_objects WHERE page_id = ? ORDER BY z_key, id",
                      [.text(pageID.rawValue)]) {
             PageObject(id: PageObjectID(rawValue: $0.text(0)), pageID: PageID(rawValue: $0.text(1)), zKey: $0.text(2),
-                       payload: try decoder.decode(PageObject.Payload.self, from: Data($0.text(3).utf8)), modifiedAt: $0.date(4))
+                       payload: try decoder.decode(PageObject.Payload.self, from: Data($0.text(3).utf8)), modifiedAt: $0.date(4),
+                       link: Self.decodeLink($0.optionalText(5)))
         }
+    }
+
+    /// A mark's stored link, or nil. A link of a kind a later build adds, or
+    /// one that cannot be read, reads as no link: it must never cost the
+    /// page its marks.
+    static func decodeLink(_ text: String?) -> MarkLink? {
+        guard let text else { return nil }
+        return try? JSONDecoder().decode(MarkLink.self, from: Data(text.utf8))
     }
 
     public func saveObject(_ object: PageObject) throws {
@@ -956,9 +965,10 @@ public actor LibraryStore {
     /// Internal so a store extension can write objects inside its own
     /// transaction (a new notebook page's headings).
     func upsertObjectRow(_ object: PageObject) throws {
-        try db.run("INSERT OR REPLACE INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at) VALUES (?, ?, ?, ?, ?, ?)", [
+        try db.run("INSERT OR REPLACE INTO page_objects (id, page_id, z_key, kind, payload_json, modified_at, link_json) VALUES (?, ?, ?, ?, ?, ?, ?)", [
             .text(object.id.rawValue), .text(object.pageID.rawValue), .text(object.zKey), .text(object.payload.kind),
             .text(try json(object.payload)), .date(object.modifiedAt),
+            try object.link.map { .text(try json($0)) } ?? .null,
         ])
     }
 

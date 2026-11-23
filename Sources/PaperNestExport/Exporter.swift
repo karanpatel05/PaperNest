@@ -197,14 +197,23 @@ public struct Exporter: Sendable {
         // layout the page is written with. Added as notes once the file is
         // finished, whichever way each page was written.
         var comments: [Int: (texts: [String], layout: PaperLayout)] = [:]
+        // Each page's links on marks, always: they are part of what the page
+        // shows, as its drawing is. Where each page lands in this file, for
+        // links that lead to one; the first wins for a page given twice.
+        var links: [Int: [PDFLinks.Spec]] = [:]
+        var exported: [PageID: Int] = [:]
+        for (index, page) in pages.enumerated() where exported[page.id] == nil { exported[page.id] = index }
         for (index, page) in pages.enumerated() {
             try Task.checkCancellation()
             let pageSize = page.geometry.pageSize
             let layout = PaperLayout(pageSize: pageSize, paper: options.paperSize)
+            let objects = try await renderer.store.objects(on: page.id)
             if options.includesComments {
-                let texts = try await renderer.store.objects(on: page.id).compactMap(\.commentText)
+                let texts = objects.compactMap(\.commentText)
                 if !texts.isEmpty { comments[index] = (texts, layout) }
             }
+            let specs = PDFLinks.specs(for: objects, on: page, layout: layout, exported: exported)
+            if !specs.isEmpty { links[index] = specs }
             // The resolution the page will be drawn at, which also decides
             // how large a placed image needs decoding. Same arithmetic as
             // `pdfSource`, which is where the page's own content gets it.
@@ -334,7 +343,7 @@ public struct Exporter: Sendable {
         } else if !untouched.isEmpty {
             try Self.replaceWithSourcePages(untouched, in: url, password: password, protection: protection)
         }
-        try PDFComments.attach(comments, to: url, password: password, protection: protection)
+        try PDFComments.attach(comments, links: links, to: url, password: password, protection: protection)
         // The copies are read lazily from the documents they came from, which
         // must therefore outlive the write. Scope alone is not a guarantee
         // once the optimizer is involved, and every run here is Debug.

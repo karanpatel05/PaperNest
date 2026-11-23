@@ -2101,6 +2101,9 @@ private struct PageViewer: View {
     @State private var selectedMark: PageObjectID?
     @State private var pageFrame: CGRect = .zero
     @State private var lassoHiddenIDs: Set<PageObjectID> = []
+    /// What the lasso holds. Its links' badges stand down meanwhile: the
+    /// selection bar sits where they would, and ⋯ offers Edit Link….
+    @State private var lassoSelectedIDs: Set<PageObjectID> = []
 
     static let zoomSteps = PageZoom.steps
 
@@ -2355,7 +2358,7 @@ private struct PageViewer: View {
         let size = held.map { CGSize(width: $0.width * zoom / textSession.canvasZoom,
                                      height: $0.height * zoom / textSession.canvasZoom) }
             ?? CGSize(width: fitted.width * zoom, height: fitted.height * zoom)
-        return PageImageView(page: page, pixelSize: max(size.width, size.height) * displayScale,
+        let base = PageImageView(page: page, pixelSize: max(size.width, size.height) * displayScale,
                       accessibilityLabel: L10n.pageLabel(index + 1, of: model.pages.count),
                       includesInk: !active || pageShowsInk || pageDrawsProtectedInk(on: page),
                       excludingObjectIDs: (textSession.page?.id == page.id ? textSession.excludedIDs : [])
@@ -2369,6 +2372,21 @@ private struct PageViewer: View {
                 return false
             }.count) : "")
             .frame(width: size.width, height: size.height)
+        // Three runs of layers, each added by a function of its own and called
+        // one inside the other, so no one function holds the whole chain on
+        // a device's 1 MB main-thread stack (CLAUDE.md).
+        return pageSurfaceTop(pageMarkingLayers(pageReadingLayers(base, page: page, active: active, size: size, in: proxy),
+                                                page: page, active: active, size: size, in: proxy),
+                              page: page, index: index, active: active, size: size)
+    }
+
+    /// What lies over the page while it is read: find's and Read Aloud's
+    /// highlights, the page's own words and links, and the marks that can be
+    /// picked up and moved.
+    @inline(never)
+    private func pageReadingLayers<Content: View>(_ content: Content, page: Page, active: Bool, size: CGSize,
+                                                  in proxy: GeometryProxy) -> some View {
+        content
             // What find found on this page. It takes no touches.
             .overlay {
                 if let find, find.isPresented {
@@ -2436,6 +2454,13 @@ private struct PageViewer: View {
                         zoom: zoom, undoManager: undoManager)
                 }
             }
+    }
+
+    /// The tool in hand: the lasso, a shape, or the ink canvas.
+    @inline(never)
+    private func pageMarkingLayers<Content: View>(_ content: Content, page: Page, active: Bool, size: CGSize,
+                                                  in proxy: GeometryProxy) -> some View {
+        content
             .overlay {
                 if active && isMarkingUp && inkTool == .lasso {
                     let pageSize = page.geometry.pageSize
@@ -2446,7 +2471,7 @@ private struct PageViewer: View {
                             .intersection(CGRect(origin: .zero, size: size)),
                         mode: tools.lassoMode, selectAllRequest: selectAllRequest, enablesTwoFingerNavigation: isContinuous,
                         allowed: tools.lassoContent, undoManager: undoManager,
-                        hiddenIDs: $lassoHiddenIDs) { object in
+                        hiddenIDs: $lassoHiddenIDs, selectedIDsChanged: { lassoSelectedIDs = $0 }) { object in
                             onLeaveSelection()
                             switch object.payload {
                             case .text: textSession.select(object, on: page, sourceToView: mapping, zoom: zoom); textSession.edit()
@@ -2501,6 +2526,29 @@ private struct PageViewer: View {
                 }
             }
             #endif
+    }
+
+    /// What lies over everything else on the page: links on marks, the tap
+    /// that makes another page the current one, the bookmark ribbon, and
+    /// night mode.
+    @inline(never)
+    private func pageSurfaceTop<Content: View>(_ content: Content, page: Page, index: Int, active: Bool,
+                                               size: CGSize) -> some View {
+        content
+            // Links on marks, over every tool, so a tap on a badge follows
+            // its link whatever is in hand.
+            .overlay {
+                if active {
+                    let pageSize = page.geometry.pageSize
+                    MarkLinkBadges(model: model, page: page,
+                        sourceToView: page.geometry.sourceToPage.concatenating(
+                            CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
+                        hiddenIDs: lassoHiddenIDs
+                            .union(isMarkingUp && inkTool == .lasso ? lassoSelectedIDs : [])
+                            .union(textSession.page?.id == page.id ? textSession.excludedIDs : []),
+                        showPage: { activate($0, fromScroll: false) })
+                }
+            }
             .onGeometryChange(for: CGRect.self) { pageProxy in
                 pageProxy.frame(in: .global)
             } action: { if active { pageFrame = $0 } }

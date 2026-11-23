@@ -43,10 +43,12 @@ enum PDFComments {
     }
 
     /// Adds `comments` — by page index, each with the layout that page was
-    /// written with — to the PDF at `url`, and writes it again in place.
-    static func attach(_ comments: [Int: (texts: [String], layout: PaperLayout)], to url: URL,
+    /// written with — and the links on marks (`PDFLinks`) to the PDF at
+    /// `url`, and writes it again in place, once for both.
+    static func attach(_ comments: [Int: (texts: [String], layout: PaperLayout)],
+                       links: [Int: [PDFLinks.Spec]] = [:], to url: URL,
                        password: String?, protection: AuthorProtection?) throws {
-        guard !comments.isEmpty else { return }
+        guard !comments.isEmpty || !links.isEmpty else { return }
         guard let document = PDFDocument(url: url) else { throw ExportError.writeFailed }
         // Encrypted by the context, and locked: annotations added to a locked
         // document are not written.
@@ -54,13 +56,13 @@ enum PDFComments {
             guard document.unlock(withPassword: password), !document.isLocked else { throw ExportError.writeFailed }
         }
         try PDFKitAnnotationLock.run {
+            for (index, specs) in links.sorted(by: { $0.key < $1.key }) {
+                guard let page = document.page(at: index) else { throw ExportError.writeFailed }
+                PDFLinks.add(specs, to: page, in: document, paperToPDF: paperToPDF(page))
+            }
             for (index, entry) in comments.sorted(by: { $0.key < $1.key }) {
                 guard let page = document.page(at: index) else { throw ExportError.writeFailed }
-                // Paper space is the upright page as written: a drawn page's
-                // box is the sheet, a copied page's is its own, perhaps
-                // offset and turned by `/Rotate`. One mapping covers both.
-                let paperToPDF = PageGeometry.pdfToSource(box: page.bounds(for: .cropBox),
-                                                          rotationDegrees: page.rotation).inverted()
+                let paperToPDF = paperToPDF(page)
                 for (text, rect) in zip(entry.texts, noteRects(count: entry.texts.count, layout: entry.layout)) {
                     let note = PDFAnnotation(bounds: rect.applying(paperToPDF), forType: .text, withProperties: nil)
                     note.contents = text
@@ -90,5 +92,12 @@ enum PDFComments {
             try? FileManager.default.removeItem(at: staged)
             throw ExportError.writeFailed
         }
+    }
+
+    /// Paper space is the upright page as written: a drawn page's box is the
+    /// sheet, a copied page's is its own, perhaps offset and turned by
+    /// `/Rotate`. One mapping covers both.
+    private static func paperToPDF(_ page: PDFPage) -> CGAffineTransform {
+        PageGeometry.pdfToSource(box: page.bounds(for: .cropBox), rotationDegrees: page.rotation).inverted()
     }
 }

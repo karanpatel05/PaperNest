@@ -29,6 +29,11 @@ public enum StoreError: Error, Equatable, Sendable {
     /// Refused rather than quietly skipped, so no caller can believe a mark
     /// was recoloured when it was left alone.
     case cannotRecolor
+    /// A link to an address PaperNest will not open (`MarkLink.isFollowable`).
+    case invalidLinkTarget
+    /// A link to a page that is not there to go to: deleted, or in a
+    /// document in Recently Deleted.
+    case linkTargetMissing
     case io(String)
     /// A migration left dangling references behind; the library is rolled
     /// back to its previous, consistent version.
