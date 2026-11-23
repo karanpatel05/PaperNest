@@ -237,8 +237,7 @@ import PaperNestCore
         raw.close()
 
         let store = try LibraryStore(directory: dir.url)
-        #expect(try await store.schemaVersion() == 18)
-        #expect(Schema.latestVersion == 18)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
         #expect(try await store.testAllTriggerNames() == triggers, "nothing rebuilt: sync's and handwriting's triggers stay")
         #expect(try await store.testAllIndexNames() == indexes)
         let (_, pages) = try await notebook(store)
