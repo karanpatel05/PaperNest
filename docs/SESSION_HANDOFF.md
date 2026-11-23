@@ -58,6 +58,14 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — zoom window for handwriting, 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** **Zoom Window** in the bottom bar (iPhone and iPad) opens a strip along the foot of the editor. It shows a box on the page, magnified; writing there lands small inside the box. A stroke ending in the strip's right edge moves the box on along the line. The strip also has Move Back, Move On, New Line, Zoom In/Out and Close, and the box has a drag handle on the page. New: `Sources/PaperNestCore/ZoomWindow.swift`, `Sources/PaperNestUI/ZoomWindowPanel.swift`, `ZoomWindowStrings.swift`, `Tests/PaperNestCoreTests/ZoomWindowTests.swift`, `Apps/iOS/UITests/ZoomWindowUITests.swift`. Edited:
+- `InkCanvas.swift`: an identifier option and a "stroke began" hook.
+- `InkConversion.swift`: **saved ink is drawn no narrower than 3 points in the canvas.** PencilKit dropped finer strokes, so fine ink vanished on a phone whenever a pen was in hand. This was found during this work and affects every notebook.
+- `DocumentView.swift`: `PageViewer`, the existing bottom inset, overlay and background, and a `studioPalette` button.
+- `InkCanvasCoordinatorTests.swift`, and a "Zoom window" block in the strings.
+
+**For Codex:** the strip, the box and its handle have had no design pass. Your uncommitted string and doc edits were left out of this commit (blobs built from HEAD). Details: TEST_MATRIX "Zoom window for handwriting".
+
 **Claude released — notes placed at a spot on the page (Reader list R6, its second half), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** A comment can be pinned to a spot on its page: Comments → **Place on Page**, a tap on the page, then the words. The note shows as a small icon on the current page. A tap opens it, a drag moves it, and its editor has **Move on Page** and **Remove from Page** (it stays a comment of the whole page). An exported PDF with comments has it as a note at that spot; comments without a spot still go down the corner column. Things to know:
 - The comment payload gains an optional `spot` (source space, like ink). With no spot it encodes byte for byte as before. A build from before spots reads a placed note as a comment of the whole page, and **if that older build edits it, the spot is dropped** and the note goes back to the whole page.
 - Place and Move are off while the editor has unsaved words (a footer says to save first), so Cancel never drops typing.

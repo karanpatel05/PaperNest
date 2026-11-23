@@ -1441,3 +1441,13 @@
 "notes.placed.onpage" = "On the page";
 "notes.placed.changed" = "The note was changed somewhere else, so it stays where it was.";
 "notes.placed.savefirst" = "Save your changes to place or move the note.";
+
+/* Zoom window */
+"zoomwindow.title" = "Zoom Window";
+"zoomwindow.back" = "Move Back";
+"zoomwindow.next" = "Move On";
+"zoomwindow.newline" = "New Line";
+"zoomwindow.close" = "Close Zoom Window";
+"zoomwindow.area" = "Zoom window area";
+"zoomwindow.move" = "Move the zoom window area";
+"zoomwindow.strip" = "Zoom window writing area";

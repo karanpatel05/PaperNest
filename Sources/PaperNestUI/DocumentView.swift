@@ -107,6 +107,8 @@ struct DocumentView: View {
     /// iPad: the PencilKit ink layer is over the page (pass 7).
     @State private var isMarkingUp = false
     @State private var isFingerDrawing = false
+    /// The zoom window for handwriting (iOS): a magnified strip along the foot.
+    @State private var isShowingZoomWindow = false
     @State private var renameText = ""
     @State private var zoom: CGFloat = 1
     /// Find in document: the bar under the toolbar and the hits over the page.
@@ -251,7 +253,7 @@ struct DocumentView: View {
                                onLeaveSelection: { isMarkingUp = false },
                                appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
-                               textSelection: textSelection)
+                               textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow)
                         // One point of padding keeps the scroll view from
                         // extending under the toolbar above it. Without it
                         // the hidden top of a page taller than the screen
@@ -272,7 +274,8 @@ struct DocumentView: View {
                                appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection,
-                               twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone)
+                               twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
+                               zoomWindowShown: $isShowingZoomWindow)
                     }
                 }
             }
@@ -1437,6 +1440,9 @@ struct DocumentView: View {
                 .accessibilityValue(isMarkingUp ? L10n.selectionOn : L10n.selectionOff)
                 .accessibilityIdentifier("studio-drawing-toggle")
                 .help(L10n.displayDrawingMode)
+                #if os(iOS)
+                zoomWindowToggle
+                #endif
                 Button { isShowingDisplaySettings = true } label: {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 17)).frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -1463,6 +1469,31 @@ struct DocumentView: View {
         .frame(maxWidth: 620)
         .padding(12)
     }
+
+    #if os(iOS)
+    /// Opens or closes the zoom window. Opening it takes up the pen when no
+    /// writing tool is in hand, since the window is for writing.
+    private var zoomWindowToggle: some View {
+        Button {
+            isShowingZoomWindow.toggle()
+            if isShowingZoomWindow {
+                isMarkingUp = true
+                if ![.pen, .highlighter, .eraser].contains(inkTool) { inkTool = .pen }
+            }
+        } label: {
+            Image(systemName: "rectangle.and.pencil.and.ellipsis").font(.system(size: 17))
+                .foregroundStyle(isShowingZoomWindow ? Color.white : EditorChrome.navy)
+                .frame(width: 38, height: 38)
+                .background { if isShowingZoomWindow { Circle().fill(EditorChrome.selection) } }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(L10n.zoomWindow)
+        .accessibilityValue(isShowingZoomWindow ? L10n.selectionOn : L10n.selectionOff)
+        .accessibilityIdentifier("studio-zoom-window")
+        .help(L10n.zoomWindow)
+    }
+    #endif
 
     private var barDivider: some View {
         Rectangle().fill(EditorChrome.border).frame(width: 1, height: 24).accessibilityHidden(true)
@@ -2052,6 +2083,19 @@ private struct PageViewer: View {
     /// side. Only where the editor asks for it (wide enough, a document).
     var twoPages = false
     var coverAlone = false
+    /// Whether the zoom window is open; its strip's close button shuts it.
+    var zoomWindowShown: Binding<Bool> = .constant(false)
+    @State private var zoomWindow = ZoomWindowState()
+
+    /// The zoom window shows while it is open, a page is being written on,
+    /// and a tool that writes or erases is in hand.
+    private var showsZoomWindow: Bool {
+        #if os(iOS)
+        zoomWindowShown.wrappedValue && isMarkingUp && [.pen, .highlighter, .eraser].contains(inkTool)
+        #else
+        false
+        #endif
+    }
 
     /// Whether a page pan should demand two fingers. Kept out of the body so
     /// the rule is named once and the type-checker is not asked to infer it
@@ -2161,7 +2205,10 @@ private struct PageViewer: View {
                     }
                     .padding(.vertical, isContinuous ? 16 : 0)
                     #if os(iOS)
-                    .background { PagePinchZoom(zoom: $zoom) }
+                    .background {
+                        PagePinchZoom(zoom: $zoom)
+                        if showsZoomWindow { ZoomWindowFollower(state: zoomWindow, reader: reader) }
+                    }
                     .background {
                         // On a phone too: without it the one finger that
                         // lassoes also scrolled the notebook, so the page
@@ -2245,6 +2292,9 @@ private struct PageViewer: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
+            #if os(iOS)
+            if showsZoomWindow, let page = model.selectedPage { zoomWindowPanel(on: page) }
+            #endif
             // Hidden while marking up: the tool palette covers this spot
             // (pinch still zooms).
             if showsZoomButtons, !isMarkingUp, !usesStudioTools {
@@ -2267,6 +2317,17 @@ private struct PageViewer: View {
         }
 
     }
+
+    #if os(iOS)
+    private func zoomWindowPanel(on page: Page) -> some View {
+        ZoomWindowPanel(model: model, page: page, state: zoomWindow, objects: canvasObjects(on: page),
+                        zKeyFloor: model.selectedPageObjects.filter { $0.pageID == page.id }.map(\.zKey).max(),
+                        drawsProtectedInk: pageDrawsProtectedInk(on: page), fingerDrawing: fingerDrawing,
+                        tool: inkTool, color: tools.color(for: inkTool), width: tools.width(for: inkTool),
+                        eraserMode: tools.eraserMode, style: tools.drawingStyle(for: inkTool),
+                        undoManager: undoManager, close: { zoomWindowShown.wrappedValue = false })
+    }
+    #endif
 
     private func selectVisiblePage(_ frames: [PageID: CGRect], viewport: CGRect) {
         // The window changed width: Document Utilities opened or closed, the
@@ -2552,6 +2613,11 @@ private struct PageViewer: View {
                             .union(isMarkingUp && inkTool == .lasso ? lassoSelectedIDs : [])
                             .union(textSession.page?.id == page.id ? textSession.excludedIDs : []),
                         showPage: { activate($0, fromScroll: false) })
+                    #if os(iOS)
+                    if showsZoomWindow, zoomWindow.pageID == page.id {
+                        ZoomWindowFrame(state: zoomWindow, page: page, viewSize: size)
+                    }
+                    #endif
                 }
             }
             .onGeometryChange(for: CGRect.self) { pageProxy in

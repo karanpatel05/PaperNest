@@ -33,6 +33,11 @@ struct InkCanvas: UIViewRepresentable {
     /// object: it has to be keyed above *everything*, or it could be handed a
     /// key some other object on the page already has.
     var zKeyFloor: String?
+    /// Tests find the page's canvas by this; the zoom window's strip, a
+    /// second canvas over the same page, has one of its own.
+    var accessibilityIdentifier = "ink-canvas"
+    /// Told when the pencil or a finger starts a stroke.
+    var onBeganStroke: (() -> Void)? = nil
     let onChange: (_ saving: [PageObject], _ deleting: [PageObject]) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -52,7 +57,7 @@ struct InkCanvas: UIViewRepresentable {
         // Paper is always white, so ink keeps the colors picked for it.
         canvas.overrideUserInterfaceStyle = .light
         canvas.delegate = context.coordinator
-        canvas.accessibilityIdentifier = "ink-canvas"
+        canvas.accessibilityIdentifier = accessibilityIdentifier
         context.coordinator.canvas = canvas
         let picker = context.coordinator.toolPicker
         picker.colorUserInterfaceStyle = .light
@@ -67,6 +72,7 @@ struct InkCanvas: UIViewRepresentable {
     func updateUIView(_ canvas: InkCanvasView, context: Context) {
         let coordinator = context.coordinator
         coordinator.onChange = onChange
+        coordinator.onBeganStroke = onBeganStroke
         coordinator.style = style
         coordinator.zKeyFloor = zKeyFloor
         canvas.paletteUndoManager.document = documentUndoManager
@@ -130,6 +136,7 @@ struct InkCanvas: UIViewRepresentable {
         weak var canvas: InkCanvasView?
         let toolPicker = PKToolPicker()
         var onChange: ((_ saving: [PageObject], _ deleting: [PageObject]) -> Void)?
+        var onBeganStroke: (() -> Void)?
         var style = InkDrawingStyle()
         var zKeyFloor: String? {
             didSet { if let zKeyFloor, zKeyFloor > (topZKey ?? "") { topZKey = zKeyFloor } }
@@ -140,6 +147,7 @@ struct InkCanvas: UIViewRepresentable {
         private var toolLifted: Date?
 
         func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { toolLifted = Date() }
+        func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) { onBeganStroke?() }
 
         private var pageID: PageID?
         private var conversion = InkConversion(sourceToView: .identity)
@@ -245,6 +253,12 @@ struct InkCanvas: UIViewRepresentable {
                     // Moved or partly erased: the pieces keep the tip the
                     // stroke was drawn with, whatever is in hand now.
                     for index in inks.indices { inks[index].cap = original.cap }
+                    // A stroke finer than PencilKit can draw is shown wider
+                    // (`InkConversion.minimumPencilKitSize`) and would come
+                    // back wider; moving or erasing it keeps its width.
+                    if CGFloat(original.width) * conversion.scale < InkConversion.minimumPencilKitSize {
+                        for index in inks.indices { inks[index].width = original.width }
+                    }
                 }
                 let updated = objects(for: inks, reusing: previous, pageID: pageID)
                 deleting += previous.filter { old in !updated.contains { $0.id == old.id } }

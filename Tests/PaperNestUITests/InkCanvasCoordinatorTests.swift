@@ -102,6 +102,82 @@ import PaperNestCore
         #expect(deleted.isEmpty)
     }
 
+    /// A stroke written across the zoom window's strip is stored inside the
+    /// box on the page, small, on a cropped and turned page as on any other.
+    @Test(arguments: [QuarterTurns.none, .clockwise90])
+    func aStrokeWrittenInTheZoomStripLandsInsideTheBox(_ rotation: QuarterTurns) throws {
+        let pageID = PageID.make()
+        let geometry = PageGeometry(sourceSize: CGSize(width: 600, height: 800),
+                                    crop: NormalizedRect(x: 0.05, y: 0.05, width: 0.9, height: 0.9), rotation: rotation)
+        let strip = CGSize(width: 800, height: 200)
+        let box = ZoomWindow.start(on: geometry.pageSize, aspect: 4)
+        let map = box.sourceToStrip(geometry: geometry, stripSize: strip)
+        let canvas = InkCanvasView()
+        let coordinator = InkCanvas.Coordinator()
+        coordinator.canvas = canvas
+        coordinator.show(pageID: pageID, objects: [], sourceToView: map)
+        let written = [CGPoint(x: 80, y: 100), CGPoint(x: 400, y: 60), CGPoint(x: 720, y: 140)]
+        let points = written.enumerated().map { index, location in
+            PKStrokePoint(location: location, timeOffset: Double(index) * 0.1, size: CGSize(width: 8, height: 8),
+                          opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        }
+        canvas.drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black),
+                                                      path: PKStrokePath(controlPoints: points, creationDate: Date()))])
+        var saved: [PageObject] = []
+        coordinator.onChange = { saving, _ in saved = saving }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        guard case .ink(let ink)? = saved.first?.payload, let first = ink.points.first, let last = ink.points.last else {
+            Issue.record("nothing was saved"); return
+        }
+        let rect = box.rect(aspect: 4).insetBy(dx: -0.5, dy: -0.5)
+        let onPage = ink.points.map { CGPoint(x: $0.x, y: $0.y).applying(geometry.sourceToPage) }
+        #expect(onPage.allSatisfy { rect.contains($0) }, "written outside the box: \(onPage)")
+        let scale = strip.width / box.width
+        let start = CGPoint(x: first.x, y: first.y).applying(geometry.sourceToPage)
+        let end = CGPoint(x: last.x, y: last.y).applying(geometry.sourceToPage)
+        #expect(abs(start.x - (box.origin.x + 80 / scale)) < 0.5 && abs(start.y - (box.origin.y + 100 / scale)) < 0.5)
+        #expect(abs(end.x - (box.origin.x + 720 / scale)) < 0.5 && abs(end.y - (box.origin.y + 140 / scale)) < 0.5)
+        #expect(abs(ink.width * scale - 8) < 1.5, "the pen is as wide on the page as it looked in the strip, shrunk")
+    }
+
+    /// PencilKit drops a stroke under about 2.5 points across, so a fine
+    /// saved stroke — a phone's page shows ink at about 0.6× — is drawn in the
+    /// canvas no narrower than it can show. A wider one keeps its width.
+    @Test func aFineSavedStrokeIsDrawnWideEnoughToSee() throws {
+        let conversion = InkConversion(sourceToView: CGAffineTransform(scaleX: 0.63, y: 0.63))
+        let fine = InkStroke(tool: .pen, color: .black, width: 1.69, points: [.init(x: 10, y: 10), .init(x: 90, y: 12)])
+        #expect(conversion.pkStroke(from: fine, seed: 1).path.allSatisfy { $0.size.width >= InkConversion.minimumPencilKitSize })
+        let wide = InkStroke(tool: .pen, color: .black, width: 10, points: [.init(x: 10, y: 10), .init(x: 90, y: 12)])
+        let first = try #require(conversion.pkStroke(from: wide, seed: 2).path.first)
+        #expect(abs(first.size.width - 6.3) < 0.01)
+    }
+
+    /// Erasing part of a fine stroke shown wider keeps the width it was saved
+    /// with; the canvas does not write its wider drawing back.
+    @Test func erasingPartOfAFineStrokeKeepsItsWidth() throws {
+        let pageID = PageID.make()
+        let map = CGAffineTransform(scaleX: 0.63, y: 0.63)
+        let fine = PageObject(pageID: pageID, zKey: "a", payload: .ink(InkStroke(
+            tool: .pen, color: .black, width: 1.69,
+            points: [InkPoint(x: 30, y: 40), InkPoint(x: 100, y: 70)])), modifiedAt: Date())
+        let canvas = InkCanvasView()
+        let coordinator = InkCanvas.Coordinator()
+        coordinator.canvas = canvas
+        coordinator.show(pageID: pageID, objects: [fine], sourceToView: map)
+        let seed = try #require(canvas.drawing.strokes.first?.randomSeed)
+        let conversion = InkConversion(sourceToView: map)
+        let pieces = [
+            InkStroke(tool: .pen, color: .black, width: 1.69, points: [.init(x: 30, y: 40), .init(x: 50, y: 49, time: 0.2)]),
+            InkStroke(tool: .pen, color: .black, width: 1.69, points: [.init(x: 80, y: 61, time: 0.5), .init(x: 100, y: 70, time: 0.7)]),
+        ]
+        canvas.drawing = PKDrawing(strokes: pieces.map { conversion.pkStroke(from: $0, seed: seed) })
+        var saved: [PageObject] = []
+        coordinator.onChange = { saving, _ in saved = saving }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        #expect(saved.count == 2)
+        #expect(saved.allSatisfy { if case .ink(let ink) = $0.payload { abs(ink.width - 1.69) < 1e-9 } else { false } })
+    }
+
     private func object(on pageID: PageID) -> PageObject {
         PageObject(pageID: pageID, zKey: "a", payload: .ink(InkStroke(
             tool: .pen, color: .black, width: 3,

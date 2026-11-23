@@ -1441,3 +1441,13 @@
 "notes.placed.onpage" = "En la página";
 "notes.placed.changed" = "La nota se cambió en otro lugar, así que se queda donde estaba.";
 "notes.placed.savefirst" = "Guarda los cambios para colocar o mover la nota.";
+
+/* Zoom window */
+"zoomwindow.title" = "Ventana de zoom";
+"zoomwindow.back" = "Retroceder";
+"zoomwindow.next" = "Avanzar";
+"zoomwindow.newline" = "Nueva línea";
+"zoomwindow.close" = "Cerrar la ventana de zoom";
+"zoomwindow.area" = "Área de la ventana de zoom";
+"zoomwindow.move" = "Mover el área de la ventana de zoom";
+"zoomwindow.strip" = "Área de escritura de la ventana de zoom";

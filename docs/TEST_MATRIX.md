@@ -1,3 +1,42 @@
+## 2026-11-23 — Zoom window for handwriting, and fine saved ink no longer vanishes with the pen in hand (Claude)
+
+A GoodNotes feature PaperNest lacked, on iPhone and iPad. **Zoom Window** in the bottom bar (`studio-zoom-window`) opens a strip along the foot of the editor. The strip shows a box on the page, magnified. Writing in the strip lands small, inside the box, through the same ink path as writing on the page: one undo step per stroke, saved before it shows.
+- A stroke that ends in the strip's shaded right edge moves the box on along the line, 0.6 s after the pen lifts. Starting another stroke cancels the move, so a full stop near the edge stays in this box.
+- At the right margin the box starts the next line at the left margin.
+- Buttons: Move Back, Move On, New Line, Zoom Out, Zoom In, Close.
+- The box is drawn on the page with a handle that drags it. Only the handle takes touches, so writing beside the box still writes. The page scrolls to keep the box in view, except while it is dragged.
+- Opening the window takes up the pen if no writing tool is in hand. It shows only while drawing with the pen, highlighter or eraser.
+- Window state only: no schema change, nothing saved. A new page starts the box at the top-left.
+
+**How**
+- `Sources/PaperNestCore/ZoomWindow.swift`: the box in page space (crop and turn applied). Its height always follows from the strip's shape, so the scale is the same both ways and the pen keeps its true width. Next, Back, New Line, drag, zoom and the advance zone are all clamped to the page. The strip's mapping is `geometry.sourceToPage`, then the box's origin, then one uniform scale.
+- `Sources/PaperNestUI/ZoomWindowPanel.swift`: the strip is a second `InkCanvas` over the page picture, magnified. The box only moves on once the stroke is saved, so the canvas never reloads without it. Only new strokes count: erasing never moves it. The page picture under the strip is capped at 4,096 px.
+- `InkCanvas` takes an accessibility identifier (`zoom-window-canvas` for the strip) and tells when a stroke begins.
+- `DocumentView`: the strip sits in `PageViewer`'s existing bottom inset, the box in `pageSurfaceTop`'s existing overlay (above the placed notes and link badges), and the scroll follower in the existing background. No modifier chain got longer.
+
+**Found and fixed on the way: fine saved ink vanished whenever a pen was in hand.**
+- PencilKit draws a stroke whose points are under about 2.5 points across faintly and broken, and under 2 not at all. Measured on iOS 26.5 and 27.0 by rendering strokes of each size.
+- A phone shows a page at about 0.6×, so a saved stroke under about 4 source points was invisible on the page canvas, while the page picture and exports drew it. Seeded strokes 1, 1.69 and 2 points wide: invisible with the pen; 3: faint and dashed; 5: fine. Writing in the zoom window's strip makes exactly such strokes.
+- `InkConversion.pkStroke` now draws saved ink no narrower than 3 points in the canvas. When the canvas sends back a moved or partly erased stroke that was drawn wider than saved, it keeps the stroke's saved width, so nothing grows.
+
+| Check | Result |
+|---|---|
+| `ZoomWindowTests` (Core, 9 incl. 4 turns): start at the top-left margin; Next steps 70% of the box, snaps to the right margin when less than half a step is left, then wraps; Back reaches the end of the line above; New Line stops at the foot; drags and zoom are clamped; the advance zone; one uniform scale; the strip mapping through crop and turn, and back | **Passed.** The first run caught a step that would have stopped 24 points short of the margin; fixed |
+| `InkCanvasCoordinatorTests` (iOS, `PaperNest-Canvas`), new: a stroke written across the strip lands inside the box on a plain and on a turned page, at the right points, at the pen's width ÷ the magnification; a fine saved stroke is drawn at least 3 points wide and a wide one is unchanged; erasing part of a fine stroke keeps its width | **11 passed on iPhone 17 and on iPad Pro 13 (iOS 27.0)**; earlier, before `dad5b86` was folded in, also on iPhone 17 (iOS 26.5) |
+| `ZoomWindowUITests` (2): writing in the strip lands small inside the box (box `36, 36, 210` on a 600-point page); the middle of the strip does not move the box; Next, New Line and Back move it; a stroke ending in the right edge moves it on; Zoom In narrows it; writing straight on the page still saves; Close; Undo takes back a strip stroke and the strip shows it gone | **2 passed on iPhone 17 and on iPad Pro 13 (iOS 27.0)**; earlier, before `dad5b86` was folded in, also on iPhone 17 (iOS 26.5) |
+| Same devices, regressions: `MarkLinkUITests` (3), `PlacedNotesUITests`, the four lasso tests in `HandwritingUITests`, `AppUITests.testStudioPenSavesAndReopensWithFloatingHistory` | **iPad Pro 13: all 12 passed. iPhone 17: 11 passed.** `testStudioPenSaves…` failed once in the batch: the app took 30 s to answer an accessibility query with the load average near 80, and the pen button never showed. Rerun alone with the load at 5, it **passed** (38 s). No other run was on that simulator. |
+| `./scripts/test.sh` on `dad5b86` + this slice (`029b2a2`/`e8d8c87` after it changed only the placed-notes overlay and docs; the iOS runs above are on `e8d8c87`) | **1,813 tests, 0 failures, 0 warnings** |
+| `./scripts/build-mac-app.sh`; `build-for-testing`, `PaperNest-iOS` and `PaperNest-Canvas` | **Built, 0 warnings** (on `e8d8c87` + this slice) |
+
+**Found by looking, not by the assertions:** the first passing UI run's screenshots showed the strip's strokes missing from the page. That led to the PencilKit finding above. The first iPhone run also showed the strip's canvas sized to the magnified page behind it rather than to the strip, so writing in the strip missed it. It now has the strip's own size.
+
+**Not verified:**
+- Apple Pencil on a device. The tests draw with a finger on the Simulator; on iPad, with finger drawing switched on.
+- How the 3-point floor looks on a real iPad with a pencil. There, fine strokes are drawn a little wider in the canvas than in the page picture.
+- The strip in landscape, Split View, French and Spanish (its controls are icons; their spoken labels are translated), VoiceOver, and the Mac (no zoom window there).
+
+**For Codex:** the strip, its controls, the box and its handle have had no design pass. Identifiers: `studio-zoom-window`, `zoom-window`, `zoom-window-canvas`, `zoom-window-frame` (value "x, y, width" in page points), `zoom-window-handle`, `zoom-window-back`, `zoom-window-next`, `zoom-window-newline`, `zoom-window-zoom-in`, `zoom-window-zoom-out`, `zoom-window-close`. Screenshots: `/tmp/pn-zoomwindow-shots`.
+
 ## 2026-11-23 — Notes placed at a spot on the page (Reader list R6, its second half) (Claude)
 
 Owner: "Start the next feature". R6's first half, comments of the whole page with export, was already in. This is the other half: a comment pinned to a spot on its page. iPhone, iPad and Mac (one shared view; Mac interaction not run).

@@ -56,9 +56,19 @@ struct InkConversion {
 
     /// A PencilKit stroke showing `ink`, tagged with `seed` so the canvas can
     /// recognize it later (`PKStroke.id` needs iOS 27).
+    /// The narrowest a saved stroke is drawn in the canvas, in view points.
+    ///
+    /// PencilKit draws a stroke whose points are under about 2.5 points
+    /// across faintly and broken, and under 2 not at all (measured on iOS
+    /// 26.5 and 27.0, 2026-11-23). Fine writing on a phone's page, and writing
+    /// done in the zoom window's magnified strip, is narrower than that once
+    /// shown at page size, and vanished whenever a pen was in hand. The page
+    /// picture and every export still draw it at its saved width.
+    static let minimumPencilKitSize: CGFloat = 3
+
     func pkStroke(from ink: InkStroke, seed: UInt32) -> PKStroke {
         let points = ink.points.map { point in
-            let width = CGFloat(ink.width(at: point)) * scale
+            let width = max(CGFloat(ink.width(at: point)) * scale, Self.minimumPencilKitSize)
             return PKStrokePoint(location: CGPoint(x: point.x, y: point.y).applying(sourceToView), timeOffset: point.time,
                                  size: CGSize(width: width, height: width), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
         }
