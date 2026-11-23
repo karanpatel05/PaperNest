@@ -156,6 +156,37 @@ import PaperNestStore
         XCTAssertEqual(kept.count, 3)
     }
 
+    /// In a notebook of two pages the box goes down page 1 line by line and
+    /// stays on page 1, though the page scrolls to keep it in view.
+    func testTheBoxStaysOnItsPageAsItGoesDown() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papernest-zoomwindow-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let store = try LibraryStore(directory: directory)
+        let lined = LibraryStore.NewPage(sourceSize: CGSize(width: 600, height: 800), content: .template(.lined))
+        _ = try await store.createItem(kind: .notebook, name: "Journal", pages: [lined, lined], assets: [])
+        let app = launch(directory)
+        defer { app.terminate() }
+        takeUpThePen(app)
+        app.buttons["studio-zoom-window"].tap()
+        let strip = app.descendants(matching: .any)["zoom-window-canvas"].firstMatch
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        waitForBox(app, [36, 36, 210])
+        let page = app.images["document-page-image"]
+        var lastY = 36
+        for line in 1...16 {
+            app.buttons["zoom-window-newline"].tap()
+            usleep(400_000)
+            let now = box(app)
+            XCTAssertEqual(now.first, 36, "line \(line): the box left the margin or its page: \(now)")
+            guard now.count == 3 else { XCTFail("line \(line): no box on the page"); break }
+            XCTAssertGreaterThanOrEqual(now[1], lastY, "line \(line): the box went back up: \(now)")
+            XCTAssertEqual(page.label, "Page 1 of 2", "line \(line): the page changed")
+            lastY = now[1]
+        }
+        XCTAssertGreaterThan(lastY, 600, "the box did not reach the foot of page 1")
+        snap(app, "foot-of-page-1")
+    }
+
     /// Undo takes back a stroke written in the strip, and the strip shows it gone.
     func testUndoTakesBackAStrokeWrittenInTheStrip() async throws {
         let (directory, store, page) = try await seed()

@@ -36,8 +36,9 @@ struct InkCanvas: UIViewRepresentable {
     /// Tests find the page's canvas by this; the zoom window's strip, a
     /// second canvas over the same page, has one of its own.
     var accessibilityIdentifier = "ink-canvas"
-    /// Told when the pencil or a finger starts a stroke.
+    /// Told when the pencil or a finger starts a stroke, and when it lifts.
     var onBeganStroke: (() -> Void)? = nil
+    var onEndedStroke: (() -> Void)? = nil
     let onChange: (_ saving: [PageObject], _ deleting: [PageObject]) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -73,6 +74,7 @@ struct InkCanvas: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onChange = onChange
         coordinator.onBeganStroke = onBeganStroke
+        coordinator.onEndedStroke = onEndedStroke
         coordinator.style = style
         coordinator.zKeyFloor = zKeyFloor
         canvas.paletteUndoManager.document = documentUndoManager
@@ -137,6 +139,7 @@ struct InkCanvas: UIViewRepresentable {
         let toolPicker = PKToolPicker()
         var onChange: ((_ saving: [PageObject], _ deleting: [PageObject]) -> Void)?
         var onBeganStroke: (() -> Void)?
+        var onEndedStroke: (() -> Void)?
         var style = InkDrawingStyle()
         var zKeyFloor: String? {
             didSet { if let zKeyFloor, zKeyFloor > (topZKey ?? "") { topZKey = zKeyFloor } }
@@ -146,7 +149,7 @@ struct InkCanvas: UIViewRepresentable {
         /// measured against the lift.
         private var toolLifted: Date?
 
-        func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { toolLifted = Date() }
+        func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { toolLifted = Date(); onEndedStroke?() }
         func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) { onBeganStroke?() }
 
         private var pageID: PageID?
@@ -253,12 +256,11 @@ struct InkCanvas: UIViewRepresentable {
                     // Moved or partly erased: the pieces keep the tip the
                     // stroke was drawn with, whatever is in hand now.
                     for index in inks.indices { inks[index].cap = original.cap }
-                    // A stroke finer than PencilKit can draw is shown wider
-                    // (`InkConversion.minimumPencilKitSize`) and would come
-                    // back wider; moving or erasing it keeps its width.
-                    if CGFloat(original.width) * conversion.scale < InkConversion.minimumPencilKitSize {
-                        for index in inks.indices { inks[index].width = original.width }
-                    }
+                    // And the width each point had. The canvas draws fine ink
+                    // wider than saved (`InkConversion.minimumPencilKitSize`),
+                    // so reading widths back from PencilKit would thicken a
+                    // pencil stroke's thin tail every time part of it is erased.
+                    for index in inks.indices { inks[index] = Self.keepingWidths(of: original, in: inks[index]) }
                 }
                 let updated = objects(for: inks, reusing: previous, pageID: pageID)
                 deleting += previous.filter { old in !updated.contains { $0.id == old.id } }
@@ -318,6 +320,41 @@ struct InkCanvas: UIViewRepresentable {
                 let source = $0.applying(toSource)
                 return InkPoint(x: source.x, y: source.y)
             }, cap: ink.cap)
+        }
+
+        /// `piece` — what PencilKit sent back for part of `original`, moved or
+        /// partly erased — with each point as wide as `original` was at the
+        /// same moment of drawing. A stroke saved without timing (a shape, a
+        /// signature) is matched by the nearest point instead.
+        static func keepingWidths(of original: InkStroke, in piece: InkStroke) -> InkStroke {
+            let source = original.points
+            guard let first = source.first, let last = source.last, !piece.points.isEmpty else { return piece }
+            let timed = last.time - first.time > 1e-6
+            var cursor = 0
+            let widths = piece.points.map { point -> Double in
+                guard timed else {
+                    let nearest = source.min { hypot($0.x - point.x, $0.y - point.y) < hypot($1.x - point.x, $1.y - point.y) }!
+                    return original.width(at: nearest)
+                }
+                // Pieces run forwards in time, so the search resumes where it left off.
+                if point.time < source[min(cursor, source.count - 1)].time { cursor = 0 }
+                while cursor < source.count && source[cursor].time < point.time { cursor += 1 }
+                if cursor == 0 { return original.width(at: source[0]) }
+                if cursor == source.count { return original.width(at: last) }
+                let before = source[cursor - 1], after = source[cursor]
+                let span = after.time - before.time
+                let share = span > 0 ? (point.time - before.time) / span : 0
+                return original.width(at: before) * (1 - share) + original.width(at: after) * share
+            }
+            guard let nominal = widths.max(), nominal > 0, nominal.isFinite else { return piece }
+            var result = piece
+            result.width = nominal
+            result.points = zip(piece.points, widths).map { point, width in
+                var kept = point
+                kept.widthScale = width / nominal
+                return kept
+            }
+            return result
         }
 
         private func objects(for inks: [InkStroke], reusing old: [PageObject], pageID: PageID) -> [PageObject] {

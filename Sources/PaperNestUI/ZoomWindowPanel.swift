@@ -4,8 +4,9 @@ import SwiftUI
 /// What the zoom window holds while it is open: the page it is on, its box,
 /// and the size of the strip, from which the box's height follows.
 ///
-/// Window state, not document data: nothing here is saved, and closing the
-/// window or opening the document again starts the box at the top-left.
+/// Window state, not document data: nothing here is saved. Closed and opened
+/// again on the same page the box is where it was; another page, or the
+/// document opened again, starts it at the top-left.
 @MainActor @Observable final class ZoomWindowState {
     private(set) var pageID: PageID?
     var box = ZoomWindow(origin: .zero, width: 1)
@@ -13,6 +14,10 @@ import SwiftUI
     /// While the box is dragged by its handle the page holds still under the
     /// finger rather than scrolling to follow.
     var isDragging = false
+    /// Strokes begun in the strip so far, and whether one is under way: the
+    /// box moves on only if no stroke has begun since the one that asked.
+    var strokesBegun = 0
+    var isDrawing = false
 
     /// The strip's width over its height; a strip not yet measured is taken
     /// as four times as wide as it is tall.
@@ -175,7 +180,12 @@ struct ZoomWindowPanel: View {
                               studioTool: tool, studioColor: color, studioWidth: width,
                               eraserMode: eraserMode, style: style, zKeyFloor: zKeyFloor,
                               accessibilityIdentifier: "zoom-window-canvas",
-                              onBeganStroke: { advance?.cancel() }) { saving, deleting in
+                              onBeganStroke: {
+                                  state.strokesBegun += 1
+                                  state.isDrawing = true
+                                  advance?.cancel()
+                              },
+                              onEndedStroke: { state.isDrawing = false }) { saving, deleting in
                         commit(saving: saving, deleting: deleting)
                     }
                     .frame(width: size.width, height: size.height)
@@ -189,20 +199,24 @@ struct ZoomWindowPanel: View {
 
     /// Saves what the strip's canvas drew, then — only once it is saved, so
     /// the canvas is never reloaded without it — moves the box on if a new
-    /// stroke ended in the right edge. Erasing never moves it.
+    /// stroke ended in the right edge. Erasing never moves it, and nor does
+    /// any stroke once the next has begun: the next stroke can start before
+    /// this save returns, and moving the box under it would lose it.
     private func commit(saving: [PageObject], deleting: [PageObject]) {
         let known = Set(objects.map(\.id))
         let drawn = tool == .pen || tool == .highlighter ? saving.filter { !known.contains($0.id) } : []
         let target = page
+        let begun = state.strokesBegun
         Task {
             await model.changeInk(on: target.id, saving: saving, deleting: deleting, undoManager: undoManager)
-            guard let end = Self.lastPoint(of: drawn), state.pageID == target.id else { return }
+            guard let end = Self.lastPoint(of: drawn), state.pageID == target.id,
+                  state.strokesBegun == begun, !state.isDrawing else { return }
             let onPage = end.applying(target.geometry.sourceToPage)
             guard state.box.isInAdvanceZone(onPage, aspect: state.aspect) else { return }
             advance?.cancel()
             advance = Task {
                 try? await Task.sleep(for: Self.advanceDelay)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, state.strokesBegun == begun, !state.isDrawing else { return }
                 state.move(on: target) { $0.advanced(on: $1, aspect: $2) }
             }
         }

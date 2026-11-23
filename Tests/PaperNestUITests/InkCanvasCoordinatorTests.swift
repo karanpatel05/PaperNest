@@ -178,6 +178,54 @@ import PaperNestCore
         #expect(saved.allSatisfy { if case .ink(let ink) = $0.payload { abs(ink.width - 1.69) < 1e-9 } else { false } })
     }
 
+    /// A pencil stroke that tapers to a thin tail keeps its taper when part
+    /// of it is erased: each surviving point is as wide as it was, though the
+    /// canvas drew the tail wider than saved.
+    @Test func erasingPartOfATaperedStrokeKeepsEachPointsWidth() throws {
+        let pageID = PageID.make()
+        let map = CGAffineTransform(scaleX: 0.63, y: 0.63)
+        // 9.5 source points at the start (6 view points), tapering to a fifth.
+        let points = (0...20).map { index -> InkPoint in
+            let share = Double(index) / 20
+            return InkPoint(x: 30 + share * 140, y: 40, widthScale: 1 - 0.8 * share, time: share)
+        }
+        let tapered = InkStroke(tool: .pen, color: .black, width: 9.5, points: points)
+        let original = PageObject(pageID: pageID, zKey: "a", payload: .ink(tapered), modifiedAt: Date())
+        let canvas = InkCanvasView()
+        let coordinator = InkCanvas.Coordinator()
+        coordinator.canvas = canvas
+        coordinator.show(pageID: pageID, objects: [original], sourceToView: map)
+        let seed = try #require(canvas.drawing.strokes.first?.randomSeed)
+        // The middle erased: what is left is the head and the thin tail.
+        let conversion = InkConversion(sourceToView: map)
+        let head = InkStroke(tool: .pen, color: .black, width: 9.5, points: Array(points[0...6]))
+        let tail = InkStroke(tool: .pen, color: .black, width: 9.5, points: Array(points[14...20]))
+        canvas.drawing = PKDrawing(strokes: [head, tail].map { conversion.pkStroke(from: $0, seed: seed) })
+        var saved: [PageObject] = []
+        coordinator.onChange = { saving, _ in saved = saving }
+        coordinator.canvasViewDrawingDidChange(canvas)
+        #expect(saved.count == 2)
+        for case .ink(let ink) in saved.map(\.payload) {
+            for point in ink.points {
+                let expected = tapered.width * (1 - 0.8 * min(max(point.time, 0), 1))
+                #expect(abs(ink.width(at: point) - expected) < 0.25,
+                        "at time \(point.time): \(ink.width(at: point)) instead of \(expected)")
+            }
+        }
+    }
+
+    @Test func aStrokeSavedWithoutTimingKeepsItsWidthsByPlace() {
+        let original = InkStroke(tool: .pen, color: .black, width: 4, points: [
+            InkPoint(x: 0, y: 0, widthScale: 1), InkPoint(x: 100, y: 0, widthScale: 0.25),
+        ])
+        let piece = InkStroke(tool: .pen, color: .black, width: 9, points: [
+            InkPoint(x: 2, y: 0, widthScale: 1), InkPoint(x: 98, y: 1, widthScale: 1),
+        ])
+        let kept = InkCanvas.Coordinator.keepingWidths(of: original, in: piece)
+        #expect(kept.width == 4)
+        #expect(kept.points.map { kept.width(at: $0) } == [4, 1])
+    }
+
     private func object(on pageID: PageID) -> PageObject {
         PageObject(pageID: pageID, zKey: "a", payload: .ink(InkStroke(
             tool: .pen, color: .black, width: 3,
