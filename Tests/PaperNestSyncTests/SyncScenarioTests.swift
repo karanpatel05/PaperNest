@@ -546,6 +546,28 @@ import PaperNestCore
         try await expectSame(mac, pad)
     }
 
+    /// Initials made on one device are initials on the other, and stay so
+    /// when renamed there.
+    @Test func initialsSyncAsInitials() async throws {
+        let cloud = FakeCloud()
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let ink = [InkStroke(tool: .pen, color: .black, width: 2, points: [InkPoint(x: 0, y: 0), InkPoint(x: 10, y: 12)])]
+        try await mac.store.saveSignature(SavedSignature(id: "mine", name: "Mine", strokes: ink, createdAt: Date(timeIntervalSince1970: 1)))
+        try await mac.store.saveSignature(SavedSignature(id: "ar", name: "AR", kind: .initials, strokes: ink,
+                                                         createdAt: Date(timeIntervalSince1970: 2)))
+        await sync(mac, pad)
+        #expect(try await pad.store.signatures().map(\.kind) == [.signature, .initials])
+
+        var renamed = try #require(try await pad.store.signatures().last)
+        renamed.name = "A. R."
+        try await pad.store.saveSignature(renamed)
+        await sync(pad, mac)
+        let back = try #require(try await mac.store.signatures().last)
+        #expect(back.name == "A. R." && back.kind == .initials)
+        try await expectSame(mac, pad)
+    }
+
     @Test func documentsCanStayInICloudUntilWanted() async throws {
         let cloud = FakeCloud()
         let mac = try await TestDevice.syncing("Mac", cloud: cloud)

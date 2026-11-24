@@ -1472,3 +1472,20 @@
 "readingview.showpage" = "Shows this page in the document.";
 "readingview.unreadable" = "This page could not be read. Its original may still be in iCloud.";
 "readingview.notext" = "No text on this page. A scanned page shows its text here once the text has been recognized.";
+
+/* Initials */
+"initials.kind" = "Signature or Initials";
+"initials.kind.signature" = "Signature";
+"initials.kind.initials" = "Initials";
+"initials.saved" = "Saved Initials";
+"initials.noSaved" = "No saved initials yet";
+"initials.help" = "Place your initials as editable ink. Saved initials can be reused on every page.";
+"initials.new" = "New Initials";
+"initials.draw" = "Draw Your Initials";
+"initials.drawHint" = "Draw your initials in this area.";
+"initials.nameRequired" = "Enter a name to save your initials.";
+"initials.save" = "Save Initials";
+"initials.place" = "Place Initials";
+"initials.drag" = "Tap or drag on the page to position your initials.";
+"initials.deleteNamed" = "Delete saved initials %@";
+"initials.saveThenPlace" = "Save first, then place them on your page.";

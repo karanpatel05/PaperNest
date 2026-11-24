@@ -44,7 +44,7 @@ public enum CloudSchema {
                      "createdAt", "deletedAt", "assetKind", "assetBytes", "assetName", "pdfNotes"]
         case .object: ["pageID", "zKey", "kind", "payload", "modifiedAt", "assetID", "assetKind", "assetBytes", "assetName",
                        "link"]
-        case .signature: ["name", "strokes", "createdAt"]
+        case .signature: ["name", "strokes", "createdAt", "kind"]
         }
         return own + [SyncRecord.layoutVersionField]
     }

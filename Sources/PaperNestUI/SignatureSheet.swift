@@ -21,7 +21,10 @@ import SwiftUI
         capturePoints = []
     }
     var drawing = true
-    var target = NormalizedRect(x: 0.55, y: 0.72, width: 0.32, height: 0.14)
+    /// Signature or initials: which saved ones are listed, what new ink is
+    /// saved as, and where a placement starts.
+    private(set) var kind: SignatureKind = .signature
+    var target = SignatureKind.signature.defaultPlacement
     private(set) var busy = false
     private var loaded = false
     var hasUnsavedChanges: Bool { drawing && (!strokes.isEmpty || !capturePoints.isEmpty) }
@@ -29,7 +32,9 @@ import SwiftUI
     private(set) var pageChanged = false
 
     init(model: DocumentModel, page: Page) { self.model = model; self.page = page }
-    var selected: SavedSignature? { signatures.first { $0.id == selectedID } }
+    /// The saved ones of the kind chosen.
+    var shown: [SavedSignature] { signatures.filter { $0.kind == kind } }
+    var selected: SavedSignature? { shown.first { $0.id == selectedID } }
     var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (!strokes.isEmpty || !capturePoints.isEmpty) }
     private var store: LibraryStore? { model.session.environment?.store }
 
@@ -40,12 +45,25 @@ import SwiftUI
         do {
             guard let store else { throw StoreError.pageNotFound }
             signatures = try await store.signatures()
-            if let first = signatures.first { select(first) }
+            if let first = shown.first { select(first) }
             loaded = true
         } catch { failed = true }
     }
 
     func select(_ signature: SavedSignature) { selectedID = signature.id; drawing = false }
+
+    /// Switches between signatures and initials. Ink being drawn is kept and
+    /// will be saved as the kind now chosen; otherwise the first saved one of
+    /// that kind is chosen, or drawing starts when there is none.
+    func choose(_ newKind: SignatureKind) {
+        guard newKind != kind else { return }
+        kind = newKind
+        target = newKind.defaultPlacement
+        if drawing && hasUnsavedChanges { return }
+        selectedID = shown.first?.id
+        drawing = selectedID == nil
+        if drawing { name = ""; strokes = []; capturePoints = [] }
+    }
     func beginDrawing() { selectedID = nil; drawing = true; name = ""; strokes = []; capturePoints = [] }
 
     @discardableResult func saveReusable() async -> Bool {
@@ -53,7 +71,8 @@ import SwiftUI
         // Save the same ink the user can see, even after an interrupted drag.
         // This also makes a late release harmless and preserves ink on failure.
         finishCapture()
-        guard let signature = SavedSignature(name: name.trimmingCharacters(in: .whitespacesAndNewlines), capturing: strokes)
+        guard let signature = SavedSignature(name: name.trimmingCharacters(in: .whitespacesAndNewlines), kind: kind,
+                                             capturing: strokes)
         else { return false }
         busy = true
         defer { busy = false }
@@ -78,7 +97,7 @@ import SwiftUI
             try await store.deleteSignature(signature.id)
             signatures.removeAll { $0.id == signature.id }
             if selectedID == signature.id {
-                selectedID = signatures.first?.id
+                selectedID = shown.first?.id
                 drawing = selectedID == nil
             }
             failed = false
@@ -162,11 +181,12 @@ struct SignatureSheet: View {
     var body: some View {
         DocumentToolPanel(title: L10n.signatureTitle, symbol: "signature", closeID: "signature-cancel",
                           busy: draft.busy, close: { close() }) {
+            kindPicker
             savedSection
             if draft.drawing { captureSection }
             if let signature = draft.selected { placementSection(signature) }
         } footer: {
-            if draft.drawing { PanelNote(text: L10n.signatureSaveThenPlace) }
+            if draft.drawing { PanelNote(text: isInitials ? L10n.initialsSaveThenPlace : L10n.signatureSaveThenPlace) }
             placeButton.buttonStyle(.borderedProminent).controlSize(.large)
         }
             .disabled(draft.busy)
@@ -198,7 +218,7 @@ struct SignatureSheet: View {
             }
         }
         label: {
-            Text(L10n.signaturePlace).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
+            Text(isInitials ? L10n.initialsPlace : L10n.signaturePlace).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .disabled(draft.busy || draft.selected == nil || draft.model.isChangingNotebookPage)
@@ -209,16 +229,30 @@ struct SignatureSheet: View {
         if let onClose { onClose() } else { dismiss() }
     }
 
+    private var isInitials: Bool { draft.kind == .initials }
+
+    /// Signature or initials, as two segments: short words that fit side by
+    /// side in French and Spanish too.
+    private var kindPicker: some View {
+        Picker(L10n.initialsKind, selection: Binding(get: { draft.kind }, set: { draft.choose($0) })) {
+            Text(L10n.initialsKindSignature).tag(SignatureKind.signature)
+            Text(L10n.initialsKindInitials).tag(SignatureKind.initials)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .accessibilityIdentifier("signature-kind")
+    }
+
     private var savedSection: some View {
-        PanelSection(title: L10n.signatureSaved) {
-            if draft.signatures.isEmpty {
+        PanelSection(title: isInitials ? L10n.initialsSaved : L10n.signatureSaved) {
+            if draft.shown.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "signature").font(.title2).foregroundStyle(Theme.accent).accessibilityHidden(true)
-                    Text(L10n.signatureNoSaved).font(.app(.callout).weight(.medium))
-                    PanelNote(text: L10n.signatureHelp)
+                    Text(isInitials ? L10n.initialsNoSaved : L10n.signatureNoSaved).font(.app(.callout).weight(.medium))
+                    PanelNote(text: isInitials ? L10n.initialsHelp : L10n.signatureHelp)
                 }.frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.vertical, 8)
             }
-            ForEach(draft.signatures) { signature in
+            ForEach(draft.shown) { signature in
                 HStack(spacing: 12) {
                     Button { draft.select(signature) } label: {
                         VStack(alignment: .leading, spacing: 8) {
@@ -251,13 +285,13 @@ struct SignatureSheet: View {
                         Image(systemName: "trash").frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.signatureDeleteNamed(signature.name))
+                    .accessibilityLabel(isInitials ? L10n.initialsDeleteNamed(signature.name) : L10n.signatureDeleteNamed(signature.name))
                     .accessibilityIdentifier("signature-delete-\(signature.id)")
                 }
             }
-            if !draft.drawing || !draft.signatures.isEmpty {
+            if !draft.drawing || !draft.shown.isEmpty {
             Button { draft.capturePoints = []; draft.beginDrawing() } label: {
-                Label(L10n.signatureNew, systemImage: "signature")
+                Label(isInitials ? L10n.initialsNew : L10n.signatureNew, systemImage: "signature")
                     .frame(minHeight: 44)
             }
             .accessibilityIdentifier("signature-new")
@@ -266,7 +300,7 @@ struct SignatureSheet: View {
     }
 
     private var captureSection: some View {
-        PanelSection(title: L10n.signatureNew) {
+        PanelSection(title: isInitials ? L10n.initialsNew : L10n.signatureNew) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.signatureName).font(.app(.caption)).foregroundStyle(Theme.secondaryText)
                 TextField(L10n.signatureName, text: $draft.name, prompt: Text(Self.namePrompt))
@@ -275,7 +309,7 @@ struct SignatureSheet: View {
                     .onSubmit { nameFocused = false }
                     .accessibilityIdentifier("signature-name")
                 if draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(L10n.signatureNameRequired)
+                    Text(isInitials ? L10n.initialsNameRequired : L10n.signatureNameRequired)
                         .font(.app(.caption)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("signature-name-required")
@@ -290,7 +324,7 @@ struct SignatureSheet: View {
                     }.stroke(Color.gray.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
                     SignatureInkPreview(strokes: draft.strokes + currentStroke, sourceSize: nil)
                     if draft.strokes.isEmpty && draft.capturePoints.isEmpty {
-                        Text(L10n.signatureDrawHint).font(.app(.callout)).foregroundStyle(Color.gray)
+                        Text(isInitials ? L10n.initialsDrawHint : L10n.signatureDrawHint).font(.app(.callout)).foregroundStyle(Color.gray)
                             .multilineTextAlignment(.center).padding(20).allowsHitTesting(false)
                     }
                 }
@@ -311,8 +345,8 @@ struct SignatureSheet: View {
                     if !active { draft.finishCapture() }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.signatureDraw)
-                .accessibilityHint(L10n.signatureDrawHint)
+                .accessibilityLabel(isInitials ? L10n.initialsDraw : L10n.signatureDraw)
+                .accessibilityHint(isInitials ? L10n.initialsDrawHint : L10n.signatureDrawHint)
                 .accessibilityValue(L10n.strokeCount(draft.strokes.count))
                 .accessibilityIdentifier("signature-canvas")
             }
@@ -331,7 +365,7 @@ struct SignatureSheet: View {
                 }
             }
             label: {
-                Text(L10n.signatureSave).frame(maxWidth: .infinity, minHeight: 36)
+                Text(isInitials ? L10n.initialsSave : L10n.signatureSave).frame(maxWidth: .infinity, minHeight: 36)
                     .fixedSize(horizontal: false, vertical: true)
             }
                 .buttonStyle(.bordered).controlSize(.large)
@@ -357,7 +391,7 @@ struct SignatureSheet: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("signature-position")
-            PanelNote(text: L10n.signatureDrag)
+            PanelNote(text: isInitials ? L10n.initialsDrag : L10n.signatureDrag)
         }
     }
 
@@ -402,7 +436,7 @@ struct SignatureSheet: View {
             })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.signaturePreview)
-            .accessibilityHint(L10n.signatureDrag)
+            .accessibilityHint(isInitials ? L10n.initialsDrag : L10n.signatureDrag)
             .accessibilityValue(L10n.shapeCoordinates(Int(draft.target.x * 100), Int(draft.target.y * 100),
                 Int((draft.target.x + draft.target.width) * 100), Int((draft.target.y + draft.target.height) * 100)))
             .accessibilityIdentifier("signature-preview")

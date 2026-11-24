@@ -126,4 +126,37 @@ import Testing
 
         #expect(signature.strokes == before)
     }
+
+    // MARK: - Initials
+
+    /// A signature unless said otherwise: every one saved before initials
+    /// existed stays a signature.
+    @Test func aSignatureIsASignatureUnlessSaidToBeInitials() throws {
+        let plain = try #require(SavedSignature(name: "Mine", capturing: [stroke([(0, 0), (100, 0)])]))
+        #expect(plain.kind == .signature)
+        let initials = try #require(SavedSignature(name: "AR", kind: .initials, capturing: [stroke([(0, 0), (30, 30)])]))
+        #expect(initials.kind == .initials)
+        #expect(SavedSignature(name: "Made", strokes: plain.strokes).kind == .signature)
+    }
+
+    /// Encoded before kinds existed (no `kind` key): read as a signature.
+    @Test func anEncodedSignatureFromBeforeInitialsIsASignature() throws {
+        let initials = try #require(SavedSignature(name: "AR", kind: .initials, capturing: [stroke([(0, 0), (30, 30)])]))
+        let data = try JSONEncoder().encode(initials)
+        #expect(try JSONDecoder().decode(SavedSignature.self, from: data) == initials, "initials round-trip")
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "kind")
+        let older = try JSONSerialization.data(withJSONObject: object)
+        #expect(try JSONDecoder().decode(SavedSignature.self, from: older).kind == .signature)
+    }
+
+    /// Initials start in a smaller box than a signature, and both start
+    /// wholly on the page.
+    @Test func initialsStartInASmallerBox() {
+        let signature = SignatureKind.signature.defaultPlacement, initials = SignatureKind.initials.defaultPlacement
+        #expect(initials.width * initials.height < signature.width * signature.height)
+        for box in [signature, initials] {
+            #expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1 && box.y + box.height <= 1, "\(box)")
+        }
+    }
 }

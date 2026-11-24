@@ -123,11 +123,12 @@ extension LibraryStore {
                 return f
             }.first
         case .signature:
-            fields = try db.query("SELECT name, strokes_json, created_at FROM signatures WHERE id = ?", [.text(key.id)]) { s in
+            fields = try db.query("SELECT name, strokes_json, created_at, kind FROM signatures WHERE id = ?", [.text(key.id)]) { s in
                 var f: SyncFields = [:]
                 Self.put(&f, "name", text: s, 0)
                 Self.put(&f, "strokes", text: s, 1)
                 Self.put(&f, "createdAt", double: s, 2)
+                Self.put(&f, "kind", text: s, 3)
                 return f
             }.first
         }
@@ -352,11 +353,15 @@ extension LibraryStore {
                   (try? decoder.decode([InkStroke].self, from: Data(strokes.utf8))) != nil else {
                 throw SyncWriteRefusal.notUnderstood("signature")
             }
+            // Signature or initials. A record from a build before initials
+            // has no `kind`; a kind this build does not know is kept as a
+            // signature, which places the same ink.
+            let kind = record.string("kind").flatMap(SignatureKind.init(rawValue:)) ?? .signature
             try db.run("""
-                INSERT INTO signatures (id, name, strokes_json, created_at) VALUES (?, ?, ?, ?)
+                INSERT INTO signatures (id, name, strokes_json, created_at, kind) VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET name = excluded.name, strokes_json = excluded.strokes_json,
-                    created_at = excluded.created_at
-                """, [.text(id), v("name"), .text(strokes), v("createdAt")])
+                    created_at = excluded.created_at, kind = excluded.kind
+                """, [.text(id), v("name"), .text(strokes), v("createdAt"), .text(kind.rawValue)])
             return SyncWriteEffect()
         }
     }

@@ -797,17 +797,18 @@ public actor LibraryStore {
     public func saveSignature(_ signature: SavedSignature) throws {
         _ = try db.transaction {
             try db.run("""
-                INSERT OR REPLACE INTO signatures (id, name, strokes_json, created_at)
-                VALUES (?, ?, ?, ?)
+                INSERT OR REPLACE INTO signatures (id, name, strokes_json, created_at, kind)
+                VALUES (?, ?, ?, ?, ?)
                 """, [.text(signature.id), .text(signature.name),
-                      .text(try json(signature.strokes)), .date(signature.createdAt)])
+                      .text(try json(signature.strokes)), .date(signature.createdAt), .text(signature.kind.rawValue)])
         }
     }
 
-    /// Every kept signature, oldest first.
+    /// Every kept signature and set of initials, oldest first. A kind this
+    /// build does not know is placed as a signature.
     public func signatures() throws -> [SavedSignature] {
-        try db.query("SELECT id, name, strokes_json, created_at FROM signatures ORDER BY created_at, id") {
-            SavedSignature(id: $0.text(0), name: $0.text(1),
+        try db.query("SELECT id, name, strokes_json, created_at, kind FROM signatures ORDER BY created_at, id") {
+            SavedSignature(id: $0.text(0), name: $0.text(1), kind: SignatureKind(rawValue: $0.text(4)) ?? .signature,
                            strokes: try decoder.decode([InkStroke].self, from: Data($0.text(2).utf8)),
                            createdAt: $0.date(3))
         }

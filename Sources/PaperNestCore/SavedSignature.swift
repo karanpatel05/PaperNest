@@ -13,9 +13,29 @@ import Foundation
 /// coordinates of the page it was drawn on, so placing it later is a pure
 /// scale and translate onto any page of any size, with no memory of where it
 /// came from.
+/// What a saved signature is for. Placing is the same for both: ink, fitted
+/// into a box on the page.
+public enum SignatureKind: String, Hashable, Codable, Sendable, CaseIterable {
+    case signature
+    /// A short mark beside a clause or at the foot of each page.
+    case initials
+
+    /// Where a placement starts, as a share of the page as shown: low on
+    /// the right, where a form asks for it. Initials start smaller.
+    public var defaultPlacement: NormalizedRect {
+        switch self {
+        case .signature: NormalizedRect(x: 0.55, y: 0.72, width: 0.32, height: 0.14)
+        case .initials: NormalizedRect(x: 0.74, y: 0.82, width: 0.16, height: 0.08)
+        }
+    }
+}
+
 public struct SavedSignature: Hashable, Codable, Sendable, Identifiable {
     public var id: String
     public var name: String
+    /// A signature unless it was saved as initials. Everything saved before
+    /// initials existed is a signature.
+    public var kind: SignatureKind
     /// Strokes in unit space: coordinates and widths divided by the **same** number, the
     /// longer side of the ink's own bounds. So the longer side runs 0...1 and
     /// the shorter runs 0...less, which is what keeps the signature's shape.
@@ -24,12 +44,26 @@ public struct SavedSignature: Hashable, Codable, Sendable, Identifiable {
     public var strokes: [InkStroke]
     public var createdAt: Date
 
-    public init(id: String = UUID().uuidString, name: String,
+    public init(id: String = UUID().uuidString, name: String, kind: SignatureKind = .signature,
                 strokes: [InkStroke], createdAt: Date = Date()) {
         self.id = id
         self.name = name
+        self.kind = kind
         self.strokes = strokes
         self.createdAt = createdAt
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, kind, strokes, createdAt }
+
+    /// Encoded before initials existed, a signature has no `kind`: it is a
+    /// signature.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decodeIfPresent(SignatureKind.self, forKey: .kind) ?? .signature
+        strokes = try c.decode([InkStroke].self, forKey: .strokes)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
     }
 
     /// Captures ink drawn on a page, normalised by **its own bounding box** so
@@ -39,7 +73,7 @@ public struct SavedSignature: Hashable, Codable, Sendable, Identifiable {
     /// offer the user something that places nothing. Degenerate ink — a single
     /// point, or a perfectly straight horizontal line — is kept, with the
     /// flat axis collapsed to 0 rather than divided by zero.
-    public init?(id: String = UUID().uuidString, name: String,
+    public init?(id: String = UUID().uuidString, name: String, kind: SignatureKind = .signature,
                  capturing drawn: [InkStroke], createdAt: Date = Date()) {
         let points = drawn.flatMap(\.points)
         guard !points.isEmpty,
@@ -56,7 +90,7 @@ public struct SavedSignature: Hashable, Codable, Sendable, Identifiable {
         let widestStroke = drawn.map(\.width).max() ?? 1
         let divisor = longest > 0 ? longest : (widestStroke > 0 && widestStroke.isFinite ? widestStroke : 1)
         self.init(
-            id: id, name: name,
+            id: id, name: name, kind: kind,
             strokes: drawn.map { stroke in
                 var normalized = stroke
                 normalized.width = stroke.width / divisor

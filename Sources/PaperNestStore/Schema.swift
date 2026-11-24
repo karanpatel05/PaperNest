@@ -411,5 +411,12 @@ enum Schema {
         Migration(version: 19, sql: """
         ALTER TABLE pages ADD COLUMN pdf_notes_taken_in INTEGER NOT NULL DEFAULT 0;
         """),
+        // What a saved signature is for (`SavedSignature.kind`): a signature
+        // or initials. One column added, nothing rebuilt: the signatures'
+        // sync triggers fire on any change to a row, so they carry it as
+        // they are. 'signature' for every row saved before.
+        Migration(version: 20, sql: """
+        ALTER TABLE signatures ADD COLUMN kind TEXT NOT NULL DEFAULT 'signature';
+        """),
     ]
 }

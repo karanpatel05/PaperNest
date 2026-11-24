@@ -1472,3 +1472,20 @@
 "readingview.showpage" = "Muestra esta página en el documento.";
 "readingview.unreadable" = "No se pudo leer esta página. Puede que su original siga en iCloud.";
 "readingview.notext" = "No hay texto en esta página. Una página escaneada muestra aquí su texto una vez reconocido.";
+
+/* Initials */
+"initials.kind" = "Firma o iniciales";
+"initials.kind.signature" = "Firma";
+"initials.kind.initials" = "Iniciales";
+"initials.saved" = "Iniciales guardadas";
+"initials.noSaved" = "Aún no hay iniciales guardadas";
+"initials.help" = "Coloca tus iniciales como tinta editable. Las iniciales guardadas se pueden usar en cada página.";
+"initials.new" = "Nuevas iniciales";
+"initials.draw" = "Dibuja tus iniciales";
+"initials.drawHint" = "Dibuja tus iniciales en esta zona.";
+"initials.nameRequired" = "Escribe un nombre para guardar tus iniciales.";
+"initials.save" = "Guardar iniciales";
+"initials.place" = "Colocar iniciales";
+"initials.drag" = "Toca o arrastra en la página para colocar tus iniciales.";
+"initials.deleteNamed" = "Eliminar las iniciales guardadas %@";
+"initials.saveThenPlace" = "Guarda primero y luego coloca las iniciales en la página.";

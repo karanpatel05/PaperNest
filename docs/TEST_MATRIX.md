@@ -1,3 +1,35 @@
+## 2026-11-23 — Initials beside signatures (Claude, roadmap P0 item 3)
+
+Owner: "go ahead with next feature?". Item 3 of the roadmap asks for "signatures and initials", and the 2026-11-18 entry left initials Not started. iPhone, iPad and Mac share the Sign panel; Mac interaction was not run.
+
+**What it does**
+- **A Signature / Initials switch at the top of the Sign panel** lists the saved ones of the kind chosen.
+- **New ink is saved as that kind.** Ink being drawn when the switch moves is kept and saved as the new kind. With none of a kind saved, choosing it starts a drawing.
+- **Initials start from a smaller box**, low on the right. They are placed as editable ink, like a signature, and the same store call places them.
+- The wording follows the kind: "Save Initials", "Place Initials", "Draw Your Initials", "Saved Initials", the empty state, the delete label and the notes.
+
+**Schema v20:** one column, `signatures.kind`, TEXT NOT NULL DEFAULT 'signature'. Nothing is rebuilt, every signature saved before stays a signature, and the signatures' sync triggers (any change to a row) needed nothing. Sync carries `kind` as a plain field. A record from a build before initials has none and is a signature; a kind this build does not know is kept as a signature.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `c224c25` plus this slice only.
+
+| Check | Result |
+|---|---|
+| `SavedSignatureTests` +3 (Core) | **Pass.** A signature unless said to be initials. An encoding without `kind` decodes as a signature, and initials round-trip. Initials start in a smaller box, and both boxes start on the page. |
+| `SignatureStoreTests` +4 (Store) | **Pass.** Initials are kept as initials beside a signature across reopening. A v19 library's signature stays a signature after the v20 migration, with the integrity check clean. Initials are placed as ink. Synced records: `initials` arrives as initials, no `kind` (an older build) as a signature, and an unknown kind as a signature. |
+| `SyncScenarioTests.initialsSyncAsInitials` (+1, test cloud) | **Pass.** Initials made on the Mac are initials on the iPad; renamed there, they come back renamed and still initials, and the two libraries match. **Mutation:** without `kind` in the outgoing record, it fails on both counts. |
+| New `InitialsWorkflowTests` (4, UI module) | **Pass.** The switch shows the saved ones of its kind and moves the box. New ink is saved as the kind chosen. Ink being drawn survives the switch. Placed initials are ink inside their box on the page. |
+| `./scripts/test.sh`, whole suite | **1,877 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| New iOS UI test `InitialsUITests` (2), iPhone 17 and iPad Pro 13 (M5) | **Passed on both, first run.** With a saved signature listed, Initials hides it and starts a drawing labelled "Draw Your Initials". Ink is drawn and named AR, "Save Initials" and "Place Initials" are used, and the panel closes. In the library: a signature and initials, and one stroke on the page. Opened again: Signature lists Mine, Initials lists AR. In fr and es the segments read "Initiales" and "Iniciales", whole. Screenshots looked at: the French empty Initials panel and the placement preview, nothing cut. They showed the footer still saying "placez la signature" with Initials chosen; an initials version of that note was added. |
+| Existing signature UI tests, iPhone 17 | **Pass**, with the switch now at the panel's top: `AppUITests.testSavedSignaturePlacesAndSurvivesReopen` (104.5 s) and `EditorWorkspaceUITests.testFrenchSignatureAtLargestTextSize` (45.2 s). `InitialsUITests` passed again in the same run, with the final wording. Not rerun on iPad. |
+
+The French and Spanish screenshots taken again in the final run show the new note: "placez les initiales", "coloca las iniciales".
+
+**Not verified:** VoiceOver, native Mac interaction, a real device, and sync through real iCloud (only the test cloud).
+
 ## 2026-11-23 — A PDF's own notes taken in as editable notes at import (Claude, schema v19)
 
 A gap against Acrobat Reader and GoodNotes: the sticky notes another app left in a PDF were drawn as icons that could not be opened, edited or moved. The owner chose "As editable notes". When a PDF is imported now (Import, Add Pages, a file sent from another app), each of its notes becomes one of PaperNest's own placed notes, pinned where its icon sat, and the file's copy is no longer drawn.
