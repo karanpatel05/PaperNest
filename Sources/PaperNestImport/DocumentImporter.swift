@@ -70,8 +70,11 @@ public struct DocumentImporter: Sendable {
         case .pdf:
             let facts = try PDFInspector.open(data, password: password, filename: name)
             let staged = try store.assets.store(facts.storedData, kind: .pdf, originalFilename: storedName)
+            // Every page of an imported PDF has its notes taken in, so the
+            // flag is set even where a page has none: its notes are PaperNest's.
             let pages = facts.pageSizes.enumerated().map { index, size in
-                LibraryStore.NewPage(sourceSize: size, content: .pdfPage(staged.id, index: index))
+                LibraryStore.NewPage(sourceSize: size, content: .pdfPage(staged.id, index: index),
+                                     pdfNotesTakenIn: true, notes: facts.notes[index])
             }
             return Prepared(suggestedName: source.suggestedItemName, pages: pages, assets: [staged])
         case .jpeg, .png, .heic, .webp:

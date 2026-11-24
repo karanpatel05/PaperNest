@@ -41,7 +41,7 @@ public enum CloudSchema {
         case .item: ["kind", "name", "folderID", "isFavorite", "createdAt", "modifiedAt", "deletedAt", "schemaVersion",
                      "colorLabel", "fileAssetID", "fileUTI", "fileName", "fileBytes", "assetKind"]
         case .page: ["itemID", "sortKey", "width", "height", "contentKind", "assetID", "pdfIndex", "template", "transform",
-                     "createdAt", "deletedAt", "assetKind", "assetBytes", "assetName"]
+                     "createdAt", "deletedAt", "assetKind", "assetBytes", "assetName", "pdfNotes"]
         case .object: ["pageID", "zKey", "kind", "payload", "modifiedAt", "assetID", "assetKind", "assetBytes", "assetName",
                        "link"]
         case .signature: ["name", "strokes", "createdAt"]

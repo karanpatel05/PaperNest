@@ -72,22 +72,26 @@ public final class PageAnnotations: @unchecked Sendable {
     /// first question — does the page list any annotation that could be a
     /// mark at all — without PDFKit, so the ordinary page with none never
     /// opens the file a second time or waits on the lock.
+    ///
+    /// `hidingNotes` leaves the page's sticky notes out: they were taken in as
+    /// PaperNest's own notes when the file was imported (`Page.pdfNotesTakenIn`),
+    /// and drawing them too would show every note twice.
     public static func load(from data: Data, document: CGPDFDocument, pageNumber: Int,
-                            use: Use) -> PageAnnotations? {
-        guard let cgPage = document.page(at: pageNumber), listsMarks(cgPage) else { return nil }
+                            use: Use, hidingNotes: Bool = false) -> PageAnnotations? {
+        guard let cgPage = document.page(at: pageNumber), listsMarks(cgPage, ignoringNotes: hidingNotes) else { return nil }
         return PDFKitAnnotationLock.run {
             guard let kitDocument = PDFDocument(data: data),
                   let page = kitDocument.page(at: pageNumber - 1) else { return nil }
-            let drawn = page.annotations.filter { isDrawn($0, for: use) }
+            let drawn = page.annotations.filter { isDrawn($0, for: use, hidingNotes: hidingNotes) }
             guard !drawn.isEmpty else { return nil }
             return PageAnnotations(document: kitDocument, page: page, annotations: drawn)
         }
     }
 
-    /// Whether `page` lists an annotation other than a link or a pop-up.
-    /// Read from the page dictionary, which costs nothing like building the
-    /// annotations would.
-    static func listsMarks(_ page: CGPDFPage) -> Bool {
+    /// Whether `page` lists an annotation other than a link or a pop-up (or a
+    /// sticky note, when those are not drawn). Read from the page dictionary,
+    /// which costs nothing like building the annotations would.
+    static func listsMarks(_ page: CGPDFPage, ignoringNotes: Bool = false) -> Bool {
         guard let dictionary = page.dictionary else { return false }
         var list: CGPDFArrayRef?
         guard CGPDFDictionaryGetArray(dictionary, "Annots", &list), let list else { return false }
@@ -98,14 +102,14 @@ public final class PageAnnotations: @unchecked Sendable {
             // No subtype is a broken annotation; let PDFKit decide what it is.
             guard CGPDFDictionaryGetName(annotation, "Subtype", &subtype), let subtype else { return true }
             let name = String(cString: subtype)
-            if name != "Link", name != "Popup" { return true }
+            if name != "Link", name != "Popup", !(ignoringNotes && name == "Text") { return true }
         }
         return false
     }
 
-    static func isDrawn(_ annotation: PDFAnnotation, for use: Use) -> Bool {
+    static func isDrawn(_ annotation: PDFAnnotation, for use: Use, hidingNotes: Bool = false) -> Bool {
         guard let type = annotation.type, type != "Link", type != "Popup",
-              annotation.shouldDisplay else { return false }
+              !(hidingNotes && type == "Text"), annotation.shouldDisplay else { return false }
         switch use {
         case .screen: return true
         case .paper: return annotation.shouldPrint

@@ -161,6 +161,9 @@ struct PDFFacts {
     /// unlocked copy (see `PDFInspector.open`).
     var storedData: Data
     var pageSizes: [CGSize]
+    /// Each page's sticky notes, to be taken in as PaperNest's own
+    /// (`PDFNotesReader`).
+    var notes: [[PDFNote]]
 }
 
 enum PDFInspector {
@@ -215,12 +218,14 @@ enum PDFInspector {
     private static func facts(for document: CGPDFDocument, stored: Data, filename: String) throws -> PDFFacts {
         guard document.numberOfPages > 0 else { throw ImportError.empty(filename: filename) }
         var sizes: [CGSize] = []
+        var notes: [[PDFNote]] = []
         for number in 1...document.numberOfPages {
             guard let page = document.page(at: number) else { throw ImportError.damaged(filename: filename) }
             let box = page.getBoxRect(.cropBox)
             guard box.width > 0, box.height > 0 else { throw ImportError.damaged(filename: filename) }
             sizes.append(PageGeometry.uprightPDFSize(box: box, rotationDegrees: Int(page.rotationAngle)))
+            notes.append(PDFNotesReader.notes(on: page))
         }
-        return PDFFacts(storedData: stored, pageSizes: sizes)
+        return PDFFacts(storedData: stored, pageSizes: sizes, notes: notes)
     }
 }

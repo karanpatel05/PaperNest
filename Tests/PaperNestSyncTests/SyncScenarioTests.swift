@@ -400,6 +400,41 @@ import PaperNestCore
         try await expectSame(pad, mac)
     }
 
+    /// A PDF's notes taken in at import travel as what they became: each
+    /// page's word that the file's own copies are not drawn, and each note as
+    /// a pinned comment. New paper on one device draws its own notes again on
+    /// every device.
+    @Test func aPDFsTakenInNotesReachEveryDeviceAsNotes() async throws {
+        let cloud = FakeCloud()
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let asset = try mac.store.assets.store(TestDevice.pdfBytes("Report"), kind: .pdf, originalFilename: "Report.pdf")
+        let report = try await mac.store.createItem(kind: .document, name: "Report", pages: [
+            LibraryStore.NewPage(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0),
+                                 pdfNotesTakenIn: true,
+                                 notes: [PDFNote(text: "Check the total", spot: CommentSpot(x: 110, y: 182))]),
+            LibraryStore.NewPage(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 1),
+                                 pdfNotesTakenIn: true),
+        ], assets: [asset])
+        await sync(mac, pad)
+
+        let padPages = try await pad.pages(report)
+        #expect(padPages.map(\.pdfNotesTakenIn) == [true, true])
+        let notes = try await pad.store.objects(on: padPages[0].id)
+        #expect(notes.compactMap(\.commentText) == ["Check the total"])
+        #expect(notes.first?.commentSpot == CommentSpot(x: 110, y: 182))
+        try await expectSame(mac, pad)
+
+        let image = try pad.store.assets.store(Data("PNG-synthetic-paper".utf8), kind: .png, originalFilename: nil)
+        _ = try await pad.store.replacePage(padPages[1].id, with: .init(sourceSize: CGSize(width: 600, height: 800),
+                                                                        content: .image(image.id), transform: .identity),
+                                            inserting: [], assets: [image])
+        await sync(pad, mac)
+        #expect(try await mac.store.page(padPages[1].id)?.pdfNotesTakenIn == false)
+        #expect(try await mac.store.page(padPages[0].id)?.pdfNotesTakenIn == true)
+        try await expectSame(mac, pad)
+    }
+
     @Test func aDeletedPageIsKeptAsATombstoneWhileSyncIsOn() async throws {
         let cloud = FakeCloud()
         let pad = try await TestDevice.syncing("iPad", cloud: cloud)

@@ -401,5 +401,15 @@ enum Schema {
         Migration(version: 18, sql: """
         ALTER TABLE page_objects ADD COLUMN link_json TEXT;
         """),
+        // Whether a PDF page's own sticky notes were taken in as PaperNest's
+        // notes when the file was imported (`Page.pdfNotesTakenIn`): its
+        // comments then stand for them, and the PDF's copies are not drawn
+        // or exported. Synced as a page field of its own; the sync triggers
+        // are left exactly as they are (v10 is built from today's
+        // `SyncSchema`), and the column is set only as a page is created.
+        // 0 for every page before this, which keeps drawing its PDF's notes.
+        Migration(version: 19, sql: """
+        ALTER TABLE pages ADD COLUMN pdf_notes_taken_in INTEGER NOT NULL DEFAULT 0;
+        """),
     ]
 }

@@ -20,6 +20,13 @@ public struct Page: Identifiable, Hashable, Codable, Sendable {
     public var revision: Int
     public var createdAt: Date
     public var modifiedAt: Date
+    /// Whether the sticky notes this page's PDF carries were taken in as
+    /// PaperNest's own notes when it was imported (`PDFNote`). They are then
+    /// the page's comments, and the PDF's own copies are not drawn on screen
+    /// or carried into an export, so no note shows twice. False for every
+    /// page before this existed, which keeps showing the PDF's notes as the
+    /// file draws them.
+    public var pdfNotesTakenIn: Bool
 
     public init(
         id: PageID = .make(),
@@ -30,7 +37,8 @@ public struct Page: Identifiable, Hashable, Codable, Sendable {
         transform: PageTransform = .identity,
         revision: Int = 1,
         createdAt: Date,
-        modifiedAt: Date
+        modifiedAt: Date,
+        pdfNotesTakenIn: Bool = false
     ) {
         self.id = id
         self.itemID = itemID
@@ -41,6 +49,26 @@ public struct Page: Identifiable, Hashable, Codable, Sendable {
         self.revision = revision
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
+        self.pdfNotesTakenIn = pdfNotesTakenIn
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, itemID, sortKey, sourceSize, content, transform, revision, createdAt, modifiedAt, pdfNotesTakenIn
+    }
+
+    // Written by hand so a page encoded before `pdfNotesTakenIn` still decodes.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(PageID.self, forKey: .id)
+        itemID = try values.decode(ItemID.self, forKey: .itemID)
+        sortKey = try values.decode(String.self, forKey: .sortKey)
+        sourceSize = try values.decode(CGSize.self, forKey: .sourceSize)
+        content = try values.decode(PageContent.self, forKey: .content)
+        transform = try values.decode(PageTransform.self, forKey: .transform)
+        revision = try values.decode(Int.self, forKey: .revision)
+        createdAt = try values.decode(Date.self, forKey: .createdAt)
+        modifiedAt = try values.decode(Date.self, forKey: .modifiedAt)
+        pdfNotesTakenIn = try values.decodeIfPresent(Bool.self, forKey: .pdfNotesTakenIn) ?? false
     }
 
     public var geometry: PageGeometry {

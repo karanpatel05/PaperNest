@@ -106,7 +106,8 @@ extension LibraryStore {
                 if let asset = page.content.assetID { try validateCompositionAsset(asset, checked: &checked) }
             }
             let inserted = try insertPages(sourcePages.map {
-                NewPage(sourceSize: $0.sourceSize, content: $0.content, transform: $0.transform)
+                NewPage(sourceSize: $0.sourceSize, content: $0.content, transform: $0.transform,
+                        pdfNotesTakenIn: $0.pdfNotesTakenIn)
             }, into: itemID, after: anchor, assets: [])
             var copies: [Page] = []
             for (source, destination) in zip(sourcePages, inserted) {
@@ -177,7 +178,8 @@ extension LibraryStore {
             }
         }
         let created = try createItem(kind: kind, name: name, folderID: folderID, pages: sourcePages.map {
-            NewPage(sourceSize: $0.sourceSize, content: $0.content, transform: $0.transform)
+            NewPage(sourceSize: $0.sourceSize, content: $0.content, transform: $0.transform,
+                        pdfNotesTakenIn: $0.pdfNotesTakenIn)
         }, assets: [])
         if let colorLabel { try setColorLabel(colorLabel, for: [created.id]) }
 

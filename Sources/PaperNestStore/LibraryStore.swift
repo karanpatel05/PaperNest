@@ -82,13 +82,27 @@ public actor LibraryStore {
         public var sourceSize: CGSize
         public var content: PageContent
         public var transform: PageTransform
+        /// Set by the importer for a PDF page whose sticky notes it read: the
+        /// page is created with them taken in (`Page.pdfNotesTakenIn`). A
+        /// copy of a page carries its original's, as it carries its notes.
+        public var pdfNotesTakenIn: Bool
+        /// The PDF's notes, put on the page as pinned comments in the same
+        /// transaction that creates it.
+        public var notes: [PDFNote]
 
-        public init(sourceSize: CGSize, content: PageContent, transform: PageTransform = .identity) {
+        public init(sourceSize: CGSize, content: PageContent, transform: PageTransform = .identity,
+                    pdfNotesTakenIn: Bool = false, notes: [PDFNote] = []) {
             self.sourceSize = sourceSize
             self.content = content
             self.transform = transform
+            self.pdfNotesTakenIn = pdfNotesTakenIn
+            self.notes = notes
         }
     }
+
+    /// The most notes taken in from one page, and the longest one kept.
+    public static let maximumPDFNotesPerPage = 200
+    public static let maximumCommentLength = 10_000
 
     /// Creates an item with its pages in one transaction. Every asset a page
     /// references must already be durably stored via `assets.store`.
@@ -120,8 +134,11 @@ public actor LibraryStore {
             try insertAssetRows(staged, at: timestamp)
             let keys = SortKey.evenlySpaced(count: newPages.count)
             for (newPage, key) in zip(newPages, keys) {
-                try insertPage(Page(itemID: item.id, sortKey: key, sourceSize: newPage.sourceSize, content: newPage.content,
-                                    transform: newPage.transform, createdAt: timestamp, modifiedAt: timestamp))
+                let page = Page(itemID: item.id, sortKey: key, sourceSize: newPage.sourceSize, content: newPage.content,
+                                transform: newPage.transform, createdAt: timestamp, modifiedAt: timestamp,
+                                pdfNotesTakenIn: newPage.pdfNotesTakenIn)
+                try insertPage(page)
+                try insertTakenInNotes(newPage.notes, on: page, at: timestamp)
             }
             try reindexTitle(item)
             return item
@@ -507,8 +524,10 @@ public actor LibraryStore {
             for newPage in newPages {
                 let key = try SortKey.between(lower, upper)
                 let page = Page(itemID: itemID, sortKey: key, sourceSize: newPage.sourceSize, content: newPage.content,
-                                transform: newPage.transform, createdAt: timestamp, modifiedAt: timestamp)
+                                transform: newPage.transform, createdAt: timestamp, modifiedAt: timestamp,
+                                pdfNotesTakenIn: newPage.pdfNotesTakenIn)
                 try insertPage(page)
+                try insertTakenInNotes(newPage.notes, on: page, at: timestamp)
                 inserted.append(page)
                 lower = key
             }
@@ -644,15 +663,21 @@ public actor LibraryStore {
         public var sourceSize: CGSize
         public var content: PageContent
         public var transform: PageTransform
+        /// Whether this content's PDF notes are the page's comments. New paper
+        /// has not had its notes taken in, so a replacement starts without;
+        /// undoing the replacement puts back what the old content had.
+        public var pdfNotesTakenIn: Bool
 
-        public init(sourceSize: CGSize, content: PageContent, transform: PageTransform) {
+        public init(sourceSize: CGSize, content: PageContent, transform: PageTransform, pdfNotesTakenIn: Bool = false) {
             self.sourceSize = sourceSize
             self.content = content
             self.transform = transform
+            self.pdfNotesTakenIn = pdfNotesTakenIn
         }
 
         public init(page: Page) {
-            self.init(sourceSize: page.sourceSize, content: page.content, transform: page.transform)
+            self.init(sourceSize: page.sourceSize, content: page.content, transform: page.transform,
+                      pdfNotesTakenIn: page.pdfNotesTakenIn)
         }
     }
 
@@ -690,17 +715,23 @@ public actor LibraryStore {
             page.sourceSize = snapshot.sourceSize
             page.content = snapshot.content
             page.transform = snapshot.transform
+            page.pdfNotesTakenIn = snapshot.pdfNotesTakenIn
             page.revision += 1
             page.modifiedAt = timestamp
             try db.run("""
                 UPDATE pages SET source_width = ?, source_height = ?, content_kind = ?, asset_id = ?, pdf_page_index = ?,
-                    template = ?, transform_json = ?, revision = ?, modified_at = ?
+                    template = ?, transform_json = ?, revision = ?, modified_at = ?, pdf_notes_taken_in = ?
                 WHERE id = ?
                 """, [
                     .double(page.sourceSize.width), .double(page.sourceSize.height), .text(new.kind), .optionalText(new.assetID),
                     new.pdfIndex, .optionalText(new.template), .text(try json(page.transform)), .int(Int64(page.revision)),
-                    .date(timestamp), .text(pageID.rawValue),
+                    .date(timestamp), .bool(page.pdfNotesTakenIn), .text(pageID.rawValue),
                 ])
+            // The flag is a page sync field the update triggers do not watch
+            // (they are left as v10 made them), so a change to it is sent here.
+            if previous.pdfNotesTakenIn != snapshot.pdfNotesTakenIn {
+                try syncEnqueueIfOn(SyncRecordKey(.page, pageID.rawValue), parent: page.itemID.rawValue)
+            }
             // The page now shows different paper. Whatever was read off the
             // old content must stop answering searches at once; a rotation or
             // a crop does not do this, because the words are still there.
@@ -1032,7 +1063,7 @@ public actor LibraryStore {
     // MARK: - Private helpers
 
     private static let itemColumns = "id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version, color_label"
-    private static let pageColumns = "id, item_id, sort_key, source_width, source_height, content_kind, asset_id, pdf_page_index, template, transform_json, revision, created_at, modified_at"
+    private static let pageColumns = "id, item_id, sort_key, source_width, source_height, content_kind, asset_id, pdf_page_index, template, transform_json, revision, created_at, modified_at, pdf_notes_taken_in"
 
     private static func decodeItem(_ s: Statement) -> LibraryItem {
         LibraryItem(id: ItemID(rawValue: s.text(0)), kind: ItemKind(rawValue: s.text(1)) ?? .document, name: s.text(2),
@@ -1051,7 +1082,7 @@ public actor LibraryStore {
         return Page(id: PageID(rawValue: s.text(0)), itemID: ItemID(rawValue: s.text(1)), sortKey: s.text(2),
                     sourceSize: CGSize(width: s.double(3), height: s.double(4)), content: content,
                     transform: try decoder.decode(PageTransform.self, from: Data(s.text(9).utf8)), revision: s.int(10),
-                    createdAt: s.date(11), modifiedAt: s.date(12))
+                    createdAt: s.date(11), modifiedAt: s.date(12), pdfNotesTakenIn: s.bool(13))
     }
 
     private static func contentColumns(_ content: PageContent) -> (kind: String, assetID: String?, pdfIndex: SQLValue, template: String?) {
@@ -1065,14 +1096,35 @@ public actor LibraryStore {
     private func insertPage(_ page: Page) throws {
         let (kind, assetID, pdfIndex, template) = Self.contentColumns(page.content)
         try db.run("""
-            INSERT INTO pages (id, item_id, sort_key, source_width, source_height, content_kind, asset_id, pdf_page_index, template, transform_json, revision, created_at, modified_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO pages (id, item_id, sort_key, source_width, source_height, content_kind, asset_id, pdf_page_index, template, transform_json, revision, created_at, modified_at, pdf_notes_taken_in)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, [
                 .text(page.id.rawValue), .text(page.itemID.rawValue), .text(page.sortKey),
                 .double(page.sourceSize.width), .double(page.sourceSize.height), .text(kind), .optionalText(assetID),
                 pdfIndex, .optionalText(template), .text(try json(page.transform)), .int(Int64(page.revision)),
-                .date(page.createdAt), .date(page.modifiedAt),
+                .date(page.createdAt), .date(page.modifiedAt), .bool(page.pdfNotesTakenIn),
             ])
+    }
+
+    /// A PDF's notes put on its new page as pinned comments: the words kept
+    /// whole up to the comment limit, the spot held on the page, at most
+    /// `maximumPDFNotesPerPage` of them, blank ones left out. Comments, so
+    /// the page's revision and its search text are left alone.
+    private func insertTakenInNotes(_ notes: [PDFNote], on page: Page, at timestamp: Date) throws {
+        let kept = notes.compactMap { note -> PDFNote? in
+            let text = String(note.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maximumCommentLength))
+            guard !text.isEmpty, let spot = note.spot.keptOn(page.sourceSize) else { return nil }
+            return PDFNote(text: text, spot: spot)
+        }.prefix(Self.maximumPDFNotesPerPage)
+        guard !kept.isEmpty else { return }
+        let last = try objects(on: page.id).last?.zKey
+        var key = last
+        for note in kept {
+            let next = try SortKey.between(key, nil)
+            key = next
+            try upsertObjectRow(PageObject(pageID: page.id, zKey: next, payload: .comment(note.text, spot: note.spot),
+                                           modifiedAt: timestamp))
+        }
     }
 
     func insertAssetRows(_ staged: [AssetFileStore.StagedAsset], at timestamp: Date) throws {

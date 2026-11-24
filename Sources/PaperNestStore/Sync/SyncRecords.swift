@@ -77,7 +77,7 @@ extension LibraryStore {
             fields = try db.query("""
                 SELECT p.item_id, p.sort_key, p.source_width, p.source_height, p.content_kind, p.asset_id,
                        p.pdf_page_index, p.template, p.transform_json, p.created_at, p.deleted_at,
-                       a.kind, a.byte_count, a.original_filename
+                       a.kind, a.byte_count, a.original_filename, p.pdf_notes_taken_in
                 FROM pages p LEFT JOIN assets a ON a.id = p.asset_id
                 WHERE p.id = ?
                 """, [.text(key.id)]) { s in
@@ -96,6 +96,9 @@ extension LibraryStore {
                 Self.put(&f, "assetKind", text: s, 11)
                 Self.put(&f, "assetBytes", int: s, 12)
                 Self.put(&f, "assetName", text: s, 13)
+                // Only when set: a page whose PDF notes were not taken in
+                // goes out exactly as it did before the field existed.
+                if s.int64(14) == 1 { f["pdfNotes"] = .int(1) }
                 return f
             }.first
         case .object:
@@ -288,16 +291,24 @@ extension LibraryStore {
             let timestamp = now()
             try db.run("""
                 INSERT INTO pages (id, item_id, sort_key, source_width, source_height, content_kind, asset_id, pdf_page_index,
-                                   template, transform_json, revision, created_at, modified_at, deleted_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+                                   template, transform_json, revision, created_at, modified_at, deleted_at, pdf_notes_taken_in)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET item_id = excluded.item_id, sort_key = excluded.sort_key,
                     source_width = excluded.source_width, source_height = excluded.source_height,
                     content_kind = excluded.content_kind, asset_id = excluded.asset_id,
                     pdf_page_index = excluded.pdf_page_index, template = excluded.template,
                     transform_json = excluded.transform_json, revision = pages.revision + 1,
-                    modified_at = excluded.modified_at, deleted_at = excluded.deleted_at
+                    modified_at = excluded.modified_at, deleted_at = excluded.deleted_at,
+                    -- Taken-in notes stay taken in for the same paper, whatever
+                    -- a record from a build without the field says; new paper
+                    -- takes the record's word.
+                    pdf_notes_taken_in = CASE
+                        WHEN excluded.content_kind IS NOT pages.content_kind OR excluded.asset_id IS NOT pages.asset_id
+                             OR excluded.pdf_page_index IS NOT pages.pdf_page_index THEN excluded.pdf_notes_taken_in
+                        ELSE max(pages.pdf_notes_taken_in, excluded.pdf_notes_taken_in) END
                 """, [.text(id), .text(itemID), v("sortKey"), v("width"), v("height"), .text(contentKind), v("assetID"),
-                      v("pdfIndex"), v("template"), .text(transform), v("createdAt"), .date(timestamp), v("deletedAt")])
+                      v("pdfIndex"), v("template"), .text(transform), v("createdAt"), .date(timestamp), v("deletedAt"),
+                      .bool(record.int("pdfNotes") == 1)])
             let after = [contentKind, assetName ?? "", record.int("pdfIndex").map(String.init) ?? "", record.string("template") ?? ""]
             if let before, before != after {
                 // Different paper: what was read off the old one must stop

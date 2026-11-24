@@ -38,6 +38,47 @@ extension Exporter {
     /// other case ahead of this predicate: a page with **no** text, under a
     /// preset, is a scan, and it is re-encoded instead of copied whenever the
     /// re-encode actually comes out smaller.
+    /// Takes a page's sticky notes, and the pop-ups that open them, off a copy
+    /// of the page: its notes were taken in as PaperNest's own
+    /// (`Page.pdfNotesTakenIn`) and leave as those, when comments are asked for.
+    static func removeNotes(from page: PDFPage) {
+        PDFKitAnnotationLock.run { removeNotesLocked(from: page) }
+    }
+
+    private static func removeNotesLocked(from page: PDFPage) {
+        for note in page.annotations where note.type == "Text" {
+            if let popup = note.popup { page.removeAnnotation(popup) }
+            page.removeAnnotation(note)
+        }
+    }
+
+    enum NoteRemoval: Equatable {
+        /// Nothing to take out: the file goes as it is.
+        case unchanged
+        /// The same document written again without those notes, form intact.
+        case stripped(Data)
+        /// Not done safely here (an encrypted original): rebuild instead.
+        case impossible
+    }
+
+    /// The source document in `data` without the sticky notes on `pages`
+    /// (0-based), written whole — not its pages copied — so a form keeps its
+    /// fields, with the form's button names restored as every PDFKit save of
+    /// a form needs. `document` is the same file already open, read only.
+    static func withoutNotes(_ data: Data, document: PDFDocument, onPages pages: Set<Int>) -> NoteRemoval {
+        PDFKitAnnotationLock.run {
+            let carries = pages.contains { index in
+                document.page(at: index)?.annotations.contains { $0.type == "Text" } ?? false
+            }
+            guard carries else { return .unchanged }
+            guard !document.isEncrypted, let copy = PDFDocument(data: data), !copy.isEncrypted else { return .impossible }
+            for index in pages { if let page = copy.page(at: index) { removeNotesLocked(from: page) } }
+            PDFForm.restoreButtonNames(in: copy)
+            guard let stripped = copy.dataRepresentation() else { return .impossible }
+            return .stripped(stripped)
+        }
+    }
+
     static func isUntouched(_ page: Page, options: ExportOptions,
                             hasPaintedObjects: Bool, hasTextLayer: Bool) -> Bool {
         guard case .pdfPage = page.content else { return false }

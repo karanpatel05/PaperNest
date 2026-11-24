@@ -781,3 +781,95 @@ extension SyntheticDocuments {
         return document.dataRepresentation()!
     }
 }
+
+/// A sticky note for `SyntheticDocuments.notesPDF`, in the page's PDF space
+/// (points, y up).
+public struct SyntheticNote: Sendable {
+    public var contents: String
+    public var rect: CGRect
+    public var author: String?
+    /// The index, among the same page's notes, of the note this replies to.
+    public var replyTo: Int?
+    public var hidden: Bool
+    /// A review status ("Accepted") rather than a comment.
+    public var state: String?
+
+    public init(_ contents: String, rect: CGRect, author: String? = nil, replyTo: Int? = nil,
+                hidden: Bool = false, state: String? = nil) {
+        self.contents = contents
+        self.rect = rect
+        self.author = author
+        self.replyTo = replyTo
+        self.hidden = hidden
+        self.state = state
+    }
+}
+
+extension SyntheticDocuments {
+    /// A PDF whose pages carry sticky notes, written byte by byte so every
+    /// key is exactly what a test asks for — replies (`/IRT`) included, which
+    /// PDFKit does not write. Each page has a line of real text and the
+    /// orientation marker; `freeText` adds a typed text box, a mark that is
+    /// not a note.
+    public static func notesPDF(pages: [(text: String, notes: [SyntheticNote], freeText: String?)],
+                                size: CGSize = CGSize(width: 612, height: 792), rotation: Int = 0) -> Data {
+        var objects: [String] = []   // body of object n is objects[n - 1]
+        func add(_ body: String) -> Int { objects.append(body); return objects.count }
+        func hex(_ text: String) -> String {
+            "<FEFF" + text.utf16.map { String(format: "%04X", $0) }.joined() + ">"
+        }
+        func number(_ value: CGFloat) -> String { String(format: "%.2f", Double(value)) }
+        func rect(_ r: CGRect) -> String { "[\(number(r.minX)) \(number(r.minY)) \(number(r.maxX)) \(number(r.maxY))]" }
+
+        let catalog = add("")            // filled in once the pages object is known
+        let pagesObject = add("")
+        let font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        var kids: [Int] = []
+        for page in pages {
+            let marker = "0 0 0 rg \(number(markerInset)) \(number(size.height - markerInset - markerSize)) \(number(markerSize)) \(number(markerSize)) re f"
+            let escaped = page.text.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "(", with: "\\(").replacingOccurrences(of: ")", with: "\\)")
+            let stream = "\(marker)\nBT /F1 18 Tf 72 \(number(size.height - 160)) Td (\(escaped)) Tj ET"
+            let content = add("<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream")
+            // Notes first, so replies can name the object they answer.
+            var noteObjects: [Int] = []
+            for _ in page.notes { noteObjects.append(add("")) }
+            for (index, note) in page.notes.enumerated() {
+                // An appearance of its own, as Preview and Acrobat write one: a
+                // solid yellow square, so a reader that draws notes draws this.
+                let square = "1 0.8 0 rg 0 0 \(number(note.rect.width)) \(number(note.rect.height)) re f"
+                let appearance = add("<< /Type /XObject /Subtype /Form /BBox [0 0 \(number(note.rect.width)) \(number(note.rect.height))] /Length \(square.utf8.count) >>\nstream\n\(square)\nendstream")
+                var body = "<< /Type /Annot /Subtype /Text /Rect \(rect(note.rect)) /Contents \(hex(note.contents)) /Name /Comment /AP << /N \(appearance) 0 R >>"
+                if let author = note.author { body += " /T \(hex(author))" }
+                if note.hidden { body += " /F 2" } else { body += " /F 4" }
+                if let reply = note.replyTo { body += " /IRT \(noteObjects[reply]) 0 R" }
+                if let state = note.state { body += " /State (\(state)) /StateModel (Review)" }
+                body += " >>"
+                objects[noteObjects[index] - 1] = body
+            }
+            var annots = noteObjects
+            if let freeText = page.freeText {
+                annots.append(add("<< /Type /Annot /Subtype /FreeText /Rect [72 300 300 340] /Contents \(hex(freeText)) /DA (/Helv 12 Tf 0 g) /F 4 >>"))
+            }
+            let annotList = annots.isEmpty ? "" : " /Annots [\(annots.map { "\($0) 0 R" }.joined(separator: " "))]"
+            kids.append(add("""
+                << /Type /Page /Parent \(pagesObject) 0 R /MediaBox [0 0 \(number(size.width)) \(number(size.height))] \
+                /Rotate \(rotation) /Resources << /Font << /F1 \(font) 0 R >> >> /Contents \(content) 0 R\(annotList) >>
+                """))
+        }
+        objects[catalog - 1] = "<< /Type /Catalog /Pages \(pagesObject) 0 R >>"
+        objects[pagesObject - 1] = "<< /Type /Pages /Kids [\(kids.map { "\($0) 0 R" }.joined(separator: " "))] /Count \(kids.count) >>"
+
+        var output = "%PDF-1.7\n"
+        var offsets: [Int] = []
+        for (index, body) in objects.enumerated() {
+            offsets.append(output.utf8.count)
+            output += "\(index + 1) 0 obj\n\(body)\nendobj\n"
+        }
+        let xref = output.utf8.count
+        output += "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { output += String(format: "%010d 00000 n \n", offset) }
+        output += "trailer\n<< /Size \(objects.count + 1) /Root \(catalog) 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        return Data(output.utf8)
+    }
+}

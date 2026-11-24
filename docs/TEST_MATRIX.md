@@ -1,3 +1,34 @@
+## 2026-11-23 — A PDF's own notes taken in as editable notes at import (Claude, schema v19)
+
+A gap against Acrobat Reader and GoodNotes: the sticky notes another app left in a PDF were drawn as icons that could not be opened, edited or moved. The owner chose "As editable notes". When a PDF is imported now (Import, Add Pages, a file sent from another app), each of its notes becomes one of PaperNest's own placed notes, pinned where its icon sat, and the file's copy is no longer drawn.
+- **What is taken:** notes only (`/Subtype /Text`). A reply joins the note it answers, after a blank line and its author's name ("Check the total" + "Ben: Agreed, fixed it" is one note). A review status ("Accepted") and a note its author hid are left out, as is a note with no words. At most 200 notes a page, each cut at 10,000 characters.
+- **What is not touched:** every other mark another app drew (highlights, boxes, ink, typed text boxes, stamps) is still drawn and exported as the file has it.
+- **Behaviour change:** a file's notes now leave an export only when Include Comments is on, once each, as PaperNest's. Before, they always went out as the file had them. An untouched document is still the file written whole (a form keeps its fields), only without its notes; a locked file is drawn instead.
+- **Documents already in the library are unchanged:** their notes are still drawn by the file and are not editable. Taking them in is a follow-up.
+
+**How**
+- Schema v19: `pages.pdf_notes_taken_in` (0/1, default 0), one column added, no trigger rebuilt. Set only at import, in the same write that creates the page and its notes (`LibraryStore.NewPage.pdfNotesTakenIn` / `notes`).
+- `PDFNotesReader` (Import) reads `/Annots` with Core Graphics. Each note is pinned at its box's centre through `PageGeometry.pdfToSource`, so a turned page pins it where the reader sees it.
+- `PageRenderer` leaves the file's `Text` annotations undrawn on a flagged page (`PageAnnotations.load(…, hidingNotes:)`). `Exporter` takes them out of pass-through pages and of the whole file handed back (`withoutNotes`: the same document rewritten without them, form button names kept).
+- Copies of a page (duplicate, merge) carry the flag; new paper (`replacePageContent`) clears it and undo puts it back.
+- Sync: the page field `pdfNotes`, sent only when set; a record without it cannot clear it for the same paper, new paper takes the record's word.
+
+| Check | Result |
+|---|---|
+| `PDFNotesImportTests` (4, incl. 3 turns): notes → pinned comments at (110, 182) and (412, 580); a reply joined; a typed box, a hidden note, a review status and a blank note left out; turned 90/180/270 pins where the reader sees it; a PDF with no notes; Add Pages | **4 passed** |
+| `PDFNotesStoreTests` (6): one write, trimmed, cut at 10,000, spot brought onto the page, revision unchanged, survives reopening; 200 a page; duplicate and merge carry the flag (`[true, true, false]`); replace clears it, revert restores, reapply clears; sync field only when set, sticky for the same paper, new paper takes the record's word; a v18 library opens at v19 with every trigger and index unchanged | **6 passed** |
+| `PDFNotesExportTests` (4): pixel probe: the icon is drawn on an unflagged page (> 300 inked pixels) and not on a flagged one (0); untouched export has no `Text`, keeps the `FreeText` box and the page text, and with Include Comments carries exactly the 2 notes; a drawn page and a password-locked export carry none; a page from before is handed back byte for byte | **4 passed** |
+| `SyncScenarioTests.aPDFsTakenInNotesReachEveryDeviceAsNotes` (FakeCloud): the flag and the pinned comment reach the iPad; new paper on the iPad clears the flag on the Mac; libraries identical | **Passed** (with the other 32 scenarios) |
+| `PDFNotesUITests` (1): a PDF with a note and a reply, sent through `-PaperNestDebugReceive`, opens with one placed note labelled "Note: Check the total…" within 6 points of where the file's icon sat; the page is flagged and the comment holds both texts; the note's editor shows them and an edit is saved; dragged away, the note moves in the library and on screen, and the screenshot has no yellow pixels where the file's icon was | **Passed on iPhone 17 and on iPad Pro 13 (iOS 27.0).** `PlacedNotesUITests` (4) and `ReceivedFilesUITests` (1) still pass on iPhone 17 |
+| `./scripts/test.sh` | **1,865 tests, 0 failures, 0 warnings** |
+| `./scripts/build-mac-app.sh`; `build-for-testing`, `PaperNest-iOS` | **Built, 0 warnings** |
+
+**Not verified:** PDFs from Acrobat, Preview and other apps (the fixtures are synthetic, as the rules require); a note on a page with a crop box that is not the media box; notes whose `/Contents` are rich text only (`/RC` without `/Contents` are left out); the Mac app driven by hand.
+
+**Follow-ups:** an explicit "take in this file's notes" for documents already in the library; `RootView.openDebugItemIfRequested` (can leave a UI test on Home, found earlier today). Editing a PDF's existing text waits for the owner's build-or-license decision.
+
+**For Codex:** no new UI; taken-in notes are ordinary placed notes (`placed-note`). Screenshots: `/tmp/pn-pdfnotes-shots`.
+
 ## 2026-11-23 — Reading View: a document's text reflowed to the screen (Claude)
 
 A gap against Acrobat's reflow (Liquid Mode). The document's title menu has **Reading View** (`document-reading-view`). It shows the document's words as headings and paragraphs that fit the screen, at a size the reader picks. It opens at the page being read. Each page's number is a link back to that page in the document. iPhone and iPad full screen; on the Mac, a sheet.

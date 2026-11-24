@@ -256,6 +256,9 @@ public struct Exporter: Sendable {
                     sourceCopy = document.page(at: sourceIndex)?.copy() as? PDFPage
                     carriesText = Self.carriesText(document, at: sourceIndex)
                 }
+                // The file's own notes were taken in as this page's comments:
+                // a copy of the page goes without them, so none is there twice.
+                if page.pdfNotesTakenIn, let sourceCopy { Self.removeNotes(from: sourceCopy) }
             }
 
             // Under a compression preset, a PDF page with no text of its own is
@@ -337,15 +340,30 @@ public struct Exporter: Sendable {
         // them, and nothing else asked for: this export *is* the file that
         // was imported. Hand that back rather than the rebuild, which would
         // keep the widget boxes and lose the form they belong to.
-        if untouched.count == pages.count,
-           let asset = Self.wholeSourceAsset(of: pages, options: options, rasterQuality: rasterQuality),
+        // The whole source handed back, or written again: without the notes
+        // of pages whose notes were taken in, which are those pages' comments
+        // now. Written whole so a form keeps its fields; where that cannot be
+        // done safely (an encrypted original), rebuilt from the page copies
+        // below, which leave the notes out already.
+        let wholeAsset = untouched.count == pages.count
+            ? Self.wholeSourceAsset(of: pages, options: options, rasterQuality: rasterQuality) : nil
+        var wholeData = wholeAsset.flatMap { sourceData[$0] }
+        if let data = wholeData, let asset = wholeAsset, let document = sourceDocuments[asset] {
+            switch Self.withoutNotes(data, document: document,
+                                     onPages: Set(pages.indices.filter { pages[$0].pdfNotesTakenIn })) {
+            case .unchanged: break
+            case .stripped(let stripped): wholeData = stripped
+            case .impossible: wholeData = nil
+            }
+        }
+        if untouched.count == pages.count, let asset = wholeAsset,
            let document = sourceDocuments[asset], document.pageCount == pages.count,
-           let data = sourceData[asset], password == nil, !options.readerPermissions.isRestricted {
+           let data = wholeData, password == nil, !options.readerPermissions.isRestricted {
             try data.write(to: url, options: .atomic)
         } else if untouched.count == pages.count, password != nil || options.readerPermissions.isRestricted,
-                  let asset = Self.wholeSourceAsset(of: pages, options: options, rasterQuality: rasterQuality),
+                  let asset = wholeAsset,
                   let document = sourceDocuments[asset], document.pageCount == pages.count,
-                  !document.isEncrypted, let data = sourceData[asset] {
+                  !document.isEncrypted, let data = wholeData {
             // The same file under the password, the limits asked for, or
             // both: the original written again, not rebuilt from its pages,
             // so its form keeps its fields and its links stay links. Only

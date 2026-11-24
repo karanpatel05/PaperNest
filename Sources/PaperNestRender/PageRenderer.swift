@@ -237,7 +237,8 @@ public struct PageRenderer: Sendable {
                                              region: CGRect(origin: .zero, size: page.sourceSize),
                                              pixelsPerPoint: pixelsPerPoint,
                                              annotations: PageAnnotations.load(from: data, document: document,
-                                                                               pageNumber: index + 1, use: .screen))
+                                                                               pageNumber: index + 1, use: .screen,
+                                                                               hidingNotes: page.pdfNotesTakenIn))
         }
     }
 
@@ -267,7 +268,8 @@ public struct PageRenderer: Sendable {
             let data = try await cache.pdfData(assetID, store: store)
             guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
                   index + 1 <= document.numberOfPages else { throw RenderError.sourceDamaged }
-            let marks = PageAnnotations.load(from: data, document: document, pageNumber: index + 1, use: use)
+            let marks = PageAnnotations.load(from: data, document: document, pageNumber: index + 1, use: use,
+                                             hidingNotes: page.pdfNotesTakenIn)
             guard page.transform.needsPixelProcessing || rasterizingPDFPages else {
                 return .pdf(document, pageNumber: index + 1, annotations: marks)
             }
@@ -303,7 +305,8 @@ public struct PageRenderer: Sendable {
             return try Self.rasterizePDFPage(document, pageNumber: index + 1, sourceSize: page.sourceSize,
                                              region: whole, pixelsPerPoint: pixelsPerPoint,
                                              annotations: PageAnnotations.load(from: data, document: document,
-                                                                               pageNumber: index + 1, use: .screen))
+                                                                               pageNumber: index + 1, use: .screen,
+                                                                               hidingNotes: page.pdfNotesTakenIn))
         case .template(let template):
             let width = max(1, Int((whole.width * pixelsPerPoint).rounded()))
             let height = max(1, Int((whole.height * pixelsPerPoint).rounded()))
