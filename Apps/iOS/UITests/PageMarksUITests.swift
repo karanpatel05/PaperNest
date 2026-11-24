@@ -70,7 +70,10 @@ import PaperNestStore
         reveal(header, in: app)
         header.tap()
         header.typeText("Draft copy")
-        XCTAssertEqual(header.value as? String, "Draft copy")
+        // Each keystroke starts the size estimate again, and the field's value
+        // can be read a moment behind what was typed: wait for it.
+        let typed = expectation(for: NSPredicate(format: "value == %@", "Draft copy"), evaluatedWith: header)
+        await fulfillment(of: [typed], timeout: 10)
         snap(app, "chosen")
         // Bates asks for its prefix.
         let bates = app.buttons["export-page-numbers-bates"]

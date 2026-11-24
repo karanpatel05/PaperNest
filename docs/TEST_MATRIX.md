@@ -24,6 +24,8 @@ Owner: "Yes, page numbers" (Acrobat's Header & Footer and Bates numbering). The 
 
 The first iPhone run failed the language test: the header and footer fields read an empty label, because a form shows only a field's prompt, so once something was typed nothing said which field was which. Each field now has its name above it (hidden from VoiceOver) and that name as its spoken label; the rerun above is after that fix, and the whole suite was run again after it (same count, green). Screenshots looked at: iPhone with "1 / 12", Bottom Right and a typed header; French and Spanish sections, no words cut short. In `/tmp/pn-page-marks-shots/`.
 
+**Rechecked on `0cc077b`**, after the design-token commit `51bc2de` landed under this slice: the whole suite **1,996 tests, 0 failures, 0 warnings**, `DesignTokenTests` included; the iOS build clean. One iPhone run then failed at the header, reading "D", though the screenshot taken just after shows "Draft copy" typed in full: each keystroke starts the size estimate again and the field's value was read a moment behind. The test now waits for the value (follow-up commit). After that: `PageMarksUITests` **2 passed** on iPhone 17, iPad Pro 13 and iPhone 17 again (iOS 27.0).
+
 **Not run:** the Mac export sheet by hand, VoiceOver, opening an exported file in Acrobat (PDFKit reads the text back in the tests). The header and footer are one line each, in one size and colour; there is no date field and no per-range numbering.
 
 ## 2026-11-24 — Design tokens: spacing, corners, status colours, the editor's chrome, disabled buttons (Claude)
