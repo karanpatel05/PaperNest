@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Comments footer's export sentence (owner: "Yes fix it here"), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** `comments.privacy` in en/fr/es no longer says comments are never exported: a PDF export includes them only with Include Comments on, and image exports never do. Only that line of each strings file changed; Codex's uncommitted string edits were left out (blobs built from HEAD).
+
 **Claude released — date fields in Fill Form, and saying when a form's own scripts are not kept (roadmap P0 item 2), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.**
 - **Found first, and it affects what already shipped: PDFKit's save drops every JavaScript action of a form** (date formats, checks, totals, calculation order). Pinned in `PDFFormScriptTests`. Fill Form's copy loses them, and so do the export's PDFKit rewrites: an untouched form with a password, with limits on readers, or both. The untouched export with neither hands the original back and keeps them.
 - **Now said:** Fill Form shows a note when the form carries scripts (`PDFForm.carriesScripts`: field actions, the form's calculation order, document-level scripts, a script run on opening). The export sheet adds an orange line under "fields are kept" when the rewrite will drop them (`Exporter.formScriptsDropped`). **Anything new that saves a form through PDFKit drops its scripts too.**

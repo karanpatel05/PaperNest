@@ -321,7 +321,7 @@
 "comments.add" = "Add Comment";
 "comments.body" = "Comment";
 "comments.empty" = "No comments on this page.";
-"comments.privacy" = "Comments stay in PaperNest and are not included in PDF or image exports.";
+"comments.privacy" = "Comments stay in PaperNest. A PDF export includes them only when “Include Comments” is on. Image exports never do.";
 "comments.save" = "Save";
 "comments.changed" = "Your draft is unchanged. Save it as a new comment to keep both versions.";
 "comments.limit" = "Enter 1–10,000 characters.";

@@ -1,3 +1,13 @@
+## 2026-11-24 — Comments footer: what an export carries (Claude)
+
+The footer under every Comments sheet said comments are never included in PDF or image exports. That was wrong: a PDF export's **Include Comments** puts them in as notes. It became misleading right under the new **Make File's Notes Editable** button, which turns a file's notes into comments. One key, `comments.privacy`, now reads "Comments stay in PaperNest. A PDF export includes them only when “Include Comments” is on. Image exports never do." (fr and es to match; French with no-break spaces inside « »). Checked against the code: only the PDF path adds comments (`Exporter`, `options.includesComments`), and the toggle appears only for PDF.
+
+| Check | Result |
+|---|---|
+| `LocalizationTests` (keys, format arguments, French typography), `PageCommentWorkflowTests`, `PDFNotesWorkflowTests` | **11 passed** |
+
+**Not verified:** the longer footer on screen at iPhone width in en/fr/es (it is free-wrapping text under a form section); no app build was run for this change, which touches only the three strings.
+
 ## 2026-11-23 — Date fields in Fill Form, and saying when a form's own scripts are not kept (Claude, roadmap P0 item 2)
 
 Owner: "Yes go ahead" (date fields, the last form-field kind left open on 2026-11-18). iPhone, iPad and Mac share the sheets; Mac interaction was not run.

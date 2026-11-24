@@ -321,7 +321,7 @@
 "comments.add" = "Ajouter un commentaire";
 "comments.body" = "Commentaire";
 "comments.empty" = "Aucun commentaire sur cette page.";
-"comments.privacy" = "Les commentaires restent dans PaperNest et ne sont pas inclus dans les exports PDF ou image.";
+"comments.privacy" = "Les commentaires restent dans PaperNest. Un export PDF ne les inclut que si « Inclure les commentaires » est activé. Les exports image ne les incluent jamais.";
 "comments.save" = "Enregistrer";
 "comments.changed" = "Votre brouillon est inchangé. Enregistrez-le comme nouveau commentaire pour conserver les deux versions.";
 "comments.limit" = "Saisissez de 1 à 10 000 caractères.";
