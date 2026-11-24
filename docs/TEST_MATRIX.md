@@ -1,3 +1,37 @@
+## 2026-11-23 — Reading View: a document's text reflowed to the screen (Claude)
+
+A gap against Acrobat's reflow (Liquid Mode). The document's title menu has **Reading View** (`document-reading-view`). It shows the document's words as headings and paragraphs that fit the screen, at a size the reader picks. It opens at the page being read. Each page's number is a link back to that page in the document. iPhone and iPad full screen; on the Mac, a sheet.
+- **What it shows:** the words each page carries: the PDF's own text, recognised text, typed text boxes, and a notebook's handwriting once its background reading has finished. Nothing new is read off a page here, so recognition stays where it was (Pro) and the view itself is free, like the rest of reading.
+- **Two different empty states:** "No text on this page", with a word about scans; and "This page could not be read" for an original that is not on this device. These are separate messages.
+- **Text size:** eight steps, remembered between openings (`readingView.textSize`, a viewer preference).
+- **The text is selectable.**
+
+**How**
+- `Sources/PaperNestCore/Reflow.swift` joins a page's lines into paragraphs, **measured as the reader sees the page**: each line's box goes through `PageGeometry.sourceToPage`, so a turned page reads the same.
+  - The page's own text keeps its order; typed boxes and handwriting follow, down the page. Lines of different origins are never run together.
+  - A new paragraph starts after a gap, at an indented first line, after a short line that ends a sentence, and at a jump back up the page (the next column).
+  - A short line at least 1.35 times the page's usual line (the lower median) is a heading; a heading set on two lines is one heading.
+  - A word broken by a hyphen is joined whole, reusing read-aloud's rule.
+  - Only a line that is just a page number ("12", "- 12 -", "Page 3 of 9", "Página 3 de 9") in the top or bottom 8% of the page is left out.
+- `PageRenderer.textLayouts(for:includingHandwriting:each:)` (Render) reads each page's layout, opening each source PDF once however many pages it has, as `searchTexts` does. A page that throws is reported as a failure, and the pass carries on.
+- `ReadingViewModel` reads every page once, starting at the page being read, and keeps the text while the view is open. Scrolling back does not read again.
+- `DocumentView`: one title-menu item, and the presentation in an `@inline(never)` wrapper around the body. No modifier chain got longer.
+
+| Check | Result |
+|---|---|
+| `ReflowTests` (Core, 9 incl. 4 turns): paragraph joining; a gap; a hyphen joined (and a real hyphen kept); an indented first line; a short line ending a sentence; the next column; a heading and a two-line heading; page numbers left out in the bands and kept elsewhere ("Total: 12" at the foot stays); a turned page reads the same; typed and handwritten lines read down the page | **Passed.** The first run caught the heading itself raising the page's usual line height on a short page; the lower median fixed it |
+| `ReadingViewWorkflowTests` (3, real renderer): a three-page PDF's words read from any starting page; a page whose original file is missing is unreadable, not empty; a notebook's typed text is shown and a blank page has none | **3 passed** |
+| `ReadingViewUITests` (2): opens from the title menu at page 3 with page 3's words and page 1's; Larger and Smaller step the size 17 → 19 → 22 → 17; page 1's number turns the document to page 1 and closes the view; Done closes it; French and Spanish menu item and page numbers | **2 passed on iPhone 17 and on iPad Pro 13 (iOS 27.0).** Earlier runs failed in the test, not the view. The menu item was first looked up by an identifier the title menu does not carry (now by its words). On iPhone the document twice did not open at launch: once with the load average near 160, then because `-PaperNestDebugOpenItem` was skipped (the app sat on Home). The test now opens it from Recent in that case. |
+| `LocalizationTests`, `AppFontTests` | **Passed** |
+| `./scripts/test.sh` | **1,850 tests, 0 failures, 0 warnings** |
+| `./scripts/build-mac-app.sh`; `build-for-testing`, `PaperNest-iOS` | **Built, 0 warnings** |
+
+**Found, not fixed (outside this change):** `RootView.openDebugItemIfRequested` returns without opening anything if it runs before the library is ready, so `-PaperNestDebugOpenItem` can leave a UI test on Home.
+
+**Not verified:** a real-world multi-column or heavily formatted PDF; reading order there is whatever the PDF's own text order is. VoiceOver reading the view; the Mac sheet driven by hand; very long documents (every page is read when the view opens, the current one first).
+
+**For Codex:** the view has had no design pass. Identifiers: `document-reading-view`, `reading-view`, `reading-view-page-<n>`, `reading-view-larger` and `reading-view-smaller` (value: the text size in points), `reading-view-done`, `reading-view-empty-<n>`, `reading-view-unreadable-<n>`. Screenshots: `/tmp/pn-readingview-shots`.
+
 ## 2026-11-23 — Limits the person exporting chooses: no printing, no copying (Claude, roadmap P0 item 4)
 
 Owner: "continue next feature". This is the 2026-11-18 entry's open item: "PDF permissions the person exporting could choose (no printing, no copying) are not offered — only the author's are kept". It is chosen first because whether it holds can be proved by reading the written file back. iPhone, iPad and Mac share the sheet; Mac interaction was not run.

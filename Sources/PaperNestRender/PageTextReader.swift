@@ -59,6 +59,39 @@ extension PageRenderer {
         }
     }
 
+    /// The words on each of `pages` and where they are, in turn: what the
+    /// reading view reflows. Each source PDF is opened once however many of
+    /// its pages are asked for, as `searchTexts` does, so a long document is
+    /// not parsed again for every page.
+    ///
+    /// A page that cannot be read — its original is not on this device, say —
+    /// is reported as a failure, which is not the same as a page with no
+    /// words, and the pass carries on. Only cancellation stops it.
+    public func textLayouts(for pages: [Page], includingHandwriting: Bool = false,
+                            each: @Sendable (PageID, Result<PageTextLayout, any Error>) async -> Void) async throws {
+        var documents: [AssetID: PDFDocument] = [:]
+        for page in pages {
+            try Task.checkCancellation()
+            do {
+                var pdfPage: PDFPage?
+                if case .pdfPage(let assetID, let index) = page.content {
+                    if documents[assetID] == nil, let data = try await sourcePDFData(for: page) {
+                        documents[assetID] = PDFDocument(data: data)
+                    }
+                    pdfPage = documents[assetID]?.page(at: index)
+                }
+                let handwriting = includingHandwriting ? try await handwritingLines(of: page) : []
+                let layout = try await layout(of: page, pdfPage: pdfPage, objects: store.objects(on: page.id),
+                                              handwriting: handwriting)
+                await each(page.id, .success(layout))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                await each(page.id, .failure(error))
+            }
+        }
+    }
+
     private func searchText(for page: Page, in documents: inout [AssetID: PDFDocument],
                             includingHandwriting: Bool) async throws -> PageSearchText {
         var pdfPage: PDFPage?

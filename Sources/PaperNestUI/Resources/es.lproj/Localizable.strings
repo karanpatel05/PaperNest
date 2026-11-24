@@ -1463,3 +1463,12 @@
 "export.limits.footer" = "La mayoría de las apps de PDF respetan estos límites, pero una app puede ignorarlos. Solo una contraseña impide abrir el archivo. Nadie podrá quitarlos después, ni siquiera PaperNest, y el documento de tu biblioteca no cambia.";
 "export.limits.author" = "Lo que aparece atenuado ya lo desactivó el autor del documento.";
 "export.limits.notSupported" = "Solo un PDF puede limitar la impresión y la copia. Elige PDF o permite ambas.";
+
+/* Reading view */
+"readingview.title" = "Vista de lectura";
+"readingview.smaller" = "Texto más pequeño";
+"readingview.larger" = "Texto más grande";
+"readingview.page" = "Página %lld";
+"readingview.showpage" = "Muestra esta página en el documento.";
+"readingview.unreadable" = "No se pudo leer esta página. Puede que su original siga en iCloud.";
+"readingview.notext" = "No hay texto en esta página. Una página escaneada muestra aquí su texto una vez reconocido.";

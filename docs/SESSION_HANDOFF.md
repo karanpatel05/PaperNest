@@ -58,6 +58,12 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Reading View (a document's text reflowed), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** The title menu's **Reading View** shows a document's words as headings and paragraphs that fit the screen, at a size the reader picks. It opens at the page being read, and each page's number turns the document back to it. Full screen on iPhone and iPad, a sheet on the Mac. New: `Sources/PaperNestCore/Reflow.swift`, `Sources/PaperNestUI/ReadingView.swift`, `ReadingViewStrings.swift`, `Tests/PaperNestCoreTests/ReflowTests.swift`, `Tests/PaperNestUITests/ReadingViewWorkflowTests.swift`, `Apps/iOS/UITests/ReadingViewUITests.swift`. Edited: `PageTextReader.swift` (Render: `textLayouts(for:…)` opens each PDF once), `DocumentView.swift` (one title-menu item, one `@State`, and a `readingView` wrapper around the body), a "Reading view" block in the strings.
+
+**For anyone writing UI tests:** `RootView.openDebugItemIfRequested` returns without opening anything when it runs before the library is ready. That happened on iPhone today, so `-PaperNestDebugOpenItem` is not guaranteed; `ReadingViewUITests` falls back to opening from Recent. Not fixed here.
+
+**For Codex:** the view has had no design pass. Details: TEST_MATRIX "Reading View".
+
 **Claude released — limits the person exporting chooses: no printing, no copying (roadmap P0 item 4), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** For a PDF, the export sheet has **What Readers May Do**, with **Allow printing** and **Allow copying text and pictures**, under the password. They work with or without a password.
 - **How they are written.** `ExportOptions.readerPermissions` is combined with the authors' limits into the one `AuthorProtection`, under an owner password nobody keeps. Every writer applies it (the drawing context, the pass-through rebuild, comments and links, and the original written again), and the written file is checked against it before it is handed over.
 - **An untouched original** is no longer handed back byte for byte when limits are chosen. It is written again with them, so a form keeps its fields; the export sheet's "fields kept" note follows the same rule.

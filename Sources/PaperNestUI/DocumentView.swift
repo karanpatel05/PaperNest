@@ -107,6 +107,8 @@ struct DocumentView: View {
     /// iPad: the PencilKit ink layer is over the page (pass 7).
     @State private var isMarkingUp = false
     @State private var isFingerDrawing = false
+    /// The reading view, while it is open.
+    @State private var readingViewRequest: ReadingViewRequest?
     /// The zoom window for handwriting (iOS): a magnified strip along the foot.
     @State private var isShowingZoomWindow = false
     @State private var renameText = ""
@@ -218,7 +220,7 @@ struct DocumentView: View {
     /// was put down.) Put a new modifier in the function it belongs with,
     /// and start another function rather than let one grow past a dozen.
     var body: some View {
-        readerServices(pageSources(templateDialogs(toolSheets(exportAndPictures(lifecycle(toolsPanel(bars(pages))))))))
+        readingView(readerServices(pageSources(templateDialogs(toolSheets(exportAndPictures(lifecycle(toolsPanel(bars(pages)))))))))
     }
 
     /// The pages themselves, or what stands in for them while there are none.
@@ -680,6 +682,24 @@ struct DocumentView: View {
             .modifier(PasswordPrompt(model: importModel))
     }
 
+    /// The reading view: the document's text reflowed to the screen, full
+    /// screen on iPhone and iPad. Turning to a page from it closes it there.
+    @inline(never)
+    private func readingView<Content: View>(_ content: Content) -> some View {
+        #if os(iOS)
+        content.fullScreenCover(item: $readingViewRequest) { request in readingViewContent(request) }
+        #else
+        content.sheet(item: $readingViewRequest) { request in readingViewContent(request) }
+        #endif
+    }
+
+    private func readingViewContent(_ request: ReadingViewRequest) -> some View {
+        ReadingView(model: model, request: request) { id in
+            readingViewRequest = nil
+            Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
+        }
+    }
+
     /// Reading: print, night mode, read aloud, bookmarks, and the menu commands.
     @inline(never)
     private func readerServices<Content: View>(_ content: Content) -> some View {
@@ -855,6 +875,11 @@ struct DocumentView: View {
             Label(L10n.goToPage, systemImage: "arrow.right.doc.on.clipboard")
         }
         .disabled(model.pages.count < 2)
+        Button { finishThen { readingViewRequest = ReadingViewRequest(start: model.selectedPageID) } } label: {
+            Label(L10n.readingView, systemImage: "text.justify.left")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("document-reading-view")
         Button { finishThen { printer.print(model.itemID, in: model.session.environment) } } label: {
             Label(L10n.printMenu, systemImage: "printer")
         }
