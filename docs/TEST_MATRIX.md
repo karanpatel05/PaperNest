@@ -1,3 +1,14 @@
+## 2026-11-24 — Export sheet status colours on the Theme tokens (Claude)
+
+Owner: "Yes, when it's free". This follows "Design tokens" below. Once the page-numbers commit `0cc077b` released `ExportSheet.swift`, its 8 raw status colours were switched: form warnings and the truncated-password note now use `Theme.warning`, the password problem, invalid range and error message `Theme.danger`, and Copied and Added to Photos `Theme.success`. `DesignTokenTests` no longer allows any raw status colour anywhere.
+
+| Check (worktree at `0cc077b` plus this change) | Result |
+|---|---|
+| `./scripts/test.sh --filter 'DesignTokenTests|Export'` | **397 tests passed (3 runs), 0 warnings** |
+| `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
+
+**Not run:** the export sheet on screen; the whole suite (only colour values changed).
+
 ## 2026-11-24 — Page numbers, headers and footers on exported pages (Claude)
 
 Owner: "Yes, page numbers" (Acrobat's Header & Footer and Bates numbering). The export sheet's **Page Numbers & Headers** section, for PDF and image exports: page numbers (none, "3", "3 / 12", or Bates "ABC000009" with a prefix and a digit count), where the number sits (bottom centre, bottom right, top right), the first number, a header across the top and a footer at the bottom left. Each is drawn as real text in the margin of every exported page, so a PDF reader can find and copy it. Nothing is stored in the document: like the watermark, these are choices for one export. An export with any of them on is rewritten rather than passed through untouched.
@@ -27,14 +38,14 @@ Owner: "Yes, fix them", for the three priority actions of the design-system audi
 
 | Check (worktree at `b470c3b` plus this change) | Result |
 |---|---|
-| `DesignTokenTests` (new, 7): even paddings and spacing, no raw status colours, at most 177 literal corner sizes, the editor uses the Theme tokens, status colours at least 4.5:1 by day and at night, a disabled primary button renders at 45% alpha (pixel check) | **7 passed** |
+| `DesignTokenTests` (new, 6 tests, 7 cases): even paddings and spacing, no raw status colours, at most 177 literal corner sizes, the editor uses the Theme tokens, status colours at least 4.5:1 by day and at night, a disabled primary button renders at 45% alpha (pixel check) | **6 passed (7 cases)** |
 | The guard patterns, against sample lines in a scratch Swift script: catch `spacing: 3`, `.padding(.vertical, 5)`, `spacing: 1.5`, `.foregroundStyle(.orange)`, `Color.red`, `.tint(.green)`, `tint: .red`; leave `.foregroundStyle(Theme.danger)`, `case .red: .red`, `.color(.red)`, `.redacted` | **as intended** |
 | `./scripts/test.sh`, the whole suite | **1,990 tests, 0 failures, 0 warnings** |
 | `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
 | The editor chrome rendered offscreen on the Mac, light and dark (throwaway test, deleted): toolbar with Pen selected, one tool disabled, a panel with a selected and an unselected option, danger, warning and success text | **seen: white glyph reads on the solid fill in both; disabled tool fades; status text readable** |
 
 **Pending, in files other sessions held at landing:**
-- `ExportSheet` keeps 8 raw status colours (page-numbers claim). The test allows exactly 8; Claude switches them once the file is free.
+- ~~`ExportSheet` keeps 8 raw status colours~~: switched after the page-numbers commit `0cc077b` (entry above).
 - `LibraryView` keeps one `spacing: 3` (Photos claim). The test allows it.
 - **Known regression until the Photos claim removes two lines:** Home's quick-action cards (`HomeQuickActions`) and the Tools sheet's cards (`ToolsSheet`) fade their own labels when disabled, so with the button style they drop to about 20%. That shows on Scan on the Simulator and the Mac. That session has been messaged.
 

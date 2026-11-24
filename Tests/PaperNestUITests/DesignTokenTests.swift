@@ -16,7 +16,7 @@ import UIKit
     /// (docs/SESSION_HANDOFF.md, 2026-11-24). They keep what they had, and the
     /// count can only go down: fix the line and drop the entry.
     static let oddSpacingAllowance = ["LibraryView.swift": 1]
-    static let statusColourAllowance = ["ExportSheet.swift": 8]
+    static let statusColourAllowance: [String: Int] = [:]
 
     /// Literal corner sizes left in the views. New code uses `Theme.Radius`;
     /// when you replace some literals, lower this number to the new count.

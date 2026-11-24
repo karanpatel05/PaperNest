@@ -375,12 +375,12 @@ struct ExportSheet: View {
                 .accessibilityValue(Text(verbatim: "kept"))
             if formScriptsDropped {
                 Text(L10n.exportFormScriptsDropped)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
                     .accessibilityIdentifier("export-form-scripts")
             }
         case .lost:
             Text(L10n.exportFormFieldsLost)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Theme.warning)
                 .accessibilityIdentifier("export-form-fields")
                 .accessibilityValue(Text(verbatim: "lost"))
         }
@@ -544,12 +544,12 @@ struct ExportSheet: View {
                 if let problem = passwordProblem {
                     Text(Self.message(for: problem))
                         .font(.app(.caption))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.danger)
                         .accessibilityIdentifier("export-password-problem")
                 } else if Self.passwordIsTruncated(password) {
                     Text(L10n.exportPasswordTruncated)
                         .font(.app(.caption))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.warning)
                         .accessibilityIdentifier("export-password-truncated")
                 }
             } header: {
@@ -847,7 +847,7 @@ struct ExportSheet: View {
         case .configuring:
             sizeRow
             if !rangeIsValid {
-                Text(L10n.exportInvalidRange).font(.app(.caption)).foregroundStyle(.red)
+                Text(L10n.exportInvalidRange).font(.app(.caption)).foregroundStyle(Theme.danger)
             }
             if producesArchive {
                 Text(L10n.exportCopyUnavailable).font(.app(.caption)).foregroundStyle(.secondary)
@@ -878,7 +878,7 @@ struct ExportSheet: View {
         case .copied:
             HStack {
                 Label(L10n.exportCopied, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.success)
                     .accessibilityIdentifier("export-copied")
                 Spacer()
                 Button(L10n.done) { close() }
@@ -887,7 +887,7 @@ struct ExportSheet: View {
         case .savedToPhotos(let count):
             HStack {
                 Label(L10n.photosAdded, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.success)
                     .accessibilityIdentifier("export-saved-photos")
                     .accessibilityValue(String(count))
                 Spacer()
@@ -896,7 +896,7 @@ struct ExportSheet: View {
             }
         case .failed(let message):
             HStack {
-                Text(message).foregroundStyle(.red)
+                Text(message).foregroundStyle(Theme.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("export-failed")
                 Spacer()
