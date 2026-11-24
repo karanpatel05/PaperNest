@@ -39,7 +39,7 @@ struct SpeakerNotesSheet: View {
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(L10n.speakerNotesPlaceholder).foregroundStyle(.secondary)
-                                .padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)
+                                .padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false) // odd on purpose: 8 padding + the editor's 5-pt text inset
                                 .accessibilityHidden(true)
                         }
                     }

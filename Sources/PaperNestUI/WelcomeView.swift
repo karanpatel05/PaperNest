@@ -116,7 +116,7 @@ struct WelcomeView: View {
     /// different glyph. It is a *template* image, which is why it can take
     /// `Theme.accent` and follow light and dark mode.
     private var brandLockup: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
             BrandMark.image(size: markSize)
             Text(L10n.welcomeBrand)
         }
@@ -173,7 +173,7 @@ struct WelcomeView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.app(.headline))
                 Text(detail).font(.app(.subheadline)).foregroundStyle(.secondary)
             }
@@ -194,7 +194,7 @@ struct WelcomeView: View {
                 .frame(width: 145, height: 150)
                 .rotationEffect(.degrees(9))
                 .offset(x: 24, y: -3)
-            VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "pencil.line")
                     .font(.system(size: 30, weight: .medium))
                     .foregroundStyle(Theme.accent)

@@ -68,7 +68,7 @@ struct DocumentUtilitiesSidebar<PagesRow: View, Sections: View, Footer: View>: V
                     .foregroundStyle(Color.white)
                     .frame(width: 38, height: 38)
                     .background(EditorChrome.selection, in: Circle())
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.documentUtilities).font(.app(.headline)).accessibilityAddTraits(.isHeader)
                     Text(L10n.documentUtilitiesSubtitle).font(.app(.caption)).foregroundStyle(EditorChrome.purple)
                 }
@@ -246,7 +246,7 @@ struct PageThumbnailGallery: View {
     private func card(_ page: Page, index: Int) -> some View {
         let selected = page.id == model.selectedPageID
         let count = model.pages.count
-        let face = VStack(spacing: 5) {
+        let face = VStack(spacing: 4) {
             PageImageView(page: page, pixelSize: 220, accessibilityLabel: L10n.pageLabel(index + 1, of: count))
                 .frame(width: 62, height: 82)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -431,7 +431,7 @@ struct UtilityTileStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 3).padding(.vertical, 6)
+            .padding(.horizontal, 4).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(EditorChrome.navy)
             .background(configuration.isPressed ? EditorChrome.lavender : EditorChrome.secondaryBackground,
@@ -455,7 +455,7 @@ struct UtilityRowStyle: ButtonStyle {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.horizontal, 12).padding(.vertical, 2)
-            .foregroundStyle(configuration.role == .destructive ? Color.red : EditorChrome.navy)
+            .foregroundStyle(configuration.role == .destructive ? Theme.danger : EditorChrome.navy)
             .background(configuration.isPressed ? EditorChrome.lavender : EditorChrome.secondaryBackground,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
@@ -487,7 +487,7 @@ struct UtilityToggleTile: View {
                 Image(systemName: systemImage).font(.system(size: Self.iconSize)).frame(height: Self.iconSize + 4)
                 Text(verbatim: title).font(Self.titleFont).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 3).padding(.vertical, 6)
+            .padding(.horizontal, 4).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .foregroundStyle(isOn ? Color.white : EditorChrome.navy)
             .background {

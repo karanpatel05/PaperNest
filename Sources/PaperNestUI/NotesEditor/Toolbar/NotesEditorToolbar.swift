@@ -69,13 +69,13 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 2) { tools }
                             .fixedSize(horizontal: true, vertical: false)
-                            .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 5)
+                            .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 6)
                     }
                     .accessibilityIdentifier("notebook-tool-bar")
                     trailing()
                 }
                 .editorFloatingSurface()
-                .padding(.horizontal, 12).padding(.vertical, 9)
+                .padding(.horizontal, 12).padding(.vertical, 8)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 2) {
@@ -90,10 +90,10 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
                         trailing()
                     }
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
                     .editorFloatingSurface()
                     // Room for the surface's shadow, which the scroll view clips.
-                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
                     .frame(minWidth: geometry.size.width)
                 }
                 .accessibilityIdentifier("notebook-tool-bar")

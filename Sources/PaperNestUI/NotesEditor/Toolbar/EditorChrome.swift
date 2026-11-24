@@ -1,33 +1,31 @@
 import PaperNestCore
 import SwiftUI
 
-/// The notes editor's own surface: floating, lightly lavender, purple where
-/// something is chosen. Light and dark are both spelled out, because a
-/// translucent white panel over a dark canvas is grey, not dark.
+/// The notes editor's surface: the app's own palette, so the editor and the
+/// rest of the app look like one product in both appearances.
+///
+/// Since 2026-11-24 every value here is a `Theme` alias (owner: "Yes, fix
+/// them", design-system audit), which replaced the editor's own Option 6 dark
+/// palette of 2026-11-14 (#151222 / #241F37 / #49405F): after the quiet-chrome
+/// change it no longer matched the graphite library. The names stay so the
+/// editor's views need no edits.
 enum EditorChrome {
-    // Light values are the earlier approved ones. Dark values are the owner's
-    // Option 6 palette (2026-11-14): #151222 background, #241F37 panels,
-    // #302A46 raised surfaces, #49405F borders, white and #BFB9D1 text. On
-    // the dark panels the accent is the lavender #B99AFF, because #7438F5 on
-    // #241F37 is too low in contrast to read as text or a thin line.
-    static let purple = Theme.adaptive(0x7438F5, 0xB99AFF)
-    static let deepPurple = Theme.adaptive(0x5521CB, 0x7438F5)
-    static let navy = Theme.adaptive(0x172347, 0xFFFFFF)
-    static let lavender = Theme.adaptive(0xF2EDFF, 0x302A46)
-    static let surface = Theme.adaptive(0xFFFFFF, 0x241F37)
-    static let secondaryBackground = Theme.adaptive(0xF8F9FD, 0x151222)
-    static let border = Theme.adaptive(0xE7E5F0, 0x49405F)
-    static let secondaryText = Theme.adaptive(0x6B7190, 0xBFB9D1)
+    static let purple = Theme.accent
+    static let deepPurple = Theme.deepAccent
+    static let navy = Theme.navy
+    static let lavender = Theme.lavender
+    static let surface = Theme.surface
+    static let secondaryBackground = Theme.homeBackground
+    static let border = Theme.border
+    static let secondaryText = Theme.secondaryText
 
-    /// A chosen tool. The label on it is always white, so both stops stay
-    /// dark enough for white in either appearance.
-    static let selection = LinearGradient(
-        colors: [Theme.adaptive(0x8750FF, 0x7438F5), Theme.adaptive(0x5521CB, 0x5521CB)],
-        startPoint: .top, endPoint: .bottom)
+    /// A chosen tool: one solid fill dark enough for its white label in either
+    /// appearance (was a violet gradient).
+    static let selection = Theme.filledAction
 
-    static let toolbarRadius: CGFloat = 22
-    static let panelRadius: CGFloat = 20
-    static let controlRadius: CGFloat = 12
+    static let toolbarRadius = Theme.Radius.panel
+    static let panelRadius = Theme.Radius.panel
+    static let controlRadius = Theme.Radius.control
 }
 
 /// The floating card every toolbar and panel section sits on.
@@ -49,7 +47,8 @@ struct EditorFloatingSurface: ViewModifier {
                 }
             }
             .overlay { shape.strokeBorder(EditorChrome.border, lineWidth: 0.75) }
-            .shadow(color: EditorChrome.deepPurple.opacity(elevated ? 0.10 : 0), radius: 14, y: 5)
+            // A soft neutral lift; colour belongs to the content, not the chrome.
+            .shadow(color: .black.opacity(elevated ? 0.06 : 0), radius: 12, y: 4)
             .shadow(color: .black.opacity(elevated ? 0.04 : 0), radius: 2, y: 1)
     }
 }
@@ -70,7 +69,7 @@ struct EditorToolButtonFace: View {
     @State private var hovered = false
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             NotebookToolIcon(kind: kind, onAccent: selected)
             if let title {
                 Text(verbatim: title)
@@ -83,19 +82,17 @@ struct EditorToolButtonFace: View {
         .padding(.horizontal, title == nil ? 0 : 8)
         .frame(minWidth: title == nil ? 44 : 58, minHeight: title == nil ? 44 : 52)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
             if selected {
                 shape.fill(EditorChrome.selection)
-                    .shadow(color: EditorChrome.purple.opacity(0.35), radius: 6, y: 3)
             } else if hovered && isEnabled {
                 shape.fill(EditorChrome.lavender)
             }
         }
-        .scaleEffect(hovered && isEnabled && !selected && !reduceMotion ? 1.03 : 1)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
         .opacity(isEnabled ? 1 : 0.4)
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .onHover { hovered = $0 }
         .accessibilityElement(children: .ignore)
     }

@@ -404,7 +404,7 @@ struct ScannerWorkspaceView: View {
     private var cardSideLabel: some View {
         let side = cards.nextSide == .front ? L10n.scannerCardFront : L10n.scannerCardBack
         return Text(side).font(.app(.footnote).weight(.semibold))
-            .padding(.horizontal, 12).padding(.vertical, 5)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             .background(ScannerChrome.raised, in: Capsule())
             .accessibilityIdentifier("scanner.card.side")
     }
@@ -455,7 +455,7 @@ struct ScannerWorkspaceView: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(ScannerChrome.stroke, lineWidth: 1) }
                 if !pages.isEmpty {
                     Text(verbatim: String(pages.count)).font(.app(.caption2).weight(.bold).monospacedDigit())
-                        .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20)
+                        .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
                         .background(ScannerChrome.purple, in: Capsule())
                         .offset(x: 8, y: -8)
                 }
@@ -671,7 +671,7 @@ struct ScannerWorkspaceView: View {
             // A card's two sides are two pages; this is what says they belong together.
             if let side = sideName(of: page) { Text(side).font(.app(.caption2)).foregroundStyle(ScannerChrome.secondaryText) }
         }
-        .padding(5)
+        .padding(4)
         .background(fill, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(outline, lineWidth: marked ? 2 : 1))
     }

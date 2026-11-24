@@ -266,7 +266,7 @@ struct ExportWatermarkSection: View {
             if let problem = draft.problem {
                 Text(problem)
                     .font(.app(.caption))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                     .accessibilityIdentifier("export-watermark-text-missing")
             }
         }

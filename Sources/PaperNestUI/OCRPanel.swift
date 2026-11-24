@@ -59,7 +59,7 @@ struct OCRPanel: View {
                           close: { if let onClose { onClose() } else { dismiss() } }) {
             HStack(spacing: 12) {
                 Image(systemName: "doc.text").font(.title2).foregroundStyle(EditorChrome.purple)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: model.item?.name ?? "").font(.app(.headline))
                     Text(L10n.pageCount(model.pages.count)).font(.app(.caption)).foregroundStyle(EditorChrome.secondaryText)
                 }
@@ -105,7 +105,7 @@ struct OCRPanel: View {
                                 .clipped().background(Color.white)
                             Text(verbatim: "\(index + 1)").font(.app(.caption))
                         }
-                        .padding(5)
+                        .padding(4)
                         .background((indices ?? []).contains(index) ? EditorChrome.lavender : EditorChrome.surface,
                                     in: RoundedRectangle(cornerRadius: 9))
                         .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder((indices ?? []).contains(index) ? EditorChrome.purple : EditorChrome.border) }
@@ -229,7 +229,7 @@ struct OCRPanel: View {
         Button { choice = value; result = nil } label: {
             HStack(spacing: 10) {
                 Image(systemName: choice == value ? "largecircle.fill.circle" : "circle").foregroundStyle(EditorChrome.purple)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: title).fixedSize(horizontal: false, vertical: true)
                     if let detail { Text(verbatim: detail).font(.app(.caption)).foregroundStyle(EditorChrome.secondaryText) }
                 }

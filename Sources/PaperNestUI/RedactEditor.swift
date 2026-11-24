@@ -153,7 +153,7 @@ struct RedactEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             if restricted {
                 Text(L10n.redactRestricted)
-                    .font(.app(.caption)).foregroundStyle(.orange)
+                    .font(.app(.caption)).foregroundStyle(Theme.warning)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("redact-restricted")
             } else {
@@ -216,17 +216,17 @@ struct RedactEditor: View {
                         .accessibilityValue(removeMarks ? L10n.selectionOn : L10n.selectionOff)
                         if !removeMarks {
                             warning(L10n.redactMarksStay, symbol: "exclamationmark.triangle", identifier: "redact-warning-marks",
-                                    tint: .red)
+                                    tint: Theme.danger)
                         }
                     }
                     if review.comments > 0 {
                         warning(L10n.redactCommentsKept, symbol: "text.bubble", identifier: "redact-comments-kept")
                     }
                     if review.originalUsedElsewhere {
-                        warning(L10n.redactShared, symbol: "doc.on.doc", identifier: "redact-warning-shared", tint: .orange)
+                        warning(L10n.redactShared, symbol: "doc.on.doc", identifier: "redact-warning-shared", tint: Theme.warning)
                     }
                     if review.syncIsOn {
-                        warning(L10n.redactSync, symbol: "icloud", identifier: "redact-warning-sync", tint: .orange)
+                        warning(L10n.redactSync, symbol: "icloud", identifier: "redact-warning-sync", tint: Theme.warning)
                     }
                 }
                 .padding(16)
@@ -234,7 +234,7 @@ struct RedactEditor: View {
             // Beside the button, never scrolled out of sight.
             VStack(alignment: .leading, spacing: 10) {
                 warning(L10n.redactWarningUndo, symbol: "arrow.uturn.backward.circle", identifier: "redact-warning-undo",
-                        tint: .red)
+                        tint: Theme.danger)
                 let actionsLayout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                     : AnyLayout(HStackLayout(spacing: 12))
@@ -250,7 +250,7 @@ struct RedactEditor: View {
                             .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .tint(Theme.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("redact-apply")
                 }

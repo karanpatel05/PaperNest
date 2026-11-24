@@ -62,7 +62,7 @@ struct ScannerPresetStrip: View {
 
     private func tile(_ id: String, symbol: String, title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(ScannerChrome.raised)

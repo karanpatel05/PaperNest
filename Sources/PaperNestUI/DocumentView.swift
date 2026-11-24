@@ -265,7 +265,7 @@ struct DocumentView: View {
                         // lies beneath the toolbar and, to accessibility,
                         // on top of it: the tool buttons are then reported as
                         // covered. The page strip used to sit in that gap.
-                        .padding(.top, 1)
+                        .padding(.top, 1) // odd on purpose: one point, see above
                 }
             } else {
                 HStack(spacing: 0) {
@@ -1411,8 +1411,8 @@ struct DocumentView: View {
                 .font(.app(.body))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(.horizontal, 12).padding(.vertical, 3)
-                .foregroundStyle(configuration.role == .destructive ? Color.red : Theme.primaryText)
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                .foregroundStyle(configuration.role == .destructive ? Theme.danger : Theme.primaryText)
                 .background(configuration.isPressed ? Theme.selection : Theme.surface,
                             in: RoundedRectangle(cornerRadius: 12))
                 .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -1876,7 +1876,7 @@ struct DocumentView: View {
         return Button {
             Task { await model.setFilter(filter, undoManager: undoManager) }
         } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 PageImageView(page: preview, pixelSize: 180)
                     .frame(width: 56, height: 72)
                     .overlay {

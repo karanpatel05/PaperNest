@@ -199,7 +199,7 @@ struct BulkExportSheet: View {
             }
         case .failed:
             Text(L10n.exportFailed)
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.danger)
                 .accessibilityIdentifier("bulk-export-status")
         }
     }

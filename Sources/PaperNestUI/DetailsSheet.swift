@@ -238,7 +238,7 @@ struct DetailsSheet: View {
                                                                 set: { model.texts[field] = $0 }))
                         .accessibilityIdentifier("details-field-\(field.rawValue)")
                     if model.needsCheck(field) {
-                        Label(L10n.detailsCheck, systemImage: "exclamationmark.triangle").font(.app(.caption)).foregroundStyle(.orange)
+                        Label(L10n.detailsCheck, systemImage: "exclamationmark.triangle").font(.app(.caption)).foregroundStyle(Theme.warning)
                             .accessibilityIdentifier("details-check-\(field.rawValue)")
                     }
                 }
@@ -248,9 +248,9 @@ struct DetailsSheet: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.detailsOnDevice)
-                if model.isStale { Text(L10n.detailsStale).foregroundStyle(.orange).accessibilityIdentifier("details-stale") }
+                if model.isStale { Text(L10n.detailsStale).foregroundStyle(Theme.warning).accessibilityIdentifier("details-stale") }
                 if let page = model.replacesPage {
-                    Text(L10n.detailsReplaces(page)).foregroundStyle(.orange).accessibilityIdentifier("details-replaces")
+                    Text(L10n.detailsReplaces(page)).foregroundStyle(Theme.warning).accessibilityIdentifier("details-replaces")
                 }
             }
         }

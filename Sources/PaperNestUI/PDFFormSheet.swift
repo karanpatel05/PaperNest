@@ -238,7 +238,7 @@ struct PDFFormSheet: View {
 
     @ViewBuilder private func fieldRow(_ field: FormField) -> some View {
         if !draft.editableNames.contains(field.name) {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: field.name).font(.app(.headline))
                 Text(verbatim: field.value)
                 Text(L10n.formUnsupported).font(.app(.caption)).foregroundStyle(.secondary)
@@ -335,7 +335,7 @@ struct PDFFormSheet: View {
                 if isOpen { openChoices.remove(field.name) } else { openChoices.insert(field.name) }
             } label: {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: field.name).font(.app(.headline))
                         Text(verbatim: current).foregroundStyle(.secondary)
                     }

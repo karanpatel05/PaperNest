@@ -1,3 +1,14 @@
+## Design tokens and the editor's chrome — design-system audit, owner 2026-11-24
+
+Owner: "Yes, fix them", for the three priority actions of the design-system audit. These follow the 2026-11-22 direction below.
+
+- **Spacing:** `Theme.Space` — `xxs` 4, `xs` 8, `sm` 12, `md` 16, `lg` 20, `xl` 24, `xxl` 32, `xxxl` 48. Paddings and stack spacing sit on a 2-point grid; new code uses the tokens. A line that needs an odd value says why with `// odd on purpose:` (the speaker-notes placeholder lines up with the editor's 5-point text inset; one point under the document toolbar keeps accessibility from reporting the tools as covered). **Pending:** one `spacing: 3` in `LibraryView`, left for the Photos claim that holds the file.
+- **Corners:** `Theme.Radius` — `small` 6, `control` 10, `card` 14, `panel` 18. `Theme.radius`, `controlRadius` and `cardRadius` are the same values under their older names. There are still 177 literal `cornerRadius:` values in the views; the count may only go down.
+- **Status colours:** `Theme.warning` (amber #B45309, #F5A524 at night), `Theme.danger` (#C81E1E, #F2555A) and `Theme.success` (#15803D, #4CC38A), each at least 4.5:1 on the surface and the page background in both appearances. System orange on white was about 2:1. Warnings, errors, the cleanup and compare results, and destructive menu rows use them. Tag colours, the presenter's laser pointer, the PDF file badge and the scanner's camera warnings keep their own colours. **Pending:** `ExportSheet` still has 8 raw status colours, left for the page-numbers claim that holds the file; the test allows exactly those.
+- **The notes editor** draws from `Theme` (`EditorChrome` is now a set of aliases). This supersedes the editor's own violet palette of 2026-11-14: selected tools are a solid `filledAction` fill rather than a violet gradient, with no violet glow and no hover lift; floating bars have a soft neutral shadow.
+- **Disabled buttons:** `PremiumButtonStyle` fades a disabled button to 45%. New Note and Import File are already disabled while documents are being selected (`LibraryView`), so they now look it. A label that fades itself as well drops to about 20%: Home's quick-action cards and the Tools sheet's cards still do (`HomeQuickActions`, `ToolsSheet`, held by the Photos claim; asked to remove their own `.opacity`).
+- `DesignTokenTests` enforces the grid, the status colours and the corner count.
+
 ## Plus Jakarta Sans, quiet chrome, Documents buttons — owner, 2026-11-22
 
 Owner choices from the Subframe samples ("PaperNest Home — fonts & icons", option B), then from a design audit the same day ("Full direction", "600 semibold", "Slate, violet on select"). They supersede "native fonts", "Keep SF" and the lavender surfaces above for UI chrome.

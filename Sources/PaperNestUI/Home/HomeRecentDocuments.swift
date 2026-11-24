@@ -91,7 +91,7 @@ struct HomeRecentList<Actions: View>: View {
                 .frame(width: 36, height: 44)
                 .background(Theme.raised, in: RoundedRectangle(cornerRadius: 6))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(summary.item.name).font(.app(.subheadline).weight(.medium))
                     .foregroundStyle(Theme.navy).lineLimit(2)
                 Text(HomeRecentText.modified(summary.item.modifiedAt)).font(.app(.caption))

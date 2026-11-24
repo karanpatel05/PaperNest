@@ -144,9 +144,9 @@ struct CompareMark: Hashable {
 
     var color: Color {
         switch style {
-        case .removed: .red
-        case .added: .green
-        case .picture: .orange
+        case .removed: Theme.danger
+        case .added: Theme.success
+        case .picture: Theme.warning
         }
     }
 }
@@ -323,8 +323,8 @@ struct CompareSheet: View {
                 .accessibilityLabel(Text(verbatim: L10n.compareModeOverlay))
                 .accessibilityIdentifier("compare-overlay")
             HStack(spacing: 16) {
-                legendItem(L10n.compareLegendRemoved, .red)
-                legendItem(L10n.compareLegendAdded, .green)
+                legendItem(L10n.compareLegendRemoved, Theme.danger)
+                legendItem(L10n.compareLegendAdded, Theme.success)
             }
         } else if model.oldPage == nil || model.newPage == nil {
             // Only one document has this page: nothing to lay over it.
@@ -347,11 +347,11 @@ struct CompareSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if !change.removed.isEmpty {
                         Text(L10n.compareRemovedWords(change.removed.map(\.text).joined(separator: " ")))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.danger)
                     }
                     if !change.added.isEmpty {
                         Text(L10n.compareAddedWords(change.added.map(\.text).joined(separator: " ")))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Theme.success)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -363,9 +363,9 @@ struct CompareSheet: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem(L10n.compareLegendRemoved, .red)
-            legendItem(L10n.compareLegendAdded, .green)
-            legendItem(L10n.compareLegendPicture, .orange)
+            legendItem(L10n.compareLegendRemoved, Theme.danger)
+            legendItem(L10n.compareLegendAdded, Theme.success)
+            legendItem(L10n.compareLegendPicture, Theme.warning)
         }
         .font(.app(.caption))
     }

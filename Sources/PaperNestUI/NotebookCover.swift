@@ -40,7 +40,7 @@ struct NotebookCover: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.25), lineWidth: 1) }
         .overlay(alignment: .leading) {
-            VStack(spacing: 9) {
+            VStack(spacing: 8) {
                 ForEach(0..<12, id: \.self) { _ in
                     Capsule().fill(Theme.secondaryText.opacity(0.65)).frame(width: 13, height: 4)
                         .overlay(alignment: .trailing) { Circle().fill(Theme.surface).frame(width: 3, height: 3) }

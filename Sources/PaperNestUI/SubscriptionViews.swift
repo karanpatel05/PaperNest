@@ -229,7 +229,7 @@ private struct ProPaperIllustration: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 16).fill(Theme.selection).frame(width: 120, height: 145).rotationEffect(.degrees(-12)).offset(x: -22, y: 5)
-            VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 12) {
                 BrandMark.image(size: 28).foregroundStyle(Theme.accent)
                 ForEach(0..<3) { index in Capsule().fill(Theme.separator).frame(width: index == 2 ? 46 : 80, height: 4) }
             }.padding(24).frame(width: 130, height: 150).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))

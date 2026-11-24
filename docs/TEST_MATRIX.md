@@ -1,3 +1,28 @@
+## 2026-11-24 — Design tokens: spacing, corners, status colours, the editor's chrome, disabled buttons (Claude)
+
+Owner: "Yes, fix them", for the three priority actions of the design-system audit (score 64/100). What changed is in `docs/CLEAN_NATIVE_DESIGN.md`, "Design tokens and the editor's chrome".
+
+- `Theme.Space` (4 to 48), `Theme.Radius` (6, 10, 14, 18) and `Theme.warning`/`danger`/`success` (4.5:1 or better on the surface and page background, light and dark).
+- `EditorChrome` became aliases of `Theme`. The selected tool is a solid `filledAction` fill (it was a violet gradient), with no violet glow and no hover scale. Floating bars have a soft neutral shadow.
+- 33 odd paddings and spacings in 18 files moved to the 2-point grid. The toolbar's 5/9 became 6/8, so its height is the same. Two odd values stay, marked `// odd on purpose:`.
+- Raw orange/red/green status text moved to the tokens in 12 files.
+- `PremiumButtonStyle` fades a disabled button to 45%.
+
+| Check (worktree at `b470c3b` plus this change) | Result |
+|---|---|
+| `DesignTokenTests` (new, 7): even paddings and spacing, no raw status colours, at most 177 literal corner sizes, the editor uses the Theme tokens, status colours at least 4.5:1 by day and at night, a disabled primary button renders at 45% alpha (pixel check) | **7 passed** |
+| The guard patterns, against sample lines in a scratch Swift script: catch `spacing: 3`, `.padding(.vertical, 5)`, `spacing: 1.5`, `.foregroundStyle(.orange)`, `Color.red`, `.tint(.green)`, `tint: .red`; leave `.foregroundStyle(Theme.danger)`, `case .red: .red`, `.color(.red)`, `.redacted` | **as intended** |
+| `./scripts/test.sh`, the whole suite | **1,990 tests, 0 failures, 0 warnings** |
+| `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
+| The editor chrome rendered offscreen on the Mac, light and dark (throwaway test, deleted): toolbar with Pen selected, one tool disabled, a panel with a selected and an unselected option, danger, warning and success text | **seen: white glyph reads on the solid fill in both; disabled tool fades; status text readable** |
+
+**Pending, in files other sessions held at landing:**
+- `ExportSheet` keeps 8 raw status colours (page-numbers claim). The test allows exactly 8; Claude switches them once the file is free.
+- `LibraryView` keeps one `spacing: 3` (Photos claim). The test allows it.
+- **Known regression until the Photos claim removes two lines:** Home's quick-action cards (`HomeQuickActions`) and the Tools sheet's cards (`ToolsSheet`) fade their own labels when disabled, so with the button style they drop to about 20%. That shows on Scan on the Simulator and the Mac. That session has been messaged.
+
+**Not run:** the editor in the running app on iPhone or iPad. The Simulator access prompt was not answered, and the offscreen render draws no material blur. The Documents buttons while selecting were not seen; they are disabled by `LibraryView` (`.disabled(isSelecting || isComposing)`), and the pixel test covers the style. No VoiceOver or Dynamic Type pass.
+
 ## 2026-11-24 — Measure tool: distances, perimeters and areas at a drawing's scale (Claude)
 
 Owner: "Yes, measure tool". Document Tools → **Measure**: tap two points for a distance, a path then Finish for a perimeter, corners then Finish (or the first corner again) for an area, at a scale such as 1 in = 10 ft. Each measurement is saved as ordinary marks (line or outline, end ticks, a label). Design: `docs/superpowers/specs/2026-11-24-measure-design.md`.

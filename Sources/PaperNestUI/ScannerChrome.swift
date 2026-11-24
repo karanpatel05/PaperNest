@@ -109,7 +109,7 @@ struct ScannerToolLabel: View {
                 .background(active ? ScannerChrome.purple : ScannerChrome.raised, in: RoundedRectangle(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(ScannerChrome.stroke, lineWidth: 1) }
             } else {
-                VStack(spacing: 5) {
+                VStack(spacing: 4) {
                     Image(systemName: symbol)
                     Text(title).font(.app(.caption))
                 }

@@ -206,10 +206,10 @@ struct CleanupSheet: View {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: model.selected.contains(suggestion.page) ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(model.selected.contains(suggestion.page) ? Color.accentColor : Color.secondary)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: model.describe(suggestion)).foregroundStyle(.primary)
                             ForEach(model.losses(suggestion), id: \.self) { loss in
-                                Text(verbatim: loss).font(.app(.caption)).foregroundStyle(.orange)
+                                Text(verbatim: loss).font(.app(.caption)).foregroundStyle(Theme.warning)
                             }
                         }
                         Spacer(minLength: 0)
@@ -228,10 +228,10 @@ struct CleanupSheet: View {
                     Text(L10n.cleanupSelected(model.selected.count)).accessibilityIdentifier("cleanup-selected")
                 }
                 if model.lookedAgain {
-                    Text(L10n.cleanupLookedAgain).foregroundStyle(.orange).accessibilityIdentifier("cleanup-looked-again")
+                    Text(L10n.cleanupLookedAgain).foregroundStyle(Theme.warning).accessibilityIdentifier("cleanup-looked-again")
                 }
                 if model.choosesEveryPage {
-                    Text(L10n.cleanupAllPages).foregroundStyle(.orange).accessibilityIdentifier("cleanup-all-pages")
+                    Text(L10n.cleanupAllPages).foregroundStyle(Theme.warning).accessibilityIdentifier("cleanup-all-pages")
                 }
                 Text(L10n.cleanupOnDevice)
             }

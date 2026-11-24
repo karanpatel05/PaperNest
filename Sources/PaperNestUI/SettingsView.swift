@@ -261,7 +261,7 @@ public struct SettingsView: View {
             }
         case .failed:
             HStack {
-                Text(L10n.exportFailed).foregroundStyle(.red)
+                Text(L10n.exportFailed).foregroundStyle(Theme.danger)
                 Spacer()
                 Button(L10n.ok) { model.finishBackup() }
             }

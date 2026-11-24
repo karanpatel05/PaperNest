@@ -33,7 +33,7 @@ struct ToolPanelContainer<Content: View>: View {
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(EditorChrome.selection, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: tool.title).font(.app(.headline))
                         .accessibilityAddTraits(.isHeader)
                     if let mode {
@@ -420,7 +420,7 @@ struct ToolPresetCard<Preview: View>: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 preview().frame(height: 34).frame(maxWidth: .infinity)
                 Text(verbatim: title)
                     .font(.app(.caption).weight(selected ? .semibold : .regular))

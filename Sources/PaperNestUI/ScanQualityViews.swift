@@ -143,7 +143,7 @@ struct ScanQualityBadge: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.palette).foregroundStyle(.black, .yellow)
                     .font(.app(.caption).weight(.bold))
-                    .padding(3)
+                    .padding(4)
                     .background(Circle().fill(Color.black.opacity(0.55)))
                     .padding(2)
                     .accessibilityHidden(true)

@@ -58,6 +58,15 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — design-system fixes from the audit (owner, 2026-11-24: "Yes, fix them"), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** New `Theme.Space` (4 to 48), `Theme.Radius` (6, 10, 14, 18) and `Theme.warning`/`danger`/`success`. The notes editor's `EditorChrome` is now `Theme` aliases: no violet gradient or glow. `PremiumButtonStyle` fades a disabled button to 45%. 33 odd paddings moved to the 2-point grid; raw status colours in 12 files moved to the tokens. Details: TEST_MATRIX "Design tokens", CLEAN_NATIVE_DESIGN "Design tokens and the editor's chrome".
+- **New rule for every UI change, enforced by `DesignTokenTests`:**
+  - Paddings and stack spacing are even. A deliberate odd value carries `// odd on purpose: <why>` on the same line.
+  - Status text uses `Theme.warning`/`danger`/`success`, never `.orange`/`.red`/`.green` or `Color.red`.
+  - Literal `cornerRadius: <number>` may not go above 177. New code uses `Theme.Radius`; lower `cornerRadiusCeiling` when you remove some.
+  - Files claimed by other sessions at landing are allowlisted in the test: `LibraryView.swift` (1 odd spacing) and `ExportSheet.swift` (8 raw status colours). Those counts can only go down.
+- **For the Photos claim (messaged):** with the new button style, `HomeQuickActions` (`label(_:)`, `.opacity(item.isEnabled ? 1 : 0.45)`) and `ToolsSheet` (`ToolCardLabel`, `.opacity(isEnabled ? 1 : 0.45)`) fade twice when disabled, to about 20%. This shows on Scan on the Simulator and the Mac. Delete those two `.opacity` lines.
+- **For the page-numbers claim (messaged):** Claude switches ExportSheet's 8 status colours once the file is free.
+
 **Claude released — measure tool, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Document Tools → Measure: distance, perimeter and area at a chosen scale, saved as ordinary marks with labels. Details: TEST_MATRIX "Measure tool".
 
 **Claude released — audio and video play in the library (F7a, partly done), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** An audio or video file item opens in PaperNest's own player instead of Quick Look. It has play/pause, a scrubber, elapsed and remaining time, ±15 s, speed, fit/fill for video, and the file's own title, artist and cover. It streams the stored file without copying it; `.m4b` and other types with no MIME type play from a temporary copy; what AVFoundation will not play still opens in Quick Look. New: `MediaPlayback.swift`, `MediaPlayerView.swift`, `MediaPlayerStrings.swift`, `MediaPlaybackTests.swift`, `Apps/iOS/UITests/MediaPlayerUITests.swift`. Edited: `FilePreview.swift`, `FileItemViews.swift`, `MediaInspection.swift`, a "Media player" strings block, the F7 lines of `FEATURE_EXPANSION.md` and inventory row 42.

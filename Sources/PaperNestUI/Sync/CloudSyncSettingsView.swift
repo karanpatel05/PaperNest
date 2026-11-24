@@ -93,12 +93,12 @@ struct CloudSyncSettingsSections: View {
                 Label {
                     Text(issue).font(.app(.footnote))
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.warning)
                 }
                 .accessibilityIdentifier("sync-issue")
             }
             if let errorMessage {
-                Text(errorMessage).font(.app(.footnote)).foregroundStyle(.red)
+                Text(errorMessage).font(.app(.footnote)).foregroundStyle(Theme.danger)
             }
         } header: {
             Text(L10n.syncSettingsTitle)

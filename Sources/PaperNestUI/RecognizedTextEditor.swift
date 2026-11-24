@@ -162,7 +162,7 @@ struct RecognizedTextEditor: View {
             } else if line.confidence < 0.5 {
                 // Vision was unsure of it: the likeliest place for a misreading.
                 Image(systemName: "exclamationmark.circle")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
                     .accessibilityLabel(L10n.ocrCorrectUnsure)
                     .accessibilityIdentifier("ocr-line-\(index)-unsure")
             }
@@ -176,7 +176,7 @@ struct RecognizedTextEditor: View {
             if let problem {
                 Text(verbatim: problem)
                     .font(.app(.caption))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ocr-correct-problem")
             }

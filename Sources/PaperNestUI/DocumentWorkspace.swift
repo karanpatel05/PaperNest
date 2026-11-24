@@ -190,7 +190,7 @@ struct DocumentWorkspace: View {
                 .accessibilityIdentifier("document-tab-add")
         }
         .buttonStyle(.plain).foregroundStyle(Theme.primaryText)
-        .padding(.horizontal, 12).padding(.vertical, 5)
+        .padding(.horizontal, 12).padding(.vertical, 6)
         .background(Theme.sidebar)
         .disabled(tabs.isChanging)
     }

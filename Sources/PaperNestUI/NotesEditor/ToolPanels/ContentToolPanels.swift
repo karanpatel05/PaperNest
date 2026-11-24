@@ -284,7 +284,7 @@ struct StickerSettingsPanel: View {
                     .overlay(alignment: .topTrailing) {
                         if favorite {
                             Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(EditorChrome.purple)
-                                .padding(5)
+                                .padding(4)
                         }
                     }
                     .contentShape(Rectangle())

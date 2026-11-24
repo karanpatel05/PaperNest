@@ -21,15 +21,52 @@ enum Theme {
     static let selection = adaptive(0xE4DAFF, 0x443361)
     static let primaryText = adaptive(0x17172B, 0xF6F2FF)
     static let secondaryText = adaptive(0x62636E, 0xA1A1A6)
-    static let radius: CGFloat = 18
+    /// Panels and sheets' sections. Same as `Radius.panel`.
+    static let radius = Radius.panel
     // Calm, papery surfaces (owner, 2026-11-22): neutral chrome, violet only
     // for the primary action, the selection and links; the pages carry colour.
     /// Inputs, icon tiles and thumbnail wells: one step above the page.
     static let raised = adaptive(0xF0F0ED, 0x232326)
-    /// Buttons, inputs and rows.
-    static let controlRadius: CGFloat = 10
-    /// Cards.
-    static let cardRadius: CGFloat = 14
+    /// Buttons, inputs and rows. Same as `Radius.control`.
+    static let controlRadius = Radius.control
+    /// Cards. Same as `Radius.card`.
+    static let cardRadius = Radius.card
+
+    /// The spacing scale, a 4-point grid (design-system audit, 2026-11-24).
+    /// Paddings and stack gaps take a step from here; a 2-point nudge inside
+    /// a small control is fine, odd values are not (`DesignTokenTests`).
+    enum Space {
+        static let xxs: CGFloat = 4
+        static let xs: CGFloat = 8
+        static let sm: CGFloat = 12
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 20
+        static let xl: CGFloat = 24
+        static let xxl: CGFloat = 32
+        static let xxxl: CGFloat = 48
+    }
+
+    /// Corner sizes. A corner inside another is the outer one minus the
+    /// padding between them, and never under 4.
+    enum Radius {
+        /// Tags, keycaps and small thumbnails.
+        static let small: CGFloat = 6
+        /// Buttons, inputs and rows.
+        static let control: CGFloat = 10
+        /// Cards.
+        static let card: CGFloat = 14
+        /// Panels, floating toolbars and sheets' sections.
+        static let panel: CGFloat = 18
+    }
+
+    // Status colours. Dark enough to read as text on white (each is at least
+    // 4.5:1 there; the system orange is about 2:1), lighter in dark mode.
+    /// Something needs a look: a loss, a stale value, a size over a limit.
+    static let warning = adaptive(0xB45309, 0xF5A524)
+    /// Done and checked.
+    static let success = adaptive(0x15803D, 0x4CC38A)
+    /// Failed, or about to delete.
+    static let danger = adaptive(0xC81E1E, 0xF2555A)
     // Home dashboard, owner palette of 2026-11-13. The dark values are this
     // app's own: the brief gives light colours and asks for native dark mode.
     static let deepAccent = adaptive(0x5521CB, 0x9A7BFF)
@@ -76,9 +113,16 @@ struct PremiumCard: ViewModifier {
 
 struct PremiumButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A disabled button dims. Without this a custom label kept its full
+    /// colour while it could not be pressed (audit, 2026-11-24).
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// How far a disabled button fades.
+    static let disabledOpacity = 0.45
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : Self.disabledOpacity)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }

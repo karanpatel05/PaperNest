@@ -33,7 +33,7 @@ extension SyncStatus {
         switch self {
         case .savedLocally, .offline: Theme.secondaryText
         case .waiting, .syncing, .upToDate: Theme.accent
-        case .cloudUnavailable, .conflict, .needsAttention: .orange
+        case .cloudUnavailable, .conflict, .needsAttention: Theme.warning
         }
     }
 }
