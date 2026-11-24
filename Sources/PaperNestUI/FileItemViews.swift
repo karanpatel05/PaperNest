@@ -32,6 +32,13 @@ enum FileKind {
         return type.conforms(to: .zip)
     }
 
+    /// Sound or pictures that move: offered to the player first. Whether it
+    /// actually plays is AVFoundation's answer, asked when it opens; what it
+    /// refuses still opens in Quick Look.
+    static func isPlayableMedia(_ uti: String) -> Bool {
+        UTType(uti)?.conforms(to: .audiovisualContent) ?? false
+    }
+
     static func size(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }

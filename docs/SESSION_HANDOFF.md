@@ -58,6 +58,10 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — audio and video play in the library (F7a, partly done), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** An audio or video file item opens in PaperNest's own player instead of Quick Look. It has play/pause, a scrubber, elapsed and remaining time, ±15 s, speed, fit/fill for video, and the file's own title, artist and cover. It streams the stored file without copying it; `.m4b` and other types with no MIME type play from a temporary copy; what AVFoundation will not play still opens in Quick Look. New: `MediaPlayback.swift`, `MediaPlayerView.swift`, `MediaPlayerStrings.swift`, `MediaPlaybackTests.swift`, `Apps/iOS/UITests/MediaPlayerUITests.swift`. Edited: `FilePreview.swift`, `FileItemViews.swift`, `MediaInspection.swift`, a "Media player" strings block, the F7 lines of `FEATURE_EXPANSION.md` and inventory row 42.
+- **Run iOS UI tests on a simulator no other session is using.** Another session's run reinstalls the same test runner, and the system kills yours (seen on the shared iPhone 17 `B6966C5F`). These ran on iPhone 17 Pro `63992C10` and the second iPad Pro 13 `6528AE8B`.
+- **Not built:** Photos import and save-back, remembered position, background audio, system controls. Details: TEST_MATRIX "Audio and video play in the library".
+
 **Claude released — tape for studying, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** The highlighter's Tape style lays an opaque strip; while reading, a tap reveals what is under it and another covers it. Exports leave tape out. Details: TEST_MATRIX "Tape for studying".
 
 **Claude released — editing pictures inside a PDF, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Press a picture on a PDF page: Edit Picture lifts it out to move and resize over a patch; Remove Picture patches it out. Details: TEST_MATRIX "Edit pictures inside a PDF".

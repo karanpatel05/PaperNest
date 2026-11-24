@@ -101,13 +101,21 @@ struct FilePreviewSheet: View {
     @Environment(LibrarySession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var preparedCopy: PreparedFileCopy?
+    /// Audio or video that AVFoundation plays, shown in the player.
+    @State private var playback: MediaPlayback?
     @State private var failed = false
     @State private var showingDetails = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if let preparedCopy {
+                if let playback {
+                    // A container of its own, so the controls keep their own
+                    // identifiers rather than all taking this one.
+                    MediaPlayerView(playback: playback, name: request.summary.item.name)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("file-preview")
+                } else if let preparedCopy {
                     QuickLookPreview(copy: preparedCopy, title: request.summary.item.name)
                         .accessibilityIdentifier("file-preview")
                 } else if failed {
@@ -122,6 +130,8 @@ struct FilePreviewSheet: View {
             .navigationTitle(request.summary.item.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            // Over a video's black, the bar's buttons are drawn for the dark.
+            .toolbarColorScheme(playback?.hasVideo == true ? .dark : nil, for: .navigationBar)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -139,10 +149,28 @@ struct FilePreviewSheet: View {
                 FileDetailsSheet(request: FileDetailsRequest(summary: request.summary), existingCopy: preparedCopy)
             }
             .task {
-                guard preparedCopy == nil else { return }
+                guard preparedCopy == nil, playback == nil else { return }
                 guard let payload = request.summary.file, let store = session.environment?.store else {
                     failed = true
                     return
+                }
+                if FileKind.isPlayableMedia(payload.uti) {
+                    let player = MediaPlayback()
+                    switch await player.open(payload, in: store) {
+                    case .ready:
+                        playback = player
+                        return
+                    case .missing:
+                        if !Task.isCancelled { failed = true }
+                        return
+                    case .notPlayable(let copy):
+                        // What AVFoundation will not play is still shown,
+                        // the way any other file is.
+                        if let copy {
+                            preparedCopy = copy
+                            return
+                        }
+                    }
                 }
                 do {
                     preparedCopy = try await FileKind.prepareTemporaryCopy(of: payload, in: store)
@@ -151,6 +179,8 @@ struct FilePreviewSheet: View {
                 } catch { failed = true }
             }
         }
+        // Done, a swipe down or the window closing: nothing keeps playing.
+        .onDisappear { playback?.stop() }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 640, minHeight: 420, idealHeight: 560)
         #endif

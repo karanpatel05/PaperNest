@@ -1,0 +1,280 @@
+import AVFoundation
+import SwiftUI
+
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
+
+/// The player an audio or video file item opens in: the picture or the
+/// file's own cover and title, a scrubber with the time gone and left, and
+/// play, 15 seconds back and forward, speed and, for a video, fit or fill.
+struct MediaPlayerView: View {
+    @Bindable var playback: MediaPlayback
+    /// The item's name, shown when the file carries no title of its own.
+    let name: String
+    /// Where the scrubber is being dragged to, until it is let go.
+    @State private var scrub: Double?
+    @State private var isScrubbing = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            stage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if playback.failed {
+                AppEmptyState(title: L10n.mediaFailed, systemImage: "exclamationmark.triangle",
+                              description: L10n.mediaFailedDescription)
+                    .frame(maxHeight: 220)
+                    .accessibilityIdentifier("media-error")
+            } else {
+                controls
+            }
+        }
+        .background(playback.hasVideo ? Color.black : Theme.libraryBackground)
+    }
+
+    // MARK: Picture or cover
+
+    @ViewBuilder private var stage: some View {
+        if playback.hasVideo {
+            VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
+                .accessibilityIdentifier("media-video")
+        } else {
+            VStack(spacing: 18) {
+                cover
+                    .frame(width: 220, height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+                    .shadow(color: Theme.paperShadow, radius: 14, y: 6)
+                    .accessibilityHidden(true)
+                VStack(spacing: 4) {
+                    Text(verbatim: playback.title ?? name)
+                        .font(.app(.title3).weight(.semibold))
+                        .foregroundStyle(Theme.primaryText)
+                    if let artist = playback.artist {
+                        Text(verbatim: artist)
+                            .font(.app(.body))
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .padding(.horizontal, 24)
+                .accessibilityElement(children: .combine)
+            }
+            .accessibilityIdentifier("media-audio")
+        }
+    }
+
+    @ViewBuilder private var cover: some View {
+        if let data = playback.artwork, let image = Self.image(from: data) {
+            image.resizable().scaledToFill()
+        } else {
+            ZStack {
+                Theme.lavender
+                Image(systemName: "music.note")
+                    .font(.system(size: 72, weight: .regular))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+    }
+
+    private static func image(from data: Data) -> Image? {
+        #if os(iOS)
+        UIImage(data: data).map(Image.init(uiImage:))
+        #else
+        NSImage(data: data).map(Image.init(nsImage:))
+        #endif
+    }
+
+    // MARK: Controls
+
+    private var showsHours: Bool { playback.duration >= 3600 }
+    private var shownElapsed: Double { scrub ?? playback.elapsed }
+    private var elapsedText: String { MediaTime.text(shownElapsed, showingHours: showsHours) }
+    private var remainingText: String {
+        let left = max(playback.duration.rounded() - shownElapsed.rounded(.down), 0)
+        return "−" + MediaTime.text(left, showingHours: showsHours)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 14) {
+            Slider(value: Binding(get: { shownElapsed }, set: { value in
+                if isScrubbing { scrub = value } else { Task { await playback.seek(to: value) } }
+            }), in: 0...max(playback.duration, 0.01)) { editing in
+                isScrubbing = editing
+                guard !editing, let target = scrub else { return }
+                Task {
+                    await playback.seek(to: target)
+                    scrub = nil
+                }
+            }
+            .tint(Theme.accent)
+            .accessibilityLabel(L10n.mediaPosition)
+            .accessibilityValue(L10n.mediaPositionValue(elapsedText, MediaTime.text(playback.duration, showingHours: showsHours)))
+            .accessibilityIdentifier("media-scrubber")
+
+            HStack {
+                Text(verbatim: elapsedText)
+                    .accessibilityLabel(L10n.mediaElapsed)
+                    .accessibilityValue(elapsedText)
+                    .accessibilityIdentifier("media-elapsed")
+                Spacer()
+                Text(verbatim: remainingText)
+                    .accessibilityLabel(L10n.mediaRemaining)
+                    .accessibilityValue(remainingText)
+                    .accessibilityIdentifier("media-remaining")
+            }
+            .font(.app(.caption).monospacedDigit())
+            .foregroundStyle(Theme.secondaryText)
+
+            HStack(spacing: 0) {
+                speedButton.frame(maxWidth: .infinity)
+                roundButton("gobackward.15", L10n.mediaBack, id: "media-back") { await playback.skip(by: -15) }
+                    .frame(maxWidth: .infinity)
+                playButton.frame(maxWidth: .infinity)
+                roundButton("goforward.15", L10n.mediaForward, id: "media-forward") { await playback.skip(by: 15) }
+                    .frame(maxWidth: .infinity)
+                Group {
+                    if playback.hasVideo { fillButton } else { Color.clear.frame(width: 44, height: 44) }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        .background(Theme.surface)
+        .environment(\.colorScheme, playback.hasVideo ? .dark : colorScheme)
+    }
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var playButton: some View {
+        Button {
+            Task { await playback.togglePlay() }
+        } label: {
+            // The accent is light in dark mode, so the glyph is the surface
+            // colour rather than white: dark on light there, light on dark here.
+            Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(Theme.surface)
+                .frame(width: 64, height: 64)
+                .background(Circle().fill(Theme.accent))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playback.isPlaying ? L10n.mediaPause : L10n.mediaPlay)
+        .accessibilityIdentifier("media-play")
+        .keyboardShortcut(.space, modifiers: [])
+    }
+
+    private func roundButton(_ symbol: String, _ label: String, id: String,
+                             action: @escaping @MainActor () async -> Void) -> some View {
+        Button {
+            Task { await action() }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 24, weight: .regular))
+                .foregroundStyle(Theme.primaryText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    private var speedButton: some View {
+        let speed = playback.rate.formatted(.number.precision(.fractionLength(0...2))) + "×"
+        return Button {
+            playback.nextRate()
+        } label: {
+            Text(verbatim: speed)
+                .font(.app(.subheadline).weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.primaryText)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.mediaSpeed)
+        .accessibilityValue(speed)
+        .accessibilityIdentifier("media-speed")
+    }
+
+    private var fillButton: some View {
+        Button {
+            playback.fillsFrame.toggle()
+        } label: {
+            Image(systemName: playback.fillsFrame ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(Theme.primaryText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.mediaFill)
+        .accessibilityAddTraits(playback.fillsFrame ? .isSelected : [])
+        .accessibilityIdentifier("media-fill")
+    }
+}
+
+/// The video's picture, drawn by the player's own layer: fitted inside the
+/// frame, or filling it.
+#if os(iOS)
+private struct VideoSurface: UIViewRepresentable {
+    let player: AVPlayer
+    let fills: Bool
+    let label: String
+
+    func makeUIView(context: Context) -> PlayerLayerView {
+        let view = PlayerLayerView()
+        view.isAccessibilityElement = true
+        view.accessibilityTraits = .image
+        return view
+    }
+
+    func updateUIView(_ view: PlayerLayerView, context: Context) {
+        view.playerLayer.player = player
+        view.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
+        view.accessibilityLabel = label
+        view.accessibilityValue = nil
+    }
+
+    final class PlayerLayerView: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+}
+#else
+private struct VideoSurface: NSViewRepresentable {
+    let player: AVPlayer
+    let fills: Bool
+    let label: String
+
+    func makeNSView(context: Context) -> PlayerLayerView {
+        let view = PlayerLayerView()
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.image)
+        return view
+    }
+
+    func updateNSView(_ view: PlayerLayerView, context: Context) {
+        view.playerLayer.player = player
+        view.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
+        view.setAccessibilityLabel(label)
+    }
+
+    final class PlayerLayerView: NSView {
+        let playerLayer = AVPlayerLayer()
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            // Layer-hosting: the layer is given before layers are turned on.
+            layer = playerLayer
+            wantsLayer = true
+        }
+
+        required init?(coder: NSCoder) { nil }
+    }
+}
+#endif

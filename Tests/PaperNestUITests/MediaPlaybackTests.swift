@@ -1,0 +1,212 @@
+import AVFoundation
+import Foundation
+import Testing
+import PaperNestCore
+import PaperNestImport
+import PaperNestStore
+import PaperNestTestSupport
+@testable import PaperNestUI
+
+/// The player behind an audio or video file item: what it streams, what it
+/// copies, what it hands back to Quick Look, and how it moves. The media is
+/// generated (silent audio, flat grey frames) and imported the way a real
+/// file is, so each item records the type an import records. Played muted.
+@MainActor @Suite(.serialized) struct MediaPlaybackTests {
+    private func library() throws -> (URL, LibraryStore) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("MediaPlayback-\(UUID())")
+        return (root, try LibraryStore(directory: root))
+    }
+
+    /// Imports `data` as a file named `filename`, as the Files picker does.
+    private func importFile(_ data: Data, named filename: String, into store: LibraryStore, at root: URL) async throws -> FilePayload {
+        let outside = root.deletingLastPathComponent().appendingPathComponent("MediaSource-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: outside) }
+        let source = outside.appendingPathComponent(filename)
+        try data.write(to: source)
+        let item = try await FileItemImporter(store: store).importFile(at: source)
+        return try #require(try await store.filePayload(item.id))
+    }
+
+    private func opened(_ payload: FilePayload, in store: LibraryStore) async -> (MediaPlayback, MediaPlayback.Opening) {
+        let playback = MediaPlayback()
+        playback.player.isMuted = true
+        return (playback, await playback.open(payload, in: store))
+    }
+
+    private func isReady(_ opening: MediaPlayback.Opening) -> Bool {
+        if case .ready = opening { true } else { false }
+    }
+
+    @Test func anM4AStreamsFromTheStoredFileWithItsOwnTags() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 20, title: "Morning Walk", artist: "Ana Ruiz")
+        let payload = try await importFile(audio, named: "walk.m4a", into: store, at: root)
+        #expect(payload.uti == "com.apple.m4a-audio")
+        let (playback, opening) = await opened(payload, in: store)
+        defer { playback.stop() }
+        #expect(isReady(opening))
+        #expect(playback.source == .stored, "a copy was made of a file that streams")
+        #expect(abs(playback.duration - 20) < 0.1)
+        #expect(!playback.hasVideo)
+        #expect(playback.title == "Morning Walk" && playback.artist == "Ana Ruiz")
+    }
+
+    /// WAVE streams too, its title and artist read from its own INFO chunk.
+    @Test func aWAVStreamsWithItsOwnTags() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = SyntheticDocuments.wavAudio(seconds: 4, title: "Morning Walk", artist: "Ana Ruiz")
+        let payload = try await importFile(audio, named: "walk.wav", into: store, at: root)
+        let (playback, opening) = await opened(payload, in: store)
+        defer { playback.stop() }
+        #expect(isReady(opening) && playback.source == .stored)
+        #expect(abs(playback.duration - 4) < 0.1)
+        #expect(playback.title == "Morning Walk" && playback.artist == "Ana Ruiz")
+    }
+
+    @Test func aMovieHasAPicture() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let clip = try await SyntheticDocuments.videoClip(frames: 20, framesPerSecond: 10)
+        let payload = try await importFile(clip, named: "harbour.mov", into: store, at: root)
+        let (playback, opening) = await opened(payload, in: store)
+        defer { playback.stop() }
+        #expect(isReady(opening) && playback.source == .stored)
+        #expect(playback.hasVideo)
+        #expect(abs(playback.duration - 2) < 0.1)
+    }
+
+    /// `.m4b` has no MIME type to tell AVFoundation what the stored file is,
+    /// so it plays from a copy that carries the extension.
+    @Test func anAudiobookPlaysFromACopy() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 3, title: "Chapter One")
+        let payload = try await importFile(audio, named: "Chapter One.m4b", into: store, at: root)
+        let (playback, opening) = await opened(payload, in: store)
+        defer { playback.stop() }
+        #expect(isReady(opening))
+        #expect(playback.source == .copy)
+        #expect(abs(playback.duration - 3) < 0.1)
+    }
+
+    /// Bytes that only claim to be audio: handed back for Quick Look, with
+    /// the copy it needs, rather than a player that cannot play.
+    @Test func bytesThatAreNotAudioGoToQuickLook() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let payload = try await importFile(Data("not audio at all".utf8), named: "broken.m4a", into: store, at: root)
+        #expect(FileKind.isPlayableMedia(payload.uti))
+        let (playback, opening) = await opened(payload, in: store)
+        defer { playback.stop() }
+        guard case .notPlayable(let copy) = opening else {
+            Issue.record("expected not playable, got \(opening)")
+            return
+        }
+        #expect(copy.map { FileManager.default.fileExists(atPath: $0.url.path) } == true)
+        #expect(playback.player.currentItem == nil)
+    }
+
+    /// The stored file gone: the same answer the preview gives today.
+    @Test func aFileThatIsNotThereIsMissing() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 2)
+        let payload = try await importFile(audio, named: "gone.m4a", into: store, at: root)
+        let record = try #require(try await store.assetRecord(payload.assetID))
+        try FileManager.default.removeItem(at: store.assets.url(for: payload.assetID, kind: record.kind))
+        let (playback, opening) = await opened(payload, in: store)
+        guard case .missing = opening else {
+            Issue.record("expected missing, got \(opening)")
+            return
+        }
+        #expect(playback.player.currentItem == nil)
+    }
+
+    /// Fifteen seconds exactly, and never past either end.
+    @Test func skipsAreExactAndStayInsideTheFile() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 20)
+        let (playback, _) = await opened(try await importFile(audio, named: "skip.m4a", into: store, at: root), in: store)
+        defer { playback.stop() }
+        await playback.skip(by: 15)
+        #expect(playback.elapsed == 15)
+        #expect(abs(playback.player.currentTime().seconds - 15) < 0.01)
+        await playback.skip(by: 15)
+        #expect(playback.elapsed == playback.duration && playback.isAtEnd)
+        await playback.skip(by: -15)
+        #expect(abs(playback.elapsed - (playback.duration - 15)) < 0.01)
+        await playback.skip(by: -15)
+        #expect(playback.elapsed == 0)
+        await playback.seek(to: 12.5)
+        #expect(abs(playback.player.currentTime().seconds - 12.5) < 0.01)
+    }
+
+    @Test func theSpeedStepsRoundAndAppliesWhilePlaying() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 20)
+        let (playback, _) = await opened(try await importFile(audio, named: "speed.m4a", into: store, at: root), in: store)
+        defer { playback.stop() }
+        var seen: [Float] = []
+        for _ in MediaPlayback.rates {
+            playback.nextRate()
+            seen.append(playback.rate)
+        }
+        #expect(seen == [1.25, 1.5, 2, 0.75, 1])
+        playback.nextRate()
+        await playback.play()
+        #expect(await waitFor { playback.player.rate == 1.25 }, "playing at \(playback.player.rate)")
+        playback.nextRate()
+        #expect(playback.player.rate == 1.5)
+    }
+
+    /// Played to the end it stops there; Play then starts it again.
+    @Test func itPlaysToTheEndAndStartsAgain() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let clip = try await SyntheticDocuments.videoClip(frames: 10, framesPerSecond: 10)
+        let (playback, _) = await opened(try await importFile(clip, named: "short.mov", into: store, at: root), in: store)
+        defer { playback.stop() }
+        await playback.play()
+        #expect(await waitFor(timeout: .seconds(10)) { playback.isPlaying && playback.elapsed > 0 }, "never started")
+        #expect(await waitFor(timeout: .seconds(10)) { !playback.isPlaying && playback.isAtEnd }, "never reached the end")
+        await playback.togglePlay()
+        #expect(playback.isPlaying)
+        #expect(playback.elapsed < 0.5, "started again at \(playback.elapsed), not the start")
+    }
+
+    /// Done takes it all down: nothing playing, nothing held.
+    @Test func stoppingLetsGoOfTheFile() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 20)
+        let (playback, _) = await opened(try await importFile(audio, named: "stop.m4a", into: store, at: root), in: store)
+        await playback.play()
+        #expect(await waitFor { playback.player.timeControlStatus == .playing })
+        playback.stop()
+        #expect(!playback.isPlaying)
+        #expect(playback.player.currentItem == nil && playback.player.rate == 0)
+    }
+
+    @Test func whatCountsAsMedia() {
+        for uti in ["com.apple.m4a-audio", "public.mp3", "com.apple.quicktime-movie", "public.mpeg-4",
+                    "com.apple.protected-mpeg-4-audio-b", "com.microsoft.waveform-audio"] {
+            #expect(FileKind.isPlayableMedia(uti), "\(uti)")
+        }
+        for uti in ["com.adobe.pdf", "public.png", "public.zip-archive", "public.data", "not a type"] {
+            #expect(!FileKind.isPlayableMedia(uti), "\(uti)")
+        }
+    }
+
+    @Test func timesReadAsAPlayerShowsThem() {
+        let english = Locale(identifier: "en_US")
+        #expect(MediaTime.text(0, showingHours: false, locale: english) == "0:00")
+        #expect(MediaTime.text(75.9, showingHours: false, locale: english) == "1:15")
+        #expect(MediaTime.text(3725, showingHours: true, locale: english) == "1:02:05")
+        #expect(MediaTime.text(-3, showingHours: false, locale: english) == "0:00")
+    }
+}

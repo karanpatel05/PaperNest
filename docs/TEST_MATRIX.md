@@ -1,3 +1,34 @@
+## 2026-11-24 — Audio and video play in the library (Claude, F7a local playback, partly done)
+
+Owner: "Go ahead with next feature". F7a in `docs/FEATURE_EXPANSION.md`: "Open supported audio/music, video and audiobook files from the library; play/pause, seek, elapsed/remaining time, video fit/fill; stream large local files without loading the whole file into memory." Before this, an audio or video file item opened in Quick Look. The roadmap says that does not count as the player.
+
+**What it does**
+- **An audio or video file item opens in PaperNest's own player**, on iPhone, iPad and the Mac (Mac built, not seen). It has play/pause, a scrubber, the time gone and left, back and forward 15 seconds, a speed button (1×, 1.25×, 1.5×, 2×, 0.75×), fit or fill for a video, and the file's own title, artist and cover for audio. A file with no title shows its name. Played to the end, it stops there; Play starts it again.
+- **The stored file is played where it lies.** It is named `<sha256>.bin`. AVFoundation refuses that name unless it is told the MIME type, and then plays it (measured for M4A, WAVE and QuickTime). So a large video starts without a copy being made first.
+- **A temporary copy for types with no MIME type,** such as an `.m4b` audiobook or Core Audio. The copy carries an extension, so it plays.
+- **Quick Look for what AVFoundation will not play,** such as bytes that only claim to be audio. A file that is not on the device gets the same error as before.
+- **Done stops it.** The sound is handed back to other apps. On iOS the sound plays with the ring switch on silent, as players do.
+- **Info still shares the file.** The details sheet makes its own copy.
+- Nothing is stored: there is no schema change, and where a file was left is not remembered. **Free** (Claude's proposal: playing your own files sits with reading).
+
+**Files:** new `MediaPlayback.swift`, `MediaPlayerView.swift`, `MediaPlayerStrings.swift` (a "Media player" block in the strings), `Tests/PaperNestUITests/MediaPlaybackTests.swift`, `Apps/iOS/UITests/MediaPlayerUITests.swift`. Edited: `FilePreview.swift` (routes audio and video to the player; Quick Look otherwise), `FileItemViews.swift` (`FileKind.isPlayableMedia`), `MediaInspection.swift` (an overload that takes an asset, so the facts and the playing come from one asset).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `76bd647` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `MediaPlaybackTests` (12, UI module, Mac) | **Pass.** Files are imported by `FileItemImporter`, so the recorded types are a real import's. M4A, WAVE and QuickTime stream from the stored file with their own tags; `.m4b` plays from a copy. Bytes that only claim to be M4A go to Quick Look with a copy, and a removed file is "missing". The ±15 s skips are exact and stay inside the file. The speed cycles and applies while playing. It plays to the end and starts again. Stop lets go of the player. **Mutations:** with streaming removed, 3 tests fail; with the restart at the end removed, `itPlaysToTheEndAndStartsAgain` fails. Restored. |
+| `./scripts/test.sh`, whole suite | **1,965 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| New iOS UI tests `MediaPlayerUITests` (3), iPhone 17 Pro and iPad Pro 13 (M5) | **All 3 passed on both.** *Audio* (a generated silent M4A, 20 s): the title and artist come from the file. Forward and back 15 s land at 0:15 / −0:05 and 0:00. Play shows Pause and the time moves; Pause stops it. The speed shows 1.25×. The scrubber dragged to the middle reads about 0:10. Info → Share is there. Done closes it. After a relaunch it opens at 0:00 and plays. *Movie* (8 s of grey frames): fill is selected, it plays to 0:08 and stops, and Play starts it again near 0:00. *French and Spanish:* the labels ("Reculer de 15 secondes", "Retroceder 15 segundos") and "1,25×". Screenshots looked at: iPhone audio in en/es, and the video with its dark bar. |
+| How the UI runs went | The first runs, on the shared iPhone 17, had their test runner killed by another session's runs, which reinstall the same runner (`installcoordinationd` in the simulator's log). Moved to simulators nobody else used. One run timed out fetching a snapshot at a load average near 94. The movie's restart check missed once at a load of about 300, because the 3-second clip had already ended again; the clip is now 8 s. |
+
+**Seen on the way:** a tagged WAVE played on the iOS Simulator but showed its file name, not its title and artist. The Mac reads the same file's tags. M4A tags show on both.
+
+**Not verified:** a real device, VoiceOver, Mac interaction (built only), MP3 (there is no encoder to make a fixture), what a phone call or another app does to playback, and long or very large files. **Not built:** video import from Photos and saving to Photos (also F7a), remembered position, background audio, system controls, playlists (F7b).
+
 ## 2026-11-24 — Tape for studying: hide what to remember, tap to reveal (Claude)
 
 Owner: "Tape for studying". The highlighter's **Tape** style lays a straight, opaque, striped strip; while reading, a tap shows what is under it and another covers it. A document opens with its tape down. Exports and printing leave tape out (my call: a study aid on the screen). Design: `docs/superpowers/specs/2026-11-24-tape-design.md`.

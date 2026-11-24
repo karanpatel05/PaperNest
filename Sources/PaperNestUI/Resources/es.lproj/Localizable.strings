@@ -1520,8 +1520,17 @@
 "pictureedit.edit" = "Editar imagen";
 "pictureedit.remove" = "Quitar imagen";
 
-/* Tape */
-"tape.style" = "Cinta";
-"tape.strip" = "Cinta";
-"tape.hidden" = "Oculto";
-"tape.shown" = "Visible";
+/* Media player */
+"media.play" = "Reproducir";
+"media.pause" = "Pausa";
+"media.back15" = "Retroceder 15 segundos";
+"media.forward15" = "Avanzar 15 segundos";
+"media.speed" = "Velocidad de reproducción";
+"media.fill" = "Llenar la pantalla";
+"media.video" = "Vídeo";
+"media.position" = "Posición";
+"media.position.value" = "%1$@ de %2$@";
+"media.elapsed" = "Transcurrido";
+"media.remaining" = "Restante";
+"media.failed" = "No se puede reproducir";
+"media.failed.description" = "No se puede leer parte de este archivo, así que se detuvo la reproducción. El archivo en sí no ha cambiado.";

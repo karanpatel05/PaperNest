@@ -1520,8 +1520,17 @@
 "pictureedit.edit" = "Modifier l’image";
 "pictureedit.remove" = "Supprimer l’image";
 
-/* Tape */
-"tape.style" = "Ruban";
-"tape.strip" = "Ruban";
-"tape.hidden" = "Masqué";
-"tape.shown" = "Visible";
+/* Media player */
+"media.play" = "Lire";
+"media.pause" = "Pause";
+"media.back15" = "Reculer de 15 secondes";
+"media.forward15" = "Avancer de 15 secondes";
+"media.speed" = "Vitesse de lecture";
+"media.fill" = "Remplir l’écran";
+"media.video" = "Vidéo";
+"media.position" = "Position";
+"media.position.value" = "%1$@ sur %2$@";
+"media.elapsed" = "Écoulé";
+"media.remaining" = "Restant";
+"media.failed" = "Lecture impossible";
+"media.failed.description" = "Une partie de ce fichier est illisible, la lecture s’est donc arrêtée. Le fichier lui-même n’est pas modifié.";

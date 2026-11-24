@@ -56,7 +56,14 @@ public enum MediaInspection {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw MediaInspectionError.noSuchFile
         }
-        let asset = AVURLAsset(url: url)
+        return try await inspect(AVURLAsset(url: url))
+    }
+
+    /// The same answer for an asset already made, such as the player's own:
+    /// a stored file named `<sha256>.bin` is read when the asset is made with
+    /// `AVURLAssetOverrideMIMETypeKey` (measured for M4A and QuickTime), so
+    /// one asset serves both the facts and the playing.
+    public static func inspect(_ asset: AVURLAsset) async throws -> MediaInfo? {
         do {
             let (duration, tracks, metadata) = try await (
                 asset.load(.duration), asset.load(.tracks), asset.load(.metadata))

@@ -1520,8 +1520,17 @@
 "pictureedit.edit" = "Edit Picture";
 "pictureedit.remove" = "Remove Picture";
 
-/* Tape */
-"tape.style" = "Tape";
-"tape.strip" = "Tape";
-"tape.hidden" = "Hidden";
-"tape.shown" = "Shown";
+/* Media player */
+"media.play" = "Play";
+"media.pause" = "Pause";
+"media.back15" = "Back 15 Seconds";
+"media.forward15" = "Forward 15 Seconds";
+"media.speed" = "Playback Speed";
+"media.fill" = "Fill Screen";
+"media.video" = "Video";
+"media.position" = "Position";
+"media.position.value" = "%1$@ of %2$@";
+"media.elapsed" = "Elapsed";
+"media.remaining" = "Remaining";
+"media.failed" = "Can’t Play This File";
+"media.failed.description" = "Part of this file can’t be read, so it stopped playing. The file itself is unchanged.";
