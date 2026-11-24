@@ -6,4 +6,7 @@ import Foundation
 extension L10n {
     static var textEdit: String { tr("textedit.edit") }
     static var textEditAction: String { tr("textedit.action") }
+    // Edit PDF pictures
+    static var pictureEdit: String { tr("pictureedit.edit") }
+    static var pictureRemove: String { tr("pictureedit.remove") }
 }

@@ -24,3 +24,13 @@ Select words on a PDF page (or a scan with recognised text). **Edit Text** in th
 ## Not done
 
 The PDF's own font is not used: the nearest of the three families is. Pictures inside a PDF are not editable.
+
+## Pictures (owner, 2026-11-24: "Yes, pictures next")
+
+Press on a picture in a PDF page and the selection bar offers **Edit Picture** and **Remove Picture**.
+
+- **Finding pictures.** `PDFPictureFinder` scans the page's content stream (`CGPDFScanner`) for image XObjects, following `q`/`Q`/`cm` and up to four levels of form XObjects, and reports where each is drawn, in source space. Pictures smaller than 12 points on a side are left out, and so is a picture covering most of the page: that is a scan, and the page itself.
+- **Edit Picture** writes two objects in one write: a patch over the picture's place (a text box with no words and one patch, `TextBox.covers`) and, above it, a placed image of the picture lifted from the page at up to 300 dpi. The placed image is selected at once, so it can be dragged and resized; deleting it leaves the patch, so the picture is gone from that spot, as deleting a picture is in Acrobat. One undo takes both away.
+- **Remove Picture** writes the patch alone.
+- Deleting a patch with the lasso brings the page's own picture back.
+- Export needs nothing new: a page with patches is already flattened.

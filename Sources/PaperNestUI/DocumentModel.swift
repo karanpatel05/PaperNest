@@ -1065,6 +1065,34 @@ final class DocumentModel {
         return result.object
     }
 
+    /// Edits a picture inside a PDF page, one undo step: a patch over its
+    /// place and, when `lifting`, the picture above it as a placed image that
+    /// can be moved and resized (Edit Picture); without, the patch alone
+    /// (Remove Picture). Returns the lifted picture, for the page to select;
+    /// nil when removing, or when Pro is needed, after the paywall is shown.
+    func editPicture(on page: Page, picture: NormalizedRect, lifting: Bool,
+                     undoManager: UndoManager?) async throws -> PageObject? {
+        guard SubscriptionStore.shared.allows(.markup) else {
+            proPaywall = .markup
+            return nil
+        }
+        await finishPendingHistory()
+        guard let store, let renderer = session.environment?.renderer, page.itemID == itemID else {
+            throw StoreError.pageNotFound
+        }
+        let lift = try await renderer.pictureLift(for: page, picture: picture)
+        let staged = lifting ? try store.assets.store(lift.png, kind: .png, originalFilename: nil) : nil
+        let result = try await store.placePictureEdit(on: page.id, cover: lift.cover,
+                                                      lifted: staged.map { ($0, lift.frame) }, expectedPage: page)
+        replace(result.page)
+        let change = InkChange(pageID: page.id, saved: result.objects, replaced: [], deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager,
+                        actionName: lifting ? L10n.pictureEdit : L10n.pictureRemove)
+        await loadSelectedPageObjects()
+        session.didChange()
+        return result.objects.last { if case .image = $0.payload { true } else { false } }
+    }
+
     // MARK: - Lasso editing
 
     /// How far a duplicate, or a paste onto the page its originals still lie

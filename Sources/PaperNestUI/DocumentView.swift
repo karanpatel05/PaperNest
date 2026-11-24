@@ -2503,14 +2503,17 @@ private struct PageViewer: View {
                         CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height))
                     TextSelectionOverlay(selection: textSelection, model: model, page: page,
                         sourceToView: mapping,
-                        undoManager: undoManager, claimsCopyShortcut: find?.isTyping != true) { object in
+                        undoManager: undoManager, claimsCopyShortcut: find?.isTyping != true,
+                        onEditText: { object in
                             // The new words open at once to be retyped, over the
                             // patches that hide the old ones.
                             guard let current = model.pages.first(where: { $0.id == object.pageID }) else { return }
                             textSession.select(object, on: current, sourceToView: mapping, zoom: zoom)
                             textSession.selectsAllOnNextFocus = true
                             textSession.edit()
-                        }
+                        },
+                        // A lifted picture is selected at once, to be dragged and resized.
+                        onEditPicture: { object in selectedMark = object.id })
                 }
             }
             // The page's own links. Over the text selection, so a tap on a

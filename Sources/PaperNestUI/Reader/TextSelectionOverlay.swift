@@ -26,12 +26,18 @@ struct TextSelectionOverlay: View {
     /// Given the text box that replaced the selected words, to open it in the
     /// inline editor (`DocumentModel.editText`). Nil hides Edit Text.
     var onEditText: ((PageObject) -> Void)? = nil
+    /// Given the picture Edit Picture lifted off the page, to select it for
+    /// moving. Nil hides picture editing.
+    var onEditPicture: ((PageObject) -> Void)? = nil
 
     @Environment(LibrarySession.self) private var session
     /// Night mode turns everything drawn over the page, this overlay included.
     @Environment(\.pageNightMode) private var isNight
     @State private var barSize = CGSize(width: 260, height: 44)
     @State private var didCopy = false
+    /// The pictures the page's own PDF draws, and the one pressed.
+    @State private var pictures: [NormalizedRect] = []
+    @State private var pickedPicture: NormalizedRect?
     #if os(macOS)
     @State private var isSelecting = false
     #endif
@@ -64,6 +70,17 @@ struct TextSelectionOverlay: View {
                         .accessibilityAction(named: L10n.selectAll) { selection.selectAll() }
                         .accessibilityIdentifier("text-selection")
                 }
+                if let pickedPicture, onEditPicture != nil {
+                    let rect = viewRect(pickedPicture)
+                    Rectangle().strokeBorder(Theme.accent, lineWidth: 2)
+                        .frame(width: rect.width, height: rect.height)
+                        .offset(x: rect.minX, y: rect.minY)
+                        .allowsHitTesting(false)
+                    pictureActions
+                        .nightFilter(isNight)
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { barSize = $0 }
+                        .position(barCentre(over: [rect], in: proxy.size))
+                }
                 if !boxes.isEmpty, !selection.isDragging {
                     actions
                         // Controls, not page: the page's night filter is its own
@@ -84,6 +101,25 @@ struct TextSelectionOverlay: View {
         guard let renderer = session.environment?.renderer,
               let layout = try? await renderer.textLayout(for: page), !Task.isCancelled else { return }
         selection.show(layout, on: page.id)
+        pickedPicture = nil
+        pictures = onEditPicture == nil ? [] : ((try? await renderer.pictures(on: page)) ?? [])
+    }
+
+    /// The picture under `point`, unless a patch already hides it.
+    private func picture(at point: CGPoint) -> NormalizedRect? {
+        let spot = unit(point)
+        let patches = model.selectedPageObjects.flatMap { object -> [CGRect] in
+            guard object.pageID == page.id, case .text(let box) = object.payload else { return [] }
+            return (box.covers ?? []).map { cover in
+                CGRect(x: cover.rect.minX / max(page.sourceSize.width, 1), y: cover.rect.minY / max(page.sourceSize.height, 1),
+                       width: cover.rect.width / max(page.sourceSize.width, 1),
+                       height: cover.rect.height / max(page.sourceSize.height, 1))
+            }
+        }
+        return pictures.first { picture in
+            let rect = CGRect(x: picture.x, y: picture.y, width: picture.width, height: picture.height)
+            return rect.contains(spot) && !TextEdit.isCovered(rect, by: patches)
+        }
     }
 
     // MARK: - Touches
@@ -107,24 +143,39 @@ struct TextSelectionOverlay: View {
                 })
             .simultaneousGesture(SpatialTapGesture(count: 2)
                 .onEnded { value in selection.selectWord(at: unit(value.location), reach: reach(in: size)) }
-                .exclusively(before: SpatialTapGesture(count: 1).onEnded { _ in selection.clear() }))
+                .exclusively(before: SpatialTapGesture(count: 1).onEnded { value in
+                    // A click on a picture picks it; anywhere else lets go.
+                    selection.clear()
+                    pickedPicture = picture(at: value.location)
+                }))
     }
     #else
     @ViewBuilder
     private func catcher(in size: CGSize) -> some View {
         TextSelectionPress(
             shouldBegin: { point in
-                !isOverAMark(point) && selection.layout.fragmentIndex(nearest: unit(point), within: reach(in: size)) != nil
+                !isOverAMark(point) && (selection.layout.fragmentIndex(nearest: unit(point), within: reach(in: size)) != nil
+                    || picture(at: point) != nil)
             },
-            began: { point in selection.begin(at: unit(point), grain: .word, reach: reach(in: size)) },
+            began: { point in
+                // Words first; a press with none near it, on a picture, picks the picture.
+                if selection.layout.fragmentIndex(nearest: unit(point), within: reach(in: size)) != nil {
+                    pickedPicture = nil
+                    return selection.begin(at: unit(point), grain: .word, reach: reach(in: size))
+                }
+                guard let found = picture(at: point) else { return false }
+                selection.clear()
+                pickedPicture = found
+                return false
+            },
             moved: { point in selection.extend(to: unit(point)) },
             ended: { selection.end() })
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        if selection.hasSelection {
+        if selection.hasSelection || pickedPicture != nil {
             // A tap anywhere else lets go of the selection.
             Color.clear.contentShape(Rectangle())
-                .onTapGesture { selection.clear() }
+                .onTapGesture { selection.clear(); pickedPicture = nil }
                 .accessibilityHidden(true)
         }
     }
@@ -228,6 +279,49 @@ struct TextSelectionOverlay: View {
                 if let object = try await model.editText(on: snapshot, text: text, lineBoxes: boxes,
                                                          undoManager: undoManager) {
                     onEditText?(object)
+                }
+            } catch StoreError.pageObjectsChanged {
+                model.presentedError = PresentedError(title: L10n.genericErrorTitle, message: L10n.markupChanged)
+            } catch {
+                model.presentedError = .saveFailed()
+            }
+        }
+    }
+
+    /// Edit Picture and Remove Picture, for the picture pressed.
+    private var pictureActions: some View {
+        HStack(spacing: 2) {
+            Button { editPicture(lifting: true) } label: {
+                Label(L10n.pictureEdit, systemImage: "photo.on.rectangle").labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 8).frame(minHeight: 36).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("picture-edit")
+            Divider().frame(height: 22)
+            Button { editPicture(lifting: false) } label: {
+                Label(L10n.pictureRemove, systemImage: "eraser").labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 8).frame(minHeight: 36).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("picture-remove")
+        }
+        .font(.app(.subheadline).weight(.medium))
+        .foregroundStyle(EditorChrome.navy)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .editorFloatingSurface(radius: 14)
+        .fixedSize()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("picture-actions")
+    }
+
+    private func editPicture(lifting: Bool) {
+        guard let picture = pickedPicture else { return }
+        let snapshot = page
+        pickedPicture = nil
+        Task {
+            do {
+                if let lifted = try await model.editPicture(on: snapshot, picture: picture, lifting: lifting,
+                                                            undoManager: undoManager) {
+                    onEditPicture?(lifted)
                 }
             } catch StoreError.pageObjectsChanged {
                 model.presentedError = PresentedError(title: L10n.genericErrorTitle, message: L10n.markupChanged)

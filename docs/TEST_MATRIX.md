@@ -1,3 +1,19 @@
+## 2026-11-24 — Edit pictures inside a PDF: lift one out to move, or remove it (Claude)
+
+Owner: "Yes, pictures next". Press a picture on a PDF page and the selection bar offers **Edit Picture** and **Remove Picture**. Design: the Pictures section of `docs/superpowers/specs/2026-11-24-edit-pdf-text-design.md`.
+
+| Check (git-free copy of `aa2efd8` plus this slice) | Result |
+|---|---|
+| `PictureEditRenderTests` (3): a picture found exactly where drawn (inside a saved, moved graphics state); none on a page of words or a scan; the lift keeps its pixels (red left, blue right), its shape, at least 400 px wide, and the cream paper colour | **3 passed** |
+| `PictureEditStoreTests` (4): patch and picture in one write, the picture's bytes kept by the sweep; patch alone; bad patches and a non-image refused; a changed page refused | **4 passed** |
+| `PictureEditWorkflowTests` (2 cases: Edit and Remove), one undo step each; `TextEditWorkflowTests`, `LocalizationTests` | **Passed** |
+| `swift build --build-tests`; `build-for-testing` `PaperNest-iOS` | **0 warnings** |
+| `TextEditUITests` (5: Edit Picture with undo, Remove Picture and not offered again, the picture bar in French and Spanish, and the two Edit Text tests) plus `TextSelectionUITests` (2), on iPhone 17 and iPad Pro 13, iOS 27.0 | **7 passed on each device** |
+
+Screenshots: `/tmp/pn-text-edit-shots/{iphone,ipad}-picture-*.png`.
+
+**Not run:** the whole Mac suite on this exact tree (it passed on `aa2efd8`, the parent of this slice's work), the Mac app by hand, VoiceOver, a real device. Pictures drawn as inline images (`BI … EI`) are not found.
+
 ## 2026-11-24 — Codex's uncommitted work, reviewed and committed (Claude, at the owner's request)
 
 Owner: "commit all codex uncommited work after reveiwing them". These files were uncommitted, and Codex's notes, claims and file dates name them as Codex's: `Theme.swift`, `OCRPanel.swift`, `RedactEditor.swift`, `ScannerWorkspaceView.swift`, `RootView.swift`, `ExportSizeUITests.swift`, `RedactUITests.swift`, `ScannerWorkspaceUITests.swift`, `redact.shared` in en/fr/es, Codex's handoff and test-matrix notes, and seven untracked briefs and mockups. They were committed unchanged. Claude's own uncommitted media-player files and other sessions' claims were left out.

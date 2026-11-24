@@ -117,4 +117,93 @@ import PaperNestStore
             app.terminate()
         }
     }
+
+    // MARK: - Pictures
+
+    /// A page with a 200 × 150 picture whose centre is 200 points from the
+    /// left and 317 down a 612 × 792 page.
+    private func openFlyer(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
+        let directory = URL(fileURLWithPath: "/tmp/papernest-picture-edit-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let store = try LibraryStore(directory: directory)
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let ctx = CGContext(consumer: CGDataConsumer(data: data as CFMutableData)!, mediaBox: &box, nil)!
+        ctx.beginPDFPage(nil)
+        let bitmap = CGContext(data: nil, width: 40, height: 30, bitsPerComponent: 8, bytesPerRow: 0,
+                               space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        bitmap.setFillColor(CGColor(red: 0.2, green: 0.6, blue: 0.3, alpha: 1)); bitmap.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        ctx.draw(bitmap.makeImage()!, in: CGRect(x: 100, y: 400, width: 200, height: 150))
+        ctx.endPDFPage(); ctx.closePDF()
+        let asset = try store.assets.store(data as Data, kind: .pdf, originalFilename: "Flyer.pdf")
+        let item = try await store.createItem(kind: .document, name: "Flyer", pages: [
+            .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
+        ], assets: [asset])
+        let pageID = try await store.pages(of: item.id)[0].id
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
+                               "-PaperNestDebugOpenItem", "Flyer",
+                               "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
+        app.launch()
+        XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")
+        return (app, store, pageID)
+    }
+
+    private func pressPicture(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let page = app.images["document-page-image"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10), file: file, line: line)
+        let bar = app.descendants(matching: .any)["picture-actions"]
+        for _ in 0..<3 where !bar.exists {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 200.0 / 612, dy: 317.0 / 792)).press(forDuration: 0.9)
+            _ = bar.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(bar.exists, "pressing the picture did not pick it", file: file, line: line)
+    }
+
+    func testEditPictureLiftsItAndUndoPutsItBack() async throws {
+        let (app, store, page) = try await openFlyer()
+        defer { app.terminate() }
+        pressPicture(in: app)
+        let edit = app.buttons["picture-edit"]
+        XCTAssertEqual(edit.label, "Edit Picture")
+        snap(app, "picture-picked")
+        edit.tap()
+        try await waitFor("the picture was not lifted over a patch") { try await store.objects(on: page).count == 2 }
+        let objects = try await store.objects(on: page)
+        guard case .text(let patch)? = objects.first?.payload, case .image(let picture)? = objects.last?.payload else {
+            XCTFail("expected a patch and the picture above it: \(objects.map(\.payload.kind))"); return
+        }
+        XCTAssertEqual(patch.covers?.count, 1)
+        XCTAssertEqual(picture.frame.width, 200, accuracy: 0.5)
+        snap(app, "picture-lifted")
+        let undo = app.buttons["notebook-undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+        try await waitFor("Undo did not put the picture back") { try await store.objects(on: page).isEmpty }
+    }
+
+    func testRemovePictureLeavesAPatch() async throws {
+        let (app, store, page) = try await openFlyer()
+        defer { app.terminate() }
+        pressPicture(in: app)
+        app.buttons["picture-remove"].tap()
+        try await waitFor("the picture was not removed") { try await store.objects(on: page).count == 1 }
+        // A patched picture is not offered again.
+        let pageImage = app.images["document-page-image"]
+        pageImage.coordinate(withNormalizedOffset: CGVector(dx: 200.0 / 612, dy: 317.0 / 792)).press(forDuration: 0.9)
+        XCTAssertFalse(app.descendants(matching: .any)["picture-actions"].waitForExistence(timeout: 3))
+    }
+
+    func testPictureBarInFrenchAndSpanish() async throws {
+        for (language, edit, remove) in [("fr", "Modifier l\u{2019}image", "Supprimer l\u{2019}image"),
+                                         ("es", "Editar imagen", "Quitar imagen")] {
+            let (app, _, _) = try await openFlyer(language: language)
+            pressPicture(in: app)
+            XCTAssertEqual(app.buttons["picture-edit"].label, edit, language)
+            XCTAssertEqual(app.buttons["picture-remove"].label, remove, language)
+            XCTAssertLessThanOrEqual(app.buttons["picture-remove"].frame.maxX, app.frame.maxX, "\(language): off the screen")
+            snap(app, "picture-bar-\(language)")
+            app.terminate()
+        }
+    }
 }

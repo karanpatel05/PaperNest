@@ -1515,3 +1515,7 @@
 /* Edit PDF text */
 "textedit.edit" = "Editar texto";
 "textedit.action" = "Editar texto";
+
+/* Edit PDF pictures */
+"pictureedit.edit" = "Editar imagen";
+"pictureedit.remove" = "Quitar imagen";

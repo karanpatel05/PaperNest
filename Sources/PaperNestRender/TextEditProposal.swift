@@ -98,7 +98,7 @@ extension PageRenderer {
 
 /// The pixels of a picture drawn by `PageRenderer.bitmap`: 8-bit sRGB, red,
 /// green, blue and one byte unused, rows top first.
-private struct PagePixels {
+struct PagePixels {
     let data: Data
     let width: Int
     let height: Int
