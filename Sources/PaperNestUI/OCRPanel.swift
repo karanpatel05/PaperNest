@@ -132,6 +132,7 @@ struct OCRPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
+            .tint(Theme.filledAction)
             .disabled(busy || selectedCount == 0 || languages.isEmpty)
             .accessibilityIdentifier("ocr-start")
         }

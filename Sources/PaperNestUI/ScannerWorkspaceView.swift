@@ -355,12 +355,21 @@ struct ScannerWorkspaceView: View {
                 }
                 .padding(.horizontal, 8).background(.black.opacity(0.8))
                 if let feedback { feedbackLabel(feedback).padding(.top, 14) }
-                Spacer()
                 if !ready {
-                    VStack(spacing: 12) {
-                        Text(L10n.scannerCameraUnavailable).multilineTextAlignment(.center)
-                        Button(L10n.scannerRetry) { camera.start() }.buttonStyle(.bordered).disabled(busy)
-                    }.padding().background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 16)).padding()
+                    // Recovery copy must remain readable when large text exceeds
+                    // the space above the capture controls.
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            Text(L10n.scannerCameraUnavailable).multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button(L10n.scannerRetry) { camera.start() }
+                                .buttonStyle(.bordered).disabled(busy)
+                                .accessibilityIdentifier("scanner.camera-retry")
+                        }.padding().background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 16)).padding()
+                    }
+                    .accessibilityIdentifier("scanner.camera-recovery")
+                } else {
+                    Spacer()
                 }
                 if kind.pairsSides, cards.offer != nil { cardBackOffer.padding(.horizontal).padding(.bottom, 10) }
                 ScannerKindSelector(kind: $kind).disabled(busy).padding(.horizontal, 8).padding(.bottom, 12)

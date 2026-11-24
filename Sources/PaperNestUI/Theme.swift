@@ -8,6 +8,8 @@ import AppKit
 /// Reference palette with explicit dark counterparts; document paper stays white.
 enum Theme {
     static let accent = adaptive(0x7545F8, 0xC5AEFF)
+    /// Solid backgrounds behind white action labels; accent is for text and outlines.
+    static let filledAction = adaptive(0x7545F8, 0x6839D8)
     static let violet = adaptive(0xB9A5FF, 0xB9A5FF)
     static let libraryBackground = adaptive(0xF7F7F5, 0x141415)
     static let sidebar = adaptive(0xF1F1EF, 0x0F0F10)

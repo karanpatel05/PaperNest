@@ -1126,7 +1126,7 @@
 "redact.marks" = "Supprimer aussi les annotations sur ces zones (%lld)";
 "redact.marksStay" = "Les annotations conservées sont dessinées par-dessus le noir et apparaissent dans chaque exportation.";
 "redact.commentsKept" = "Les commentaires privés de cette page sont conservés ; ils ne sont jamais exportés.";
-"redact.shared" = "Une autre page ou un modèle enregistré utilise le même original. Ce que vous caviardez reste dans votre bibliothèque tant que cette page n’est pas caviardée ou supprimée, ou que le modèle n’est pas supprimé.";
+"redact.shared" = "Une autre page, un modèle enregistré ou un tampon image enregistré utilise le même original. Ce que vous caviardez reste dans votre bibliothèque tant que ces pages ne sont pas caviardées ou supprimées et que ces modèles ou tampons image ne sont pas supprimés.";
 "redact.sync" = "La synchronisation iCloud est activée : les copies de cette page déjà dans iCloud ou sur vos autres appareils ne sont pas supprimées.";
 "redact.restricted" = "L’auteur de ce PDF limite la copie ou l’impression ; ses pages ne peuvent pas être caviardées.";
 "redact.back" = "Modifier les zones";
@@ -1401,6 +1401,13 @@
 /* Received files */
 "received.inbox" = "Boîte de réception";
 
+/* Save to Photos */
+"photos.destination" = "Photos";
+"photos.added" = "Ajouté à Photos.";
+"photos.denied" = "PaperNest n’est pas autorisé à ajouter à Photos. Vous pouvez l’autoriser dans Réglages, sous Confidentialité et sécurité, Photos.";
+"photos.failed" = "Impossible d’ajouter à Photos.";
+"photos.archive" = "Pour enregistrer dans Photos, choisissez des fichiers séparés : Photos prend une image par page.";
+
 /* Links on marks */
 "marklink.add" = "Ajouter un lien…";
 "marklink.edit" = "Modifier le lien…";
@@ -1422,13 +1429,6 @@
 "marklink.missing.title" = "Impossible de suivre ce lien";
 "marklink.missing" = "La page vers laquelle il mène n’est plus dans votre bibliothèque.";
 "marklink.documentpage" = "Aller à la page %1$lld de « %2$@ »";
-
-/* Save to Photos */
-"photos.destination" = "Photos";
-"photos.added" = "Ajouté à Photos.";
-"photos.denied" = "PaperNest n’est pas autorisé à ajouter à Photos. Vous pouvez l’autoriser dans Réglages, sous Confidentialité et sécurité, Photos.";
-"photos.failed" = "Impossible d’ajouter à Photos.";
-"photos.archive" = "Pour enregistrer dans Photos, choisissez des fichiers séparés : Photos prend une image par page.";
 
 /* Placed notes */
 "notes.placed.add" = "Placer sur la page";
@@ -1510,6 +1510,7 @@
 "signature.caption.name" = "Ajouter le nom en lettres";
 "signature.caption.nameField" = "Nom en lettres";
 "signature.caption.turned" = "La date et le nom ne peuvent pas aller sur une page tournée, ils se liraient de travers.";
+
 
 /* Edit PDF text */
 "textedit.edit" = "Modifier le texte";

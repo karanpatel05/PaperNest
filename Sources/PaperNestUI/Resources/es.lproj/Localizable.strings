@@ -1126,7 +1126,7 @@
 "redact.marks" = "Eliminar también las marcas sobre estas zonas (%lld)";
 "redact.marksStay" = "Las marcas que conserves se dibujan sobre el negro y aparecen en cada exportación.";
 "redact.commentsKept" = "Los comentarios privados de esta página se conservan; nunca se exportan.";
-"redact.shared" = "Otra página o una plantilla guardada usa el mismo original. Lo que censures seguirá en tu biblioteca hasta que esa página se censure o se elimine, o se elimine la plantilla.";
+"redact.shared" = "Otra página, una plantilla guardada o un sello de imagen guardado usa el mismo original. Lo que censures seguirá en tu biblioteca hasta que esas páginas se censuren o se eliminen y esas plantillas o sellos de imagen se eliminen.";
 "redact.sync" = "La sincronización con iCloud está activada: las copias de esta página que ya estén en iCloud o en tus otros dispositivos no se eliminan.";
 "redact.restricted" = "El autor de este PDF limita la copia o la impresión, así que sus páginas no se pueden censurar.";
 "redact.back" = "Editar zonas";
@@ -1401,6 +1401,13 @@
 /* Received files */
 "received.inbox" = "Bandeja de entrada";
 
+/* Save to Photos */
+"photos.destination" = "Fotos";
+"photos.added" = "Añadido a Fotos.";
+"photos.denied" = "PaperNest no tiene permiso para añadir a Fotos. Puedes permitirlo en Ajustes, en Privacidad y seguridad, Fotos.";
+"photos.failed" = "No se ha podido añadir a Fotos.";
+"photos.archive" = "Para guardar en Fotos, elige archivos separados: Fotos toma una imagen por página.";
+
 /* Links on marks */
 "marklink.add" = "Añadir enlace…";
 "marklink.edit" = "Editar enlace…";
@@ -1422,13 +1429,6 @@
 "marklink.missing.title" = "No se puede seguir este enlace";
 "marklink.missing" = "La página a la que lleva ya no está en tu biblioteca.";
 "marklink.documentpage" = "Ir a la página %1$lld de «%2$@»";
-
-/* Save to Photos */
-"photos.destination" = "Fotos";
-"photos.added" = "Añadido a Fotos.";
-"photos.denied" = "PaperNest no tiene permiso para añadir a Fotos. Puedes permitirlo en Ajustes, en Privacidad y seguridad, Fotos.";
-"photos.failed" = "No se ha podido añadir a Fotos.";
-"photos.archive" = "Para guardar en Fotos, elige archivos separados: Fotos toma una imagen por página.";
 
 /* Placed notes */
 "notes.placed.add" = "Colocar en la página";
@@ -1510,6 +1510,7 @@
 "signature.caption.name" = "Añadir el nombre impreso";
 "signature.caption.nameField" = "Nombre impreso";
 "signature.caption.turned" = "La fecha y el nombre no pueden ir en una página girada, se leerían de lado.";
+
 
 /* Edit PDF text */
 "textedit.edit" = "Editar texto";

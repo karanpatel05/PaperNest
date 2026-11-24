@@ -1126,7 +1126,7 @@
 "redact.marks" = "Also remove the marks over these areas (%lld)";
 "redact.marksStay" = "Marks you keep are drawn over the black and show in every export.";
 "redact.commentsKept" = "Private comments on this page are kept; they are never exported.";
-"redact.shared" = "Another page or a saved template uses the same original. What you redact stays in your library there until that page is redacted or deleted, or the template is deleted.";
+"redact.shared" = "Another page, saved template or saved image stamp uses the same original. What you redact stays in your library until those pages are redacted or deleted and those templates or image stamps are deleted.";
 "redact.sync" = "iCloud sync is on: copies of this page already in iCloud or on your other devices are not removed by this.";
 "redact.restricted" = "The author of this PDF limits copying or printing, so its pages can’t be redacted.";
 "redact.back" = "Edit Areas";
@@ -1401,6 +1401,13 @@
 /* Received files */
 "received.inbox" = "Inbox";
 
+/* Save to Photos */
+"photos.destination" = "Photos";
+"photos.added" = "Added to Photos.";
+"photos.denied" = "PaperNest is not allowed to add to Photos. You can allow it in Settings, under Privacy & Security, Photos.";
+"photos.failed" = "Couldn’t add to Photos.";
+"photos.archive" = "To save to Photos, choose separate files: Photos takes one picture per page.";
+
 /* Links on marks */
 "marklink.add" = "Add Link…";
 "marklink.edit" = "Edit Link…";
@@ -1422,13 +1429,6 @@
 "marklink.missing.title" = "Can’t Follow This Link";
 "marklink.missing" = "The page it leads to is no longer in your library.";
 "marklink.documentpage" = "Go to page %1$lld of “%2$@”";
-
-/* Save to Photos */
-"photos.destination" = "Photos";
-"photos.added" = "Added to Photos.";
-"photos.denied" = "PaperNest is not allowed to add to Photos. You can allow it in Settings, under Privacy & Security, Photos.";
-"photos.failed" = "Couldn’t add to Photos.";
-"photos.archive" = "To save to Photos, choose separate files: Photos takes one picture per page.";
 
 /* Placed notes */
 "notes.placed.add" = "Place on Page";
@@ -1510,6 +1510,7 @@
 "signature.caption.name" = "Add Printed Name";
 "signature.caption.nameField" = "Printed name";
 "signature.caption.turned" = "The date and name can’t go on a turned page: they would read sideways.";
+
 
 /* Edit PDF text */
 "textedit.edit" = "Edit Text";

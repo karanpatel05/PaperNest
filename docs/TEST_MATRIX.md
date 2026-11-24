@@ -1,3 +1,33 @@
+## 2026-11-24 — Codex's uncommitted work, reviewed and committed (Claude, at the owner's request)
+
+Owner: "commit all codex uncommited work after reveiwing them". These files were uncommitted, and Codex's notes, claims and file dates name them as Codex's: `Theme.swift`, `OCRPanel.swift`, `RedactEditor.swift`, `ScannerWorkspaceView.swift`, `RootView.swift`, `ExportSizeUITests.swift`, `RedactUITests.swift`, `ScannerWorkspaceUITests.swift`, `redact.shared` in en/fr/es, Codex's handoff and test-matrix notes, and seven untracked briefs and mockups. They were committed unchanged. Claude's own uncommitted media-player files and other sessions' claims were left out.
+
+**Review** (correctness, readability, architecture, security, performance)
+- **No critical or required findings.**
+- **Consider (not verified):** `RootView.swift:595`, the sidebar's selected pill. It is not limited to the Mac, so iPad's sidebar gets it too. There, `.listStyle(.sidebar)` draws its own selection, and the two may stack. Codex checked the Mac only. Look at an iPad sidebar before the next design pass.
+- **Optional:** `RedactUITests.swift:133` and `:387` have the same 25-line "bring an 80-point band into view" loop. One helper would do.
+- **Optional:** `ScannerWorkspaceView.swift:361`, the camera-unavailable box. It now sits at the top of the free space, where it used to sit just above the controls (the `Spacer` before it went into the `else`). This is a visual change only.
+- **Nit:** the `print("WARNING_EDGE …")` debugging lines at `RedactUITests.swift:133` and `:387`. A blank line is missing before `RedactUITests.swift:335`.
+- **FYI:** the new `redact.shared` wording is true. `isAssetUsedElsewhere` counts saved picture stamps through `isAssetKeptAside`, so the warning can name them. As before, it does not mention file items or placed pictures.
+- **FYI:** `Theme.filledAction` (`Theme.swift:12`) puts white on #7545F8 at about 5.3:1 and on #6839D8 at about 6.6:1. Both pass WCAG AA.
+- **FYI:** Codex's sidebar entry below records "`./scripts/test.sh` — 391 tests in 46 suites". That is the last target's summary line. The whole suite is the six lines added up.
+- **Security and performance:** nothing applies. These are layout, tint and test changes only.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `aa2efd8` plus Codex's files. The strings are HEAD's with Codex's change, and without Claude's uncommitted media block.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh`, whole suite | **1,945 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild build-for-testing`, `PaperNest-iOS`, iOS Simulator | **Built, app and UI tests.** Codex's tests compile against today's store APIs. |
+| `RedactUITests.testLargestTextReviewActionsInFrenchAndSpanish`, iPhone 17 Pro | **Passed** (102.7 s). Review actions stacked at XXXL, Back reachable, page unchanged. |
+| `ScannerWorkspaceUITests.testSpanishLargestTextScanSettingsRemainDismissible`, iPhone 17 Pro | **Passed** (132.5 s). Settings, all four modes and the camera recovery's Retry were reachable at XXXL in Spanish. |
+| Codex's other new UI tests | **Not rerun here.** Codex's own runs are recorded in its entries below. |
+
+**Not verified:** the sidebar pill on iPad, Codex's other UI tests on today's tree, VoiceOver, a real device.
+
 ## 2026-11-24 — Edit a PDF's own text: cover and retype (Claude)
 
 Owner chose "Cover and retype". Select words on a PDF page and tap **Edit Text** in the selection bar. The words open in the inline editor in their own place, size and nearest style, already selected so typing replaces them. A patch of the paper's own colour hides the old words. Design: `docs/superpowers/specs/2026-11-24-edit-pdf-text-design.md`.
@@ -1242,6 +1272,16 @@ What it does: `ScanQualityAnalyzer` (Render) measures each captured page as crop
 
 **Not verified:** a real camera (Simulator only; the thresholds are from drawn pages), VoiceOver itself (labels asserted by XCUITest only), Dynamic Type at the largest sizes, Mac (the scanner is iOS-only). **Steep angle is unit-tested only**: seeded pages have no detected corners. **Not started, with reasons:** glare (needs a highlight measure that tells glare from white paper; not built), low contrast (indistinguishable from a blank page by these measures), duplicate captures (possible with `GrayPicture.fingerprint`, a slice of its own), book mode (page-curvature correction is a separate geometry problem; nothing built). `docs/CLAUDE_CODE_STATUS.md` (untracked, not mine) still says scan-quality feedback remains.
 
+## 2026-11-18 16:58 CST — Reads recovered; iPad preview test reaches actual failure (Codex heartbeat)
+
+Usage88% allowed; brief/current claims/newest matrix read. Pack-index direct read now succeeds30724 bytes/exit0 (`/private/tmp/pn-pack-1653.log`), bounded diff check exit0. Recovery cause unknown; no storage repairs performed. Claude's forms/export files and shared docs remain staged; these are additive working-tree notes only, staged blobs untouched.
+
+Retried isolated schema15 iPad046 dark PDF/TXT preview test with rebuild and240s bound. **Exit65, 1 failed test/0 passed**; xcresult summary: `XCTAssertTrue failed - en: no preview`. Log `/private/tmp/pn-preview-recovered.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_16-54-03--0600.xcresult`. Also reports missing snapshot and runner restart. French/Spanish and TXT not verified.
+
+Observed log: reveal helper queries a collection containing PDF button, then falls back to swiping whole application once that collection query stops matching; no export-preview found. Investigate target scrolling/visibility before attributing this to product rendering. Snapshot excludes latest watermark/forms changes; do not claim current HEAD coverage. No source changes this turn.
+
+Restored iPad046 light with bounded command and confirmed query `light`; no remaining appearance cleanup. Next inspect failure screenshot/UI hierarchy and fix test navigation if established, then bounded retry. Additive docs only; no staging/commits. Vault/VPN deferred.
+
 ## 2026-11-18 — Forms, signatures and passwords verified end to end: a password keeps an unchanged form fillable, and the export sheet says when fields survive (Claude, roadmap order item 3)
 
 Owner: "Go ahead with forms, signatures and password verification". Mostly verification, reading the written files back; two real gaps found and fixed.
@@ -1267,6 +1307,38 @@ Owner: "Go ahead with forms, signatures and password verification". Mostly verif
 
 **Not done / limits:** radio buttons, dropdowns (choice fields), date fields and initials are **Not started** — the Fill Form sheet lists such fields as "Read-only or unsupported field. Its current value is preserved." (engine refusal tests; the UI test asserts the row); a restricted form exported with a password still loses its fields (rebuilt to keep the author's limits), and so does a source already encrypted; PDF permissions the person exporting could choose (no printing, no copying) are not offered — only the author's are kept; the "kept" note is the writer's rule, not a promise about every reader; VoiceOver, native Mac interaction and a physical device not checked.
 
+## 2026-11-18 12:50 CST — Direct pack-index read also times out (Codex heartbeat)
+
+Usage87% allowed; brief/current claims/newest matrix read. Bounded `git diff --check` timed out15s/exit124 (`/private/tmp/pn-git-responsiveness.log`). Independent Python `Path.read_bytes()` of `.git/objects/pack/pack-213fe28dec1015275aeb2153f543ad6034bf2c67.idx` also timed out10s/exit124 (`/private/tmp/pn-pack-read.log`). The file previously listed as30724 bytes. This narrows the observed repository problem beyond Git's mmap path: a normal file read also fails to complete. It does not establish corruption, storage-provider cause or a causal link to Xcode resolution. Bounded staging read succeeded/empty (`/private/tmp/pn-stage-now.log`). Load29.01/46.76/63.08 observed.
+
+No repeated build/UI run while repository reads remain stalled; no new test pass claimed. Bounded child processes terminated by wrapper; no source/cache/Git-storage edits or commits, no simulator changes. Existing handoff and edits preserved. Next check file availability before repository-backed verification; do not delete/repack the affected index or interfere with Claude's work. Export-preview verification remains incomplete; Vault/VPN deferred. Docs claim released.
+
+## 2026-11-18 11:49 CST — Stall diagnostics: Git blocked mapping a pack index (Codex heartbeat)
+
+Usage86% allowed; brief/current claims/newest matrix read. Bounded staging check succeeded/empty (`/private/tmp/pn-staging-check.log`). Prior final `git diff --check` was still running after53 minutes (Codex-owned pid8944, exec1264), so its completion must not be assumed. Read-only one-second `/usr/bin/sample` shows all757 samples blocked in `__mmap`, reached via Git `check_packed_git_idx`/`open_pack_index`. `/usr/sbin/lsof` identifies open fd3 as `.git/objects/pack/pack-213fe28dec1015275aeb2153f543ad6034bf2c67.idx`. Evidence `/private/tmp/pn-git-stall.sample` and `/private/tmp/pn-git-openfiles.log`. Initial unqualified `sample` resolved to a broken Python executable; absolute system tool succeeded.
+
+Sent TERM only to that verified Codex-owned read-only Git process; no Git storage, locks, caches or Claude processes changed. This is evidence of a Git file-mapping stall, **not proof of corruption or the cause of Xcode's package-resolution stall**. Host load63.84 and Claude's phone forms/export process still active; no UI build/test retry this turn. iPad restoration was already confirmed last turn, no simulator changes now.
+
+Next use bounded diagnostics to check repository/file-mapping responsiveness before generating another isolated test manifest or rerunning export preview. Preserve existing app/test products and Claude's work; do not remove/repack Git storage as a guessed fix. Preview verification remains incomplete. No source edits/staging/commits; no new diff-check pass claimed. Vault/VPN deferred; docs claim released.
+
+## 2026-11-18 10:54 CST — Preview retry incomplete; appearance restored (Codex heartbeat)
+
+Usage86% allowed; brief/claims/latest matrix and empty staging checked. Previous pending exec83917 completed exit0 with `light`, closing prior cleanup. Host load down to8.08; Claude running forms/export tests on phone883, so used separate iPad046 only.
+
+One dark iPad preview retry **timed out240s, exit124**, this time at `Resolve Package Graph`, before runner/test startup. Log `/private/tmp/pn-export-preview-ipad-dark-retry.log`. Load8.44 observed during stall; high load alone does not explain this retry. No app behavior pass/failure claimed. Searched isolated DerivedData Build/Products for `.xctestrun` (including ignored/hidden files): none found, so cannot yet use a direct test manifest to bypass project resolution. App/test product directory remains.
+
+Restored iPad light with bounded20s command, exit0; separate bounded query confirmed `light`/exit0 (`/private/tmp/pn-preview-light-restore.log`, `/private/tmp/pn-preview-appearance-check.log`). Left booted. No source edits or commits. Next investigate isolated package-resolution/test-manifest state before another preview attempt; do not repeat identical stalled command. Claude phone/builds untouched. Vault/VPN deferred; docs claim released.
+
+## 2026-11-18 09:59 CST — Dark iPad export preview attempt timed out (Codex heartbeat)
+
+Usage85% allowed; brief/current claims/newest watermark entry and empty staging checked. Claimed docs only; no competing xcodebuild at start. Used schema15 snapshot (excludes latest sharp watermark logo) for `ExportSizeUITests.testThePreviewIsThePageAsExported` on iPad046 in dark mode, bounded300s.
+
+**INCOMPLETE: exit124 after300s.** Log `/private/tmp/pn-export-preview-ipad-dark.log` reaches runner “Running tests…” but no test-case start/assertions/completion; then BUILD INTERRUPTED. No preview behavior or screenshot pass claimed. Host load observed101.35/94.27/57.39 during stall; causal attribution not established. No retry under current load.
+
+**Appearance restoration pending:** issued `xcrun simctl ui 046CA563-2BFA-4051-9804-3D17C8E41FF6 appearance light` followed by query; command still waiting with no output after multiple polls (exec session83917). Do not claim restoration completed. Next poll that session or check device appearance, restore light when responsive; then investigate test-runner stall before retrying preview. Avoid terminating Claude's processes or shutting down shared devices.
+
+No source edits/staging/commits. Vault/VPN deferred. Docs claim released; environment cleanup/verification remains pending.
+
 ## 2026-11-18 — The PaperNest watermark finished: a sharp logo at print resolution, the free mark read back from the file, French, Spanish and dark (Claude, roadmap order item 1)
 
 Owner's queue ("Finish the PaperNest-branded watermark preset using the existing watermark architecture"). The preset itself was built on 2026-11-16 (entry below, not restarted); this closes what that entry left open. **The large preset's logo was soft at print resolution**: it came from the icon rendition of the mark (144 pixels at most on iOS, **96 in the Mac build**), drawn about 85 points across. `scripts/make-app-icon.py` now also writes `BrandMarkLarge` — the mark at its own size in the approved art (`docs/brand/papernest-instagram-profile.png`), **558 pixels, never scaled up**, one universal template image — and `BrandMark.watermarkLogo` takes it (falling back to the icon rendition). No substitute logo: the same art and the same keying as the icon. Rerunning the script left every existing icon file byte-identical.
@@ -1290,6 +1362,110 @@ Owner's queue ("Finish the PaperNest-branded watermark preset using the existing
 
 **Not done / limits:** the logo is still a raster (558 px is ample to about 470 dpi at the preset's size; a vector mark would need the brand art as vectors, which the repository does not have); the free mark remains removable by any PDF editor (attribution, not protection); the library backup and printing stay unmarked by the owner's earlier decision.
 
+## 2026-11-18 08:55 CST — Dark iPad saved-image warning (Codex heartbeat)
+
+Usage85% allowed; brief/current claims/latest matrix and empty staging checked. Claude running watermark tests on phone883 (and queued iPadAir623), so used separate iPadPro046. Original appearance light; set dark for one bounded run, restored light and confirmed afterwards; left device booted.
+
+Current schema15 snapshot, unchanged compiled test: **saved-picture-stamp warning en/fr/es passed91.171s, 1 test, zero failures, bounded exit0 within180s**. Whole standard-size warning frame containment, stamp wording and Cancel preservation assertions passed. Log `/private/tmp/pn-stamp-ipad-dark.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_08-52-18--0600.xcresult`. Inspected French dark capture `/private/tmp/pn-stamp-ipad-dark-fr.png` (from `/tmp/pn-redact-shots/ipad-picture-stamp-warning-fr.png`): full shared-original warning, irreversible warning and action labels readable after scrolling. English/Spanish screenshots not separately inspected; no measured contrast ratio or VoiceOver claim.
+
+No source edits, staging or commits. Scope standard dark iPad only; no dark XXXL/phone or destructive Apply claims. Next broader unverified export-preview/layout work after checking Claude's claims; avoid repeated unchanged warning tests. Vault/VPN deferred; claim released.
+
+## 2026-11-18 07:54 CST — Phone full image-stamp warning visibility verified (Codex heartbeat)
+
+Usage84% allowed; brief/current claims/latest matrix and empty staging checked; no competing xcodebuild. Ran unchanged strengthened picture-stamp test on schema15 snapshot using test-without-building. **iPhone17/iOS26.5: 1 test/en-fr-es, zero failures60.973s, bounded exit0 within180s.** Requires complete standard-size warning frame inside scroll viewport below header, localized stamp wording, Cancel preserves page content/revision/stamp records.
+
+Log `/private/tmp/pn-stamp-phone-bounds.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_07-51-43--0600.xcresult`. Inspected French capture `/tmp/pn-redact-shots/iphone-picture-stamp-warning-fr.png` (inspection copy `/private/tmp/pn-stamp-phone-fr-bounds.png`): entire warning including final “supprimés.” visible above fixed irreversible warning and actions after scrolling. Closes the pending phone standard-size visibility gap. English/Spanish geometry passed; new screenshots not separately inspected (prior captures readable).
+
+No source edits, staging or commits; diff check passes. Current phone/iPad standard tests and fr/es XXXL edge tests cover the revised copy within their documented limits. Do not repeat unchanged checks without new evidence. Next broader authorized UI verification (dark-mode conditional warnings or unverified export preview/layout); VoiceOver/native Mac/real camera and destructive retention checks remain unclaimed. Vault/VPN deferred; claim released.
+
+## 2026-11-18 06:54 CST — iPad warning layout and stronger visibility check (Codex heartbeat)
+
+Usage84% allowed; brief/current claims/newest matrix and empty staging checked, no competing xcodebuild. On current schema15 snapshot, **iPadPro13M5/iOS26.5: template XXXL fr/es plus picture-stamp standard en/fr/es passed, 2 tests189.396s, zero failures, bounded exit0 within300s**. Log `/private/tmp/pn-stamp-ipad.log`; result `Test-PaperNest-iOS-2026.11.18_06-47-40--0600.xcresult` in codex-ui-schema15-dd.
+
+Inspected prior phone stamp captures: English/Spanish complete warning readable; French final line below footer. Initial iPad French capture likewise showed only first warning line. This exposes the standard test's hittability-only limitation, not a demonstrated inability to scroll. Strengthened retained picture-stamp test to require complete warning frame inside viewport below header, up to6 scrolls. **iPad rerun passed72.039s, en/fr/es, zero failures, bounded exit0 within180s** (`/private/tmp/pn-stamp-ipad-bounds.log`; result `Test-PaperNest-iOS-2026.11.18_06-51-46--0600.xcresult`). Corrected French capture inspected: full warning and actions readable after scrolling. Other corrected iPad captures not inspected.
+
+Inspection copies: `/private/tmp/pn-stamp-fr-review.png`, `pn-stamp-es-review.png`, `pn-stamp-ipad-fr-review.png` (initial), `pn-stamp-ipad-fr-bounds.png` (corrected); originals in `/tmp/pn-redact-shots`. Next run strengthened standard test on phone and inspect French final line, then close this visibility gap. XXXL only verifies separate edge bands. No product changes, staging or commits; diff check passes. Vault/VPN deferred; claim released.
+
+## 2026-11-18 05:58 CST — Saved image stamp warning copy corrected (Codex heartbeat)
+
+Usage83% allowed; brief/current claims/latest matrix and empty staging checked. Found schema15's `isAssetUsedElsewhere` includes saved picture stamps, but `redact.shared` still named only pages/templates. Added `testSavedPictureStampWarningNamesTheRetainedOriginal`: image page whose original is also a saved stamp, review in en/fr/es, assert warning names stamp, Cancel preserves page content/revision and stamp records. Initial test **failed61.774s, exit65**, missing stamp wording (log `/private/tmp/pn-stamp-warning-before.log`).
+
+Updated only `redact.shared` in en/fr/es Localizable.strings to include saved image stamps and explain original remains until referencing pages are redacted/deleted and saved templates/stamps deleted. No core retention changes. Copied strings/test into current isolated schema15 snapshot. **New test passed59.647s, all three locales, zero failures, bounded exit0 within240s** (`/private/tmp/pn-stamp-warning-after.log`; result `Test-PaperNest-iOS-2026.11.18_05-52-50--0600.xcresult` in codex-ui-schema15-dd).
+
+Because longer copy affects layout, reran retained French/Spanish XXXL saved-template edge test: **passed158.462s, zero failures, bounded exit0 within240s** (`/private/tmp/pn-stamp-copy-xxxl.log`; result `Test-PaperNest-iOS-2026.11.18_05-54-48--0600.xcresult`). This checks first/last80pt reachability and Cancel preservation, not every line. Fresh screenshots not visually inspected. No destructive Apply/asset-byte survival or export assertion; store engine coverage remains Claude's. iPad/new-copy visual review and dark/VoiceOver/native Mac remain open.
+
+Shared changed paths this turn: RedactUITests.swift and en/fr/es Localizable.strings plus docs. No staging/commits; diff check passes. Next inspect new warning captures and iPad copy layout before new UI work. Vault/VPN deferred; claim released.
+
+## 2026-11-18 04:51 CST — Saved-template warning on schema15 integration (Codex heartbeat)
+
+Usage83% allowed; read brief/current claims/newest matrix, checked empty staging and unchanged shared HEAD1f679a6. No competing xcodebuild. Ran retained standard/XXXL saved-template tests against the unchanged compiled `codex-ui-schema15` snapshot (1f679a6 plus six Codex edits), using test-without-building and separate DerivedData.
+
+**iPhone17/iOS26.5: 2 tests, both French/Spanish, zero failures182.937s; bounded exit0 within300s.** XXXL144.701s; standard38.236s. Verifies template warning/localized wording, standard hittability and XXXL first/last80pt bands, plus Cancel preserves page content/revision/template. Log `/private/tmp/pn-schema15-template.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_04-47-07--0600.xcresult`. Fresh screenshots not inspected; prior older-snapshot visual inspection remains separately documented.
+
+No source edits, appearance changes, staging or commits; diff check passes. This closes current-snapshot phone integration for retained template tests, not picture-stamp warning coverage, every middle line, acknowledgment-before-Apply, or iPad/dark/VoiceOver/Mac coverage. Next picture-stamp conditional warning verification using schema15; do not repeat unchanged phone template tests without a new reason. Vault/VPN deferred; claim released.
+
+## 2026-11-18 03:54 CST — Schema15 integration snapshot (Codex heartbeat)
+
+Usage82% allowed; brief/current claims/newest matrix/staging checked; no competing xcodebuild. Created detached worktree `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15` at `1f679a6` (current shared HEAD, image stamps/schema15 and export preview included). Copied six existing Codex edits: Theme.swift, OCRPanel.swift, RedactEditor.swift, ScannerWorkspaceView.swift, RedactUITests.swift and ScannerWorkspaceUITests.swift. Generated Xcode project only in that worktree, with separate `codex-ui-schema15-dd` DerivedData. Shared source/project untouched.
+
+Fresh build and **iPhone17/iOS26.5: 2 tests passed, zero failures137.678s; bounded exit0 within300s**. Comment warning fr/es four flows80.655s; overlapping-mark warning/toggle fr/es57.024s. Both retain Cancel preservation assertions. Log `/private/tmp/pn-schema15-review.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-schema15-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_03-50-22--0600.xcresult`. No new screenshot inspection; prior standard-size captures remain visual evidence from the older snapshot.
+
+This closes the stale integration snapshot gap for these two tests, not validation of picture-stamp asset retention, export preview or all new features. Next use this snapshot for saved-template/XXXL integration and new picture-stamp conditional warning coverage. Earlier `codex-ui-integration` worktree remains historical; avoid treating62deaeb8 as current. No staging/commits, no product edits or appearance changes; diff check passes. Vault/VPN deferred; claim released.
+
+## 2026-11-18 02:53 CST — Overlapping-mark choice and warning (Codex heartbeat)
+
+Usage82% allowed. Brief/current claims/newest matrix and empty staging checked; no competing xcodebuild. Added retained `testKeepingOverlappingMarksShowsWarningInFrenchAndSpanish`: seed a text box over the marked area, review, require removal choice, warning absent by default, present after toggling removal off, absent after toggling back on. Cancel preserves page content/revision and exact objects. No destructive Apply/export assertion.
+
+Initial phone run passed57.735s but French screenshot showed the warning below the footer despite hittability. Strengthened test to require the complete warning frame within scroll bounds below the Cancel header, with up to6 scrolls. **Corrected iPhone17/iOS26.5 run passed58.555s, 1 test/two locales, zero failures; bounded exit0 within240s.** Log `/private/tmp/pn-marks-warning-bounds.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_02-51-42--0600.xcresult`. Initial log `/private/tmp/pn-marks-warning.log` retained; its hittability result is not full visibility coverage.
+
+Inspected corrected `/tmp/pn-redact-shots/iphone-marks-kept-warning-fr.png` and `iphone-marks-kept-warning-es.png`: complete warning that retained marks remain above black and appear in exports, toggle label, irreversible warning and actions readable. Standard size/light only; no large-text, dark, iPad, VoiceOver or Mac claim. Isolated62deaeb8 excludes image stamps/schema15/export preview. No product changes, staging or commits; diff check passes. Next refresh integration snapshot before broader current-app checks; conditional warning large-text coverage remains open. Vault/VPN deferred; claim released.
+
+## 2026-11-18 01:55 CST — Conditional private-comment warning (Codex heartbeat)
+
+Usage82% allowed; brief/current claims/newest matrix and empty staging checked; no competing xcodebuild. Added `testCommentWarningAppearsOnlyWhenNeededInFrenchAndSpanish` to shared RedactUITests and isolated62deaeb8 integration snapshot. Four review/cancel flows: each locale first without a comment, then with a store-seeded private comment. Requires warning absent/present accordingly, localized comment wording and hittability when present. Cancel preserves page content/revision and exact page objects. No destructive Apply or comment-export behavior claimed.
+
+**iPhone17/iOS26.5: 1 test, four flows, zero failures75.490s; bounded exit0 within240s.** Log `/private/tmp/pn-comment-warning.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_01-52-20--0600.xcresult`. Inspected `/tmp/pn-redact-shots/iphone-comment-warning-fr.png` and `iphone-comment-warning-es.png`: complete comment warning, irreversible warning and both actions readable at standard text size in light appearance. No large-text, dark, iPad, VoiceOver or native Mac claim for this condition.
+
+No product changes, staging or commits; `git diff --check` passes. Snapshot predates image stamps/schema15 and export preview. Next overlapping-marks warning/toggle verification, then fresh integration coverage; camera and other backlog remain open. Vault/VPN deferred; claim released.
+
+## 2026-11-18 00:55 CST — Retained saved-template warning tests (Codex heartbeat)
+
+Usage81% allowed; brief/current claims/newest matrix and empty staging checked. No competing xcodebuild. Consolidated standard and XXXL saved-template setup into `checkSavedTemplateWarning(largestText:)` in `Apps/iOS/UITests/RedactUITests.swift`; retained separate discoverable tests. XXXL uses the previously verified first/last80pt geometry and bounded40 adaptive drags per edge. Both modes assert localized template wording and Cancel preserves page content/revision/template. No product changes.
+
+Copied that test file to isolated62deaeb8 integration snapshot. **iPhone17/iOS26.5: 2 tests, each French/Spanish, zero failures in192.739s; bounded exit0 within300s.** XXXL149.591s, standard43.148s. Log `/private/tmp/pn-template-retained-isolated.log`; result `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration-dd/Logs/Test/Test-PaperNest-iOS-2026.11.18_00-51-09--0600.xcresult`. Fresh attachments not inspected; prior visually inspected captures document the unchanged geometry. No additional iPad rerun after setup consolidation.
+
+Execution correction: first command accidentally used shared-project working directory with isolated DerivedData. Stopped its own process group before test completion (exit−15; `/private/tmp/pn-template-retained.log`); no pass claimed. Corrected run above used isolated project and rebuilt successfully. Shared generated project not regenerated. `git diff --check` passes; staging empty; no commits.
+
+Next: conditional marks/comments warning coverage or fresh schema15 integration verification. This snapshot excludes image stamps and export preview. Edge reachability is not every-middle-line or acknowledgment-before-Apply coverage. VoiceOver/native Mac/real camera remain open; Vault/VPN deferred. Claim released.
+
+## 2026-11-17 23:45 CST — Successful phone warning screenshots inspected (Codex heartbeat)
+
+Usage available, 81% weekly used; no credits or resets used. Re-read brief/current claims/newest matrix and checked empty staging. Completed pending visual inspection of the successful phone XXXL saved-template warning run (145.851s, two locales, zero failures recorded above; **no new runtime test this turn**).
+
+Exported attachments from `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration-dd/Logs/Test/Test-PaperNest-iOS-2026.11.17_22-43-45--0600.xcresult` into `/private/tmp/pn-template-bands-phone2-evidence`. Individually inspected French top `D7905F4D-E56F-4606-BF1C-1149769B679D.png` and bottom `9B2E6AC3-E1F6-45C4-B71E-CBACB019B93C.png`, Spanish top `AFC53495-6461-4B3D-9202-FCCF82A17C51.png` and bottom `9E45371C-0674-44FC-9CBE-6C5C58A0410D.png`.
+
+First warning lines are visible below the header in the top captures; final lines are visible above the fixed footer in the bottom captures. Spanish ends “elimine la plantilla.” French ends “pas supprimé.” The irreversible warning and both action labels are readable. Earlier lines pass beneath the translucent navigation header; the whole shared-original warning does not fit simultaneously. This closes pending phone edge-screenshot review, **not** every-middle-line coverage or acknowledgment-before-Apply verification.
+
+No source/test changes, new test run, simulator changes, staging or commits. Next consolidate the isolated duplicate XXXL probe into the retained shared test without duplicating setup; then verify the retained form with a bounded run. Snapshot62deaeb8 excludes image stamps/schema15 and later export preview, so this is not current-tree integration coverage. Other conditional warnings, VoiceOver, native Mac and real camera remain outstanding. Vault/VPN deferred.
+
+## 2026-11-17 22:47 CST — Phone XXXL saved-template warning bands (Codex heartbeat)
+
+Usage80% allowed; brief/current claims/newest matrix and empty staging checked; no other xcodebuild. Isolated62deaeb8 snapshot only. Viewed prior iPad French top `pn-template-bands-ipad-evidence/7307FC7E-2FBF-4D88-94ED-6D598BBFD914.png`: first shared-warning lines visible below header; remainder requires scrolling.
+
+Initial phone run failed47.701s, bounded exit65: French top unreachable within12 drags. Log `/private/tmp/pn-template-bands-phone.log` shows steady119pt progress per drag, warning top2675.33→1366.33, viewport134…332.33; the cap stopped before reaching the warning, not evidence of stuck scrolling. Spanish not reached. Failure attachments exported to `/private/tmp/pn-template-bands-phone-evidence`.
+
+Raised **isolated probe only** to40 bounded drags per edge, same first/last80pt requirement, no product change. Fresh phone17/iOS26.5 run: **1 test/two locales passed145.851s, zero failures, bounded exit0 within240s**. Log `/private/tmp/pn-template-bands-phone2.log`; result `Test-PaperNest-iOS-2026.11.17_22-43-45--0600.xcresult` in codex-ui-integration-dd. Successful phone screenshots not yet exported/inspected. Cancellation content/revision/template preservation assertions passed.
+
+Next inspect successful phone top/bottom captures and consolidate duplicate setup before retaining probe in shared tests. Does not verify every middle line, acknowledgment before Apply, image-stamp/schema15 behavior, or other conditional warnings. No shared source edits, appearance changes, staging or commits. Claim released; Vault/VPN deferred.
+
+## 2026-11-17 21:46 CST — XXXL saved-template warning first/last bands (Codex heartbeat)
+
+Usage80% allowed. Brief/current claims/latest image-stamp entry and empty staging checked; no other xcodebuild initially. Strengthened isolated-only `testLargestTextSavedTemplateWarningInFrenchAndSpanish`: first and last80pt of the shared-original warning must each fit within scroll bounds, below Cancel header+16pt and above scroll bottom−8pt. Up to12 slow adaptive drags per edge, capped at65% viewport height. Retains localized template wording and Cancel preservation assertions.
+
+**iPadPro13M5/iOS26.5: 1 test/two locales passed125.016s, zero failures, bounded exit0 within240s.** Log `/private/tmp/pn-template-bands-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_21-42-16--0600.xcresult` in codex-ui-integration-dd. Six attachments exported to `/private/tmp/pn-template-bands-ipad-evidence`, **not visually inspected this turn**. French top7307FC7E-2FBF-4D88-94ED-6D598BBFD914.png/bottomD4BC8818-E1E0-4DDC-B577-9D23229D9888.png; Spanish top6118E307-2D58-440D-BB33-988D012096B6.png/bottom37AAE090-386B-4FBB-ADFC-54BA84724461.png.
+
+This verifies geometric edge reachability, not every middle line or simultaneous visibility/acknowledgment. Snapshot62deaeb8 predates image stamps/schema15; new kept-aside asset behavior is outside this check. Next inspect captures, verify phone, consolidate duplicate probe setup before promoting to shared tests. No product/shared-test edits, appearance changes, staging or commits. Claim released; Vault/VPN deferred.
+
 ## 2026-11-17 — Image stamps: an image kept to place again, its original kept alive by every check (Claude, roadmap item 11, last part; item 11 done)
 
 Owner in session ("Yes"). The stamp sheet (button renamed **Text or Image Stamp** / Tampon ou image / Sello o imagen, identifier unchanged) gains **Your Images**: images added from Photos or Files are kept in the library (schema v15, `saved_picture_stamps`) and placed like the other stamps, in a chosen size and corner of the page as shown, in their own proportions, as ordinary placed images (moved, resized, undone, exported). The date toggle is hidden for an image. **A picture stamp keeps its original alive, as a saved template does**: the four checks of whether an asset is still used now ask one helper (`isAssetKeptAside`) covering both.
@@ -1307,6 +1483,26 @@ Owner in session ("Yes"). The stamp sheet (button renamed **Text or Image Stamp*
 
 **Not done / limits:** the system Photos and Files pickers were not driven by a UI test (an image is put in the library before launch; adding from bytes is covered by `StampModelTests`); an image keeps its own background (a JPEG from Photos is opaque); the full-size original is kept; picture stamps are not synced and not in the library backup; on a turned page an image turns with the page, as every placed image does; images have no names, only "Image 1, 2…"; not checked on iPad, native Mac, VoiceOver or Dynamic Type.
 
+## 2026-11-17 20:38 CST — XXXL saved-template warning probe (Codex heartbeat)
+
+Usage79% allowed; brief, claims, newest matrix and empty staging checked. Claude running picture/stamp checks on phone883, so used iPad046 with isolated62deaeb8 integration build. No product/shared-test edits.
+
+Isolated-only `testLargestTextSavedTemplateWarningInFrenchAndSpanish` duplicates the standard saved-template check with XXXL launch and separate attachment names. **1 test/two locales passed67.418s, zero failures, bounded exit0 within180s.** Requires warning exists/hittable and contains modèle/plantilla, then Cancel preserves original content/revision and saved template. Log `/private/tmp/pn-template-xxxl-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_20-35-05--0600.xcresult` in codex-ui-integration-dd.
+
+Two attachments exported to `/private/tmp/pn-template-xxxl-ipad-evidence`. French `81F4395C-BBD0-46E8-A41A-42D54854448F.png` inspected: final shared-original warning lines readable, full irreversible warning and action labels visible; **warning beginning above viewport**. Spanish screenshot not separately inspected. Passing hittability does not establish full warning readability: **do not promote this probe as full XXXL coverage**. Next use first/last line-band geometry checks (as earlier flatten/text tests) for this condition, then phone when available. Probe retained only in isolated worktree; shared standard-size test unchanged.
+
+No appearance changes/staging/commits; phone883 untouched; claim released. Vault/VPN deferred.
+
+## 2026-11-17 19:41 CST — Saved-template conditional Redact warning (Codex heartbeat)
+
+Usage79% allowed; brief/current claims/latest export-preview entries and empty staging checked. No other xcodebuild initially. Added `testSavedTemplateWarnsBeforeRedactionInFrenchAndSpanish` to shared RedactUITests.swift and isolated62deaeb8 integration snapshot. No product changes.
+
+Test seeds one PDF page and a saved template referencing it, marks the page, enters review, requires `redact-warning-shared` to exist/be hittable (up to6 scrolls), and checks localized text mentions modèle/plantilla. Cancels, verifies original page content/revision unchanged and template retained. **iPadPro13M5/iOS26.5: 1 test/two locales passed48.915s, zero failures, bounded exit0 within240s.** Log `/private/tmp/pn-redact-template-warning.log`; result `Test-PaperNest-iOS-2026.11.17_19-38-25--0600.xcresult` in codex-ui-integration-dd.
+
+Two screenshots exported to `/private/tmp/pn-redact-template-warning-evidence`. French `BAB384F6-30A6-46D2-BF1C-9EBD71CA41D9.png` inspected: full shared-original warning names saved template and explains original survives until template deletion; undo warning and actions visible after scrolling. Spanish assertion passed, screenshot not separately inspected. Hittability is not a full-line visibility assertion; phone/XXXL remain to verify. No destructive Apply or asset-byte comparison in this test. Marks/comments/iCloud conditions remain separate. Snapshot excludes later export preview; no claim of complete current-tree validation.
+
+No appearance changes, staging or commits; claim released. Vault/VPN deferred.
+
 ## 2026-11-17 — The export sheet previews the first page as it will be exported (Claude, roadmap item 7, previews; item 7 done)
 
 Owner in session ("Yes go ahead"). At the end of the export form a **Preview** section shows the first chosen page **read back from a real one-page export** with the sheet's options: a PDF's first page drawn (so Letter and A4 differ, and a watermark or the PaperNest mark is there), the exported JPEG/PNG/HEIC itself, the start of a text file's words, or a Word file's page picture or paragraphs. That one-page export is the size estimate's first sample (`Exporter.sample`), so the preview costs no extra export except when two to four pages are chosen; the file is removed once read. Captioned "Page 1 as it will be exported." With progress, cancellation, both Word layouts and the size estimate, roadmap item 7's list is done (XLSX waits on real table detection, as the roadmap says).
@@ -1322,6 +1518,26 @@ Owner in session ("Yes go ahead"). At the end of the export form a **Preview** s
 | Screenshots (`/tmp/pn-export-size-shots/`) | Looked at: Spanish with TXT chosen — "Vista previa" with the page's words in monospaced type, "La página 1 tal como se exportará.", "Tamaño: 70 bytes" above the actions. |
 
 **Not done / limits:** the preview is the first chosen page only; when that page cannot be exported on its own in the chosen format (a text format and a first page with no words), neither preview nor size is shown; it sits at the end of the form, under the options; on a phone the export form now shows one caption line less before scrolling; not checked on iPad, native Mac, VoiceOver or Dynamic Type; bulk export has neither preview nor estimate.
+
+## 2026-11-17 18:36 CST — Fresh integration snapshot and Redact smoke check (Codex heartbeat)
+
+Usage78% allowed. Brief/current claims/latest export-size entries and staging checked (empty). Claude was testing export preview on phone883; used iPad046 and separate build output. No shared source edits.
+
+Created detached worktree `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration` at **62deaeb8d4ba7c7a90e22e8677fa73ae103ca3e9**, copied only Codex's Theme.swift, OCRPanel.swift, RedactEditor.swift, ScannerWorkspaceView.swift, RedactUITests.swift and ScannerWorkspaceUITests.swift from shared tree. Generated Xcode project only there. This snapshot contains committed schema14, saved templates, details, cleanup, text stamps and export-size estimate; **excludes Claude's in-flight export preview/AppUITests changes**, so not the entire dirty shared tree.
+
+Fresh build and `RedactUITests.testTheScreenInFrenchAndSpanish` on iPadPro13M5/iOS26.5: **1 test/two locales passed53.458s, zero failures, bounded exit0 within240s**. Log `/private/tmp/pn-current-redact-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_18-33-05--0600.xcresult` in `/Users/karanpatel/Library/Caches/PaperNest/codex-ui-integration-dd/Logs/Test`. Four screenshots exported to `/private/tmp/pn-current-redact-ipad-evidence`, not visually inspected this turn. Test marks a synthetic PDF, taps Review and checks Apply is hittable; **does not apply or exercise Pro gating/conditional warnings**.
+
+Next add shared-template/marks warning cases in this fresh snapshot and verify before selecting another feature. Older0f1848a test evidence remains historical. Simulator appearance unchanged, phone883 untouched. No staging/commits; claim released; Vault/VPN deferred.
+
+## 2026-11-17 17:40 CST — iPad dark OCR filled-action verification (Codex heartbeat)
+
+Usage78% allowed. Brief/current claims/newest export-estimate entries read; staging empty, no active xcodebuild, load2.27. No source edits. Used already-booted iPad046, originally light.
+
+`OCRCorrectionUITests.testTheEditorInFrenchAndSpanish`, iPadPro13M5/iOS26.5, dark, isolated0f1848a plus retained Codex fixes: **1 test/two locales passed103.386s, zero failures, bounded exit0 within180s**. Log `/private/tmp/pn-ocr-filled-ipad-dark.log`; result `Test-PaperNest-iOS-2026.11.17_17-37-31--0600.xcresult` in isolated DerivedData. Uses preseeded recognition and opens/edits correction, not fresh recognition via Start.
+
+Exported4 attachments to `/private/tmp/pn-ocr-filled-ipad-dark-evidence`; inspected French OCR panel `BCF0B24D-105E-4EF2-B9D5-43F0482D16C9.png` and Spanish `249B19A1-A899-42EC-A4ED-208BF98C75E9.png`. Full white Start labels readable against darker purple, panel follows dark palette, paper stays white. Correction-editor attachments not separately inspected; no pixel ratio/full accessibility audit claimed.
+
+Original light restored and confirmed; iPad left booted. No staging/commits; claim released. Narrow tint verification now covers phone dark and iPad light/dark. **Next prepare a fresh integration snapshot for conditional Redact warnings/current app**; newest shared features and changed shared-original wording are outside old0f1848a. Other review findings/VoiceOver/native Mac remain open. Vault/VPN deferred.
 
 ## 2026-11-17 — The export sheet says how large the export will be (Claude, roadmap item 7, output-size estimates)
 
@@ -1365,6 +1581,16 @@ Owner in session ("Do one by one don't ask me"). Document Tools → **Text Stamp
 
 **Not done / limits:** saved stamps are words only — a reusable **image** stamp is not here (Insert Image and stickers place pictures, unsaved); stamps are not rotated; the words and date are written in when placed and stay in that language if the app's language changes; while a stamp is being edited inline the editor shows its words without the border; an older build reads a synced stamp as plain coloured words and, if it edits one, drops the style (sync is not production); saved stamps are not synced and not in the library backup; **on a turned page a stamp is placed in the corner shown but turns with the page, as every text box does** (the renderer draws page objects in source space, then turns them with the page); a stamp's words and date are page text, so search finds them and **Compare shows a placed stamp as added words**; native Mac interaction, VoiceOver and Dynamic Type were not checked.
 
+## 2026-11-17 16:37 CST — iPad light OCR filled-action verification (Codex heartbeat)
+
+Usage78% allowed. Brief/current claims/newest cleanup follow-up read; staging empty. Claude stamps build targeted phone883, so used already-booted iPad046 with separate isolated DerivedData; initial light appearance preserved. No source edits.
+
+`OCRCorrectionUITests.testTheEditorInFrenchAndSpanish`, iPadPro13M5/iOS26.5, light, isolated0f1848a plus retained Codex changes: **1 test/two locales passed128.996s, zero failures, bounded exit0 within180s**. Log `/private/tmp/pn-ocr-filled-ipad-light.log`; result `Test-PaperNest-iOS-2026.11.17_16-33-27--0600.xcresult` in isolated DerivedData. Test uses preseeded recognition and opens/edits correction, not fresh recognition through Start.
+
+Exported4 attachments to `/private/tmp/pn-ocr-filled-ipad-light-evidence`. Inspected both OCR panel screenshots: French `FF625C98-37E8-4FD3-BC51-C2A5B782F64F.png`, Spanish `7B389349-669B-4C16-A6D8-6D2E9160C1C2.png`. Complete white Start labels on purple fill; light panel and language/page choices readable. Correction-editor screenshots not separately inspected. No measured contrast ratio or broad accessibility compliance claimed.
+
+Original iPad light/booted state retained; phone untouched. No source changes, staging or commits. Claim released. Next iPad dark OCR/current integration and conditional Redact warnings; newest shared features are outside this snapshot. Vault/VPN deferred.
+
 ## 2026-11-17 — Clean up a document: pages deleted by identity, long documents fast, signed copies and corrected text kept (Claude, follow-up to the entry below)
 
 A review of the slice below found five faults, fixed here. **(1) The wrong pages could be deleted:** suggestions name pages by position, and the confirmation deleted by position, so a page added, removed or changed elsewhere between the look and the confirm moved the deletion onto other pages. The look now records each page's identity and revision; Delete goes ahead only if the document still has the same pages and every chosen one is at the revision it was found at, otherwise nothing goes, the document is looked through again, and the screen says so ("The document changed after it was looked through…"). Review is off while it looks again. **(2) Long documents stalled:** similar pages compared every page's words with every other's (`WordDiff`, quadratic); they are now grouped by their normalized words. **(3) A signed copy was offered as similar to the unsigned one:** similar pages must now have the same marks, by words and by look. **(4) A PDF page without text counted as read**, so a blank picture-only PDF (what scanner apps save) was chosen as blank; it is now unread until a recognition completes, like a scan. **(5) Hand-corrected recognized text** was not counted as something that goes with a page; it now is (kept copy, never chosen, named in the confirmation).
@@ -1399,6 +1625,18 @@ Owner in session ("Do one by one don't ask me"). Document Tools → **Clean Up P
 | Screenshots (`/tmp/pn-cleanup-shots/`) | Looked at: the French suggestions on iPhone ("Page 2 : doublon de la page 1", "Page 3 : vierge", both ticked, "Sélectionnées : 2" and the on-device note, nothing truncated); the English confirmation ("Delete the selected pages?", each page and why, "Undo brings them back until PaperNest quits.", a red Delete Pages). |
 
 **Not done / limits:** two separate scans of the same paper nobody has read are not found (their pixels differ everywhere and they have no words); near-copies of whole documents are not found, only identical ones; the review is a list with what goes with each page, not before-and-after thumbnails; undo lasts until the app quits (pages are purged at the next launch); nothing is looked for across documents except identical copies. Cleanup is not on the owner's Free/Pro list, so it is free. **Not verified:** the Mac, dark mode, large text, VoiceOver, long documents' speed (every page is drawn once, and blank candidates and look-alikes again at the large size).
+
+## 2026-11-17 15:34 CST — OCR filled-action dark contrast correction (Codex heartbeat)
+
+Usage77% allowed. Read brief/current claims/newest review; staging empty, no running xcodebuild initially. Inspected retained review screenshot `docs/design/review-2026-11-17/32-iphone-dark-ocr-start-low-contrast.png`: white OCR Start label on pale lavender. Source confirms a white label on borderedProminent without a dedicated tint, inheriting the text accent. Added `Theme.filledAction` (light#7545F8/dark#6839D8) and applied to OCR Start. Redact Review now references that same token with its previously verified colors unchanged. Text/outline accent remains unchanged. These three files are uncommitted; prior Redact layout edits preserved. Other filled actions have not been comprehensively audited.
+
+Verification on isolated0f1848a plus Codex changes (not newest shared integration):
+- Fresh iPhone17/iOS26.5 dark `OCRCorrectionUITests.testTheEditorInFrenchAndSpanish`: **1 test/two locales passed116.894s, zero failures, bounded exit0 within240s**. Added only an isolated screenshot attachment before opening correction; shared tests unchanged. Log `/private/tmp/pn-ocr-filled-dark.log`; result `Test-PaperNest-iOS-2026.11.17_15-29-45--0600.xcresult` in isolated DerivedData.
+- Viewed both OCR panel attachments in `/private/tmp/pn-ocr-filled-dark-evidence`: French `BD995114-9E20-433D-9931-111D46910B9C.png`, Spanish `7C68D3FA-7FF6-46CA-B20C-C3EA0E95416A.png`. Start is visibly darker purple with full readable white label. Test opens correction using preseeded recognition; **does not run recognition via Start**. No pixel contrast measurement/full accessibility audit claimed.
+- Mac package build **passed21.76s**, bounded exit0 within180s, `/private/tmp/pn-filled-action-mac.log`. Build only, not native interaction.
+- Original phone light appearance restored and confirmed, left booted. `git diff --check` clean.
+
+Next verification: light/iPad OCR and current-tree integration; conditional Redact warnings now include saved-template wording and need a fresh snapshot. Claude owns cleanup work, untouched. Remaining review findings (Export/Form/Signature/scanner XXXL, warning acknowledgment design) remain open. No staging/commits; claim released; Vault/VPN deferred.
 
 ## 2026-11-17 — Structured capture: signs kept, CSV formulas defused, replacing and stale details said, and extraction made fast (Claude, follow-up to the entry below)
 
@@ -1451,6 +1689,16 @@ Owner in session ("Go ahead"). From the Insert tool, **Save as Template** keeps 
 | Screenshots (`/tmp/pn-templates-shots/`) | Looked at: the French save prompt on iPhone (title, explanation, "Planning" already in the field, Annuler and Enregistrer, nothing truncated); the iPhone Insert panel with My Templates and its "Agenda page" card between the papers and On This Page; the iPad confirmation, "Delete “Agenda page”?" over "Pages already made from it are kept." and a red Delete, beside the page made from the template showing "Weekly agenda". |
 
 **Also changed:** Redact's two shared-original messages now name a saved template alongside another page, in en, fr and es, since a template can hold the original a redaction cannot remove. **Not done / limits:** templates are not synced and not in the backup; a template's card shows a generic sign, not a picture of it (that needs a renderer that takes marks not stored on a page); templates can be made into notebook pages only, not inserted into documents, and New Note does not offer them; deleting a template cannot be undone (it asks first). Templates are not on the owner's Free/Pro list, so they are free. **Not verified:** the Mac, dark mode, large text, VoiceOver, sync.
+
+## 2026-11-17 14:32 CST — iPad dark XXXL Redact actions (Codex heartbeat)
+
+Usage74% allowed; brief/current claims/latest review and empty staging checked. Claude owns saved-template integration, including shared-original warning wording; no source edits this turn. Completed an outstanding layout check using isolated0f1848a plus retained Codex Redact fixes, not current integration.
+
+`testLargestTextReviewActionsInFrenchAndSpanish` on iPadPro13M5/iOS26.5 (046), dark: **1 test/two locales passed65.684s, zero failures, bounded exit0 within180s**. Log `/private/tmp/pn-redact-dark-xxxl-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_14-29-08--0600.xcresult` in isolated DerivedData. Both attachments exported to `/private/tmp/pn-redact-dark-xxxl-ipad-evidence` and inspected: French `8A2ABB0A-4730-4549-9EF6-6404F5FC66BC.png`, Spanish `9B7B1752-0096-4191-A6FD-4E3D4C759E53.png`. Full Back/Apply labels and irreversible warning visible. Test returns to marking and cancels, checking original remains PDF; no destructive Apply in this run.
+
+**Limits:** other warnings extend beyond the viewport and scroll behind the pinned footer. This pass verifies action-label layout, not that every warning is simultaneously visible or read before Apply; Claude's review concern remains open. Conditional/shared-original warnings need the final saved-template integration; VoiceOver/native Mac remain unverified. Review also identifies OCR filled-action contrast, Export/Form/Signature/scanner XXXL issues; these are not fixed by the local Redact tint.
+
+Original light appearance restored and confirmed; already-booted iPad left booted. No staging/commits; claims released in shared and isolated handoffs. Vault/VPN deferred.
 
 ## 2026-11-17 — UI design-implementation review (Claude, owner's review prompt; review only, no product edits)
 
@@ -1528,6 +1776,17 @@ The owner pasted `docs/UI_DESIGN_REVIEW_PROMPT.md`. Compared the running app aga
 - Spanish at default size on iPhone.
 - Exported files opened in an external reader.
 
+## 2026-11-17 13:30 CST — Phone dark standard and XXXL Redact verification (Codex heartbeat)
+
+Usage allowed (70% initially, 71% on final check); brief, current claims and newest results checked before work; staging empty. No source edits. Tested isolated `0f1848a` plus retained Codex Redact changes, not current shared integration or newer gates/stationery/comparison.
+
+- iPhone17/iOS26.5 (883), dark appearance: `testLargestTextReviewActionsInFrenchAndSpanish` passed45.318s; `testTheScreenInFrenchAndSpanish` passed27.155s. **2 tests, zero failures, 72.474s; bounded exit0 within240s.** Log `/private/tmp/pn-redact-dark-phone.log`; result `Test-PaperNest-iOS-2026.11.17_13-27-43--0600.xcresult` in isolated DerivedData.
+- Exported6 attachments to `/private/tmp/pn-redact-dark-phone-evidence`. Viewed French XXXL `3C2ED9A2-5E11-4857-8575-89A0FF5B582C.png` and Spanish XXXL `1314FFE0-9CEA-4837-845D-40BACD0E0578.png`: full multiline Apply, Back and irreversible warning visible. Other long warnings scroll behind fixed actions; this is not an every-line warning audit.
+- Viewed Spanish standard marking `CED60D8C-9087-44A6-BF06-1970BF5F8B00.png`: darker purple Review fill with readable white label, count, undo and selection outline visible. Remaining3 screenshots not separately inspected. No new pixel contrast measurement.
+- Tests enter review, return/cancel and check original page; **do not activate destructive Apply**. Conditional marks/shared/iCloud warnings, VoiceOver and native Mac interaction remain unverified.
+
+Phone was already booted (boot command reported that state). Restored original **light** appearance, confirmed after successful run; left booted. No staging/commits; Claude work preserved; Vault/VPN deferred. Claim released.
+
 ## 2026-11-17 — Stationery: a planner's days in the headings' language, with the reader's week (Claude, follow-up to the entry below)
 
 Found in review after the stationery commit: the planner's day names came from the calendar's locale while every other heading comes from `L10n`, which resolves through the app's own localizations. The usual way someone sets a language is to change it and keep their region, so the two can disagree: French with a US region, or a German phone whose headings fall back to English while the days would have been German. Now the day names are in the language the headings resolved to, and the week starts on the reader's region's first day (`TemplateHeadings.readersWeek`).
@@ -1563,6 +1822,19 @@ Owner in session ("Start the next slice, templates and stationery"). Notebook pa
 
 **Side effects, stated rather than engineered around:** headings are typed text, so they are indexed: every meeting page answers a search for "date" or "notes", and shows as typed text in search hits; they stay in the language they were written in; a page added by scrolling to the end of a notebook gets the paper's rules and no headings; an older build reads a new paper as blank, and sync refuses a page whose paper it does not understand. **Not done:** user-made templates (item 8's third part), page sizes other than A4, coloured or dark papers, a planner for a month or a day, papers on the Mac's own picker checked by eye (built, not opened). Templates are not on the owner's Free/Pro list, so they are free.
 
+## 2026-11-17 12:27 CST — Review tint verified in light/dark on iPad; Mac built (Codex heartbeat)
+
+Usage70% allowed; brief/current claims/latest matrix and empty staging checked. Host load3.59; other build was generic simulator stationery build in its own DerivedData, no iPad046 contention. Confirmed prior pending restore/query completed successfully and iPad appearance light. No new product edits.
+
+Final local Review tint (light#7545F8/dark#6839D8) verified using isolated0f1848a plus retained Codex Redact changes:
+- Fresh dark iPadPro13M5/iOS26.5 French/Spanish marking/review test passed42.893s, exit0 within180s, `/private/tmp/pn-redact-contrast-ipad2.log`; result `Test-PaperNest-iOS-2026.11.17_12-23-15--0600.xcresult`.
+- Restored light, same bundle/test passed46.480s, exit0 within180s, `/private/tmp/pn-redact-contrast-light.log`; result `Test-PaperNest-iOS-2026.11.17_12-24-56--0600.xcresult`. One test/two locales each, no failures.
+- Native Mac package build passed15.89s, exit0, `/private/tmp/pn-redact-contrast-mac.log`. Build only, not Mac interaction.
+
+Viewed Spanish marking screenshots: dark `/private/tmp/pn-redact-contrast-ipad2-evidence/122F5F6D-B9BC-48C7-81E0-048692CD7A49.png` shows white Review text on visibly darker purple fill, selection outline/count/undo clear; light `/private/tmp/pn-redact-contrast-light-evidence/23746F33-4A71-459C-9E6C-16A302F3154F.png` retains purple Review fill and readable label. All four attachments per run exported; French and review attachments not separately inspected this turn. Prior measured1.93148 contrast was BEFORE correction; no new pixel ratio measured this turn. Tests successfully tap Review and enter preview in both locales.
+
+This finishes the pending local contrast-fix build/standard-size iPad light/dark verification. Not phone/XXXL dark, VoiceOver, conditional warnings, current-tree Pro gates/stationery/comparison, or native Mac interaction. Existing isolated project predates those changes. Changes remain uncommitted; no staging, source edits this turn, or credit/reset use. Original light appearance restored; iPad left booted. Next pending UI checks may proceed from phone/XXXL dark and conditional warning paths. Vault/VPN deferred.
+
 ## 2026-11-17 — Compare on iPad: 2/2 (Claude, completes the two entries below)
 
 The iPad run the entries below could not make, done on the committed code (`7c5ad32`) in a clean worktree once the host was quiet (load 35 at the start, against 180–700 during the earlier attempts).
@@ -1573,6 +1845,16 @@ The iPad run the entries below could not make, done on the committed code (`7c5a
 | Screenshot looked at (`/tmp/pn-compare-shots/ipad-side-by-side-fr.png`) | The sheet over Document Tools: "Modifications du texte : 1", the three views, "2 sur 3 · Modifiée", "March" boxed in red on the original and "April" in green on the new page, nothing truncated. **Seen:** in the iPad form sheet the two pages fill its lower half, so the legend, Précédente / Suivante and the limits line are reached by scrolling; a larger sheet would show them at once. |
 
 **Still not verified:** the Mac screen (built, not opened), dark mode, large text, VoiceOver, a long document's speed.
+
+## 2026-11-17 11:28 CST — Redact Review contrast fix staged for verification (Codex heartbeat; not git-staged)
+
+Usage69% allowed; brief/claims/latest matrix and empty staging checked. Claude comparison released, UI review remains claimed; host load113.13/244.59/192.25 and one other build active at start. Read-only standard-library PNG decoding measured prior Spanish dark marking screenshot (13E9F9CA-8147-406B-B10E-7AECFBFBBC0A.png): Review interior1435:1565,1915:1960 contains4716 pixels#C5AEFF and485 white pixels. Rendered solid-color contrast is1.93148:1, confirming prior source-palette calculation. No image altered or dependency installed.
+
+Claimed RedactEditor.swift, then applied one local tint to marking Review: Theme.adaptive(light#7545F8,dark#6839D8), matching existing filled-action palette while preserving light color and all other accent uses. Shared and isolated worktree updated. No engine or other product files edited.
+
+One fresh isolated dark iPad26.5 build/test attempt bounded180s: `/private/tmp/pn-redact-contrast-ipad.log` exited124, BUILD INTERRUPTED, no test result. Do not call fix visually verified. Host overload prevented useful runtime validation; no repeated build attempted. Original iPad appearance was light; dark was set for test. Restore-light command was issued after timeout, but simctl and subsequent appearance query were still pending at last observation (shell sessions20383/44906). **Next check appearance and restore light if necessary before tests.** No claim restore completed.
+
+Next required: finish pending light/dark screenshot verification of Review tint on isolated bundle before new features; then phone/XXXL dark check and Mac build as appropriate. Shared project untouched; existing isolated bundle predates Pro gates/comparison and does not validate those. Product change retained uncommitted, no git staging, no credit/reset use. Vault/VPN deferred.
 
 ## 2026-11-17 — Compare: matched pages compared larger, so a small change on a scan is found (Claude, follow-up to the entry below)
 
@@ -1610,6 +1892,32 @@ Owner in session ("Start the next slice, PDF comparison"). Document Tools → Pr
 **What it says about itself:** under each page, how it was compared; at the bottom, that pages are compared by their words and by how they look, that two separate scans of the same paper look different everywhere, and that a file storing its words in another order shows changes where none can be seen. A pair whose shapes differ says one was stretched onto the other.
 
 **Not done / limits:** two revisions of one document (the page content history) are not offered, only two documents; two separate scans of the same paper differ everywhere, since nothing lines them up; on pages compared by words, a picture difference under a word is left to the words; typed text boxes are compared only as pictures; only pages are compared, not outlines, links or form fields; no export or print of the comparison; the comparison is not stored and runs again each time; **not gated as Pro**: comparison is not on the owner's Free/Pro list, which leaves anything unnamed free — the owner's call. **Not verified:** the iPad (see above), the Mac screen, dark mode, large text, VoiceOver, a long document's speed (each page is read and drawn once, one after another).
+
+## 2026-11-17 10:23 CST — Dark Review contrast calculation; tests deferred (Codex heartbeat)
+
+Usage69% allowed; brief/current claims/latest matrix and empty staging checked. Claude PDF comparison and UI review still claimed. Two active xcodebuild processes10638/97834; load500.50/408.32/257.58. No competing build or simulator operation started.
+
+Investigated prior screenshot's white Review label on pale lavender. `Theme.accent` is adaptive light#7545F8/dark#C5AEFF; Redact marking's Review uses borderedProminent with inherited tint. Standard sRGB relative-luminance calculation of white against those palette values gives **1.931:1 dark**, **5.299:1 light**. This is a source-palette calculation, not a sampled rendered-pixel measurement; a read-only Pillow sampling attempt could not run because PIL is absent. No dependency installed. The source calculation plus observed screenshot supports prioritizing a darker filled-action tint or dark foreground for the dark Review button. Do not change the general accent globally merely to fix this button; accent also serves text/icons.
+
+No product edits or fresh test passes claimed. Next bounded UI task when load settles: confirm resolved Review colors, apply a local filled-button contrast correction, then verify light/dark marking on isolated fixtures; preserve prior Redact actions/warnings and Claude comparison files. Phone/XXXL dark verification remains pending. No commits/staging, no credits/reset use. Vault/VPN deferred.
+
+## 2026-11-17 09:22 CST — Dark marking screenshot review; runtime testing deferred (Codex heartbeat)
+
+Usage66% allowed; brief/claims/latest matrix and empty staging checked. Claude has active PDF-comparison and UI-review claims (review reserves phone63992/iPad62328). Host load340.50/238.70/173.24 with three active xcodebuild processes95236/97834/98106. No new simulator/build activity started; no interruption of other sessions.
+
+Viewed prior Spanish dark-mode marking attachment `/private/tmp/pn-redact-dark-ipad-evidence/13E9F9CA-8147-406B-B10E-7AECFBFBBC0A.png` from08:22 run: synthetic text lies under translucent selection with visible violet outline; Zones:1, undo, Cancel and Review labels fit. Review uses white text on pale lavender; **contrast deserves measurement** before claiming dark-mode accessibility passes. No contrast ratio measured and no defect threshold asserted. This was isolated pre-gate bundle evidence, not current comparison/gating verification. No new tests passed this turn.
+
+Next after load settles: measure Review-button contrast and verify phone/XXXL dark mode using isolated fixtures; preserve Claude's comparison/UI-review work. No source edits, simulator changes, staging or commits. Vault/VPN deferred.
+
+## 2026-11-17 08:24 CST — Redact dark-mode iPad review (Codex heartbeat)
+
+Usage66% allowed; brief/claims/latest matrix and empty staging checked. Claude's Pro gates and print marking released; no active xcodebuild, load1.53. No product/test source edits. Used existing isolated0f1848a bundle plus Codex Redact layout/test changes, not the newly gated current tree. Read original iPad046 appearance (light), set dark for run, restored light afterward.
+
+`testTheScreenInFrenchAndSpanish` passed38.475s, one test/zero failures, exit0 under180s on iPadPro13M5/iOS26.5. `/private/tmp/pn-redact-dark-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_08-22-00--0600.xcresult` in codex-redact-accessibility-dd/Logs/Test. Synthetic statement, marking and review, no Apply. Four attachments exported to `/private/tmp/pn-redact-dark-ipad-evidence`.
+
+Viewed review screenshots SpanishD024DEEA-A92B-40AD-B20C-1CF2C3A41771.png and French83E3355B-A6B0-43AB-9E2B-F7A122BE7A8B.png. Dark appearance confirmed visually: white warning text on dark surface, white paper/black redaction preview, readable Cancel/Back/Apply and cannot-undo message. Other warning content extends below scroll viewport, not a new truncation finding. Marking attachments not individually reviewed. No numerical contrast audit, VoiceOver, phone dark mode, XXXL dark mode, conditional warnings, native Mac interaction or Pro-gate verification claimed.
+
+No source edits/staging/commits, iPad left booted in its original light appearance. Next pending checks: phone/XXXL dark appearance or conditional warning paths; Mac interaction needs unavailable desktop tools. Current-tree gate-aware verification remains distinct from this isolated screen check. Vault/VPN deferred.
 
 ## 2026-11-17 — Free users' printouts carry the PaperNest mark too (Claude, owner in session)
 
@@ -1657,6 +1965,78 @@ Owner in session ("Yes go ahead"), carrying out the Free/Pro list approved on 20
 | `SubscriptionUITests` (3 tests), iPhone 17 | Profile paywall in en/fr/es (the list is now eleven rows; Spanish at XXXL still reaches Continue with Free) and the welcome test **pass**. `testAFreeUserGetsThePaywallNamingTheRefusedFeature` **failed** on the first run, "export sheet did not open": it opens "Crop target" from `/tmp/papernest-uitest-library`, which only `scripts/ui-test-ios.sh` seeds, and this run used `xcodebuild` directly. With a private library seeded the way the script does (`PAPERNEST_UITEST_LIBRARY`), it **passed** (39.8 s). |
 
 **Not done:** the Compress screen itself does not check again (its only way in is the gated button and a DEBUG launch argument), unlike Redact's model; the Mac's Document Tools were built, not opened; nothing was bought in a StoreKit test store to see the tools open for a subscriber (the paywall's own tests cover access).
+
+## 2026-11-17 07:25 CST — Redact screenshot review; runtime tests deferred (Codex heartbeat)
+
+Usage66% allowed; brief/current claims/latest matrix and empty staging read. Claude currently claims Pro gates for Redact/Compress (07:00 CST), including DocumentView/DocumentModel. Active xcodebuild PID73368; host load215.97/147.57/69.33. Did not start another build/simulator run under this load or modify Claude's work. Native Mac interaction remains unavailable through this chat's tools: no desktop-control or enable-computer tool exposed. No claim the Mac screen was opened or tested.
+
+Completed read-only visual review of prior iPad26.5 French XXXL flatten-warning screenshots in `/private/tmp/pn-redact-warning-band-ipad-evidence`: `D00B8C4D-51BE-473C-9D8D-C2D1561709D9.png` shows complete first lines below header; `59AC3D19-B43B-4971-91D1-38FCBA9274F7.png` shows complete final phrase ending “texte et du fichier.” above footer. Fixed cannot-undo message and both action labels remain readable. This supplements06:30 results; no fresh test pass claimed. These screenshots predate in-flight Pro gates.
+
+Next: after host settles, continue dark-mode/conditional-warning UI verification on isolated fixtures, or native Mac interaction when desktop control is available. Account for newly gated tools in future current-tree tests; do not mistake earlier isolated0f1848a checks for gate verification. No source edits, simulator actions, staging, commits, credits purchases or resets. Vault/VPN deferred.
+
+## 2026-11-17 06:30 CST — Redact warning first/last-line reachability (Codex heartbeat)
+
+Usage65% allowed, brief/claims/latest matrix and empty staging checked, no active build, load2.42. Strengthened isolated warning probe: visible region begins below the actual redact-cancel button (sheet header), an80pt band at each warning's start/end must fit entirely inside the viewport, slow measured drags approach the target without fling oscillation. Product code unchanged. Tests use synthetic PDF, two warnings (flatten and text removal), French/Spanish accessibilityXXXL, cancel without applying.
+
+Fresh isolated iPadPro13M5/iOS26.5 test passed104.694s, zero failures, exit0 within240s (`/private/tmp/pn-redact-warning-band-ipad.log`, result `Test-PaperNest-iOS-2026.11.17_06-22-39--0600.xcresult`). Same compiled bundle on iPhone17/iOS26.5 passed122.882s, zero failures, exit0 within240s (`/private/tmp/pn-redact-warning-band-phone.log`, result `Test-PaperNest-iOS-2026.11.17_06-25-16--0600.xcresult`). Results in codex-redact-accessibility-dd/Logs/Test. Both warning boundary bands reached in both languages on both devices. This supersedes the earlier edge-only geometry check.
+
+Eight attachments each exported under `/private/tmp/pn-redact-warning-band-ipad-evidence` and `/private/tmp/pn-redact-warning-band-phone-evidence`. Viewed iPad Spanish text-start9279ED89-2378-460B-A9EF-F151ECAC5A28.png, phone Spanish text-start0E807433-A9D1-48D7-B622-F7A1B495FD8C.png and French text-end333B98F4-6DF2-4BD1-82DB-366D50C7A5B2.png: complete first/last lines visible in scroll area, fixed actions and cannot-undo warning remain readable. Remaining screenshots not individually reviewed; assertions establish boundary-band geometry, not a full visual/accessibility audit of every line.
+
+Retained tested method in shared RedactUITests.swift after claiming it; exact match with isolated counterpart, no product edits/staging/commits. Shared generated project still omits RedactUITests (run via isolated project). Existing iPads left running; phone shutdown requested. Next: native Mac Redact interaction or other unverified accessibility conditions (VoiceOver/dark mode/conditional marks/shared/iCloud warnings). No claim those are tested. Vault/VPN deferred.
+
+## 2026-11-17 05:27 CST — Redact warning-edge probe on iPad (Codex heartbeat)
+
+Usage64% allowed; brief/claims/latest matrix and staging checked, no active build, load2.35. No product edits. Added `testLargestTextWarningEdgesInFrenchAndSpanish` ONLY in isolated codex-redact-accessibility worktree; shared test unchanged. Synthetic page, review, bounded scrolling to top/bottom of flatten/text warnings, screenshots, Cancel. No Apply.
+
+First run `/private/tmp/pn-redact-warning-edges-ipad.log` failed exit65: arbitrary24pt viewport inset rejected last warning bottom676 although viewport ends692 and content padding is16. This was an overstrict test boundary, not demonstrated product failure. Corrected inset to8 and considered navigation bar frame; second run `/private/tmp/pn-redact-warning-edges-ipad2.log` passed1test90.930s, exit0 within240s on iPadPro13M5/iOS26.5. Result `Test-PaperNest-iOS-2026.11.17_05-24-12--0600.xcresult` in codex-redact-accessibility-dd. Eight screenshots exported to `/private/tmp/pn-redact-warning-edges-evidence`.
+
+**Not an acceptance pass for reading all warnings.** Metrics show Spanish text-warning top683.5 barely inside allowed bottom684: its first line need not be fully visible. Fixed-distance drags oscillated across the target. Also firstMatch navigation bar may resolve an underlying bar, so its frame did not exclude sheet header. Next: identify sheet header accurately; require an entire first/last line-sized band and use measured shorter drags near target, then phone verification. Keep probe isolated until strengthened. Viewed Spanish text-bottom3391AD8F-4615-4198-9119-750F1DBEB547.png: complete final phrase ending “visibles.” is readable above footer, cannot-undo and actions remain visible. Other seven screenshots not reviewed this turn. No native Mac/VoiceOver/dark-mode claim. Existing simulators left running, no commits/staging, Vault/VPN deferred.
+
+## 2026-11-17 04:34 CST — Redact action height: phone/iPad verified, Mac built (Codex heartbeat)
+
+Usage allowed (63%, then64% weekly used); brief/current claims/latest matrix and empty staging checked before edits. Continued pending action-layout verification, no new feature. Initial phone tests passed (55.406s/30.723s) but screenshot review exposed vertically clipped Apply text at XXXL: passing Back/Cancel tests did not establish visual correctness. A plain custom button experiment also passed (51.138s/29.899s) but still clipped, and was removed. These intermediate runs are NOT visual passes (`pn-redact-actions-phone.log`, `pn-redact-actions-phone-final.log`).
+
+Final change keeps the native destructive borderedProminent style, removes the label's compressible minHeight wrapper, and gives the styled button its ideal vertical size with fixedSize(horizontal:false, vertical:true). Along with the prior accessibility-only vertical action layout, both localized labels now fit. The cannot-undo warning remains beside actions; engine/warnings/persistence untouched.
+
+Final verification, all bounded240s, exit0:
+- Fresh isolated build + iPhone17/iOS26.5 tests: largest-text French/Spanish Back/Cancel55.521s; standard French/Spanish29.882s. Two tests, zero failures. `/private/tmp/pn-redact-fixed-button-phone.log`; result `Test-PaperNest-iOS-2026.11.17_04-26-44--0600.xcresult` under codex-redact-accessibility-dd/Logs/Test.
+- Same bundle iPadPro13M5/iOS26.5: largest-text51.996s; standard33.718s. Two tests, zero failures. `/private/tmp/pn-redact-fixed-button-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_04-30-39--0600.xcresult`.
+- Final native Mac package build succeeded7.69s (`/private/tmp/pn-redact-fixed-button-mac.log`), app at `/Users/karanpatel/Library/Caches/PaperNest/build-579425b08f8f/dist/PaperNest.app`. Build only, no Mac interaction claim. Earlier84.11s Mac build preceded final fix and is superseded.
+
+Viewed final phone XXXL Spanish84806C17-84DE-4412-A8AA-4BCB8831BD9C.png and FrenchAC9B04A4-EEFE-4D44-95B8-A238CE697062.png under `/private/tmp/pn-redact-fixed-button-phone-evidence`: full multiline Apply and Back labels, full cannot-undo message. Viewed Spanish standard4EE47109-493A-4CCC-8C7E-A9A93D9B926F.png: horizontal actions readable. Viewed final iPad XXXL Spanish1202A922-2931-425E-BB7B-99984C4645B2.png and FrenchA4201367-B113-4C3F-867B-ADA2A00A903E.png under `/private/tmp/pn-redact-fixed-button-ipad-evidence`: full action labels/cannot-undo visible. Other warnings only partly in scroll viewport at capture; no claim all warnings read. Background document tools at XXXL have heavily wrapped/truncated labels, separate follow-up.
+
+Limits: tests exercise review/back/cancel and unchanged source PDF, not Apply, VoiceOver, dark mode, physical device, or native Mac interaction. Assertions alone still do not prove label visibility; screenshots supplied that evidence. Next verification should measure warning top/bottom reachability separately and check native Mac interaction. Shared project was not regenerated; isolated worktree at0f1848a + two changed Redact files used because shared project omits RedactUITests. Shared/isolated Redact files match, diff-check clean. Changes uncommitted/unstaged; Claude/scanner work preserved. Phone shutdown requested; pre-existing iPads left running. Vault/VPN deferred.
+
+## 2026-11-17 03:22 CST — Redact review actions stack at accessibility text sizes (Codex heartbeat)
+
+Usage62% allowed; brief/claims/latest results and empty staging checked, no active build, load1.89. Claimed RedactEditor.swift and RedactUITests.swift. The review's HStack competed for width at XXXL, truncating the destructive action. At accessibility Dynamic Type sizes, its two actions now use a vertical AnyLayout; both labels wrap vertically rather than ellipsize. Standard-size horizontal layout preserved. Cannot-undo warning remains fixed beside actions, other warnings unchanged. No engine/persistence changes.
+
+Replaced the isolated overly-strict whole-warning viewport probe with a deliberately narrower action/back/cancel test, now named `testLargestTextReviewActionsInFrenchAndSpanish` (ran under its prior Warnings name before rename). Both languages mark a synthetic page, review, scroll, check cannot-undo presence and Back reachability, return to marking, cancel, and verify source remains a PDF. **Passed53.767s, exit0 under240s** on iPadPro13M5/iOS26.5. `/private/tmp/pn-redact-actions-ipad.log`; result `Test-PaperNest-iOS-2026.11.17_03-19-15--0600.xcresult` in `codex-redact-accessibility-dd`. Built detached worktree `0f1848a` plus exactly these two changed files; shared generated project still omits RedactUITests and was not regenerated.
+
+Viewed both exported screenshots under `/private/tmp/pn-redact-actions-evidence`: Spanish `7B559AAC-4942-4B9A-8F1A-B10F9B698273.png`, French `8CB3AEFE-A39C-40B2-BA2C-EB4D8AA75510.png`. **Full “Censurar página” and “Caviarder la page” labels visible**, Back labels and cannot-undo warning also untruncated. Scroll area remains above fixed actions; only a portion of its long warnings is visible at this captured position. No claim every warning read or new redaction applied.
+
+Product/test edits retained uncommitted in shared tree and isolated worktree; no staging/commits. Existing simulator left running. **Next required verification: phone XXXL actions, then standard-size regression and appropriate Mac build (shared SwiftUI change).** Full warning top/bottom reachability/VoiceOver still open; no new feature before finishing this change. Vault/VPN deferred.
+
+## 2026-11-17 02:24 CST — Redact XXXL review probe, not passed (Codex heartbeat)
+
+Usage61% allowed, no active builds, load1.90; brief/claims/latest results and empty staging read. Probed French/Spanish largest-text Redact review on iPad26.5 using synthetic statement, mark → review → back → cancel (never apply). No product changes.
+
+- First main-tree invocation `/private/tmp/pn-redact-xxxl-ipad.log` exited0 but **ran zero tests**, verified with xcresult summary. The generated project omits RedactUITests.swift. Not a pass. Left shared project untouched.
+- Created detached worktree `/Users/karanpatel/Library/Caches/PaperNest/codex-redact-accessibility` at `0f1848a`, copied the probe and generated its project there. Separate DerivedData `codex-redact-accessibility-dd`. First actual run `/private/tmp/pn-redact-xxxl-ipad2.log`: **one test, four assertion failures**,148.598s, exit65. Both locales reached review, Back and Cancel; assertions requiring each whole warning inside viewport failed after repeated swipeUp overshot. No save applied; unchanged PDF checks did not fail.
+- Smaller reversible drag probe `/private/tmp/pn-redact-xxxl-ipad3.log`: **240s timeout, exit124**, after a French warning lower edge assertion failed967.5>719.5. Whole-warning-at-once is an inappropriate requirement if the warning is taller than this361.5pt viewport. No product failure conclusion from those assertions. Next probe must verify top and bottom of long warnings separately with measured scrolling, not demand all lines fit simultaneously.
+- Exported first actual result attachments to `/private/tmp/pn-redact-xxxl-evidence`; viewed Spanish `89BA815E-CB21-4FB2-A7FB-77D01CF6AADE.png`. **Real visual issue:** destructive button label truncates to “Censurar pá…” at XXXL in the small iPad form sheet. Cannot-undo warning is visible; text warning scrolls under translucent header. No claim all warnings reviewed/readable. Next UI work should verify/fix action-label layout while preserving all redaction warnings.
+
+Removed only this experimental test/helper changes from shared-tree RedactUITests.swift; probe remains in detached worktree for investigation. Shared scanner fixes preserved; no commits/staging or shared project regeneration. Existing booted simulators left running. No acceptance pass for Redact large text; native Mac/VoiceOver/phone still unrun. Vault/VPN deferred.
+
+## 2026-11-17 01:24 CST — Phone large-text camera recovery verified (Codex heartbeat)
+
+Usage60% allowed; brief/claims/latest results checked, staging empty, no active xcodebuild, load2.27/2.78/12.03. Booted idle iPhone17/iOS26.5 (883EEC1B-3146-4CC9-82CD-3F02E74A62BF) with bounded bootstatus, then finished pending recovery verification.
+
+1. Prior compiled bundle: French44.965s and Spanish33.288s passed, exit0 under240s (`/private/tmp/pn-recovery-phone2.log`). Viewed both final screenshots. French recovery advice/Retry clear after scrolling; Spanish Retry partly obscured by mode strip despite isHittable. This exposed an insufficient test, not a reason to declare visual success.
+2. Strengthened existing localized helper in `Apps/iOS/UITests/ScannerWorkspaceUITests.swift`: scroll until Retry is hittable **and its full lower edge is inside recovery viewport**, then assert both. No further product changes. Fresh current-tree build and phone tests: **2 passed**, French45.971s, Spanish34.942s, exit0 under240s (`/private/tmp/pn-recovery-phone3.log`; default DerivedData result `Test-PaperNest-iOS-2026.11.17_01-20-39--0600.xcresult`).
+3. Viewed final screenshots `/private/tmp/pn-recovery-phone3-evidence/FDE2DAB8-8D9C-47CD-A497-8BA027B49973.png` (French) and `7EE7768E-312C-4806-9877-B8CFE10858FA.png` (Spanish): Settings/import-photos advice ends without ellipsis, Retry fully visible above mode strip; Card side badge and shutter remain unobscured. Start of message scrolls above viewport, expected for long text; recovery region now scrolls instead of truncating. Prior iPad screenshots showed full message at once. Camera recovery truncation fix is verified for these two locales at XXXL on iPhone17/iOS26.5, with prior iPad26.5 checks. Not real-camera/VoiceOver/Mac verification.
+
+Simulator shutdown requested after tests; other simulators untouched. No commits/staging. Prior product ScrollView change and stronger tests remain uncommitted. This pending verification is complete; next bounded work can address remaining UI verification backlog (native Mac/VoiceOver or other recorded large-text gaps), not engine changes. Vault/VPN deferred.
 
 ## 2026-11-16 — The PaperNest watermark: a branded preset, and a small mark on free exports that Pro removes (Claude, owner in session)
 
@@ -1759,6 +2139,22 @@ Owner in session ("Start doing it"): roadmap item 4's "manual redaction tool wit
 
 **Not done / limits:** **not gated as Pro**, although the owner's Free/Pro split of 2026-11-13 puts Redact (and Compress, also ungated) in Pro: `ProFeature.swift` is in the watermark session's claim, so the gate is left for when it is free; no Undo, by design; the marks are removed in a commit of their own just before the paper is replaced, so a failure in between leaves them removed and the page unchanged; **iCloud copies of the original are not deleted** (deleting an asset only cancels an upload not yet made), and the screen says so only when sync is on; content outside a crop stays in the flattened picture; a form's typed answers are flattened with everything else; areas cannot be drawn with VoiceOver; one page at a time, no redacting search results or a pattern across pages; deleting a file does not scrub the disk, and nothing says it does. **Not verified:** the Mac screen (built, not opened), a real device, sync on.
 
+## 2026-11-17 00:12 CST — Recovery layout iPad visual review; phone rerun deferred (Codex heartbeat)
+
+Usage60% allowed; brief, latest claims/results and empty staging checked. Claude Redact and branded-export work active; actual UI tests running on phone883 and iPad046. Host load122.69/75.38/40.04, so no additional simulator/test started (previous phone attempt timed out under heavy load).
+
+Exported and viewed both final recovery/mode screenshots from the previously passed iPad26.5 run `Test-PaperNest-iOS-2026.11.16_23-11-18--0600.xcresult`: `/private/tmp/pn-recovery-ipad-evidence/86F56991-B9E9-45B2-93C2-258BF921D048.png` (French), `A712196F-8D46-4B91-9977-45DF65A59A09.png` (Spanish). **Full recovery copy including Settings/import-photos advice and Retry visible without ellipsis; mode strip, Card side label and shutter clear.** Recovery content now sits near the top of the available region, with blank space below it on this large iPad. This is a visual review of prior evidence, not a fresh test or phone verification.
+
+No source/simulator changes, staging or commits. **Phone interaction and visual review remain the next required step** when load permits; do not mark the phone truncation fixed yet. Preserve pending recovery ScrollView/test edits and Claude work. No new feature selected; Vault/VPN deferred.
+
+## 2026-11-16 23:20 CST — Camera recovery copy scrolls at large text; phone verification pending (Codex heartbeat)
+
+Usage59% allowed. Read current brief/claims/latest results; capture-feedback claim released, branded watermark claim active and preserved. No staged paths before editing. Claimed `ScannerWorkspaceView.swift` and existing localized scanner UI helper. Prior French/Spanish phone screenshots consistently showed recovery text truncated in a non-scrollable VStack between header and capture controls. The fixed vertical budget compressed the explanatory Text. Replaced that recovery region with a vertical ScrollView and vertically fixed-size text; kept mode strip/shutter outside it, and kept the ready-camera Spacer unchanged. Added recovery/retry identifiers and reachability checks to the existing French/Spanish XXXL tests. Capture feedback retained unchanged. No engine edits or commits.
+
+- Current-tree build and two localized settings/mode/recovery tests on iPad Pro13M5/iOS26.5: **2 passed**, French35.089s, Spanish33.211s, exit0 under240s. `/private/tmp/pn-recovery-ipad.log`; default DerivedData result `Test-PaperNest-iOS-2026.11.16_23-11-18--0600.xcresult`. This is interaction verification, not a new screenshot review.
+- Booted idle iPhone17 (`883EEC1B-3146-4CC9-82CD-3F02E74A62BF`), bootstatus completed under90s; ran same freshly built bundle test-without-building. **Timed out at240s, exit124, no completed test verdict.** `/private/tmp/pn-recovery-phone.log`; runner startup delayed roughly three minutes, host load rose to183.42/136.30/74.04. Do not count as product test failure or pass. Shutdown requested for this simulator afterward; other simulators and Claude's separate iPhone63992 watermark run untouched.
+- `git diff --check` passed. No source warnings/failures identified in the iPad build. Product edit remains uncommitted and **phone visual verification is unfinished**, so do not call truncation fixed yet. Next check should rerun these two phone cases when host load is low and review full recovery copy through scrolling (including last import-photos advice and Retry) while capture controls remain reachable. No additional feature work before that verification. Native Mac/device/VoiceOver and iOS27 color-picker gaps remain; Vault/VPN deferred.
+
 ## 2026-11-16 — The scanner says what the camera sees: Move closer, Move back, Improve lighting, Hold steady, Ready (Claude, roadmap item 2/6)
 
 Owner in session ("Yes, start it"): the roadmap's capture-quality feedback and the scan design's §3. While the camera is pointed, a short label under the scanner's top bar says **Improve lighting**, **Move back** (the page nearly touches the frame's edge), **Move closer** (it covers too little of the frame), **Hold steady**, or **Ready** (in the accent). The label and the automatic shutter are decided in one step from the same look (`ScanCaptureGuide`), so with Auto on, Ready is shown only when the shutter fires, and a kept sheet still in view, or a look within three seconds of the last capture, says nothing; with Auto off, Ready means good to take by hand. Photo mode, which looks for no edges, only ever says Improve lighting. **A change of behaviour: the automatic shutter no longer takes a steady page that is too small, too dark or nearly cut off** — it used to take any rectangle that held still. Design: `docs/ARCHITECTURE.md` → Rendering.
@@ -1780,6 +2176,16 @@ Owner in session ("Yes, start it"): the roadmap's capture-quality feedback and t
 | Screenshots (`/tmp/pn-scanner-feedback-shots/`) | Looked at: iPhone French Move closer and Spanish Ready — the label under the top bar, clear of the mode strip and the shutter. The simulator's camera permission alert covers the middle of the screen in every one: the scanner asks for the camera, and there is none to grant. Not looked at: the label over a live camera picture (its dark capsule is drawn for one), large text, VoiceOver. |
 
 **Not done:** blur, glare, skew, low contrast, duplicate and blank page detection, and book mode. **Not verified:** any of it on a device with a camera; whether the thresholds suit real paper, rooms and hands; clipping judged against the preview (it is judged against the camera's frame, which is the photo; the preview fills the screen and trims the frame's sides).
+
+## 2026-11-16 22:19 CST — Localized XXXL scanner mode reachability (Codex heartbeat)
+
+Usage59% allowed; brief/current claims and newest results read. Claude search/watermark claims released; staging empty and no active xcodebuild before starting. Extended existing French/Spanish scanner-settings helper in `Apps/iOS/UITests/ScannerWorkspaceUITests.swift`: after dismissing settings, activate Document, Whiteboard, Photo and Card, horizontally scrolling the mode strip when needed; assert each selected and retain final screenshot. No product changes or commits.
+
+- Built current shared tree (HEAD `9cd6171` plus existing Codex test edits) and ran both tests on iPad Pro13 M5/iOS26.5: **2 passed**, French30.113s, Spanish31.218s, exit0 under240s. `/private/tmp/pn-localized-modes-ipad.log`; result `Test-PaperNest-iOS-2026.11.16_22-14-30--0600.xcresult` in default DerivedData. Only observed build warning: AppIntents metadata extraction skipped.
+- Same freshly built bundle, test-without-building, already-booted iPhone17/iOS26.5 (`883EEC1B-3146-4CC9-82CD-3F02E74A62BF`): **2 passed**, French36.758s, Spanish33.654s, exit0 under240s. `/private/tmp/pn-localized-modes-phone.log`; result `Test-PaperNest-iOS-2026.11.16_22-16-28--0600.xcresult`. Phone logs confirm horizontal drags were exercised.
+- Viewed French iPad final mode screenshot (`/private/tmp/pn-localized-modes-ipad-evidence/626A80AD-882E-4603-AC3D-E655D43D14A6.png`): all four labels fit; Card selected, front badge/shutter visible. Viewed French and Spanish phone final screenshots (`/private/tmp/pn-localized-modes-phone-evidence/E63EF33B-5ED1-44C2-A3BD-4F2D0BF58D31.png`, `B3E45359-239A-4EA8-8306-1C05A5AB71EE.png`): Card selected and fully readable after scrolling, earlier mode label partially outside viewport as expected. **New layout gap observed:** camera-unavailable explanatory text truncates with ellipsis at XXXL on phone in both languages, hiding the Settings/import advice. iPad French text fits. This is a simulator camera-unavailable layout observation, not a physical-camera failure. Follow-up in UI lane should make the full recovery message reachable at large text.
+
+`git diff --check` passed. Disposable libraries, defaults pinned; initially booted simulators left running. Limited mode selection/settings interactions pass; real capture, VoiceOver, native Mac and iOS27 custom-picker checks remain unverified. No claim of whole-app acceptance. Next bounded UI follow-up: truncated camera recovery message, then outstanding platform/accessibility checks. Vault/VPN deferred.
 
 ## 2026-11-16 — Search says which page matched and shows the words around it; a deleted page's words stop answering (Claude, roadmap item 1)
 
@@ -1887,6 +2293,14 @@ class cleans up with `addTeardownBlock` instead. `WordExportUITests.swift` still
 - Design acceptance test 9 (a failed export keeps the sheet usable for a retry) is not met by the sheet as it is:
   after a failure it offers only Done.
 
+## 2026-11-16 21:16 CST — French and Spanish XXXL scanner settings pass on phone (Codex heartbeat)
+
+Usage58% allowed; brief/claims/latest results and empty staging checked. Load had fallen to15.34/41.71/58.80. Claude's watermark run used iPad046 and separate DerivedData; left it untouched. Ran existing compiled scanner tests on already-booted iPhone17Pro/iOS26.5 (`63992C10-33B4-4CE3-91C3-EE23ECC595A5`) with default DerivedData, test-without-building to avoid building in-flight search changes. **2 passed,exit0**: French48.282s, Spanish36.989s,240s bound. `/private/tmp/pn-localized-phone.log`. This verifies the prior compiled locale helper, not the newest changing shared-tree app.
+
+Both open settings, scroll Auto capture clear of Done, dismiss and return to capture; defaults pinned, disposable libraries, preferences unchanged. Spanish phone screenshot exported and viewed at `/private/tmp/pn-localized-phone-evidence/5ED4E9BF-F97D-4E5B-8C96-61D04546C30C.png`: full three-line label, visible switch and unobscured Listo; no ellipsis at this position. French screenshot retained too; previous French visual review remains applicable only to its recorded run. Not full contrast/VoiceOver/persistence/camera verification.
+
+No source edits, staging or commits. Left initially booted simulator state alone. French helper rerun and Spanish phone coverage are now complete for this limited flow. Next scanner verification can target mode-strip reachability at largest text; remaining Mac/device and iOS27 native-picker work still open. Vault/VPN deferred.
+
 ## 2026-11-16 — OCR text correction: a page's recognized lines can be corrected, and every reader gets the corrections (Claude, roadmap item 1)
 
 Owner in session ("Yes, start it"), the slice recommended after Word page images: roadmap item 1's "OCR correction/editor view with page-level previews". In the OCR panel, under a new **Recognized Text** section, the page on screen now says whether it has been read (not yet / could not be read / has its own text / recognized / corrected), and a recognized page offers **Correct Text…**: a sheet with the page above its lines, the line being edited outlined on the page (mapped through `PageGeometry`), one field per line, lines recognition was unsure of marked, a count of changed lines, Cancel (asks before discarding) and Save. Saving goes through a new guarded store call and is one step of the document's undo history. The corrected words are what search, find, selection, read aloud, TXT and Word export and the searchable PDF use. Automatic recognition after an engine update leaves corrected pages alone; Recognize Text chosen by hand still replaces them, and the panel says so first when the chosen pages include corrected ones. Design: `docs/ARCHITECTURE.md` → "Revisions and derived data".
@@ -1910,6 +2324,20 @@ Owner in session ("Yes, start it"), the slice recommended after Word page images
 
 **Not verified:** the Undo and Redo buttons pressed in the running app (undo and redo through the document model and a real `UndoManager` are tested, and the buttons are now told — see the follow-up rows); the Mac editor on screen (built only); dark mode, accessibility text sizes and VoiceOver in the editor; a real Vision result being corrected (the UI tests seed a result so the words are known). **Limitations:** corrections stay on the device where they were made — recognition is not synced; Recognize Text chosen by hand replaces them (said in the panel); the editor works on one page at a time and cannot add a line that recognition missed; correction is not a Pro feature (`ProFeature`, the owner-approved list, was not changed).
 
+## 2026-11-16 20:10 CST — Spanish iPad screenshot reviewed; phone run deferred under host load (Codex heartbeat)
+
+Usage58% allowed; brief/current claims/latest matrix and empty staging checked. Viewed retained `es-XXXL-scan-settings` screenshot from prior passed iPad26.5 run: `/private/tmp/pn-es-ipad-evidence/5131BD86-6A23-43E4-A0C4-B1D6AC6226B5.png`. At Auto capture scroll position, Spanish label wraps into three complete lines, switch is visible, and fixed Listo button is unobscured; no ellipsis in that row. Translucent title overlays scrolled explanatory text as in French. No full contrast/VoiceOver or all-scroll-position claim.
+
+No new tests launched: Claude OCRCorrectionUITests was running on iPhone17 (`883EEC1B-3146-4CC9-82CD-3F02E74A62BF`), and host load averages measured182.59/134.91/107.34. Avoided adding another simulator/build workload; did not stop other processes or change simulator state. Spanish phone coverage and French rerun after helper extraction remain pending. No source edits/staging/commits. Vault/VPN deferred; other work preserved.
+
+## 2026-11-16 19:16 CST — Spanish XXXL Scan settings passes on iPad (Codex heartbeat)
+
+Usage57% allowed; brief/claims/latest matrix and empty staging checked. Claude's watermark phone run used its own worktree/DerivedData; left it untouched and used iPad26.5/default DerivedData. Extracted the existing French settings check into a locale-parameterized helper and added Spanish test, retaining French entry point. No scanner/product changes.
+
+**1 passed36.875s,exit0**: `testSpanishLargestTextScanSettingsRemainDismissible`, iPad Pro13 M5/iOS26.5 (`046CA563-2BFA-4051-9804-3D17C8E41FF6`), rebuilt focused test bounded240s, parallel testing off, signing disabled. `/private/tmp/pn-es-scanner-ipad.log`. Pinned defaults/disposable synthetic library; Keep capture, Spanish settings menu, scroll Auto capture clear of fixed Done, dismiss, capture screen available. No preference changes. Retained screenshot es-XXXL-scan-settings; visual review pending. French previously passed but not rerun after helper extraction; no claim of fresh French verification.
+
+No staging/commits, other work preserved, Vault/VPN deferred. Next Spanish screenshot review and phone coverage when simulator is free; full VoiceOver/contrast and broader scanner checks remain.
+
 ## 2026-11-16 — Word export's second layout: page images in a .docx (Claude, roadmap item 1 / 7)
 
 Owner in session: implement the next unblocked slice of `docs/FEATURE_ROADMAP_CLAUDE_CODE.md`. The brief asks for two clearly named Word options, editable text and appearance-preserving page images; only editable text existed. Word now has **Editable Text** (unchanged, still the default, so Convert opens on it) and **Page Images**: each page drawn as a JPEG export draws it (ink, marks, the source's paper annotations) and placed alone on a Word page of its own size, or fitted on Letter/A4. It needs no text, so a blank or handwritten notebook exports; it writes no words and never says it does. **Also fixed:** Copy was disabled for every multi-page TXT or Word export, because the sheet took any non-PDF of several pages for a ZIP; the sheet now asks the engine (`ExportOptions.writesArchive`). Design: `docs/ARCHITECTURE.md` → Rendering.
@@ -1931,6 +2359,20 @@ Owner in session: implement the next unblocked slice of `docs/FEATURE_ROADMAP_CL
 | `textutil -convert html` | Not a check: it dropped a prototype's pictures entirely. |
 
 **Not verified:** Word and Pages; that Word shows no blank page between pages (the structure is built for it — one section per page, no page-break paragraph, a 1-point paragraph mark — but only Quick Look has read it); the new tiles in dark mode and at accessibility sizes; the Mac sheet on screen. **Deviation:** the two layout tiles have identifiers and the selected trait but no `accessibilityValue`, like every `ChoiceTile` in the sheet; changing `ChoiceTile` would change what VoiceOver reads on every tile, so it is left for Codex's accessibility pass. **Limitations:** pictures are JPEG at the chosen dpi; they carry no alt text (each has its file name only) and the layout has no text layer; Word export in either layout stays Pro, as before.
+
+## 2026-11-16 18:10 CST — French XXXL phone screenshot review completed (Codex heartbeat)
+
+Usage57% allowed; brief/current claims/latest entries and empty staging checked. Claude actively owns Word export and ExportSheet; untouched. Exported screenshot from the previously passed phone run and visually inspected `/private/tmp/pn-fr-phone-evidence/898D780B-E5C3-45F9-9C6D-FA4195C35C1A.png`.
+
+At the scrolled Auto capture setting, the toggle and entire fixed Terminé button are visible. The long French label wraps over four lines and hyphenates automatique; no ellipsis or overlap with Done. Scrolling explanatory text is visible through the translucent top title area, consistent with iPad. This is evidence for this one scroll position, not a full layout/contrast/VoiceOver audit or verification of other settings. Previous interaction pass33.447s remains the executed result; no new tests this turn.
+
+Next localized coverage: Spanish largest text, then mode-strip accessibility/review controls. No source edits/staging/commits. Vault/VPN deferred and all other work preserved.
+
+## 2026-11-16 17:16 CST — French XXXL Scan settings passes on phone after preboot (Codex heartbeat)
+
+Usage57% allowed; brief/current claims/latest matrix and empty staging checked. No competing build or booted simulator at start. Explicitly booted iPhone17Pro/iOS26.5 (`63992C10-33B4-4CE3-91C3-EE23ECC595A5`) and waited for bootstatus (90s bound,exit0) before focused rebuilt existing scanner-settings test. **1 passed33.447s,exit0**,240s bound, parallel testing off, signing disabled. `/private/tmp/pn-fr-phone-preboot.log`; `/private/tmp/pn-phone-boot.log`. Returned this simulator to shutdown afterward.
+
+French + accessibilityXXXL: Keep synthetic capture, open French Scan settings from More, scroll Auto capture clear of fixed Done, tap Done and return to capture screen. Prior AX initialization timeout did not recur on this run; preboot is not proven as the sole cause. No source changes, no preferences changed by test, no staging/commits. Screenshot retained by test but not visually reviewed this turn; this pass verifies interaction/geometry only, not full contrast or clipping. Spanish and broader scanner/device/Mac checks remain. Vault/VPN deferred; other work preserved.
 
 ## 2026-11-16 16:29 CST — Whole-commit check of `6a09a67` after Codex committed its UI work (Claude)
 
@@ -9379,3 +9821,14 @@ Owner reported that the initial implementation did not match the approved sample
 - Added en/fr/es localization keys for the new Scan UI.
 - `./scripts/build-ios-sim-app.sh` — **passed**, built `/Users/karanpatel/Library/Caches/PaperNest/build-17de0868e51d/dist/ios-simulator/PaperNest.app`.
 - UI tests and device interaction checks not run for this presentation-only slice.
+## 2026-11-24 — Mac sidebar selection styling (Codex design pass)
+
+**Change:** `Sources/PaperNestUI/RootView.swift` now gives wide-layout sidebar rows an explicit lavender selected background, purple selected label/icon treatment, readable primary inactive labels, and a consistent 36-point row height. The native list selection remains the source of truth; this only makes the approved selection state visible.
+
+| Check | Result |
+|---|---|
+| `./scripts/build-mac-app.sh` | **Pass.** Debug `PaperNest.app` built at `~/Library/Caches/PaperNest/build-17de0868e51d/dist/PaperNest.app`. |
+| Live Mac Home screen, selected Home | **Pass.** Lavender pill and purple icon/label visible. |
+| Live Mac All Documents navigation | **Pass.** All Documents receives the same selected treatment and the empty state remains usable. |
+| `./scripts/test.sh` | **Pass.** Test run completed with 391 tests in 46 suites passed. |
+| iPhone/iPad, French/Spanish, dark mode, accessibility sizes | **Not run for this slice.** |

@@ -27,6 +27,7 @@ struct RedactEditor: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Areas drawn, in points of the page as it is seen.
     @State private var areas: [CGRect] = []
     @State private var drawing: CGRect?
@@ -174,6 +175,8 @@ struct RedactEditor: View {
                 .accessibilityIdentifier("redact-remove-last")
                 Button(L10n.redactReview) { review() }
                     .buttonStyle(.borderedProminent)
+                    // Filled actions need a darker tint than accent text in dark mode.
+                    .tint(Theme.filledAction)
                     .disabled(areas.isEmpty || restricted)
                     .accessibilityIdentifier("redact-review")
             }
@@ -232,15 +235,23 @@ struct RedactEditor: View {
             VStack(alignment: .leading, spacing: 10) {
                 warning(L10n.redactWarningUndo, symbol: "arrow.uturn.backward.circle", identifier: "redact-warning-undo",
                         tint: .red)
-                HStack(spacing: 12) {
-                    Button(L10n.redactBack) { step = .marking }
-                        .accessibilityIdentifier("redact-back")
-                    Spacer(minLength: 8)
+                let actionsLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                actionsLayout {
+                    Button { step = .marking } label: {
+                        Text(L10n.redactBack).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityIdentifier("redact-back")
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
                     Button(role: .destructive) { apply(review) } label: {
-                        Text(L10n.redactApply).frame(minHeight: 32)
+                        Text(L10n.redactApply)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.red)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("redact-apply")
                 }
             }

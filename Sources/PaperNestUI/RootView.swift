@@ -575,16 +575,25 @@ public struct RootView: View {
 
     @ViewBuilder
     private func sidebarLabel(_ title: String, glyph: TwoToneGlyph, destination: SidebarDestination) -> some View {
-        if usesLargeSidebar {
-            Text(title).fixedSize(horizontal: false, vertical: true)
-        } else {
-            Label {
-                Text(title)
-            } icon: {
-                // The selected place is violet, the rest grey (owner's samples, 2026-11-22).
-                SidebarGlyph(glyph: glyph, selected: sidebarBinding.wrappedValue == destination, size: sidebarGlyphSize)
+        let selected = sidebarBinding.wrappedValue == destination
+        Group {
+            if usesLargeSidebar {
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label {
+                    Text(title)
+                } icon: {
+                    // The selected place is violet, the rest grey (owner's samples, 2026-11-22).
+                    SidebarGlyph(glyph: glyph, selected: selected, size: sidebarGlyphSize)
+                }
             }
         }
+        .font(.app(.body))
+        .foregroundStyle(selected ? Theme.accent : Theme.primaryText)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 36, alignment: .leading)
+        .background(selected ? Theme.lavender : .clear,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var folderPromptTitle: String {

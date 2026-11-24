@@ -75,9 +75,19 @@ import PaperNestStore
 
     /// Scrolls the export form until `element` is in sight.
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        let form = app.collectionViews.containing(.button, identifier: "export-format-pdf").firstMatch
         for _ in 0..<10 where !(element.exists && element.isHittable) {
-            (form.exists ? form : app).swipeUp(velocity: .slow)
+            guard let form = exportForm(in: app) else { return XCTFail("Export form not found") }
+            form.swipeUp(velocity: .slow)
+        }
+    }
+
+    // Lazy form cells disappear from the accessibility tree offscreen. Anchor
+    // scrolling to the collection below the fixed export header, not a PDF cell.
+    private func exportForm(in app: XCUIApplication) -> XCUIElement? {
+        let close = app.buttons["export-close"].frame
+        let point = CGPoint(x: close.midX, y: close.maxY + 40)
+        return app.collectionViews.allElementsBoundByIndex.first {
+            $0.isEnabled && $0.frame.contains(point)
         }
     }
 
@@ -95,7 +105,10 @@ import PaperNestStore
             snap(app, "preview-pdf-\(language)")
 
             let txt = app.buttons["export-format-txt"]
-            for _ in 0..<10 where !(txt.exists && txt.isHittable) { app.swipeDown(velocity: .slow) }
+            for _ in 0..<10 where !(txt.exists && txt.isHittable) {
+                guard let form = exportForm(in: app) else { return XCTFail("Export form not found") }
+                form.swipeDown(velocity: .slow)
+            }
             txt.tap()
             let words = app.staticTexts["export-preview"]
             var label = ""

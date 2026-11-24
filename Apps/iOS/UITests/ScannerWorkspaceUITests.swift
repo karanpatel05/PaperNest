@@ -841,11 +841,19 @@ import UIKit
     }
 
     func testFrenchLargestTextScanSettingsRemainDismissible() throws {
+        try verifyLargestTextScanSettings(language: "fr", locale: "fr_FR", settingsLabel: "Réglages de numérisation")
+    }
+
+    func testSpanishLargestTextScanSettingsRemainDismissible() throws {
+        try verifyLargestTextScanSettings(language: "es", locale: "es_ES", settingsLabel: "Ajustes de escaneo")
+    }
+
+    private func verifyLargestTextScanSettings(language: String, locale: String, settingsLabel: String) throws {
         continueAfterFailure = false
-        let picture = try fixture("french-settings", size: CGSize(width: 600, height: 800), shape: CGRect(x: 150, y: 320, width: 300, height: 189))
+        let picture = try fixture("\(language)-settings", size: CGSize(width: 600, height: 800), shape: CGRect(x: 150, y: 320, width: 300, height: 189))
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/pn-fr-scanner-\(UUID().uuidString)",
-            "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/pn-\(language)-scanner-\(UUID().uuidString)",
+            "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
             "-PaperNestDebugScannerImages", picture.path, "-PaperNestDebugScannerPendingCapture", "YES"] + Self.standardScanDefaults
         app.launch()
@@ -853,7 +861,7 @@ import UIKit
         keepCapture(app)
         XCTAssertTrue(app.buttons["scanner.more"].waitForExistence(timeout: 10))
         app.buttons["scanner.more"].tap()
-        let settings = app.buttons["Réglages de numérisation"]
+        let settings = app.buttons[settingsLabel]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         let done = app.buttons["scanner.settings.done"]
@@ -867,10 +875,37 @@ import UIKit
         XCTAssertLessThanOrEqual(toggle.frame.maxY, done.frame.minY)
         XCTAssertTrue(done.isHittable)
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "french-XXXL-scan-settings"; shot.lifetime = .keepAlways; add(shot)
+        shot.name = "\(language)-XXXL-scan-settings"; shot.lifetime = .keepAlways; add(shot)
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.buttons["scanner.shutter"].exists)
+
+        // Exercise every mode at this locale/text size, including the horizontal
+        // overflow path. Swipes stay in the mode strip, away from the page tray.
+        for mode in ["document", "whiteboard", "photo", "card"] {
+            let button = app.buttons["scanner.kind.\(mode)"]
+            for _ in 0..<4 {
+                if button.exists && button.isHittable && button.frame.maxX <= app.frame.maxX { break }
+                let y = app.buttons["scanner.kind.document"].frame.midY
+                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width * 0.85, dy: y))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                        .withOffset(CGVector(dx: app.frame.width * 0.15, dy: y)))
+            }
+            XCTAssertTrue(button.isHittable, "\(language) mode \(mode) must be reachable")
+            button.tap()
+            XCTAssertTrue(button.isSelected, "\(language) mode \(mode) must activate")
+        }
+        let recovery = app.scrollViews["scanner.camera-recovery"]
+        XCTAssertTrue(recovery.waitForExistence(timeout: 5))
+        let retry = app.buttons["scanner.camera-retry"]
+        for _ in 0..<5 {
+            if retry.isHittable && retry.frame.maxY <= recovery.frame.maxY { break }
+            recovery.swipeUp()
+        }
+        XCTAssertTrue(retry.isHittable, "Recovery action remains reachable above capture controls")
+        XCTAssertLessThanOrEqual(retry.frame.maxY, recovery.frame.maxY, "Retry must be fully inside the recovery viewport")
+        let modesShot = XCTAttachment(screenshot: app.screenshot())
+        modesShot.name = "\(language)-XXXL-scan-modes"; modesShot.lifetime = .keepAlways; add(modesShot)
     }
 
 }
