@@ -12,7 +12,7 @@ Owner: "Go ahead with next feature" (the recommended next step). `InlineTextSess
 
 | Check | Result |
 |---|---|
-| `InlineTextSessionTests` (13) alone, 20 runs, load ~500 from other sessions' work | **20/20 passed.** |
+| `InlineTextSessionTests` (12) alone, 20 runs, load ~500 from other sessions' work | **20/20 passed.** |
 | The UI-module tests (`--filter PaperNestUITests`), 3 runs, same load | **3/3 with 0 failures.** |
 | `./scripts/test.sh`, whole suite | **1,918 tests, 0 failures, 0 warnings.** |
 | App builds | Not rerun: no product code changed. |
