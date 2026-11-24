@@ -98,7 +98,13 @@ extension LibraryStore {
                 Self.put(&f, "assetName", text: s, 13)
                 // Only when set: a page whose PDF notes were not taken in
                 // goes out exactly as it did before the field existed.
-                if s.int64(14) == 1 { f["pdfNotes"] = .int(1) }
+                // Given back by an undo: an explicit no, so every device
+                // draws the file's notes again.
+                switch s.int64(14) {
+                case PDFNotesState.takenIn.rawValue: f["pdfNotes"] = .int(1)
+                case PDFNotesState.givenBack.rawValue: f["pdfNotes"] = .int(0)
+                default: break
+                }
                 return f
             }.first
         case .object:
@@ -300,16 +306,18 @@ extension LibraryStore {
                     pdf_page_index = excluded.pdf_page_index, template = excluded.template,
                     transform_json = excluded.transform_json, revision = pages.revision + 1,
                     modified_at = excluded.modified_at, deleted_at = excluded.deleted_at,
-                    -- Taken-in notes stay taken in for the same paper, whatever
-                    -- a record from a build without the field says; new paper
-                    -- takes the record's word.
+                    -- For the same paper, a record without the field (a build
+                    -- that does not know it, or a page never taken in) leaves
+                    -- the notes as they are here; a record that says yes or no
+                    -- is followed. New paper takes the record's word.
                     pdf_notes_taken_in = CASE
                         WHEN excluded.content_kind IS NOT pages.content_kind OR excluded.asset_id IS NOT pages.asset_id
                              OR excluded.pdf_page_index IS NOT pages.pdf_page_index THEN excluded.pdf_notes_taken_in
-                        ELSE max(pages.pdf_notes_taken_in, excluded.pdf_notes_taken_in) END
+                        WHEN excluded.pdf_notes_taken_in = 0 THEN pages.pdf_notes_taken_in
+                        ELSE excluded.pdf_notes_taken_in END
                 """, [.text(id), .text(itemID), v("sortKey"), v("width"), v("height"), .text(contentKind), v("assetID"),
                       v("pdfIndex"), v("template"), .text(transform), v("createdAt"), .date(timestamp), v("deletedAt"),
-                      .bool(record.int("pdfNotes") == 1)])
+                      .int(Int64(PDFNotesState(field: record.int("pdfNotes")).rawValue))])
             let after = [contentKind, assetName ?? "", record.int("pdfIndex").map(String.init) ?? "", record.string("template") ?? ""]
             if let before, before != after {
                 // Different paper: what was read off the old one must stop

@@ -1083,7 +1083,8 @@ public actor LibraryStore {
         return Page(id: PageID(rawValue: s.text(0)), itemID: ItemID(rawValue: s.text(1)), sortKey: s.text(2),
                     sourceSize: CGSize(width: s.double(3), height: s.double(4)), content: content,
                     transform: try decoder.decode(PageTransform.self, from: Data(s.text(9).utf8)), revision: s.int(10),
-                    createdAt: s.date(11), modifiedAt: s.date(12), pdfNotesTakenIn: s.bool(13))
+                    createdAt: s.date(11), modifiedAt: s.date(12),
+                    pdfNotesTakenIn: s.int64(13) == PDFNotesState.takenIn.rawValue)
     }
 
     private static func contentColumns(_ content: PageContent) -> (kind: String, assetID: String?, pdfIndex: SQLValue, template: String?) {
@@ -1111,21 +1112,26 @@ public actor LibraryStore {
     /// whole up to the comment limit, the spot held on the page, at most
     /// `maximumPDFNotesPerPage` of them, blank ones left out. Comments, so
     /// the page's revision and its search text are left alone.
-    private func insertTakenInNotes(_ notes: [PDFNote], on page: Page, at timestamp: Date) throws {
+    /// The comments made, in order; none when no note had words to keep.
+    @discardableResult
+    func insertTakenInNotes(_ notes: [PDFNote], on page: Page, at timestamp: Date) throws -> [PageObject] {
         let kept = notes.compactMap { note -> PDFNote? in
             let text = String(note.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maximumCommentLength))
             guard !text.isEmpty, let spot = note.spot.keptOn(page.sourceSize) else { return nil }
             return PDFNote(text: text, spot: spot)
         }.prefix(Self.maximumPDFNotesPerPage)
-        guard !kept.isEmpty else { return }
+        guard !kept.isEmpty else { return [] }
         let last = try objects(on: page.id).last?.zKey
         var key = last
+        var made: [PageObject] = []
         for note in kept {
             let next = try SortKey.between(key, nil)
             key = next
-            try upsertObjectRow(PageObject(pageID: page.id, zKey: next, payload: .comment(note.text, spot: note.spot),
-                                           modifiedAt: timestamp))
+            let comment = PageObject(pageID: page.id, zKey: next, payload: .comment(note.text, spot: note.spot), modifiedAt: timestamp)
+            try upsertObjectRow(comment)
+            made.append(comment)
         }
+        return made
     }
 
     func insertAssetRows(_ staged: [AssetFileStore.StagedAsset], at timestamp: Date) throws {
@@ -1172,7 +1178,7 @@ public actor LibraryStore {
                      [.optionalText(folderID?.rawValue), .optionalText(excluding?.rawValue)]) { $0.text(0) }
     }
 
-    private func touchItem(_ id: ItemID, at timestamp: Date) throws {
+    func touchItem(_ id: ItemID, at timestamp: Date) throws {
         try db.run("UPDATE items SET modified_at = ? WHERE id = ?", [.date(timestamp), .text(id.rawValue)])
     }
 

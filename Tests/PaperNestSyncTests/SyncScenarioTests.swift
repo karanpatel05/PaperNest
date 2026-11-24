@@ -435,6 +435,36 @@ import PaperNestCore
         try await expectSame(mac, pad)
     }
 
+    /// A document imported before notes were taken in has them made
+    /// editable on the Mac: the iPad gets the notes and stops drawing the
+    /// file's. Undone on the Mac, the iPad draws the file's notes again.
+    @Test func notesMadeEditableLaterAndUndoneAreFollowedEverywhere() async throws {
+        let cloud = FakeCloud()
+        let mac = try await TestDevice.syncing("Mac", cloud: cloud)
+        let pad = try await TestDevice.syncing("iPad", cloud: cloud)
+        let old = try await mac.makeDocument("Reviewed", pages: 2)
+        await sync(mac, pad)
+        let pages = try await mac.pages(old)
+        #expect(try await pad.pages(old).map(\.pdfNotesTakenIn) == [false, false])
+
+        guard case .pdfPage(let asset, let index) = pages[0].content else { Issue.record("not a PDF page"); return }
+        let change = try await mac.store.takeInPDFNotes([
+            .init(pageID: pages[0].id, asset: asset, index: index,
+                  notes: [PDFNote(text: "Check the total", spot: CommentSpot(x: 312, y: 380))]),
+        ], in: old.id)
+        await sync(mac, pad)
+        #expect(try await pad.pages(old).map(\.pdfNotesTakenIn) == [true, false])
+        #expect(try await pad.store.objects(on: pages[0].id).compactMap(\.commentText) == ["Check the total"])
+        try await expectSame(mac, pad)
+
+        try await mac.store.revertPDFNotesTakeIn(change)
+        await sync(mac, pad)
+        #expect(try await pad.pages(old).map(\.pdfNotesTakenIn) == [false, false])
+        #expect(try await pad.store.objects(on: pages[0].id).isEmpty)
+        #expect(pad.sync.conflicts.isEmpty && mac.sync.conflicts.isEmpty)
+        try await expectSame(mac, pad)
+    }
+
     @Test func aDeletedPageIsKeptAsATombstoneWhileSyncIsOn() async throws {
         let cloud = FakeCloud()
         let pad = try await TestDevice.syncing("iPad", cloud: cloud)

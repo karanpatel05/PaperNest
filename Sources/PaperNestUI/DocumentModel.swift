@@ -1501,6 +1501,60 @@ final class DocumentModel {
         undoManager?.setActionName(L10n.commentAction)
     }
 
+    // MARK: - A PDF's own notes, in a document imported before they were taken in
+
+    /// How many notes this document's file still draws as icons that cannot
+    /// be edited: a PDF imported before notes were taken in at import.
+    func pdfNotesWaiting() async -> Int {
+        guard let store, let pages = try? await store.pages(of: itemID) else { return 0 }
+        return await PDFNotesInLibrary.waiting(in: pages, store: store).reduce(0) { $0 + $1.notes.count }
+    }
+
+    /// Makes them PaperNest's own notes, each where its icon sat, as a new
+    /// import would; undone as one. Returns how many pages took notes in.
+    @discardableResult
+    func takeInPDFNotes(undoManager: UndoManager?) async throws -> Int {
+        await finishPendingHistory()
+        guard let store, let parent = try await store.item(itemID), !parent.isDeleted else { throw StoreError.pageNotFound }
+        let found = await PDFNotesInLibrary.waiting(in: try await store.pages(of: itemID), store: store)
+        let change = try await store.takeInPDFNotes(found, in: itemID)
+        guard !change.pages.isEmpty else { return 0 }
+        registerPDFNotesUndo(change, reverting: true, undoManager: undoManager)
+        historyDidChange()
+        await load()
+        await loadSelectedPageObjects()
+        session.didChange()
+        return change.pages.count
+    }
+
+    private func registerPDFNotesUndo(_ change: LibraryStore.PDFNotesTakeIn, reverting: Bool, undoManager: UndoManager?) {
+        undoManager?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated {
+                model.registerPDFNotesUndo(change, reverting: !reverting, undoManager: undoManager)
+                model.enqueueHistory(undoManager: undoManager) {
+                    do {
+                        guard let store = model.store else { throw StoreError.pageNotFound }
+                        if reverting {
+                            try await store.revertPDFNotesTakeIn(change)
+                        } else {
+                            try await store.reapplyPDFNotesTakeIn(change)
+                        }
+                        await model.load()
+                        await model.loadSelectedPageObjects()
+                        model.session.didChange()
+                        return true
+                    } catch {
+                        await model.load()
+                        await model.loadSelectedPageObjects()
+                        model.presentedError = PresentedError(title: L10n.genericErrorTitle, message: L10n.commentHistoryChanged)
+                        return false
+                    }
+                }
+            }
+        }
+        undoManager?.setActionName(L10n.pdfNotesUndoAction)
+    }
+
     // MARK: - Notebook template pages
 
     func appendNotebookPage(after expectedID: PageID, undoManager: UndoManager?) async throws {

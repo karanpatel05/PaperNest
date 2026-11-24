@@ -18,6 +18,9 @@ final class ThumbnailCache {
         /// The ink editor shows the page without its ink.
         let includesInk: Bool
         let excludedIDs: Set<PageObjectID>
+        /// Whether the file's own notes are drawn: they stop being drawn
+        /// when they are taken in, which leaves the revision as it was.
+        let notesTakenIn: Bool
 
         init(_ page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = []) {
             self.page = page.id
@@ -26,6 +29,7 @@ final class ThumbnailCache {
             self.pixelSize = ThumbnailCache.bucket(pixelSize)
             self.includesInk = includesInk
             excludedIDs = excludingObjectIDs
+            notesTakenIn = page.pdfNotesTakenIn
         }
     }
 

@@ -1489,3 +1489,9 @@
 "initials.drag" = "Tap or drag on the page to position your initials.";
 "initials.deleteNamed" = "Delete saved initials %@";
 "initials.saveThenPlace" = "Save first, then place them on your page.";
+
+/* PDF notes */
+"pdfnotes.makeEditable" = "Make File’s Notes Editable";
+"pdfnotes.makeEditable.footer" = "Notes another app left in this file can’t be edited here yet. This turns each one into a note you can edit and move, in the same place on the page.";
+"pdfnotes.undo" = "Make Notes Editable";
+"pdfnotes.failed" = "The file’s notes couldn’t be made editable. Try again.";

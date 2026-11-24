@@ -1489,3 +1489,9 @@
 "initials.drag" = "Touchez ou faites glisser sur la page pour placer vos initiales.";
 "initials.deleteNamed" = "Supprimer les initiales enregistrées %@";
 "initials.saveThenPlace" = "Enregistrez d’abord, puis placez les initiales sur la page.";
+
+/* PDF notes */
+"pdfnotes.makeEditable" = "Rendre modifiables les notes du fichier";
+"pdfnotes.makeEditable.footer" = "Les notes laissées dans ce fichier par une autre app ne sont pas encore modifiables ici. Chacune devient une note que vous pouvez modifier et déplacer, au même endroit de la page.";
+"pdfnotes.undo" = "Rendre les notes modifiables";
+"pdfnotes.failed" = "Les notes du fichier n’ont pas pu être rendues modifiables. Réessayez.";

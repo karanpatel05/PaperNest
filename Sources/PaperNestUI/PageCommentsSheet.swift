@@ -11,10 +11,24 @@ struct PageCommentsSheet: View {
     @State private var draft: PageCommentDraft?
     @State private var failed = false
     @State private var available = false
+    /// Notes the file still draws that cannot be edited (a PDF imported
+    /// before notes were taken in at import), across the whole document.
+    @State private var notesWaiting = 0
+    @State private var takingIn = false
+    @State private var takeInFailed = false
 
     var body: some View {
         NavigationStack {
             Form {
+                if notesWaiting > 0 {
+                    Section {
+                        addRow(L10n.pdfNotesMakeEditable, symbol: "square.and.arrow.down.on.square", id: "comment-take-in-notes") {
+                            Task { await takeIn() }
+                        }
+                        .accessibilityValue(Text(verbatim: "\(notesWaiting)"))
+                        .disabled(takingIn)
+                    } footer: { Text(L10n.pdfNotesMakeEditableFooter).foregroundStyle(Color.primary) }
+                }
                 Section {
                     addRow(L10n.commentAdd, symbol: "plus.bubble", id: "comment-add") {
                         draft = PageCommentDraft(model: model, pageID: pageID, original: nil, undoManager: undoManager)
@@ -87,6 +101,9 @@ struct PageCommentsSheet: View {
             .alert(L10n.genericErrorTitle, isPresented: $failed) {
                 Button(L10n.ok) {}
             } message: { Text(L10n.commentPageUnavailable) }
+            .alert(L10n.genericErrorTitle, isPresented: $takeInFailed) {
+                Button(L10n.ok) {}
+            } message: { Text(L10n.pdfNotesFailed) }
         }
         .toolPanelAppearance()
         #if os(macOS)
@@ -116,12 +133,25 @@ struct PageCommentsSheet: View {
         .disabled(!available || model.isChangingNotebookPage)
     }
 
+    private func takeIn() async {
+        takingIn = true
+        defer { takingIn = false }
+        do {
+            try await model.takeInPDFNotes(undoManager: undoManager)
+        } catch {
+            takeInFailed = true
+        }
+    }
+
     private func reload() async {
         do {
             let loaded = try await model.comments(on: pageID)
             guard !Task.isCancelled else { return }
             comments = loaded
             available = true
+            let waiting = await model.pdfNotesWaiting()
+            guard !Task.isCancelled else { return }
+            notesWaiting = waiting
         } catch {
             guard !Task.isCancelled else { return }
             available = false
