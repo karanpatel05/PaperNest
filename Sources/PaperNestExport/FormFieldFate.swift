@@ -53,6 +53,19 @@ extension Exporter {
     }
 
     /// Whether a PDF's catalog lists any form field.
+    /// Whether this export keeps a form's fields but not its own scripts:
+    /// the untouched original rewritten by PDFKit (a password, limits on
+    /// readers, or both), whose save drops every JavaScript action, from a
+    /// form that has some (`PDFForm.carriesScripts`). The untouched export
+    /// with neither hands the original back, scripts and all; a redrawn one
+    /// keeps neither fields nor scripts, which `formFieldFate` already says.
+    public func formScriptsDropped(of pages: [Page], options: ExportOptions, password: String?) async throws -> Bool {
+        guard password != nil || options.readerPermissions.isRestricted, let first = pages.first else { return false }
+        guard try await formFieldFate(of: pages, options: options, password: password) == .kept,
+              let data = try await renderer.sourcePDFData(for: first) else { return false }
+        return PDFForm.carriesScripts(in: data)
+    }
+
     static func hasFormFields(_ data: Data) -> Bool {
         guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
               let catalog = document.catalog else { return false }

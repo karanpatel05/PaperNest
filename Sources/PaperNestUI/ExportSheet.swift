@@ -99,6 +99,8 @@ struct ExportSheet: View {
     @State private var preview: ExportPreview?
     /// Whether a form's fillable fields survive this export, as the writer decides it.
     @State private var formFate: FormFieldFate = .notApplicable
+    /// Fields kept, but the form's own scripts not (PDFKit's rewrite).
+    @State private var formScriptsDropped = false
 
     /// What the fate of a form's fields depends on: the options the export
     /// would use (its marks included), the pages, and whether there is a password.
@@ -352,7 +354,13 @@ struct ExportSheet: View {
         guard chosen.map(\.id) == request.pages else { return }
         let fate = (try? await exporter.formFieldFate(of: chosen, options: request.options, password: request.password))
             ?? .notApplicable
-        if !Task.isCancelled { formFate = fate }
+        let dropped = fate == .kept
+            ? ((try? await exporter.formScriptsDropped(of: chosen, options: request.options, password: request.password)) ?? false)
+            : false
+        if !Task.isCancelled {
+            formFate = fate
+            formScriptsDropped = dropped
+        }
     }
 
     @ViewBuilder
@@ -364,6 +372,11 @@ struct ExportSheet: View {
             Text(L10n.exportFormFieldsKept)
                 .accessibilityIdentifier("export-form-fields")
                 .accessibilityValue(Text(verbatim: "kept"))
+            if formScriptsDropped {
+                Text(L10n.exportFormScriptsDropped)
+                    .foregroundStyle(.orange)
+                    .accessibilityIdentifier("export-form-scripts")
+            }
         case .lost:
             Text(L10n.exportFormFieldsLost)
                 .foregroundStyle(.orange)

@@ -284,9 +284,15 @@ extension SyntheticDocuments {
         public var rawOptions: String?
         /// A radio group's own `/Opt`, written as is.
         public var radioOpt: String?
+        /// The field's formatting script (`/AA /F`, JavaScript), as Acrobat
+        /// writes one for a date field: `AFDate_FormatEx("mm/dd/yyyy");`.
+        public var script: String?
+        /// Written as a stream object rather than a string, as many forms do.
+        public var scriptInStream: Bool
 
         public init(type: String = "Tx", name: String, value: String = "", flags: Int = 0,
-                    widgetCount: Int = 1, options: [String]? = nil, rawOptions: String? = nil, radioOpt: String? = nil) {
+                    widgetCount: Int = 1, options: [String]? = nil, rawOptions: String? = nil, radioOpt: String? = nil,
+                    script: String? = nil, scriptInStream: Bool = false) {
             self.type = type
             self.name = name
             self.value = value
@@ -295,6 +301,8 @@ extension SyntheticDocuments {
             self.options = options
             self.rawOptions = rawOptions
             self.radioOpt = radioOpt
+            self.script = script
+            self.scriptInStream = scriptInStream
         }
 
         var isRadio: Bool { type == "Btn" && flags & 32768 != 0 }
@@ -344,6 +352,13 @@ extension SyntheticDocuments {
         }
         // The radio buttons' looks: a filled square when on, nothing when off.
         let onLook = nextObject, offLook = nextObject + 1
+        // Scripts kept as streams come after the looks.
+        var scriptIDs: [Int: Int] = [:]
+        var nextScript = nextObject + (fields.contains(where: \.isRadio) ? 2 : 0)
+        for (index, field) in fields.enumerated() where field.script != nil && field.scriptInStream {
+            scriptIDs[index] = nextScript
+            nextScript += 1
+        }
         let fieldRefs = (parentID.map { [$0] } ?? fieldIDs).map { "\($0) 0 R" }.joined(separator: " ")
         let annotationRefs = widgetIDs.flatMap { $0 }.map { "\($0) 0 R" }.joined(separator: " ")
         var objects: [String] = [
@@ -376,8 +391,13 @@ extension SyntheticDocuments {
                 continue
             }
             let options = field.rawOptions ?? (field.options ?? ["One", "Two"]).map(pdfText).joined(separator: " ")
+            let script: String = if let text = field.script {
+                " /AA << /F << /S /JavaScript /JS " + (scriptIDs[index].map { "\($0) 0 R" } ?? "(" + text
+                    .replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "(", with: "\\(")
+                    .replacingOccurrences(of: ")", with: "\\)") + ")") + " >> >>"
+            } else { "" }
             let attributes = "/FT /\(field.type) /T \(pdfText(field.name)) /V \(pdfText(field.value)) /Ff \(field.flags) /DA (/Helv 12 Tf 0 g)"
-                + (field.type == "Ch" ? " /Opt [\(options)]" : "")
+                + (field.type == "Ch" ? " /Opt [\(options)]" : "") + script
                 + (cyclicFieldTree && index == 0 ? " /Kids [\(fieldIDs[index]) 0 R]" : "")
                 + parentRef
             if field.widgetCount > 1 {
@@ -397,6 +417,10 @@ extension SyntheticDocuments {
             let square = "0 0 0 rg 4 4 12 12 re f"
             objects.append("<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length \(square.utf8.count) >>\nstream\n\(square)\nendstream")
             objects.append("<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream")
+        }
+        for (index, field) in fields.enumerated() where scriptIDs[index] != nil {
+            let text = field.script ?? ""
+            objects.append("<< /Length \(text.utf8.count) >>\nstream\n\(text)\nendstream")
         }
 
         var out = Data("%PDF-1.7\n".utf8)

@@ -1495,3 +1495,12 @@
 "pdfnotes.makeEditable.footer" = "Las notas que otra app dejó en este archivo aún no se pueden editar aquí. Cada una se convierte en una nota que puedes editar y mover, en el mismo lugar de la página.";
 "pdfnotes.undo" = "Hacer editables las notas";
 "pdfnotes.failed" = "No se pudieron hacer editables las notas del archivo. Inténtalo de nuevo.";
+
+/* Form dates */
+"form.date.choose" = "Elegir una fecha";
+"form.date.label" = "Fecha";
+"form.date.writtenAs" = "Se escribe como %@";
+"form.date.clear" = "Borrar";
+"form.date.notADate" = "No es una fecha con el formato de este formulario (%@).";
+"form.scripts.dropped" = "Este formulario da formato, comprueba o suma sus campos con scripts propios. La copia rellenada conserva tus respuestas y sus campos, pero no esos scripts.";
+"export.form.scriptsDropped" = "Los scripts propios del formulario (formatos de fecha, comprobaciones, totales) no se conservan al escribirlo con contraseña o límites.";

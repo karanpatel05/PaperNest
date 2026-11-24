@@ -12,6 +12,9 @@ import SwiftUI
     private(set) var fields: [FormField] = []
     var values: [String: FormValue] = [:]
     private(set) var editableNames = Set<String>()
+    /// The form formats, checks or totals with scripts of its own, which the
+    /// filled copy will not keep (PDFKit's save drops them).
+    private(set) var carriesScripts = false
     var name = ""
     var failed = false
     var savedName: String?
@@ -43,6 +46,7 @@ import SwiftUI
             guard let url = output.files.first else { throw FormError.writeFailed }
             let bytes = try Data(contentsOf: url)
             let discovered = try await PDFFormWorker.run { try PDFForm.fields(in: bytes) }
+            carriesScripts = try await PDFFormWorker.run { PDFForm.carriesScripts(in: bytes) }
             // Repeated widgets share one value. Present their field once, on its first page.
             var names = Set<String>()
             fields = discovered.filter { names.insert($0.name).inserted }
@@ -65,7 +69,7 @@ import SwiftUI
         switch field.kind {
         case .checkbox: .checked(field.value == "on")
         case .choice, .radio: .choice(field.value)
-        case .text, .other: .text(field.value)
+        case .text, .date, .other: .text(field.value)
         }
     }
 
@@ -153,6 +157,13 @@ struct PDFFormSheet: View {
                                 .accessibilityIdentifier("form-copy-name")
                                 .disabled(draft.savedName != nil)
                         } footer: { Text(L10n.formCopyHelp) }
+                        if draft.carriesScripts {
+                            Section {
+                                Label(L10n.formScriptsDropped, systemImage: "exclamationmark.circle")
+                                    .font(.app(.callout))
+                                    .accessibilityIdentifier("form-scripts-note")
+                            }
+                        }
                         ForEach(Array(Set(draft.fields.map(\.pageIndex))).sorted(), id: \.self) { page in
                             Section(L10n.pageLabel(page + 1, of: draft.pageCount)) {
                                 ForEach(draft.fields.filter { $0.pageIndex == page }, id: \.name) { field in
@@ -232,6 +243,8 @@ struct PDFFormSheet: View {
                 Text(verbatim: field.value)
                 Text(L10n.formUnsupported).font(.app(.caption)).foregroundStyle(.secondary)
             }.accessibilityIdentifier("form-unsupported-\(field.name)")
+        } else if case .date(let pattern) = field.kind, let format = PDFDateFormat(pattern) {
+            dateRow(field, format)
         } else if let options = Self.options(of: field) {
             choiceRows(field, options)
         } else if field.isCheckbox {
@@ -247,6 +260,44 @@ struct PDFFormSheet: View {
                 }, set: { draft.values[field.name] = .text($0) }), axis: .vertical)
                 .focused($focusedField, equals: "field-" + field.name)
                 .lineLimit(1...5).accessibilityIdentifier("form-field-\(field.name)")
+            }
+        }
+    }
+
+    /// A date field: a date picker, written into the field in the form's own
+    /// pattern, which is shown so nobody wonders why the field reads
+    /// "11/23/2026" when the picker says 23 Nov. Text that is no date in the
+    /// pattern is shown as it is, and Choose a Date replaces it with today.
+    @ViewBuilder private func dateRow(_ field: FormField, _ format: PDFDateFormat) -> some View {
+        let text = Binding<String>(get: {
+            if case .text(let value) = draft.values[field.name] { return value }; return ""
+        }, set: { draft.values[field.name] = .text($0) })
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: field.name).font(.app(.headline))
+            if let date = format.date(from: text.wrappedValue) {
+                DatePicker(L10n.formDateLabel, selection: Binding(get: { date }, set: { text.wrappedValue = format.string(from: $0) }),
+                           displayedComponents: .date)
+                    .accessibilityIdentifier("form-date-\(field.name)")
+                HStack(spacing: 12) {
+                    Text(L10n.formDateWrittenAs(text.wrappedValue))
+                        .font(.app(.caption)).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("form-date-written-\(field.name)")
+                        .accessibilityValue(Text(verbatim: text.wrappedValue))
+                    Button(L10n.formDateClear) { text.wrappedValue = "" }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("form-date-clear-\(field.name)")
+                }
+            } else {
+                if !text.wrappedValue.isEmpty {
+                    Text(verbatim: text.wrappedValue)
+                    Text(L10n.formDateNotADate(format.pattern))
+                        .font(.app(.caption)).foregroundStyle(.secondary)
+                }
+                Button(L10n.formDateChoose) { text.wrappedValue = format.string(from: Date()) }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("form-date-choose-\(field.name)")
             }
         }
     }

@@ -1,3 +1,37 @@
+## 2026-11-23 — Date fields in Fill Form, and saying when a form's own scripts are not kept (Claude, roadmap P0 item 2)
+
+Owner: "Yes go ahead" (date fields, the last form-field kind left open on 2026-11-18). iPhone, iPad and Mac share the sheets; Mac interaction was not run.
+
+**Found first, about what already shipped: PDFKit's save drops every JavaScript action of a form.** That means date formats, checks, totals and the calculation order. A probe filled a date field through PDFKit: the copy had no `JavaScript` left anywhere, in the field tree or in the duplicate widgets. So:
+- **Fill Form's copy** keeps the answers and the fields, but not the form's scripts.
+- **The export's PDFKit rewrite** of an untouched form loses them the same way: under a password, with limits on readers, or both.
+- **The untouched export with neither** hands the original bytes back and keeps them.
+
+All three are now pinned as tests, so a change in PDFKit shows up as a failure. Both sheets now say so: Fill Form shows a note when the form carries scripts, and the export sheet adds an orange line under "fields are kept" when its rewrite will drop them.
+
+**What it does**
+- **Date fields.** A text field whose formatting script is `AFDate_FormatEx("…")`, with a pattern this reads (day, month and year only), gets a date picker. The date is written in the form's own pattern, shown under the picker ("Written as 11/23/2026"), always on the Gregorian calendar. Text that is no date in the pattern is shown as it is, and Choose a Date replaces it with today.
+- **Plain text, as before:** the numbered `AFDate_Format(n)` (its table is not checked against a source), any pattern with hours, minutes or a weekday, other scripts, and a field whose facts could not be read. Month names are English, as Acrobat's scripts write them; that is not checked against Acrobat. Two-digit years pivot at 50.
+- **The copy's date field reopens as text holding the date**, its script gone with PDFKit's save. The tests assert this.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `cbffa09` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New `PDFFormScriptTests` (9, Export) | **Pass.** The facts: filling drops a field's script (string and stream) with no `JavaScript` left; the password rewrite and the limits rewrite drop it, read after the reader's password; the untouched export keeps it byte for byte. The export sheet's predicate is false for the untouched export and true on both rewrites; a form without scripts loses nothing. Scripts are found as a field's calculation, the form's calculation order, document-level scripts, a script run on opening, and a formatting script as a string or a stream. Date fields: known by the explicit pattern; the numbered call, a time, a number format and a non-script stay text; a read-only date is not fillable; filled as text, the copy's field is text; found by full name under a parent. **Mutation:** without marking a field's JavaScript, the detector and predicate tests fail. |
+| New `PDFDateFormatTests` (7, Export) | **Pass**, on UTC so the day never depends on the machine. Six patterns written and read back. Short parts are not padded. Eight patterns refused (times, weekdays, a part missing or twice). Text that is no date is not read (30 February, month 13, a wrong width, trailing space), and month names are read in any case. Two-digit years pivot at 50. Only the explicit pattern is taken from a script. A date built on the Buddhist calendar is written 2026, not 2569. |
+| Neighbouring form and export tests (`PDFForm*`, `FormFieldFate`, `ProtectedForm`, `ReaderLimits`) | **Pass** (67 in Export). |
+| New `PDFFormDateWorkflowTests` (2, UI module) | **Pass.** The session says the form carries scripts and offers its date fields. A date picked is written in the form's pattern and saved into the copy. The copy reopens with both dates, its field as text, and no scripts. A form without scripts says nothing. |
+| `./scripts/test.sh`, whole suite | **1,905 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| New iOS UI test `FormDateUITests` (3), iPhone 17 and iPad Pro 13 (M5) | **Passed on both** (second run). Fill Form shows the scripts note. `born` shows its picker, written as 02-Jan-1990. Choose a Date writes today for `due` (either side of midnight accepted), and the saved copy in the library holds it and 02-Jan-1990. The export sheet shows no caveat for the untouched export; with printing switched off it says fields are kept and adds the caveat. The French date row reads "Choisir une date". Screenshots looked at, iPhone in en and fr and the export caveat: nothing cut. The first run failed once on iPad in the test, which scrolled the page list instead of the export form beside it. |
+| Existing form and export UI tests, iPhone 17 | **6/6 passed:** `FormChoiceUITests` 1/1, `ExportPasswordUITests` 2/2 (the form-fields note), `ReaderLimitsUITests` 2/2, and `AppUITests.testPDFFormFilledCopyReopensWithFields`, with its library seeded. Not rerun on iPad. |
+
+**Not done / limits:** a restricted or already-encrypted form keeping its fields under a password is still open from 2026-11-18, and keeping a form's scripts through a PDFKit save is not possible with PDFKit. Every form here was written by the tests; no real-world form was tried. Not verified: what Acrobat shows for the dates written, VoiceOver, native Mac interaction, a real device.
+
 ## 2026-11-23 — A PDF's own notes made editable in documents already in the library (Claude, no migration)
 
 The follow-up to taking notes in at import (owner: "Yes, build it here"). A PDF imported before then still had its sticky notes drawn by the file as icons that could not be edited. Its **Comments** sheet now offers **Make File's Notes Editable** (`comment-take-in-notes`, value: the number of notes waiting), with a footer saying what it does. One tap does the whole document: each note becomes a PaperNest note pinned where its icon sat, exactly as a new import would make it, and the file's icon is no longer drawn. **Undo** gives the notes back to the file in one step; **Redo** takes them in again. The row is shown only while some page of the document has notes left to its file.

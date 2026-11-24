@@ -39,6 +39,9 @@ public enum FormValue: Hashable, Sendable {
 /// What kind of answer a field takes.
 public enum FormFieldKind: Hashable, Sendable {
     case text
+    /// A text field whose own formatting script writes a date in `format`
+    /// (`PDFDateFormat`). Filled with `.text`, the date written that way.
+    case date(format: String)
     case checkbox
     /// A dropdown, or a list choosing one: one of `options`, in the form's order.
     case choice(options: [String])
@@ -123,7 +126,9 @@ public enum PDFForm {
                 kind = .checkbox
                 value = annotation.buttonWidgetState == .onState ? "on" : "off"
             } else if annotation.widgetFieldType == .text {
-                kind = .text
+                // A date field only when the form's own script says which
+                // pattern, and it is one this reads; any doubt, plain text.
+                kind = facts[name]?.formatScript.flatMap(PDFDateFormat.init(script:)).map { .date(format: $0.pattern) } ?? .text
                 value = annotation.widgetStringValue ?? ""
             } else if let options = radioOptions(name, group, facts) {
                 kind = .radio(options: options)
@@ -312,7 +317,52 @@ public enum PDFForm {
         var hasExportNames = false
         /// The field has an `/Opt` at all.
         var hasOptions = false
+        /// Its formatting script (`/AA /F`), when it is JavaScript.
+        var formatScript: String?
+        /// Any of its actions is JavaScript (formatting, checking, a total).
+        var hasJavaScript = false
         var isReadOnly: Bool { flags & 1 != 0 }
+    }
+
+    /// Whether the form carries scripts of its own: a field's formatting,
+    /// checking or total, the form's calculation order, scripts for the
+    /// whole document, or one run on opening. **PDFKit's save drops every
+    /// one** (measured: `filled` and the export's PDFKit rewrite leave no
+    /// JavaScript), so a filled copy, or an untouched form exported with a
+    /// password or limits, keeps the answers and the fields but not these.
+    /// False for a file this cannot read: nothing is claimed about it.
+    public static func carriesScripts(in data: Data) -> Bool {
+        guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
+              let catalog = document.catalog else { return false }
+        return withExtendedLifetime(document) {
+            if let facts = try? fieldFacts(in: data), facts.values.contains(where: \.hasJavaScript) { return true }
+            var form: CGPDFDictionaryRef?, order: CGPDFArrayRef?
+            if CGPDFDictionaryGetDictionary(catalog, "AcroForm", &form), let form,
+               CGPDFDictionaryGetArray(form, "CO", &order), let order, CGPDFArrayGetCount(order) > 0 { return true }
+            var names: CGPDFDictionaryRef?, scripts: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(catalog, "Names", &names), let names,
+               CGPDFDictionaryGetDictionary(names, "JavaScript", &scripts), scripts != nil { return true }
+            var opening: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(catalog, "OpenAction", &opening), let opening, isJavaScript(opening) { return true }
+            return false
+        }
+    }
+
+    private static func isJavaScript(_ action: CGPDFDictionaryRef) -> Bool {
+        var type: UnsafePointer<Int8>?
+        return CGPDFDictionaryGetName(action, "S", &type) && type.map { String(cString: $0) } == "JavaScript"
+    }
+
+    /// An action's script text, kept as a string or a stream.
+    private static func scriptText(of action: CGPDFDictionaryRef) -> String? {
+        var text: CGPDFStringRef?, stream: CGPDFStreamRef?
+        if CGPDFDictionaryGetString(action, "JS", &text), let text { return CGPDFStringCopyTextString(text) as String? }
+        if CGPDFDictionaryGetStream(action, "JS", &stream), let stream {
+            var format = CGPDFDataFormat.raw
+            guard let data = CGPDFStreamCopyData(stream, &format) as Data? else { return nil }
+            return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
+        }
+        return nil
     }
 
     /// Read from the original dictionaries: PDFKit can report a checkbox's
@@ -347,6 +397,19 @@ public enum PDFForm {
             var fact = facts[name] ?? FieldFacts()
             fact.flags |= Int(flags)
             fact.type = fact.type ?? type
+            var actions: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(field, "AA", &actions), let actions {
+                var found: [(String, CGPDFDictionaryRef)] = []
+                CGPDFDictionaryApplyBlock(actions, { key, value, _ in
+                    var action: CGPDFDictionaryRef?
+                    if CGPDFObjectGetValue(value, .dictionary, &action), let action { found.append((String(cString: key), action)) }
+                    return true
+                }, nil)
+                for (trigger, action) in found where isJavaScript(action) {
+                    fact.hasJavaScript = true
+                    if trigger == "F" { fact.formatScript = scriptText(of: action) }
+                }
+            }
             var options: CGPDFArrayRef?
             if CGPDFDictionaryGetArray(field, "Opt", &options), let options {
                 fact.hasOptions = true

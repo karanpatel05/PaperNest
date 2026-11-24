@@ -1495,3 +1495,12 @@
 "pdfnotes.makeEditable.footer" = "Notes another app left in this file can’t be edited here yet. This turns each one into a note you can edit and move, in the same place on the page.";
 "pdfnotes.undo" = "Make Notes Editable";
 "pdfnotes.failed" = "The file’s notes couldn’t be made editable. Try again.";
+
+/* Form dates */
+"form.date.choose" = "Choose a Date";
+"form.date.label" = "Date";
+"form.date.writtenAs" = "Written as %@";
+"form.date.clear" = "Clear";
+"form.date.notADate" = "Not a date in this form's own pattern (%@).";
+"form.scripts.dropped" = "This form formats, checks or adds up its fields with scripts of its own. The filled copy keeps your answers and its fields, but not those scripts.";
+"export.form.scriptsDropped" = "The form's own scripts (date formats, checks, totals) are not kept when it is written with a password or limits.";
