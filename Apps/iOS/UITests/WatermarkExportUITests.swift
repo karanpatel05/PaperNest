@@ -29,6 +29,13 @@ import PaperNestStore
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
             + extra
         app.launch()
+        // The launch options that open the document and its export sheet
+        // give up quietly when the library is not ready yet (seen under heavy
+        // load, 2026-11-23): one more launch, then a failure.
+        if !app.buttons["export-format-pdf"].waitForExistence(timeout: 30) {
+            app.terminate()
+            app.launch()
+        }
         XCTAssertTrue(app.buttons["export-format-pdf"].waitForExistence(timeout: 30), "the export sheet did not open")
         return app
     }
@@ -40,7 +47,12 @@ import PaperNestStore
     /// form never flies past the element; and if it does go past, the next
     /// drags come back for it. A drag that leaves the element where it was
     /// means the form is already at its end that way, so the next drags go
-    /// the other way; if it will not move either way, it stops.
+    /// the other way; if it will not move either way, it stops. A row the
+    /// form has not built yet is not there at all: after twenty drags
+    /// without seeing it (French at the largest text size needs more than
+    /// twelve to reach the tiles), the search turns round (the form grew a section
+    /// above the watermark on 2026-11-23, and a row that used to be built
+    /// below the chosen tile no longer was).
     /// `margin`: how far above the bottom bar the element must end. A
     /// slider dragged as the last row, about 30 points above the bar on an
     /// iPad, did not take XCUITest's drag (round 3, two runs); higher up it
@@ -51,7 +63,8 @@ import PaperNestStore
         var seen = false
         var lastMinY: CGFloat?
         var turnsAtAnEnd = 0
-        for _ in 0..<16 {
+        var dragsUnseen = 0
+        for _ in 0..<50 {
             if element.exists {
                 let frame = element.frame
                 // The close button is the top bar's own, so it is never below it.
@@ -68,6 +81,9 @@ import PaperNestStore
                 upward.toggle()
                 seen = false
                 lastMinY = nil
+            } else {
+                dragsUnseen += 1
+                if dragsUnseen == 20 { upward.toggle() }
             }
             dragForm(in: app, upward: upward)
         }
