@@ -5,8 +5,17 @@ import PaperNestCore
 extension LibraryStore {
     /// Places every stroke in one transaction, against the exact previewed page.
     /// `target` is normalized to the displayed crop/rotation, not the source.
+    ///
+    /// `captions` — a printed name, today's date — are placed in the same
+    /// write as typed text boxes, one line each under the signature
+    /// (`SignatureCaptions`), so one undo takes all of it away. Refused on a
+    /// turned page: a text box is drawn upright in the page's source, which
+    /// would read sideways there.
     public func placeSignature(_ signature: SavedSignature, on expected: Page,
-                               target: NormalizedRect) throws -> (page: Page, objects: [PageObject]) {
+                               target: NormalizedRect, captions: [String] = []) throws -> (page: Page, objects: [PageObject]) {
+        let lines = captions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard lines.allSatisfy({ !$0.isEmpty && $0.count <= 200 }),
+              lines.isEmpty || expected.transform.rotation == .none else { throw StoreError.invalidPlacement }
         guard [target.x, target.y, target.width, target.height].allSatisfy(\.isFinite),
               target.x >= 0, target.y >= 0, target.width > 0, target.height > 0,
               target.x + target.width <= 1, target.y + target.height <= 1,
@@ -24,7 +33,7 @@ extension LibraryStore {
             guard page == expected else { throw StoreError.pageObjectsChanged }
             var key = try objects(on: page.id).last?.zKey
             let timestamp = Date()
-            let objects = try signature.placed(in: target, on: page.geometry.pageSize).map { stroke in
+            var objects = try signature.placed(in: target, on: page.geometry.pageSize).map { stroke in
                 var sourceStroke = stroke
                 sourceStroke.points = stroke.points.map { point in
                     let source = CGPoint(x: point.x, y: point.y).applying(page.geometry.pageToSource)
@@ -36,6 +45,18 @@ extension LibraryStore {
                 let nextKey = try SortKey.between(key, nil)
                 key = nextKey
                 return PageObject(pageID: page.id, zKey: nextKey, payload: .ink(sourceStroke), modifiedAt: timestamp)
+            }
+            let pageSize = page.geometry.pageSize
+            let frames = SignatureCaptions.frames(count: lines.count, under: target.denormalized(in: pageSize), pageSize: pageSize)
+            for (text, frame) in zip(lines, frames) {
+                // Not turned (refused above), so page to source is a move and
+                // a scale at most: the box stays a box.
+                let source = frame.applying(page.geometry.pageToSource)
+                let nextKey = try SortKey.between(key, nil)
+                key = nextKey
+                objects.append(PageObject(pageID: page.id, zKey: nextKey,
+                                          payload: .text(TextBox(frame: source, text: text, fontSize: SignatureCaptions.fontSize(for: pageSize))),
+                                          modifiedAt: timestamp))
             }
             return (try applyObjectChanges(on: page.id, saving: objects, deleting: []), objects)
         }

@@ -1,3 +1,34 @@
+## 2026-11-24 — Today's date and a printed name placed with a signature (Claude, roadmap P0 item 3)
+
+Owner: "Go ahead with next feature". The roadmap's last open signing item reads "Add date, name, and text fields". The existing pieces were checked first:
+- The text stamp's "Add Today's Date" makes a rubber-stamp graphic (PAID, RECEIVED), not a date line beside a signature.
+- Typed text boxes exist through the Text tool, which already covers "text fields".
+- What was missing was a date and a name placed with the signature. iPhone, iPad and Mac share the Sign panel; Mac interaction was not run.
+
+**What it does**
+- **Two switches under the placement preview:** Add Today's Date and Add Printed Name. The name starts as the chosen signature's saved name (people mostly save it under their own) and can be edited before placing. No new store was added for a name.
+- **Ordinary typed text boxes,** one line each under the signature, or above it at the foot of the page, as wide as the signature but at least a third of the page, and never off it.
+- **The same store write as the ink,** so one undo takes all of it away. The preview shows the lines in place.
+- **The date is written the reader's way** (long style).
+- **Off on a turned page,** with a note saying why. A text box is drawn upright in the page's source, so it would read sideways there; the store refuses it too. A cropped page is fine.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `7875807` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New `SignatureCaptionsTests` (3, Core) | **Pass.** One line each under the signature, at least a third of the page wide, at about 12 pt on Letter. At the foot of a page they go above. They stay on the page, and the type is never under 9 pt. |
+| New `SignatureCaptionStoreTests` (4, Store) | **Pass.** The name (trimmed) and date are placed under the signature in one write (the revision moves by one, three objects). On a cropped page the boxes are in source space, moved by the crop. On a turned page captions are refused with nothing written, while the signature alone still places. An empty caption is refused. |
+| New `SignatureCaptionWorkflowTests` (2, UI module) | **Pass.** The name starts as the signature's. Both lines are placed with the ink, and one undo empties the page. A turned page takes the signature alone, with the switches' lines dropped. |
+| `./scripts/test.sh`, whole suite | **1,914 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| New iOS UI test `SignatureCaptionUITests` (2), iPhone 17 and iPad Pro 13 (M5) | **Passed on both** (second run). Both switches are turned on, the name field reads Ana Ruiz, and Place Signature is tapped. In the library: three objects, the text "Ana Ruiz" and today's date (either side of midnight). The French switches read "Ajouter la date du jour". Screenshots looked at in en and fr on a phone: the lines under the signature in the preview, "24 novembre 2026" in French, nothing cut. The first run failed in the test: a swipe in the panel's middle landed on the placement preview, which moves the signature; the test now drags along the panel's edge. It also found a custom VoiceOver value on the date switch hiding its on/off state, now removed. |
+| Existing signature and initials UI tests, iPhone 17 | **Pass.** `AppUITests.testSavedSignaturePlacesAndSurvivesReopen` (83.8 s) and `InitialsUITests` 2/2. `EditorWorkspaceUITests.testFrenchSignatureAtLargestTextSize` failed once at its first check, the editor loading within 20 s after launch, before the Sign panel opened. It **passed when run again alone** (43.0 s). Not rerun on iPad. |
+
+**Not verified:** VoiceOver, native Mac interaction, a real device. Lines on a turned page are not offered.
+
 ## 2026-11-24 — Comments footer: what an export carries (Claude)
 
 The footer under every Comments sheet said comments are never included in PDF or image exports. That was wrong: a PDF export's **Include Comments** puts them in as notes. It became misleading right under the new **Make File's Notes Editable** button, which turns a file's notes into comments. One key, `comments.privacy`, now reads "Comments stay in PaperNest. A PDF export includes them only when “Include Comments” is on. Image exports never do." (fr and es to match; French with no-break spaces inside « »). Checked against the code: only the PDF path adds comments (`Exporter`, `options.includesComments`), and the toggle appears only for PDF.

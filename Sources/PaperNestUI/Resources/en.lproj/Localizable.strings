@@ -1504,3 +1504,9 @@
 "form.date.notADate" = "Not a date in this form's own pattern (%@).";
 "form.scripts.dropped" = "This form formats, checks or adds up its fields with scripts of its own. The filled copy keeps your answers and its fields, but not those scripts.";
 "export.form.scriptsDropped" = "The form's own scripts (date formats, checks, totals) are not kept when it is written with a password or limits.";
+
+/* Signature captions */
+"signature.caption.date" = "Add Today’s Date";
+"signature.caption.name" = "Add Printed Name";
+"signature.caption.nameField" = "Printed name";
+"signature.caption.turned" = "The date and name can’t go on a turned page: they would read sideways.";

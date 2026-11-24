@@ -1504,3 +1504,9 @@
 "form.date.notADate" = "No es una fecha con el formato de este formulario (%@).";
 "form.scripts.dropped" = "Este formulario da formato, comprueba o suma sus campos con scripts propios. La copia rellenada conserva tus respuestas y sus campos, pero no esos scripts.";
 "export.form.scriptsDropped" = "Los scripts propios del formulario (formatos de fecha, comprobaciones, totales) no se conservan al escribirlo con contraseña o límites.";
+
+/* Signature captions */
+"signature.caption.date" = "Añadir la fecha de hoy";
+"signature.caption.name" = "Añadir el nombre impreso";
+"signature.caption.nameField" = "Nombre impreso";
+"signature.caption.turned" = "La fecha y el nombre no pueden ir en una página girada, se leerían de lado.";

@@ -1504,3 +1504,9 @@
 "form.date.notADate" = "Ce n’est pas une date au format de ce formulaire (%@).";
 "form.scripts.dropped" = "Ce formulaire met en forme, vérifie ou additionne ses champs avec ses propres scripts. La copie remplie garde vos réponses et ses champs, mais pas ces scripts.";
 "export.form.scriptsDropped" = "Les scripts propres au formulaire (formats de date, vérifications, totaux) ne sont pas conservés avec un mot de passe ou des limites.";
+
+/* Signature captions */
+"signature.caption.date" = "Ajouter la date du jour";
+"signature.caption.name" = "Ajouter le nom en lettres";
+"signature.caption.nameField" = "Nom en lettres";
+"signature.caption.turned" = "La date et le nom ne peuvent pas aller sur une page tournée, ils se liraient de travers.";

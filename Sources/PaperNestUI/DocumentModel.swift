@@ -380,13 +380,15 @@ final class DocumentModel {
         session.didChange()
     }
 
-    /// A placed signature is ordinary editable ink; all its strokes share one undo step.
-    func placeSignature(_ signature: SavedSignature, on page: Page, target: NormalizedRect,
+    /// A placed signature is ordinary editable ink; all its strokes share one
+    /// undo step, with any `captions` (a printed name, today's date) placed
+    /// under it as typed text in the same write.
+    func placeSignature(_ signature: SavedSignature, on page: Page, target: NormalizedRect, captions: [String] = [],
                         undoManager: UndoManager?) async throws {
         try SubscriptionStore.shared.require(.signature)
         await finishPendingHistory()
         guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
-        let result = try await store.placeSignature(signature, on: page, target: target)
+        let result = try await store.placeSignature(signature, on: page, target: target, captions: captions)
         replace(result.page)
         let change = InkChange(pageID: page.id, saved: result.objects, replaced: [], deleted: [])
         registerInkUndo(change.inverse, undoManager: undoManager, actionName: L10n.signaturePlace)

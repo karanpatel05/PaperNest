@@ -58,6 +58,16 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — today's date and a printed name placed with a signature (roadmap P0 item 3), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Under the Sign panel's placement preview there are two switches, **Add Today's Date** and **Add Printed Name**. The name starts as the chosen signature's saved name and can be edited before placing.
+- **How they are placed.** Ordinary typed text boxes, one line each under the signature, or above it when it sits at the foot of the page (`SignatureCaptions`). They go in the same store write as the ink (`placeSignature(_:on:target:captions:)`), so one undo takes all of it away, and the preview shows them in place.
+- **Today's date** is written the reader's way (long style: "November 24, 2026", "24 novembre 2026").
+- **Off on a turned page,** with a note saying why. A text box is drawn upright in the page's source, so it would read sideways there; the store refuses captions on a turned page too. A cropped page is fine: the boxes are moved into source space.
+- **Text fields** of the roadmap item are the existing Text tool; nothing new was needed there.
+- New: `Sources/PaperNestCore/SignatureCaptions.swift`, `Sources/PaperNestUI/SignatureCaptionStrings.swift`, tests `SignatureCaptionsTests`, `SignatureCaptionStoreTests`, `SignatureCaptionWorkflowTests`, `Apps/iOS/UITests/SignatureCaptionUITests.swift`.
+- Edited: `SignaturePlacement.swift`, `DocumentModel.swift` (`placeSignature` takes `captions`), `SignatureSheet.swift`, and a "Signature captions" block in the three strings files.
+- **For Codex:** the identifiers are `signature-add-date`, `signature-add-name` (switches) and `signature-printed-name`.
+- **Not verified:** VoiceOver, Mac interaction, a real device, and text boxes on a turned page (not offered).
+
 **Claude released — the Comments footer's export sentence (owner: "Yes fix it here"), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** `comments.privacy` in en/fr/es no longer says comments are never exported: a PDF export includes them only with Include Comments on, and image exports never do. Only that line of each strings file changed; Codex's uncommitted string edits were left out (blobs built from HEAD).
 
 **Claude released — date fields in Fill Form, and saying when a form's own scripts are not kept (roadmap P0 item 2), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.**

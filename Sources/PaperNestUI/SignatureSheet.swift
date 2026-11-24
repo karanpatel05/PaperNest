@@ -25,6 +25,23 @@ import SwiftUI
     /// saved as, and where a placement starts.
     private(set) var kind: SignatureKind = .signature
     var target = SignatureKind.signature.defaultPlacement
+    /// Typed lines placed under the signature: today's date, a printed name.
+    var addsDate = false
+    var addsName = false
+    /// Starts as the chosen signature's name, which is what most people
+    /// type there; editable before placing.
+    var printedName = ""
+    /// Today, as the reader writes dates.
+    var today: String { Date().formatted(date: .long, time: .omitted) }
+    /// A text box is drawn upright in the page's source, so on a turned page
+    /// it would read sideways: no lines there.
+    var canAddCaptions: Bool { page.transform.rotation == .none }
+    /// The lines to place, in order: the name, then the date.
+    var captions: [String] {
+        guard canAddCaptions else { return [] }
+        let name = printedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (addsName && !name.isEmpty ? [name] : []) + (addsDate ? [today] : [])
+    }
     private(set) var busy = false
     private var loaded = false
     var hasUnsavedChanges: Bool { drawing && (!strokes.isEmpty || !capturePoints.isEmpty) }
@@ -50,7 +67,11 @@ import SwiftUI
         } catch { failed = true }
     }
 
-    func select(_ signature: SavedSignature) { selectedID = signature.id; drawing = false }
+    func select(_ signature: SavedSignature) {
+        if selectedID != signature.id { printedName = signature.name }
+        selectedID = signature.id
+        drawing = false
+    }
 
     /// Switches between signatures and initials. Ink being drawn is kept and
     /// will be saved as the kind now chosen; otherwise the first saved one of
@@ -111,7 +132,7 @@ import SwiftUI
         busy = true
         defer { busy = false }
         do {
-            try await model.placeSignature(selected, on: page, target: target, undoManager: undoManager)
+            try await model.placeSignature(selected, on: page, target: target, captions: captions, undoManager: undoManager)
             failed = false
             return true
         } catch StoreError.pageObjectsChanged {
@@ -392,6 +413,26 @@ struct SignatureSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("signature-position")
             PanelNote(text: isInitials ? L10n.initialsDrag : L10n.signatureDrag)
+            captionControls
+        }
+    }
+
+    /// Today's date and a printed name, placed under the signature as typed
+    /// text. Off on a turned page, with the reason said.
+    @ViewBuilder private var captionControls: some View {
+        Toggle(L10n.signatureCaptionDate, isOn: $draft.addsDate)
+            .disabled(!draft.canAddCaptions)
+            .accessibilityIdentifier("signature-add-date")
+        Toggle(L10n.signatureCaptionName, isOn: $draft.addsName)
+            .disabled(!draft.canAddCaptions)
+            .accessibilityIdentifier("signature-add-name")
+        if draft.addsName && draft.canAddCaptions {
+            TextField(L10n.signatureCaptionNameField, text: $draft.printedName)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("signature-printed-name")
+        }
+        if !draft.canAddCaptions {
+            PanelNote(text: L10n.signatureCaptionTurned)
         }
     }
 
@@ -419,6 +460,18 @@ struct SignatureSheet: View {
             ZStack(alignment: .topLeading) {
                 PageImageView(page: draft.page, pixelSize: 700)
                 SignatureInkPreview(strokes: signature.placed(in: draft.target, on: size), sourceSize: size)
+                // The lines as they will sit under it.
+                let lines = draft.captions
+                let frames = SignatureCaptions.frames(count: lines.count, under: draft.target.denormalized(in: size), pageSize: size)
+                ForEach(Array(zip(lines, frames).enumerated()), id: \.offset) { _, line in
+                    Text(verbatim: line.0)
+                        .font(.system(size: max(SignatureCaptions.fontSize(for: size) * scale, 4)))
+                        .foregroundStyle(.black)
+                        .lineLimit(1)
+                        .frame(width: line.1.width * scale, height: line.1.height * scale, alignment: .leading)
+                        .position(x: line.1.midX * scale, y: line.1.midY * scale)
+                        .accessibilityHidden(true)
+                }
                 RoundedRectangle(cornerRadius: 4).stroke(Theme.accent, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .frame(width: target.width, height: target.height)
                     .position(x: target.midX, y: target.midY)
