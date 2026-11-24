@@ -1511,15 +1511,6 @@
 "signature.caption.nameField" = "Nom en lettres";
 "signature.caption.turned" = "La date et le nom ne peuvent pas aller sur une page tournée, ils se liraient de travers.";
 
-
-/* Edit PDF text */
-"textedit.edit" = "Modifier le texte";
-"textedit.action" = "Modifier le texte";
-
-/* Edit PDF pictures */
-"pictureedit.edit" = "Modifier l’image";
-"pictureedit.remove" = "Supprimer l’image";
-
 /* Media player */
 "media.play" = "Lire";
 "media.pause" = "Pause";
@@ -1534,3 +1525,17 @@
 "media.remaining" = "Restant";
 "media.failed" = "Lecture impossible";
 "media.failed.description" = "Une partie de ce fichier est illisible, la lecture s’est donc arrêtée. Le fichier lui-même n’est pas modifié.";
+
+/* Edit PDF text */
+"textedit.edit" = "Modifier le texte";
+"textedit.action" = "Modifier le texte";
+
+/* Edit PDF pictures */
+"pictureedit.edit" = "Modifier l’image";
+"pictureedit.remove" = "Supprimer l’image";
+
+/* Tape */
+"tape.style" = "Ruban";
+"tape.strip" = "Ruban";
+"tape.hidden" = "Masqué";
+"tape.shown" = "Visible";

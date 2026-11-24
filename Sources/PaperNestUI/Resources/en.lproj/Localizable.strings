@@ -1511,15 +1511,6 @@
 "signature.caption.nameField" = "Printed name";
 "signature.caption.turned" = "The date and name can’t go on a turned page: they would read sideways.";
 
-
-/* Edit PDF text */
-"textedit.edit" = "Edit Text";
-"textedit.action" = "Edit Text";
-
-/* Edit PDF pictures */
-"pictureedit.edit" = "Edit Picture";
-"pictureedit.remove" = "Remove Picture";
-
 /* Media player */
 "media.play" = "Play";
 "media.pause" = "Pause";
@@ -1534,3 +1525,17 @@
 "media.remaining" = "Remaining";
 "media.failed" = "Can’t Play This File";
 "media.failed.description" = "Part of this file can’t be read, so it stopped playing. The file itself is unchanged.";
+
+/* Edit PDF text */
+"textedit.edit" = "Edit Text";
+"textedit.action" = "Edit Text";
+
+/* Edit PDF pictures */
+"pictureedit.edit" = "Edit Picture";
+"pictureedit.remove" = "Remove Picture";
+
+/* Tape */
+"tape.style" = "Tape";
+"tape.strip" = "Tape";
+"tape.hidden" = "Hidden";
+"tape.shown" = "Shown";

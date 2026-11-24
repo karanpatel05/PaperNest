@@ -1511,15 +1511,6 @@
 "signature.caption.nameField" = "Nombre impreso";
 "signature.caption.turned" = "La fecha y el nombre no pueden ir en una página girada, se leerían de lado.";
 
-
-/* Edit PDF text */
-"textedit.edit" = "Editar texto";
-"textedit.action" = "Editar texto";
-
-/* Edit PDF pictures */
-"pictureedit.edit" = "Editar imagen";
-"pictureedit.remove" = "Quitar imagen";
-
 /* Media player */
 "media.play" = "Reproducir";
 "media.pause" = "Pausa";
@@ -1534,3 +1525,17 @@
 "media.remaining" = "Restante";
 "media.failed" = "No se puede reproducir";
 "media.failed.description" = "No se puede leer parte de este archivo, así que se detuvo la reproducción. El archivo en sí no ha cambiado.";
+
+/* Edit PDF text */
+"textedit.edit" = "Editar texto";
+"textedit.action" = "Editar texto";
+
+/* Edit PDF pictures */
+"pictureedit.edit" = "Editar imagen";
+"pictureedit.remove" = "Quitar imagen";
+
+/* Tape */
+"tape.style" = "Cinta";
+"tape.strip" = "Cinta";
+"tape.hidden" = "Oculto";
+"tape.shown" = "Visible";
