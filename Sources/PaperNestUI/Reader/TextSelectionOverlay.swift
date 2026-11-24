@@ -1,5 +1,6 @@
 import PaperNestCore
 import PaperNestRender
+import PaperNestStore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -22,6 +23,9 @@ struct TextSelectionOverlay: View {
     /// False while something else has the keyboard — the find field — so
     /// that ⌘C there copies what is selected there.
     var claimsCopyShortcut = true
+    /// Given the text box that replaced the selected words, to open it in the
+    /// inline editor (`DocumentModel.editText`). Nil hides Edit Text.
+    var onEditText: ((PageObject) -> Void)? = nil
 
     @Environment(LibrarySession.self) private var session
     /// Night mode turns everything drawn over the page, this overlay included.
@@ -176,6 +180,15 @@ struct TextSelectionOverlay: View {
             markButton(.highlight, symbol: "highlighter", name: L10n.annotationHighlight)
             markButton(.underline, symbol: "underline", name: L10n.annotationUnderline)
             markButton(.strikethrough, symbol: "strikethrough", name: L10n.annotationStrikethrough)
+            if onEditText != nil {
+                Divider().frame(height: 22)
+                Button { editText() } label: {
+                    Label(L10n.textEdit, systemImage: "character.cursor.ibeam").labelStyle(.iconOnly)
+                        .frame(width: 40, height: 36).contentShape(Rectangle())
+                }
+                .help(L10n.textEdit)
+                .accessibilityIdentifier("text-selection-edit")
+            }
         }
         .font(.app(.subheadline).weight(.medium))
         .foregroundStyle(EditorChrome.navy)
@@ -201,6 +214,26 @@ struct TextSelectionOverlay: View {
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             didCopy = false
+        }
+    }
+
+    /// Covers the selected words and puts them, in a box of their own, into
+    /// the inline editor to be retyped.
+    private func editText() {
+        let boxes = selection.boxes, text = selection.text, snapshot = page
+        guard !boxes.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        selection.clear()
+        Task {
+            do {
+                if let object = try await model.editText(on: snapshot, text: text, lineBoxes: boxes,
+                                                         undoManager: undoManager) {
+                    onEditText?(object)
+                }
+            } catch StoreError.pageObjectsChanged {
+                model.presentedError = PresentedError(title: L10n.genericErrorTitle, message: L10n.markupChanged)
+            } catch {
+                model.presentedError = .saveFailed()
+            }
         }
     }
 

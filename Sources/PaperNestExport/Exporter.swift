@@ -125,6 +125,40 @@ public struct Exporter: Sendable {
     /// be searched and its words selected in any reader. The glyphs are never
     /// painted: only their positions matter, and they come from the same
     /// source-space boxes recognition stored.
+    /// A page's own words as lines for the invisible layer, broken into runs
+    /// wherever a gap wider than a word space opens — where an edited word
+    /// was taken out, say — so the words on each side keep their own places.
+    /// The page's PDF words always; recognised words only when the export
+    /// asked for a searchable layer; typed words never, since they are drawn
+    /// as real text already.
+    static func searchableRuns(of layout: PageTextLayout, sourceSize: CGSize,
+                               includingRecognized: Bool) -> [RecognizedLine] {
+        guard sourceSize.width > 0, sourceSize.height > 0 else { return [] }
+        var runs: [RecognizedLine] = []
+        for line in layout.lines where line.origin == .embedded || (includingRecognized && line.origin == .recognized) {
+            var text = "", box = CGRect.null, spaceBefore = false
+            func flush() {
+                let words = text.trimmingCharacters(in: .whitespaces)
+                if !words.isEmpty, !box.isNull {
+                    runs.append(RecognizedLine(text: words, box: .exact(
+                        x: box.minX / sourceSize.width, y: box.minY / sourceSize.height,
+                        width: box.width / sourceSize.width, height: box.height / sourceSize.height), confidence: 1))
+                }
+                text = ""; box = .null
+            }
+            for fragment in line.fragments where fragment.box.width > 0 && fragment.box.height > 0 {
+                let rect = CGRect(x: fragment.box.x * sourceSize.width, y: fragment.box.y * sourceSize.height,
+                                  width: fragment.box.width * sourceSize.width, height: fragment.box.height * sourceSize.height)
+                if !box.isNull, rect.minX - box.maxX > max(rect.height, box.height) * 0.6 { flush() }
+                text += (text.isEmpty || !spaceBefore ? "" : " ") + fragment.text
+                box = box.union(rect)
+                spaceBefore = fragment.spaceAfter
+            }
+            flush()
+        }
+        return runs
+    }
+
     private static func drawSearchableText(_ lines: [RecognizedLine], geometry: PageGeometry,
                                            pageToContext: CGAffineTransform, in ctx: CGContext) {
         guard !lines.isEmpty else { return }
@@ -233,8 +267,20 @@ public struct Exporter: Sendable {
             let drawnQuality = rasterQuality ?? options.pdfImageQuality.rasterQuality
             let layers = try await renderer.layers(
                 for: page, pixelsPerPoint: drawnQuality.maxDPI / 72 * pageScale)
-            let textLayer = options.includesRecognizedText
+            // A page with edited words (`TextEdit`) leaves as a picture with
+            // the patches painted in, so the old words are gone from the file,
+            // and carries its remaining own words as an invisible layer so
+            // search and copy still work there.
+            let hasPatches = layers.contains { layer in
+                if case .text(let box) = layer { return !(box.covers ?? []).isEmpty }
+                return false
+            }
+            var textLayer = options.includesRecognizedText
                 ? try await renderer.recognizedLines(for: page) : []
+            if hasPatches {
+                textLayer = Self.searchableRuns(of: try await renderer.textLayout(for: page), sourceSize: page.sourceSize,
+                                                includingRecognized: options.includesRecognizedText)
+            }
 
             let untouchedCandidate = Self.isUntouched(
                 page, options: options, hasPaintedObjects: !layers.isEmpty,
@@ -307,7 +353,7 @@ public struct Exporter: Sendable {
             } else {
                 source = try await pdfSource(
                     for: page, layout: layout,
-                    quality: rasterQuality ?? options.pdfImageQuality.rasterQuality)
+                    quality: rasterQuality ?? options.pdfImageQuality.rasterQuality, rasterizing: hasPatches)
             }
 
             var box = CGRect(origin: .zero, size: layout.paperSize)
@@ -470,11 +516,13 @@ public struct Exporter: Sendable {
     /// Vector PDF pages pass through untouched; raster content is limited to
     /// the quality's resolution and, for lossy settings, JPEG-encoded so the
     /// PDF embeds it with DCT compression.
-    private func pdfSource(for page: Page, layout: PaperLayout, quality: RasterQuality) async throws -> PageRenderer.PreparedSource {
+    private func pdfSource(for page: Page, layout: PaperLayout, quality: RasterQuality,
+                           rasterizing: Bool = false) async throws -> PageRenderer.PreparedSource {
         let pageScale = layout.contentRect.width / page.geometry.pageSize.width
         let pixelsPerPoint = quality.maxDPI / 72 * pageScale
         // A redrawn page is paper: its annotations follow the author's print flags.
-        let source = try await renderer.prepareSource(for: page, pixelsPerPoint: pixelsPerPoint, annotations: .paper)
+        let source = try await renderer.prepareSource(for: page, pixelsPerPoint: pixelsPerPoint,
+                                                      rasterizingPDFPages: rasterizing, annotations: .paper)
         guard case .image(let image, let covering) = source, let jpegQuality = quality.jpegQuality else { return source }
         let maxPixels = Int((max(covering.width, covering.height) * pixelsPerPoint).rounded(.up))
         let limited = try Self.downsample(image, maxPixelSize: maxPixels)

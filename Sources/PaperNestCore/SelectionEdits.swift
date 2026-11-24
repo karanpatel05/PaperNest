@@ -189,6 +189,9 @@ public enum SelectionEdits {
                 payload = .ink(stroke)
             case .text(var box):
                 box.frame = recentred(box.frame, by: carry)
+                // An edit's patches hide words on the page it was made on;
+                // a copy carries the new words only.
+                box.covers = nil
                 guard isUsable(box.frame) else { throw Failure.invalid }
                 payload = .text(box)
             case .image(var image):

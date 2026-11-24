@@ -100,7 +100,9 @@ extension LibraryStore {
                                         color: color, alignment: alignment,
                                         fontFamily: fontFamily ?? previous.fontFamily,
                                         isBold: isBold ?? previous.isBold, isItalic: isItalic ?? previous.isItalic,
-                                        stamp: previous.stamp))
+                                        // An edit of a PDF's own words keeps hiding the
+                                        // old ones however often its text is retyped.
+                                        stamp: previous.stamp, covers: previous.covers))
         updated.modifiedAt = Date()
         return (try applyInkChanges(on: object.pageID, saving: [updated],
                                     replacing: [object], deleting: []), updated)

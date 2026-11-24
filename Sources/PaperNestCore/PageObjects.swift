@@ -168,10 +168,15 @@ public struct TextBox: Hashable, Codable, Sendable {
     /// text box — every box saved before stamps — which encodes exactly as
     /// it did. An older build ignores the key and shows the words alone.
     public var stamp: StampStyle?
+    /// Patches over the page's own words that this box's text replaces
+    /// (`TextEdit`). Nil for every ordinary box, which encodes exactly as it
+    /// did; an older build shows the words without the patches.
+    public var covers: [TextCover]?
 
     public init(frame: CGRect, text: String, fontSize: Double = 14, color: RGBAColor = .black,
                 alignment: Alignment = .leading, fontFamily: FontFamily = .sans,
-                isBold: Bool = false, isItalic: Bool = false, stamp: StampStyle? = nil) {
+                isBold: Bool = false, isItalic: Bool = false, stamp: StampStyle? = nil,
+                covers: [TextCover]? = nil) {
         self.frame = frame
         self.text = text
         self.fontSize = fontSize
@@ -181,6 +186,7 @@ public struct TextBox: Hashable, Codable, Sendable {
         self.isBold = isBold
         self.isItalic = isItalic
         self.stamp = stamp
+        self.covers = covers
     }
 
     /// Shared by the native editor and CoreText rendering/export.
@@ -202,7 +208,7 @@ public struct TextBox: Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case frame, text, fontSize, color, alignment, fontFamily, isBold, isItalic, stamp
+        case frame, text, fontSize, color, alignment, fontFamily, isBold, isItalic, stamp, covers
     }
 
     /// Old libraries have no font keys; their Helvetica appearance is retained.
@@ -219,6 +225,7 @@ public struct TextBox: Hashable, Codable, Sendable {
         // A style a later build adds reads as plain text here rather than
         // failing the whole page.
         stamp = (try? values.decodeIfPresent(StampStyle.self, forKey: .stamp)) ?? nil
+        covers = (try? values.decodeIfPresent([TextCover].self, forKey: .covers)) ?? nil
     }
 }
 

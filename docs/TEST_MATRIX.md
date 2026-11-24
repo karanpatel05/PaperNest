@@ -1,3 +1,19 @@
+## 2026-11-24 — Edit a PDF's own text: cover and retype (Claude)
+
+Owner chose "Cover and retype". Select words on a PDF page and tap **Edit Text** in the selection bar. The words open in the inline editor in their own place, size and nearest style, already selected so typing replaces them. A patch of the paper's own colour hides the old words. Design: `docs/superpowers/specs/2026-11-24-edit-pdf-text-design.md`.
+
+Found on the way: `LibraryStore.updateText` rebuilt a box and dropped its patches on every retype. It now keeps them.
+
+| Check (git-free copy of HEAD `cd8ab41` plus this slice) | Result |
+|---|---|
+| `TextEditTests` (Core, 10), `SelectionEditsTests` (a copy drops patches), `TextEditStoreTests` (5), `TextEditRenderTests` (4: patch drawn and kept while hidden; covered words leave Find; Times Bold 14, ink and cream paper read from a PDF), `TextEditExportTests` (4: old words gone from the PDF, rest searchable, untouched pages kept, TXT says the new words), `TextEditWorkflowTests` (2), `LocalizationTests`, `PageTextReaderTests`, `TextExportTests`, `DocxExportTests`, `InlineTextWorkflowTests`, `LassoEditingWorkflowTests` | **All passed** |
+| `swift build --build-tests`; `build-for-testing` `PaperNest-iOS` | **0 warnings** |
+| `TextEditUITests` (2), iPhone 17 iOS 27.0, after the select-on-open fix | **2 passed** |
+| `TextEditUITests`, iPad Pro 13 iOS 27.0, before that fix | French/Spanish passed; replace failed ("4540": the caret opened at the start). **Not rerun on iPad after the fix.** |
+| `TextSelectionUITests` (2), iPad Pro 13 | **2 passed** |
+
+**Not run:** the whole Mac suite on this tree, the Mac app by hand, VoiceOver, Dynamic Type, a real device. The PDF's own font is not used, only the nearest of the app's three families.
+
 ## 2026-11-24 — A file sent to PaperNest at launch, run again and again: it opens; the debug launch fix's explanation corrected (Claude)
 
 Owner: "go ahead". The debug option that opens a document at launch (`-PaperNestDebugOpenItem`) sometimes left UI tests on Home, and was fixed in `ca78d81`. That raised a question. A file sent from another app ("Open in PaperNest", the share sheet, AirDrop) also opens through `LibraryModel.open` just after launch. Could it be left behind Home on iPhone too?

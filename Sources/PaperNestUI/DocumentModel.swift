@@ -1036,6 +1036,35 @@ final class DocumentModel {
         session.didChange()
     }
 
+    // MARK: - Editing a PDF's own text
+
+    /// Replaces the selected words of a page — one box per selected line in
+    /// `lineBoxes` — with a text box holding `text` in their own place, size
+    /// and nearest style, over patches that hide the old words (`TextEdit`).
+    /// One undo step. Returns the box, which the caller opens in the inline
+    /// editor so the words can be retyped; nil when Pro is needed, after the
+    /// paywall is shown.
+    func editText(on page: Page, text: String, lineBoxes: [NormalizedRect],
+                  undoManager: UndoManager?) async throws -> PageObject? {
+        // Changing a page's words is markup, as highlighting them is.
+        guard SubscriptionStore.shared.allows(.markup) else {
+            proPaywall = .markup
+            return nil
+        }
+        await finishPendingHistory()
+        guard let store, let renderer = session.environment?.renderer, page.itemID == itemID,
+              !lineBoxes.isEmpty, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw StoreError.pageNotFound }
+        let box = try await renderer.textEditProposal(for: page, text: text, lineBoxes: lineBoxes)
+        let result = try await store.placeTextEdit(box, on: page.id, expectedPage: page)
+        replace(result.page)
+        let change = InkChange(pageID: page.id, saved: [result.object], replaced: [], deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager, actionName: L10n.textEditAction)
+        await loadSelectedPageObjects()
+        session.didChange()
+        return result.object
+    }
+
     // MARK: - Lasso editing
 
     /// How far a duplicate, or a paste onto the page its originals still lie

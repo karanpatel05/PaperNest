@@ -39,7 +39,12 @@ struct InlineNativeTextView: UIViewRepresentable {
         view.selectedRange = NSRange(location: min(selection.location, view.text.utf16.count), length: min(selection.length, max(0, view.text.utf16.count - selection.location)))
         if context.coordinator.focus != focusRequest {
             context.coordinator.focus = focusRequest
-            DispatchQueue.main.async { [weak view] in view?.becomeFirstResponder() }
+            let selectAll = session.selectsAllOnNextFocus
+            session.selectsAllOnNextFocus = false
+            DispatchQueue.main.async { [weak view] in
+                view?.becomeFirstResponder()
+                if selectAll { view?.selectAll(nil) }
+            }
         }
     }
     func makeCoordinator() -> Coordinator { Coordinator(self) }

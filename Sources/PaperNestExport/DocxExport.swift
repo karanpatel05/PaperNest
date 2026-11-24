@@ -36,9 +36,9 @@ extension Exporter {
             // the page becomes a paragraph. Taking it from the search index
             // gave one paragraph for the whole page — the layout a Word export
             // exists to keep, thrown away at the last step.
-            let lines = recognized.isEmpty
+            let lines = try await editedTextLines(of: page) ?? (recognized.isEmpty
                 ? Self.textLines(of: page, in: sources)
-                : recognized.map(\.text)
+                : recognized.map(\.text))
 
             for line in lines {
                 let escaped = Self.xmlEscaped(line)

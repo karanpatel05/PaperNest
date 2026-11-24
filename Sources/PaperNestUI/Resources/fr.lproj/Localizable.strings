@@ -1510,3 +1510,7 @@
 "signature.caption.name" = "Ajouter le nom en lettres";
 "signature.caption.nameField" = "Nom en lettres";
 "signature.caption.turned" = "La date et le nom ne peuvent pas aller sur une page tournée, ils se liraient de travers.";
+
+/* Edit PDF text */
+"textedit.edit" = "Modifier le texte";
+"textedit.action" = "Modifier le texte";

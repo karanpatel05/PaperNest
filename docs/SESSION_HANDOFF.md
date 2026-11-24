@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — editing a PDF's own text by cover and retype, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Edit Text in the PDF text selection bar; patches (`TextBox.covers`) hide the old words; export flattens edited pages with a text layer. Details: TEST_MATRIX "Edit a PDF's own text". Not yet rerun on iPad after the last fix.
+
 **Claude released — a file sent to PaperNest at launch: checked, not reproduced; the debug launch fix's explanation corrected, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No app change.** The question: can a file sent from another app just after launch open behind Home on iPhone, as the `-PaperNestDebugOpenItem` hook did? Both go through `LibraryModel.open`.
 - **Checked:** `ReceivedFilesUITests` passed 5 runs out of 5 on iPhone 17 and 5 out of 5 on iPad Pro 13: 20 launches, in English and French, and the sent PDF opened every time. Not reproduced, so no app code changed.
 - **Corrected:** `DebugLaunch.swift`'s comment blamed the split view taking Home back. The failure screenshots showed Home's bottom bar, which Home shows only with no `homeDocument`. So the push was never asked for, or SwiftUI dropped it and reset it. The comment now says that, and says which cause it was is not known. New unit test: `DebugLaunchTests.aDroppedPushOverHomeIsOpenedAgain`.

@@ -1510,3 +1510,7 @@
 "signature.caption.name" = "Añadir el nombre impreso";
 "signature.caption.nameField" = "Nombre impreso";
 "signature.caption.turned" = "La fecha y el nombre no pueden ir en una página girada, se leerían de lado.";
+
+/* Edit PDF text */
+"textedit.edit" = "Editar texto";
+"textedit.action" = "Editar texto";

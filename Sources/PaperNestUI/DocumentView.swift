@@ -2499,10 +2499,18 @@ private struct PageViewer: View {
             .overlay {
                 if active, !isMarkingUp, !textSession.isSelected, !textSession.isPlacing, let textSelection {
                     let pageSize = page.geometry.pageSize
+                    let mapping = page.geometry.sourceToPage.concatenating(
+                        CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height))
                     TextSelectionOverlay(selection: textSelection, model: model, page: page,
-                        sourceToView: page.geometry.sourceToPage.concatenating(
-                            CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
-                        undoManager: undoManager, claimsCopyShortcut: find?.isTyping != true)
+                        sourceToView: mapping,
+                        undoManager: undoManager, claimsCopyShortcut: find?.isTyping != true) { object in
+                            // The new words open at once to be retyped, over the
+                            // patches that hide the old ones.
+                            guard let current = model.pages.first(where: { $0.id == object.pageID }) else { return }
+                            textSession.select(object, on: current, sourceToView: mapping, zoom: zoom)
+                            textSession.selectsAllOnNextFocus = true
+                            textSession.edit()
+                        }
                 }
             }
             // The page's own links. Over the text selection, so a tap on a

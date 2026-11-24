@@ -33,7 +33,9 @@ extension Exporter {
             try Task.checkCancellation()
             let recognized = try await renderer.recognizedLines(for: page)
             let text: String
-            if !recognized.isEmpty {
+            if let edited = try await editedTextLines(of: page) {
+                text = edited.joined(separator: "\n")
+            } else if !recognized.isEmpty {
                 text = recognized.map(\.text).joined(separator: "\n")
             } else {
                 text = Self.textLines(of: page, in: sources).joined(separator: "\n")

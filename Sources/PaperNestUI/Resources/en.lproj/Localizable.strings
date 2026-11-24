@@ -1510,3 +1510,7 @@
 "signature.caption.name" = "Add Printed Name";
 "signature.caption.nameField" = "Printed name";
 "signature.caption.turned" = "The date and name can’t go on a turned page: they would read sideways.";
+
+/* Edit PDF text */
+"textedit.edit" = "Edit Text";
+"textedit.action" = "Edit Text";

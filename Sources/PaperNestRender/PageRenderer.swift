@@ -157,7 +157,16 @@ public struct PageRenderer: Sendable {
     /// that says it cannot be drawn.
     public func layers(for page: Page, pixelsPerPoint: CGFloat,
                        includingInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = []) async throws -> [PageLayer] {
-        let objects = try await store.objects(on: page.id).filter { !excludingObjectIDs.contains($0.id) }
+        // A text box hidden while it is typed in or dragged keeps its patches
+        // drawn: they belong to the page's words, not to the box, and without
+        // them the old words would show through under the editor.
+        let objects = try await store.objects(on: page.id).compactMap { object -> PageObject? in
+            guard excludingObjectIDs.contains(object.id) else { return object }
+            guard case .text(let box) = object.payload, let covers = box.covers, !covers.isEmpty else { return nil }
+            var patches = object
+            patches.payload = .text(TextBox(frame: box.frame, text: "", covers: covers))
+            return patches
+        }
         return try await preparedLayers(objects, pixelsPerPoint: pixelsPerPoint, includingInk: includingInk)
     }
 
@@ -406,6 +415,12 @@ public struct PageRenderer: Sendable {
     /// A stamp draws its border or tint first, then its words centred inside
     /// it (`textLayout`), still as real text.
     static func drawTextBox(_ textBox: TextBox, in ctx: CGContext) {
+        // Patches over the page's own words that this text replaces, first,
+        // so the new words sit on clean paper (`TextEdit`).
+        for cover in textBox.covers ?? [] {
+            ctx.setFillColor(CGColor(srgbRed: cover.color.red, green: cover.color.green, blue: cover.color.blue, alpha: 1))
+            ctx.fill(cover.rect)
+        }
         if textBox.stamp != nil { drawStampBackground(textBox, in: ctx) }
         guard let frame = textLayout(textBox)?.frame else { return }
         ctx.saveGState()

@@ -121,7 +121,22 @@ extension PageRenderer {
         }
         lines += Self.typedLines(in: objects, sourceSize: page.sourceSize)
         lines += handwriting
-        return PageTextLayout(lines: lines).cropped(to: page.transform.crop)
+        return PageTextLayout(lines: lines).uncovered(by: Self.covers(in: objects, sourceSize: page.sourceSize))
+            .cropped(to: page.transform.crop)
+    }
+
+    /// Every patch on the page (`TextEdit`), normalized like the layout's
+    /// boxes. The page's own words under them were replaced, so find,
+    /// selection, reading aloud and text exports no longer see them.
+    static func covers(in objects: [PageObject], sourceSize: CGSize) -> [NormalizedRect] {
+        guard sourceSize.width > 0, sourceSize.height > 0 else { return [] }
+        return objects.flatMap { object -> [NormalizedRect] in
+            guard case .text(let box) = object.payload else { return [] }
+            return (box.covers ?? []).map { cover in
+                .exact(x: cover.rect.minX / sourceSize.width, y: cover.rect.minY / sourceSize.height,
+                       width: cover.rect.width / sourceSize.width, height: cover.rect.height / sourceSize.height)
+            }
+        }
     }
 
     /// The page's handwriting as layout lines: only a reading of its ink as

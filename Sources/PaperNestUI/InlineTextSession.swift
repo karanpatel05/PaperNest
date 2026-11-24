@@ -15,6 +15,8 @@ final class InlineTextSession {
     var isPlacing = false
     var isEditing = false
     var focusRequest = 0
+    /// Set by Edit Text: the words it opens start selected, so typing replaces them.
+    var selectsAllOnNextFocus = false
     private(set) var hasFailure = false
     private(set) var isSaving = false
     private var generation = UUID()

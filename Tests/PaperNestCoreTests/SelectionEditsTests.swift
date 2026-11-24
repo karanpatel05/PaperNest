@@ -233,6 +233,21 @@ import Testing
         #expect(box.fontSize < 20)
     }
 
+    /// A copy of an edit of a PDF's words carries the words, not the patches
+    /// that hide the old ones: those belong to the page the edit was made on.
+    @Test func aCopyOfAnEditLeavesItsPatchesBehind() throws {
+        let geometry = PageGeometry(sourceSize: CGSize(width: 600, height: 800))
+        let edit = PageObject(pageID: page, zKey: "b", payload: .text(TextBox(
+            frame: CGRect(x: 100, y: 150, width: 80, height: 30), text: "Edited",
+            covers: [TextCover(rect: CGRect(x: 99, y: 151, width: 70, height: 14), color: RGBAColor(red: 1, green: 1, blue: 1))])),
+            modifiedAt: Date())
+        let copy = try SelectionEdits.copies(of: [edit], from: geometry, onto: geometry, pageID: page,
+                                             shiftedBy: CGPoint(x: 20, y: 20))
+        guard case .text(let box) = copy.first?.payload else { Issue.record("still a text box"); return }
+        #expect(box.covers == nil)
+        #expect(box.text == "Edited")
+    }
+
     @Test func copiesRefuseWhatIsNotPaintedOnThePage() {
         let geometry = PageGeometry(sourceSize: CGSize(width: 600, height: 800))
         let comment = PageObject(pageID: page, zKey: "z", payload: .comment("Private"), modifiedAt: Date())
