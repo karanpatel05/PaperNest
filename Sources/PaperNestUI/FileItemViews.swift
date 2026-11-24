@@ -114,6 +114,11 @@ struct FileDetailsSheet: View {
     @State private var preparedCopy: PreparedFileCopy?
     @State private var isShowingSaver = false
     @State private var failed = false
+    /// A video Photos can take, by AVFoundation's answer once the copy exists.
+    @State private var photosCanTake = false
+    @State private var isSavingToPhotos = false
+    /// What Save to Photos last said: added, not allowed, or failed.
+    @State private var photosResult: String?
 
     private var payload: FilePayload? { request.summary.file }
     private var shareURL: URL? { preparedCopy?.url ?? existingCopy?.url }
@@ -155,6 +160,21 @@ struct FileDetailsSheet: View {
                         }
                         .disabled(shareURL == nil)
                         .accessibilityIdentifier("file-save-copy")
+                        #if os(iOS)
+                        if photosCanTake, let shareURL {
+                            Button { saveToPhotos(shareURL) } label: {
+                                Label(L10n.fileSaveToPhotos, systemImage: "photo.badge.plus")
+                            }
+                            .disabled(isSavingToPhotos)
+                            .accessibilityIdentifier("file-save-photos")
+                            if let photosResult {
+                                Text(photosResult)
+                                    .font(.app(.footnote))
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("file-photos-result")
+                            }
+                        }
+                        #endif
                     } footer: {
                         Text(L10n.fileDetailsFooter)
                     }
@@ -179,16 +199,46 @@ struct FileDetailsSheet: View {
                 Text(L10n.saveFailed)
             }
             .task {
-                guard shareURL == nil, let payload, let store = session.environment?.store else { return }
-                do {
-                    preparedCopy = try await FileKind.prepareTemporaryCopy(of: payload, in: store)
-                } catch is CancellationError {
-                    // Dismissing the sheet is not a failed save.
-                } catch { failed = true }
+                if shareURL == nil, let payload, let store = session.environment?.store {
+                    do {
+                        preparedCopy = try await FileKind.prepareTemporaryCopy(of: payload, in: store)
+                    } catch is CancellationError {
+                        // Dismissing the sheet is not a failed save.
+                        return
+                    } catch {
+                        failed = true
+                        return
+                    }
+                }
+                #if os(iOS)
+                // Offered only for a video Photos keeps: a button that would
+                // fail is not offered at all.
+                if let shareURL, let payload, UTType(payload.uti)?.conforms(to: .movie) == true {
+                    photosCanTake = await SaveToPhotos.photosCanTake(video: shareURL)
+                }
+                #endif
             }
         }
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 320, idealHeight: 380)
         #endif
     }
+
+    #if os(iOS)
+    /// Adds the video to Photos, asking for add-only access the first time,
+    /// and says how it went under the button.
+    private func saveToPhotos(_ file: URL) {
+        isSavingToPhotos = true
+        photosResult = nil
+        Task {
+            let result = await SaveToPhotos.save([file], to: DevicePhotoLibrary())
+            isSavingToPhotos = false
+            switch result {
+            case .saved: photosResult = L10n.photosAdded
+            case .denied: photosResult = L10n.photosDenied
+            case .nothingToSave, .failed: photosResult = L10n.photosFailed
+            }
+        }
+    }
+    #endif
 }

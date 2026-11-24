@@ -12,8 +12,13 @@ import XCTest
         XCTAssertTrue(app.navigationBars["Favorites"].waitForExistence(timeout: 5))
         app.buttons["library-filter-recent"].tap()
         XCTAssertTrue(app.buttons["library-import"].waitForExistence(timeout: 5))
+        // Import asks Files or Photos (owner, 2026-11-24).
         app.buttons["library-import"].tap()
-        XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 5))
+        let files = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-files", "Files…")).firstMatch
+        XCTAssertTrue(files.waitForExistence(timeout: 5), "Import did not offer Files…")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-photos", "Photos…")).firstMatch.exists)
+        files.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 15), "Files… did not open the file picker")
         app.navigationBars.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["library-filter-recent"].waitForExistence(timeout: 5))
     }

@@ -1,3 +1,27 @@
+## 2026-11-24 — Import from Files or Photos; videos from Photos, and a video back to Photos (Claude, F7a's rest)
+
+Owner: "go ahead" with finishing F7a ("Include video import from Photos and saving supported media back to Photos"). Nothing visible opened the photo picker into the library; only the hidden Tools screen did. Where the entry should go was asked. **The owner chose "Import asks Files or Photos."**
+
+**What it does**
+- **Import asks first.** Home's Import File card and the Documents screens' Import button open a two-item menu: Files… or Photos…. Files… is the file picker, as before.
+- **Photos… opens the system picker** for pictures and videos, up to 20. Pictures become documents, as before. A video is copied out of the picker as a file, never into memory, and kept as a file item that plays in the player. One place is asked for all of them, and the first one opens. Anything the picker could not hand over is reported by name. The hidden Tools screen's picker does the same.
+- **Save to Photos in a video's Info sheet,** shown only when AVFoundation says Photos can take the video. It asks for add-only access the first time, then says "Added to Photos.", not allowed, or failed, under the button. Sound alone gets no button: Photos does not keep it. Pictures still go to Photos as bytes (see the 3302 note in `PhotoLibrarySaving.swift`); a video goes as its file.
+- The two `.opacity` fades the design-token commit made redundant are removed, as that session asked. Free, like importing.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD plus this slice. The suite ran on `5e8da74`. `304d2a9`, which came after, only changes another session's UI test.
+
+| Check | Result |
+|---|---|
+| New `PhotosImportTests` (4) and `SaveToPhotosTests` (6, one new) | **Pass.** A picked `IMG_0042.MOV` lands as a file item named IMG_0042, `com.apple.quicktime-movie`, playable. Pictures and a video land together as a document and a file. A video the picker could not hand over, and one gone before it was read, are both reported while the picture still lands. The picked copies are removed. Save to Photos takes `.mov` and `.mp4` in their place among the pictures, and not `.m4a` or `.mp3`. **Mutations:** with the video loop emptied, 2 tests fail; with videos left out of what Photos takes, 1 fails. Restored. |
+| `./scripts/test.sh`, whole suite | **2,001 tests (six runs), 0 failures, 0 warnings.** `DesignTokenTests` and `LocalizationTests` pass. |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| New iOS UI tests `PhotosVideoUITests` (4), plus `ApprovedLibraryUITests.testDocumentFavoritesFilterAndImportRemainReachable` and `HomeToolsUITests.testHomeToolsEnglish`, on iPhone 17 Pro and iPad Pro 13 (M5) | **All passed on both.** *The menu and picker:* Import File offers Files… and Photos…; Files… opens the file picker and Cancel closes it; Photos… opens the system picker. A video the run had added with `simctl addmedia` is picked, a place is saved, and the video opens in the player, kept as a QuickTime file item. *Save to Photos:* the app said "Added to Photos.", and **the Simulator's photo folder gained one file each run** (iPhone 7 → 8 `IMG_0008.MOV`, later 12 → 13 `IMG_0013.MOV`; iPad 7 → 8 `IMG_0008.MOV`). Add-only access was granted by `simctl privacy` first. *Audio:* Share, and no Save to Photos. *French and Spanish:* "Fichiers…"/"Photos…" and "Archivos…"/"Fotos…", then "Enregistrer dans Photos" and "Guardar en Fotos". Screenshots looked at: iPhone menu and Info sheet, iPad picker. |
+| How the UI runs went | **Test problems, now fixed.** The grid itself carries every item in its label; a picker cell is drawn by the picker's process, so it is tapped by coordinate; on iPad the sidebar has a "Videos" album, and the confirm button is a checkmark called "Done" where the phone says "Add". **Load:** load averages of 280–400 from other sessions' work meant 5-second waits failed (raised to 15 s), and one Spanish run missed the file picker and passed on rerun. |
+
+**Not verified:** a real device, a real Photos library with large or HEVC videos (the picker's default encoding may transcode them), VoiceOver, Mac interaction (the Mac build compiles the picker, but it was not run), and denied Photos access (the message path is unit-tested only).
+
 ## 2026-11-24 — Export sheet status colours on the Theme tokens (Claude)
 
 Owner: "Yes, when it's free". This follows "Design tokens" below. Once the page-numbers commit `0cc077b` released `ExportSheet.swift`, its 8 raw status colours were switched: form warnings and the truncated-password note now use `Theme.warning`, the password problem, invalid range and error message `Theme.danger`, and Copied and Added to Photos `Theme.success`. `DesignTokenTests` no longer allows any raw status colour anywhere.

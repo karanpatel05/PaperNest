@@ -200,7 +200,7 @@ struct DashboardView: View {
 
     // MARK: - Quick actions
 
-    /// New Note, Import File and New Folder everywhere. iPad adds Scan, which
+    /// New Note, Import File (Files or Photos) and New Folder everywhere. iPad adds Scan, which
     /// its sidebar does not have; the phone has Scan in its bottom bar; the
     /// Mac has no camera to scan with.
     private var quickActions: [HomeQuickAction] {
@@ -217,7 +217,9 @@ struct DashboardView: View {
         actions.append(HomeQuickAction(id: "home-new-note", title: L10n.homeNewNote, glyph: .newNote) {
             creatingNotebook = true
         })
-        actions.append(HomeQuickAction(id: "home-import", title: L10n.homeImportFile, glyph: .importFile) {
+        // Files or Photos (owner, 2026-11-24): one card, a two-item menu.
+        actions.append(HomeQuickAction(id: "home-import", title: L10n.homeImportFile, glyph: .importFile,
+                                       choices: ImportSource.choices(for: model)) {
             model.isShowingFileImporter = true
         })
         actions.append(HomeQuickAction(id: "home-new-folder", title: L10n.newFolder, glyph: .newFolder,

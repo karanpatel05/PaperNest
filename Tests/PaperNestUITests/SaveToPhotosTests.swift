@@ -25,9 +25,9 @@ import Testing
             return allows
         }
 
-        func add(_ pictures: [URL]) async throws {
+        func add(_ media: [URL]) async throws {
             if fails { throw CocoaError(.fileWriteUnknown) }
-            lock.withLock { _added.append(pictures) }
+            lock.withLock { _added.append(media) }
         }
     }
 
@@ -62,8 +62,17 @@ import Testing
     }
 
     @Test func picturesAreKnownByWhatTheyAre() {
-        let pictures = SaveToPhotos.pictures(in: [file("a.JPG"), file("b.jpeg"), file("c.tiff"), file("d.gif"),
-                                                  file("e.docx"), file("f"), file("g.pdf")])
+        let pictures = SaveToPhotos.media(in: [file("a.JPG"), file("b.jpeg"), file("c.tiff"), file("d.gif"),
+                                               file("e.docx"), file("f"), file("g.pdf")])
         #expect(pictures.map(\.lastPathComponent) == ["a.JPG", "b.jpeg", "c.tiff", "d.gif"])
+    }
+
+    /// Videos go too, in their place among the pictures; sound alone does not.
+    @Test func videosGoAndSoundAloneDoesNot() async {
+        let library = Library()
+        let files = [file("Harbour.mov"), file("Walk.m4a"), file("Cover.jpg"), file("Clip.mp4"), file("Talk.mp3")]
+        #expect(await SaveToPhotos.save(files, to: library) == .saved(3))
+        #expect(library.added == [[file("Harbour.mov"), file("Cover.jpg"), file("Clip.mp4")]])
+        #expect(await SaveToPhotos.save([file("Walk.m4a")], to: library) == .nothingToSave)
     }
 }

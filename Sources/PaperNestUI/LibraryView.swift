@@ -514,7 +514,7 @@ struct LibraryView: View {
         DocumentActionButtons(showsNewNote: showsNewNote, showsImport: showsImport, fillsWidth: fillsWidth,
                               newNoteID: newNoteID,
                               newNote: { creatingNotebook = true },
-                              importFiles: { model.isShowingFileImporter = true })
+                              importChoices: ImportSource.choices(for: model))
             .disabled(isSelecting || isComposing)
     }
 
@@ -860,11 +860,15 @@ struct CaptureActions: View {
         .accessibilityHint(DocumentCameraView.isSupported ? "" : L10n.scanUnsupported)
         #endif
 
-        Button { model.isShowingFileImporter = true } label: {
+        // Files or Photos (owner, 2026-11-24), as Home's Import File card.
+        Menu {
+            ImportSourceMenuItems(model: model)
+        } label: {
             Label(L10n.importFiles, systemImage: "square.and.arrow.down")
                 .font(.app(.headline)).frame(maxWidth: .infinity, minHeight: 28)
                 .foregroundStyle(.primary)
         }
+        .menuStyle(.button)
         .buttonStyle(.bordered)
         .tint(.secondary)
         .accessibilityIdentifier("library-import")
@@ -894,6 +898,7 @@ struct LibraryPresentations: ViewModifier {
                 case .failure: model.reportPickerFailure()
                 }
             }
+            .modifier(PhotoImportPresentation(model: model))
             .proPaywall(Binding(get: { model.proPaywall }, set: { model.proPaywall = $0 }))
             .alert(model.presentedError?.title ?? "", isPresented: errorBinding, presenting: model.presentedError) { _ in
                 Button(L10n.ok, role: .cancel) {}

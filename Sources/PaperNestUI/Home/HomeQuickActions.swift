@@ -8,7 +8,18 @@ struct HomeQuickAction: Identifiable {
     var isEnabled = true
     /// Read out when the action is unavailable on this device.
     var hint = ""
+    /// When there are any, the card opens them as a menu rather than acting
+    /// at once (Import: Files or Photos).
+    var choices: [Choice] = []
     let action: () -> Void
+
+    /// One item of a card's menu.
+    struct Choice: Identifiable {
+        let id: String
+        let title: String
+        let systemImage: String
+        let action: () -> Void
+    }
 }
 
 /// The single row of quick actions under the greeting. Every platform shows
@@ -37,11 +48,26 @@ struct HomeQuickActionsRow: View {
 
     private var cards: some View {
         ForEach(actions) { item in
-            Button(action: item.action) { label(item) }
+            card(item)
                 .disabled(!item.isEnabled)
                 .accessibilityLabel(item.title)
                 .accessibilityHint(item.hint)
                 .accessibilityIdentifier(item.id)
+        }
+    }
+
+    @ViewBuilder private func card(_ item: HomeQuickAction) -> some View {
+        if item.choices.isEmpty {
+            Button(action: item.action) { label(item) }
+        } else {
+            Menu {
+                ForEach(item.choices) { choice in
+                    Button(choice.title, systemImage: choice.systemImage, action: choice.action)
+                        .accessibilityIdentifier(choice.id)
+                }
+            } label: { label(item) }
+            // The card stays a card: the menu takes the row's button style.
+            .menuStyle(.button)
         }
     }
 
@@ -60,7 +86,6 @@ struct HomeQuickActionsRow: View {
         .frame(maxWidth: .infinity, minHeight: large || !tinted ? 48 : 80, maxHeight: large ? nil : .infinity)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
         .overlay { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.border, lineWidth: 1) }
-        .opacity(item.isEnabled ? 1 : 0.45)
         .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
     }
 

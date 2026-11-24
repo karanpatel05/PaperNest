@@ -1576,3 +1576,7 @@
 "pagemarks.header.placeholder" = "Texto en la parte superior de cada página";
 "pagemarks.footer.placeholder" = "Texto en la parte inferior de cada página";
 "pagemarks.note" = "Se escriben solo en la copia exportada; el documento no cambia.";
+
+/* Photos import */
+"import.files" = "Archivos…";
+"file.saveToPhotos" = "Guardar en Fotos";

@@ -92,7 +92,8 @@ struct ToolsSheet: View {
                         .accessibilityAddTraits(.isHeader)
                     LazyVGrid(columns: columns, spacing: 14) {
                         createActions
-                        PhotosPicker(selection: $photoSelection, maxSelectionCount: 20, matching: .images) {
+                        PhotosPicker(selection: $photoSelection, maxSelectionCount: 20,
+                                     matching: .any(of: [.images, .videos])) {
                             ToolCardLabel(title: L10n.importPhotos, systemImage: "photo.on.rectangle")
                         }
                         .buttonStyle(PremiumButtonStyle())
@@ -199,16 +200,13 @@ struct ToolsSheet: View {
         .accessibilityIdentifier("tool-notebook")
     }
 
-    /// Photos are loaded one at a time: the picker hands back whole images,
-    /// and a selection of twenty should not sit in memory at once.
+    /// Pictures and videos, loaded one at a time as Import → Photos… loads
+    /// them: a selection of twenty should not sit in memory at once.
     private func importPhotos(_ picked: [PhotosPickerItem]) async {
-        var loaded: [(data: Data, name: String)] = []
-        for (index, item) in picked.enumerated() {
-            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
-            let suggested = item.itemIdentifier.map { String($0.prefix(8)) } ?? "\(index + 1)"
-            loaded.append((data, "Photo \(suggested)"))
-        }
-        await model.importPhotos(loaded, chooseLocation: true)
+        let loaded = await PickedFromPhotos.load(picked)
+        await model.importPhotos(loaded.photos, videos: loaded.videos, unreadable: loaded.unreadable,
+                                 chooseLocation: true)
+        loaded.removeTemporaryFiles()
     }
 
     private func run(_ tool: Tool, on chosen: [LibraryStore.ItemSummary]) {
@@ -336,7 +334,6 @@ private struct ToolCardLabel: View {
     let title: String
     let systemImage: String
     var detail: String? = nil
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -365,7 +362,6 @@ private struct ToolCardLabel: View {
             RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(EditorChrome.border, lineWidth: 0.75)
         }
-        .opacity(isEnabled ? 1 : 0.45)
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }

@@ -72,6 +72,8 @@ public final class LibraryModel {
     /// PDFs waiting for a password, shown one at a time.
     private(set) var passwordQueue: [PendingPassword] = []
     var isShowingFileImporter = false
+    /// The photo library's picker, for pictures and videos (Import → Photos…).
+    var isShowingPhotoImport = false
     var isShowingScanner = false
     var isShowingSettings = false
     var isShowingTools = false
@@ -396,9 +398,16 @@ public final class LibraryModel {
 
     /// Photos picked from the system library, each becoming its own
     /// document — a photo of a receipt is a document, not a page of some
-    /// other one. Failures are reported per photo and the rest still land.
-    func importPhotos(_ photos: [(data: Data, name: String)], chooseLocation: Bool = false) async {
-        guard let env = environment, !photos.isEmpty, !isImporting else { return }
+    /// other one. Videos are kept as the files they are, and the first thing
+    /// imported opens (a video in the player). One place is asked for all of
+    /// them. Failures are reported per item and the rest still land;
+    /// `unreadable` names what the picker could not hand over at all.
+    func importPhotos(_ photos: [(data: Data, name: String)], videos: [URL] = [], unreadable: [String] = [],
+                      chooseLocation: Bool = false) async {
+        guard let env = environment, !(photos.isEmpty && videos.isEmpty), !isImporting else {
+            report(unreadable.map { .unreadable(filename: $0) })
+            return
+        }
         isImporting = true
         defer { isImporting = false }
         var folderID = currentFolderID
@@ -408,7 +417,7 @@ public final class LibraryModel {
             catch { presentedError = .saveFailed(); return }
         }
         var firstImported: ItemID?
-        var failures: [ImportError] = []
+        var failures: [ImportError] = unreadable.map { .unreadable(filename: $0) }
         for photo in photos {
             do {
                 let item = try await env.importer.importItem(.data(photo.data, name: photo.name), folderID: folderID)
@@ -417,6 +426,16 @@ public final class LibraryModel {
                 failures.append(error)
             } catch {
                 failures.append(.unreadable(filename: photo.name))
+            }
+        }
+        for video in videos {
+            do {
+                let item = try await FileItemImporter(store: env.store).importFile(at: video, into: folderID)
+                if firstImported == nil { firstImported = item.id }
+            } catch let error as ImportError {
+                failures.append(error)
+            } catch {
+                failures.append(.unreadable(filename: video.lastPathComponent))
             }
         }
         session.didChange()

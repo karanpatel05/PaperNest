@@ -12,7 +12,8 @@ struct DocumentActionButtons: View {
     var newNoteID = "library-new-note"
     var importID = "library-import"
     let newNote: () -> Void
-    let importFiles: () -> Void
+    /// Where Import brings things in from: Files or Photos (owner, 2026-11-24).
+    let importChoices: [HomeQuickAction.Choice]
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = 32
     @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 22
@@ -30,9 +31,16 @@ struct DocumentActionButtons: View {
                 .accessibilityIdentifier(newNoteID)
             }
             if showsImport {
-                Button(action: importFiles) {
+                Menu {
+                    ForEach(importChoices) { choice in
+                        Button(choice.title, systemImage: choice.systemImage, action: choice.action)
+                            .accessibilityIdentifier(choice.id)
+                    }
+                } label: {
                     label(L10n.homeImportFile, glyph: .importFile, primary: true, stacked: stacked)
                 }
+                // Still the filled card: the menu takes the row's button style.
+                .menuStyle(.button)
                 .accessibilityIdentifier(importID)
             }
         }
