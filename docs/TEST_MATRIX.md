@@ -1,3 +1,24 @@
+## 2026-11-24 — Inline-text race tests run their in-flight step in flight, not by polling (Claude, test reliability)
+
+Owner: "Go ahead with next feature" (the recommended next step). `InlineTextSessionTests.concurrentFlushWaitersPersistLatestDraftAsOneObject` failed twice in loaded full runs on 2026-11-23 at "the test must observe an in-flight operation". Its helper polled `isSaving` / `isFinishing` for up to 2,000 yields; the test passed every time alone.
+
+**How it was narrowed down**
+- **Five full runs of the UI-module tests on a quiet machine:** 0 failures. It did not reproduce.
+- **A probe in the verification copy**, every shared-pool thread blocked for 3 s: the save was still seen after one yield, so "the save's task waits for a pool thread" was ruled out. The same probe saw one yield take 6 s to come back under that load.
+- **A first fix**, a 10 s timed wait with an occasional 1 ms pause, made a sibling test (`deleteDuringPendingSaveCoalescesConcurrentTerminalRequests`) fail after the full 10 s at load ~130. The flag rose and fell between two looks.
+- So polling for a short in-flight window is the fault, whichever way the scheduler gets there.
+
+**Now:** each race test registers its "while it is in flight" step before starting the operation (`whenRaised`). Observation calls back as `isSaving` or `isFinishing` is about to rise, inside the operation and before its first suspension. The step is queued on the main actor right then, so it runs as soon as the operation suspends, with the flag up. It records that the flag was up, and the test requires it. Five tests use it, and no polling is left in the file. A shared `waitFor(timeout:_:)` serves waits for conditions that stay true once met; `ImportLocationTests`' two "100 yields" waits use it.
+
+| Check | Result |
+|---|---|
+| `InlineTextSessionTests` (13) alone, 20 runs, load ~500 from other sessions' work | **20/20 passed.** |
+| The UI-module tests (`--filter PaperNestUITests`), 3 runs, same load | **3/3 with 0 failures.** |
+| `./scripts/test.sh`, whole suite | **1,918 tests, 0 failures, 0 warnings.** |
+| App builds | Not rerun: no product code changed. |
+
+**Not proved:** a flake's absence, as ever. The old helper's failure needed a missed window; the new steps cannot miss it, because the step is queued by the rise itself. **Left as they are:** `InkCanvasCoordinatorTests` waits 10 yields for a UIKit setting (iOS host, recently changed by the zoom-window session), and `AppLockWorkflowTests.settle` lets a prompt run rather than waiting for a condition.
+
 ## 2026-11-24 — The debug launch option that opens a document waits for it (Claude, test reliability)
 
 Owner: "Go ahead with next feature" (the recommended next step). `-PaperNestDebugOpenItem <name>` is how most iOS UI tests open their document. It looked once and opened once, and it left tests on Home at least four times on 2026-11-23/24, each worked around in that test. Reading the code found two ways it could fail:

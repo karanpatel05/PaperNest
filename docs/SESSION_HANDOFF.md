@@ -58,6 +58,16 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — inline-text race tests no longer poll for a moment they can miss, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. Tests only.** `InlineTextSessionTests.concurrentFlushWaitersPersistLatestDraftAsOneObject` failed twice in loaded full runs on 2026-11-23, at "the test must observe an in-flight operation". Its helper polled `isSaving` / `isFinishing` for 2,000 yields; the test passed every time alone.
+- **What was learned:**
+  - Five quiet full runs did not reproduce it.
+  - A probe that blocked every shared-pool thread still saw the save in flight after one yield. So "the save's task waits for a pool thread" is wrong, though one yield took 6 s to come back under that load.
+  - A first fix, a 10 s timed wait with occasional 1 ms pauses, failed a sibling test (`deleteDuringPendingSave…`) after the full 10 s at load ~130. The flag rose and fell between two looks.
+  - Polling for a short in-flight window is the fault, whatever the scheduler does.
+- **Now:** each test registers, before starting the operation, a step to run while it is in flight (`whenRaised`). Observation calls back as the flag is about to rise, inside the operation and before its first suspension. The step is queued on the main actor right then, so it runs as soon as the operation suspends, with the flag up. The step records that the flag was still up, and the test requires it. Five tests use it, with no polling left in the file.
+- **`waitFor(timeout:_:)`** (`Tests/PaperNestUITests/TestWaiting.swift`) is for conditions that stay true once met; `ImportLocationTests`' two "100 yields" waits use it. **Don't poll for a state that is up only briefly.**
+- **Same class, left as it is:** `InkCanvasCoordinatorTests` (10 yields for a UIKit setting, iOS host, recently changed by the zoom-window session) and `AppLockWorkflowTests.settle` (lets a prompt run; not a condition).
+
 **Claude released — the debug launch option that opens a document waits for it, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. Debug builds only; no schema change.** `-PaperNestDebugOpenItem <name>` looked once and opened once. A lookup that failed was swallowed (`try?`). On an iPhone the split view can also take the home column back (sidebar selection set to nil) just after launch, which leaves a document opened a moment earlier behind Home. Both left UI tests on Home ("the notebook did not open"), at least four times on 2026-11-23/24, worked around test by test.
 - **Now** (`Sources/PaperNestUI/DebugLaunch.swift`): the lookup is asked until the library answers (40 tries, 250 ms apart). The document is opened again while the screen has not shown it yet (up to 8 checks, 500 ms apart). Once it is on screen the opener stops, so closing it afterwards leaves it closed.
 - **Not proved:** which of the two causes it was in each failure. The fix covers both, and the hook-dependent UI tests listed in the test matrix passed; a flake that is gone cannot be shown from one run. The per-test Home fallbacks added on 2026-11-23/24 (`waitForNotebook`, `openSignPanel`, the relaunch in `ReaderLimitsUITests` and `WatermarkExportUITests`) are left in place and are harmless.

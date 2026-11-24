@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 import PaperNestCore
 import PaperNestStore
@@ -61,12 +62,14 @@ import PaperNestStore
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let session = fixture.session
         session.change { $0.text = "First snapshot" }
-        let first = Task { await session.flush(undoManager: nil) }
-        try await waitUntil { session.isSaving }
         // Change the actual buffer while its first snapshot is in flight, then
         // overlap the background, debounce and toolbar callers waiting on it.
-        session.change { $0.text = "Latest snapshot  \n"; $0.isBold = true }
-        let waiters = (0..<12).map { _ in Task { await session.flush(undoManager: nil) } }
+        let during = whenRaised({ session.isSaving }) {
+            session.change { $0.text = "Latest snapshot  \n"; $0.isBold = true }
+            return (0..<12).map { _ in Task { await session.flush(undoManager: nil) } }
+        }
+        let first = Task { await session.flush(undoManager: nil) }
+        let waiters = try await during.inFlight()
         #expect(await first.value)
         for waiter in waiters { #expect(await waiter.value) }
         let objects = try await fixture.store.objects(on: fixture.page.id)
@@ -86,11 +89,15 @@ import PaperNestStore
         // Native adapters publish marked text through this callback before
         // their view disappears. This simulates that boundary, not an IME UI.
         session.commitNative = { session.change { $0.text = "確定した文字  "; $0.isItalic = true } }
+        let page = fixture.page
+        let during = whenRaised({ session.isFinishing }) {
+            let waiters = (0..<8).map { _ in Task { await session.finish(undoManager: nil) } }
+            session.change { $0.text = "Late stale delegate callback" }
+            session.beginNew(on: page, at: .zero, sourceToView: .identity)
+            return waiters
+        }
         let first = Task { await session.finish(undoManager: nil) }
-        try await waitUntil { session.isFinishing }
-        let waiters = (0..<8).map { _ in Task { await session.finish(undoManager: nil) } }
-        session.change { $0.text = "Late stale delegate callback" }
-        session.beginNew(on: fixture.page, at: .zero, sourceToView: .identity)
+        let waiters = try await during.inFlight()
         #expect(await first.value)
         for waiter in waiters { #expect(await waiter.value) }
         let objects = try await fixture.store.objects(on: fixture.page.id)
@@ -106,12 +113,13 @@ import PaperNestStore
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let session = fixture.session
         session.change { $0.text = "Do not resurrect" }
+        let saving = whenRaised({ session.isSaving }) { Task { await session.delete(undoManager: nil) } }
+        let finishingStep = whenRaised({ session.isFinishing }) {
+            (Task { await session.finish(undoManager: nil) }, Task { await session.delete(undoManager: nil) })
+        }
         let flush = Task { await session.flush(undoManager: nil) }
-        try await waitUntil { session.isSaving }
-        let deleting = Task { await session.delete(undoManager: nil) }
-        try await waitUntil { session.isFinishing }
-        let finishing = Task { await session.finish(undoManager: nil) }
-        let deletingAgain = Task { await session.delete(undoManager: nil) }
+        let deleting = try await saving.inFlight()
+        let (finishing, deletingAgain) = try await finishingStep.inFlight()
         #expect(await flush.value)
         await deleting.value
         #expect(await finishing.value)
@@ -193,9 +201,9 @@ import PaperNestStore
         let undo = UndoManager()
         undo.groupsByEvent = false
         undo.beginUndoGrouping()
+        let during = whenRaised({ session.isFinishing }) { Task { await session.finish(undoManager: undo) } }
         let copying = Task { await session.saveAsNewBox(undoManager: undo) }
-        try await waitUntil { session.isFinishing }
-        let concurrentFinish = Task { await session.finish(undoManager: undo) }
+        let concurrentFinish = try await during.inFlight()
         #expect(await copying.value)
         #expect(await concurrentFinish.value)
         undo.endUndoGrouping()
@@ -257,11 +265,16 @@ import PaperNestStore
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let session = fixture.session
         session.change { $0.text = "Already saving" }
+        let during = whenRaised({ session.isSaving }) {
+            session.change { $0.text = "Never save this later draft" }
+            let waiters = (0..<8).map { _ in Task { await session.flush(undoManager: nil) } }
+            // Discarding marks the session as recovering before it first
+            // suspends, so the waiters queued above can no longer save.
+            await session.discardDraft()
+            return waiters
+        }
         let flush = Task { await session.flush(undoManager: nil) }
-        try await waitUntil { session.isSaving }
-        session.change { $0.text = "Never save this later draft" }
-        let waiters = (0..<8).map { _ in Task { await session.flush(undoManager: nil) } }
-        await session.discardDraft()
+        let waiters = try await during.inFlight()
         _ = await flush.value
         for waiter in waiters { _ = await waiter.value }
         let objects = try await fixture.store.objects(on: fixture.page.id)
@@ -297,12 +310,24 @@ import PaperNestStore
         return SessionFixture(root: root, library: library, store: store, model: model, session: session, page: page)
     }
 
-    private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<2_000 {
-            if condition() { return }
-            await Task.yield()
+    /// Runs `step` while the operation that raises `flag` is in flight.
+    ///
+    /// Observation calls back the moment the flag is about to rise, inside
+    /// the operation, before its first suspension; the step is queued on the
+    /// main actor right then, so it runs as soon as the operation first
+    /// suspends, with the flag up — whatever order the scheduler gives the
+    /// test itself. Polling for the flag instead (2,000 yields, later a timed
+    /// wait) missed these short windows in loaded full runs.
+    private func whenRaised<Value: Sendable>(_ flag: @escaping @MainActor @Sendable () -> Bool,
+                                             _ step: @escaping @MainActor @Sendable () async -> Value) -> Raised<Value> {
+        let raised = Raised<Value>()
+        withObservationTracking { _ = flag() } onChange: {
+            Task { @MainActor in
+                let wasUp = flag()
+                raised.finish(await step(), inFlight: wasUp)
+            }
         }
-        try #require(condition(), "the test must observe an in-flight operation to exercise the race")
+        return raised
     }
 
     private func settled(_ model: DocumentModel) async throws {
@@ -310,4 +335,26 @@ import PaperNestStore
         #expect(!model.isChangingNotebookPage)
     }
 
+}
+
+/// What a step queued by `whenRaised` produced, and whether the operation
+/// was still in flight when it ran.
+@MainActor private final class Raised<Value: Sendable> {
+    private var result: (value: Value, inFlight: Bool)?
+    private var waiting: [CheckedContinuation<(value: Value, inFlight: Bool), Never>] = []
+
+    func finish(_ value: Value, inFlight: Bool) {
+        result = (value, inFlight)
+        for continuation in waiting { continuation.resume(returning: (value, inFlight)) }
+        waiting = []
+    }
+
+    /// The step's value, once it has run; it must have run in flight, or the
+    /// test did not exercise the race it is about.
+    func inFlight(sourceLocation: SourceLocation = #_sourceLocation) async throws -> Value {
+        let done: (value: Value, inFlight: Bool)
+        if let result { done = result } else { done = await withCheckedContinuation { waiting.append($0) } }
+        try #require(done.inFlight, "the step ran after the operation it should overlap", sourceLocation: sourceLocation)
+        return done.value
+    }
 }

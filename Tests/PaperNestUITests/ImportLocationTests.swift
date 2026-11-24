@@ -13,8 +13,7 @@ import PaperNestTestSupport
         await session.bootstrap()
         let model = LibraryModel(session: session, startsAtHome: true)
         let task = Task { await model.importImages([SyntheticDocuments.image(width: 30, height: 40, type: .png)], name: "Cancelled", chooseLocation: true) }
-        for _ in 0..<100 where model.importLocationRequest == nil { await Task.yield() }
-        #expect(model.importLocationRequest != nil)
+        #expect(await waitFor { model.importLocationRequest != nil })
         await model.reloadSidebar()
         #expect(model.dashboardItems.isEmpty)
         model.finishImportLocation()
@@ -31,8 +30,7 @@ import PaperNestTestSupport
         await session.bootstrap()
         let model = LibraryModel(session: session, startsAtHome: true)
         let task = Task { await model.importImages([SyntheticDocuments.image(width: 30, height: 40, type: .png)], name: "Receipt", chooseLocation: true) }
-        for _ in 0..<100 where model.importLocationRequest == nil { await Task.yield() }
-        #expect(model.importLocationRequest != nil)
+        #expect(await waitFor { model.importLocationRequest != nil })
         model.importLocationChoice = .newFolder("Receipts")
         model.finishImportLocation()
         await task.value
@@ -54,8 +52,7 @@ import PaperNestTestSupport
         let file = root.appendingPathComponent("Sample.png")
         try SyntheticDocuments.image(width: 30, height: 40, type: .png).write(to: file)
         let task = Task { await model.importFiles([file], chooseLocation: true) }
-        for _ in 0..<100 where model.importLocationRequest == nil { await Task.yield() }
-        #expect(model.importLocationRequest != nil)
+        #expect(await waitFor { model.importLocationRequest != nil })
         model.importLocationChoice = .folder(folder.id)
         model.finishImportLocation()
         await task.value
