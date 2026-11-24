@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — page numbers, headers and footers on export, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Export sheet → Page Numbers & Headers: numbers (plain, of total, Bates), a header and a footer on every exported page, as real text. Details: TEST_MATRIX "Page numbers, headers and footers".
+
 **Claude released — design-system fixes from the audit (owner, 2026-11-24: "Yes, fix them"), 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** New `Theme.Space` (4 to 48), `Theme.Radius` (6, 10, 14, 18) and `Theme.warning`/`danger`/`success`. The notes editor's `EditorChrome` is now `Theme` aliases: no violet gradient or glow. `PremiumButtonStyle` fades a disabled button to 45%. 33 odd paddings moved to the 2-point grid; raw status colours in 12 files moved to the tokens. Details: TEST_MATRIX "Design tokens", CLEAN_NATIVE_DESIGN "Design tokens and the editor's chrome".
 - **New rule for every UI change, enforced by `DesignTokenTests`:**
   - Paddings and stack spacing are even. A deliberate odd value carries `// odd on purpose: <why>` on the same line.

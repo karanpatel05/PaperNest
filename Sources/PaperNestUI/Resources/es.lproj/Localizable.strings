@@ -1556,3 +1556,23 @@
 "measure.actualSize" = "Tamaño real";
 "measure.hint" = "Toca puntos de la página para medir.";
 "measure.scale.summary" = "%1$@ = %2$@";
+
+/* Page marks */
+"pagemarks.title" = "Números de página y encabezados";
+"pagemarks.numbers" = "Números de página";
+"pagemarks.none" = "Ninguno";
+"pagemarks.plain" = "1, 2, 3";
+"pagemarks.ofTotal" = "1 / 12";
+"pagemarks.bates" = "Bates";
+"pagemarks.position" = "Posición";
+"pagemarks.bottomCenter" = "Abajo en el centro";
+"pagemarks.bottomRight" = "Abajo a la derecha";
+"pagemarks.topRight" = "Arriba a la derecha";
+"pagemarks.startAt" = "Empezar en %d";
+"pagemarks.prefix" = "Prefijo";
+"pagemarks.digits" = "Dígitos: %d";
+"pagemarks.header" = "Encabezado";
+"pagemarks.footer" = "Pie de página";
+"pagemarks.header.placeholder" = "Texto en la parte superior de cada página";
+"pagemarks.footer.placeholder" = "Texto en la parte inferior de cada página";
+"pagemarks.note" = "Se escriben solo en la copia exportada; el documento no cambia.";

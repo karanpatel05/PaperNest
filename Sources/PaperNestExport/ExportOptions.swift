@@ -138,6 +138,9 @@ public struct ExportOptions: Hashable, Sendable {
     /// the sticky notes other PDF readers show beside the page. Off unless
     /// asked: a comment stays private until its author chooses to send it.
     public var includesComments: Bool
+    /// Page numbers, a header and a footer written on every page (`PageMarks`).
+    /// PDF and pictures; a words-only export has no page to write them on.
+    public var pageMarks = PageMarks()
     /// A mark drawn over every exported page, or nil for none.
     ///
     /// Nil unless the export sheet sets it, so the backup, printing, the

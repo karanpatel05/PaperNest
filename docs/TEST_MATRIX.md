@@ -1,3 +1,20 @@
+## 2026-11-24 — Page numbers, headers and footers on exported pages (Claude)
+
+Owner: "Yes, page numbers" (Acrobat's Header & Footer and Bates numbering). The export sheet's **Page Numbers & Headers** section, for PDF and image exports: page numbers (none, "3", "3 / 12", or Bates "ABC000009" with a prefix and a digit count), where the number sits (bottom centre, bottom right, top right), the first number, a header across the top and a footer at the bottom left. Each is drawn as real text in the margin of every exported page, so a PDF reader can find and copy it. Nothing is stored in the document: like the watermark, these are choices for one export. An export with any of them on is rewritten rather than passed through untouched.
+
+**Files:** new `Sources/PaperNestExport/PageMarks.swift`, `Sources/PaperNestUI/ExportPageMarksSection.swift`, `PageMarksStrings.swift`, `Tests/PaperNestExportTests/PageMarksTests.swift`, `Apps/iOS/UITests/PageMarksUITests.swift`. Edited: `ExportOptions.swift` (`pageMarks`), `Exporter.swift` (PDF and image paths draw the marks after any watermark), `PDFPassThrough.swift` (no pass-through when marks are on), `ExportSheet.swift` (one line, before the watermark section), a "Page marks" block in the en/fr/es strings.
+
+| Check (git-free copy of `b470c3b` plus this slice) | Result |
+|---|---|
+| `PageMarksTests` (Export, 6): each style numbers its own way ("1", "3 / 12", "ABC000009", a later first number); only marks with something to write are active; a three-page PDF carries its Bates number, header and footer on every page as text, the page's own words kept, "of total" read back as 2/3, and Find locating a Bates number on its page; the marks sit in the paper's margins (header near the top, footer bottom left, the number where chosen); no marks leaves an untouched PDF passed through as it came; a PNG export has the number drawn in its bottom right corner | **6 passed** |
+| `LocalizationTests` | **Passed** (French "Chiffres : %d" with a no-break space) |
+| `./scripts/test.sh`, the whole suite | **1,990 tests, 0 failures, 0 warnings** |
+| `PageMarksUITests` (2: for a PDF, no positions until numbers are chosen; "of total" then bottom right; a header typed; Bates asks for its prefix. French and Spanish: "Pied de page" / "Pie de página", the tiles on the screen), iPhone 17 and iPad Pro 13, iOS 27.0 | **2 passed on each device** |
+
+The first iPhone run failed the language test: the header and footer fields read an empty label, because a form shows only a field's prompt, so once something was typed nothing said which field was which. Each field now has its name above it (hidden from VoiceOver) and that name as its spoken label; the rerun above is after that fix, and the whole suite was run again after it (same count, green). Screenshots looked at: iPhone with "1 / 12", Bottom Right and a typed header; French and Spanish sections, no words cut short. In `/tmp/pn-page-marks-shots/`.
+
+**Not run:** the Mac export sheet by hand, VoiceOver, opening an exported file in Acrobat (PDFKit reads the text back in the tests). The header and footer are one line each, in one size and colour; there is no date field and no per-range numbering.
+
 ## 2026-11-24 — Design tokens: spacing, corners, status colours, the editor's chrome, disabled buttons (Claude)
 
 Owner: "Yes, fix them", for the three priority actions of the design-system audit (score 64/100). What changed is in `docs/CLEAN_NATIVE_DESIGN.md`, "Design tokens and the editor's chrome".

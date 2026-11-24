@@ -1556,3 +1556,23 @@
 "measure.actualSize" = "Actual Size";
 "measure.hint" = "Tap points on the page to measure.";
 "measure.scale.summary" = "%1$@ = %2$@";
+
+/* Page marks */
+"pagemarks.title" = "Page Numbers & Headers";
+"pagemarks.numbers" = "Page Numbers";
+"pagemarks.none" = "None";
+"pagemarks.plain" = "1, 2, 3";
+"pagemarks.ofTotal" = "1 / 12";
+"pagemarks.bates" = "Bates";
+"pagemarks.position" = "Position";
+"pagemarks.bottomCenter" = "Bottom Center";
+"pagemarks.bottomRight" = "Bottom Right";
+"pagemarks.topRight" = "Top Right";
+"pagemarks.startAt" = "Start at %d";
+"pagemarks.prefix" = "Prefix";
+"pagemarks.digits" = "Digits: %d";
+"pagemarks.header" = "Header";
+"pagemarks.footer" = "Footer";
+"pagemarks.header.placeholder" = "Text at the top of each page";
+"pagemarks.footer.placeholder" = "Text at the bottom of each page";
+"pagemarks.note" = "Written on the exported copy only; the document itself is unchanged.";

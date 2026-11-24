@@ -377,6 +377,14 @@ public struct Exporter: Sendable {
                 for mark in options.drawnMarks { WatermarkDrawing.draw(mark, pageSize: layout.paperSize, in: ctx) }
                 ctx.restoreGState()
             }
+            if options.pageMarks.isActive {
+                // In the paper's margins, as real text after everything else.
+                ctx.saveGState()
+                ctx.translateBy(x: 0, y: layout.paperSize.height)
+                ctx.scaleBy(x: 1, y: -1)
+                options.pageMarks.draw(forPage: index, of: pages.count, paper: layout.paperSize, in: ctx)
+                ctx.restoreGState()
+            }
             ctx.endPDFPage()
             progress(ExportProgress(completedPages: index + 1, totalPages: pages.count))
         }
@@ -622,6 +630,10 @@ public struct Exporter: Sendable {
                                                        includingTape: false)
             if !options.drawnMarks.isEmpty {
                 image = try WatermarkDrawing.applying(options.drawnMarks, to: image, pageSize: page.geometry.pageSize)
+            }
+            if options.pageMarks.isActive {
+                image = try options.pageMarks.applying(to: image, forPage: index, of: pages.count,
+                                                       pageSize: page.geometry.pageSize)
             }
             guard let data = Self.encode(image, type: type, quality: options.jpegQuality, dpi: options.imageDPI) else {
                 throw ExportError.writeFailed

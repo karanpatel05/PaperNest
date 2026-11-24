@@ -287,6 +287,7 @@ struct ExportSheet: View {
             passwordSection
             readerLimitsSection
             if options.canCarryWatermark {
+                ExportPageMarksSection(marks: $options.pageMarks)
                 ExportWatermarkSection(draft: $watermarkDraft, previewPage: selectedPages.first ?? pages.first,
                                        paper: options.format == .pdf ? options.paperSize : .original,
                                        isPDF: options.format == .pdf, includesBrandMark: $includesBrandMark,
