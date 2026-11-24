@@ -1,3 +1,20 @@
+## 2026-11-24 — The debug launch option that opens a document waits for it (Claude, test reliability)
+
+Owner: "Go ahead with next feature" (the recommended next step). `-PaperNestDebugOpenItem <name>` is how most iOS UI tests open their document. It looked once and opened once, and it left tests on Home at least four times on 2026-11-23/24, each worked around in that test. Reading the code found two ways it could fail:
+- **A failed lookup was swallowed.** The `try?` returned quietly.
+- **On an iPhone the split view can take the home column back just after launch.** It sets the sidebar selection to nil, which leaves a document opened a moment earlier behind Home, matching the screenshots of those failures (Home, the document listed).
+
+**Now** (`DebugLaunch`, debug builds only): the lookup is asked until the library answers, and the document is opened again while the screen has not shown it yet. Once shown, the opener stops, so a test closing it afterwards leaves it closed.
+
+| Check | Result |
+|---|---|
+| New `DebugLaunchTests` (4, UI module) | **Pass.** A document made 300 ms after the lookup starts is found. A missing one is given up on. A document left behind Home when the sidebar's selection goes to nil is opened again, over Home. Once shown and then closed, it stays closed. |
+| UI tests that open their document with the launch option, iPhone 17 and iPad Pro 13 (M5) | **10/10 on each.** `MarkLinkUITests` 3/3 and `ProToolGateUITests` 2/2 (neither has a Home fallback of its own), `SignatureCaptionUITests` 2/2 and `FormDateUITests` 3/3. |
+| `./scripts/test.sh`, whole suite | **1,918 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`; `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Both built, 0 warnings.** |
+
+**Not proved:** which cause each earlier failure had, and that the flake is gone. A passing run cannot show a flake's absence; the next UI runs will. The per-test Home fallbacks added on 2026-11-23/24 stay in place. Opening a document just after launch from elsewhere (received files, a link) uses the same `LibraryModel.open` and could meet the same split-view timing; not reproduced.
+
 ## 2026-11-24 — Today's date and a printed name placed with a signature (Claude, roadmap P0 item 3)
 
 Owner: "Go ahead with next feature". The roadmap's last open signing item reads "Add date, name, and text fields". The existing pieces were checked first:

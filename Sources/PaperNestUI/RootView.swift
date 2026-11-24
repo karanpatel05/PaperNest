@@ -616,11 +616,13 @@ public struct RootView: View {
         // The capture screen with recorded looks instead of a camera (`ScannerWorkspaceView`).
         if UserDefaults.standard.string(forKey: "PaperNestDebugScannerFrames") != nil { model.isShowingScanner = true }
         if UserDefaults.standard.bool(forKey: "PaperNestDebugShowTools") { model.isShowingTools = true }
+        // Looked up until the library answers, and opened again if the split
+        // view took Home back over it just after launch (`DebugLaunch`).
         guard let name = UserDefaults.standard.string(forKey: "PaperNestDebugOpenItem"),
               let store = model.session.environment?.store,
-              let match = try? await store.items(in: .all).first(where: { $0.item.name == name })
+              let id = await DebugLaunch.item(named: name, in: store)
         else { return }
-        model.open(match.id)
+        await DebugLaunch.open(id, in: model)
     }
     #endif
 }
