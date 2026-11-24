@@ -2171,6 +2171,9 @@ private struct PageViewer: View {
     @State private var selectedMark: PageObjectID?
     @State private var pageFrame: CGRect = .zero
     @State private var lassoHiddenIDs: Set<PageObjectID> = []
+    /// Tape strips tapped open while reading. Never saved: a document opens
+    /// with its tape down.
+    @State private var revealedTape: Set<PageObjectID> = []
     /// What the lasso holds. Its links' badges stand down meanwhile: the
     /// selection bar sits where they would, and ⋯ offers Edit Link….
     @State private var lassoSelectedIDs: Set<PageObjectID> = []
@@ -2450,6 +2453,7 @@ private struct PageViewer: View {
                       includesInk: !active || pageShowsInk || pageDrawsProtectedInk(on: page),
                       excludingObjectIDs: (textSession.page?.id == page.id ? textSession.excludedIDs : [])
                           .union(active ? lassoHiddenIDs : [])
+                          .union(revealedTape)
                           .union(active && pageDrawsProtectedInk(on: page) ? Set(canvasObjects(on: page).map(\.id)) : []),
                       isNight: isNight)
             .accessibilityIdentifier(active ? "document-page-image" : "notebook-preview-\(page.id)")
@@ -2540,6 +2544,10 @@ private struct PageViewer: View {
                                               y: size.height / pageSize.height)),
                         undoManager: undoManager, includesText: false,
                         selected: $selectedMark)
+                    TapeRevealOverlay(model: model, page: page,
+                        sourceToView: page.geometry.sourceToPage.concatenating(
+                            CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
+                        revealed: $revealedTape)
                     InlineTextOverlay(session: textSession, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),

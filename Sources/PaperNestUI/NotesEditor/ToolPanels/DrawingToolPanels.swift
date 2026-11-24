@@ -39,6 +39,7 @@ extension HighlighterStyle {
         case .underline: L10n.highlighterUnderline
         case .marker: L10n.highlighterMarker
         case .straight: L10n.highlighterStraight
+        case .tape: L10n.highlighterTape
         }
     }
 }

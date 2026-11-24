@@ -1519,3 +1519,9 @@
 /* Edit PDF pictures */
 "pictureedit.edit" = "Editar imagen";
 "pictureedit.remove" = "Quitar imagen";
+
+/* Tape */
+"tape.style" = "Cinta";
+"tape.strip" = "Cinta";
+"tape.hidden" = "Oculto";
+"tape.shown" = "Visible";

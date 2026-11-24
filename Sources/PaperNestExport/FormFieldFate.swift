@@ -37,7 +37,7 @@ extension Exporter {
         for page in pages {
             try Task.checkCancellation()
             // Only whether anything is painted matters here, so a tiny scale.
-            let layers = try await renderer.layers(for: page, pixelsPerPoint: 0.1)
+            let layers = try await renderer.layers(for: page, pixelsPerPoint: 0.1, includingTape: false)
             let textLayer = options.includesRecognizedText ? try await renderer.recognizedLines(for: page) : []
             guard Self.isUntouched(page, options: options, hasPaintedObjects: !layers.isEmpty,
                                    hasTextLayer: !textLayer.isEmpty) else { return .lost }

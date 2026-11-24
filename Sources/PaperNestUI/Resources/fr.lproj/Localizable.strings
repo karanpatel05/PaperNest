@@ -1519,3 +1519,9 @@
 /* Edit PDF pictures */
 "pictureedit.edit" = "Modifier l’image";
 "pictureedit.remove" = "Supprimer l’image";
+
+/* Tape */
+"tape.style" = "Ruban";
+"tape.strip" = "Ruban";
+"tape.hidden" = "Masqué";
+"tape.shown" = "Visible";

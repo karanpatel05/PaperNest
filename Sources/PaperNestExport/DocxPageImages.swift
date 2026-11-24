@@ -113,7 +113,8 @@ extension Exporter {
             let pageSize = page.geometry.pageSize
             let section = DocxPageSection(pageSize: pageSize, paper: options.paperSize)
             let pixelsPerPoint = CGFloat(options.imageDPI) / 72 * section.pictureScale(for: pageSize)
-            let image = try await renderer.renderImage(page, pixelsPerPoint: pixelsPerPoint, annotations: .paper)
+            let image = try await renderer.renderImage(page, pixelsPerPoint: pixelsPerPoint, annotations: .paper,
+                                                       includingTape: false)
             guard let data = Self.encode(image, type: .jpeg, quality: options.jpegQuality, dpi: options.imageDPI) else {
                 throw ExportError.writeFailed
             }

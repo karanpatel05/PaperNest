@@ -72,8 +72,12 @@ struct InkConversion {
             return PKStrokePoint(location: CGPoint(x: point.x, y: point.y).applying(sourceToView), timeOffset: point.time,
                                  size: CGSize(width: width, height: width), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
         }
-        let type: PKInk.InkType = ink.tool == .highlighter ? .marker : .pen
-        return PKStroke(ink: PKInk(type, color: Self.color(ink.color)), path: PKStrokePath(controlPoints: points, creationDate: Date()),
+        // Tape hides what is under it, so it is drawn as opaque ink rather
+        // than see-through marker.
+        let type: PKInk.InkType = ink.tool == .highlighter && !ink.drawsAsTape ? .marker : .pen
+        var color = ink.color
+        if ink.drawsAsTape { color.alpha = 1 }
+        return PKStroke(ink: PKInk(type, color: Self.color(color)), path: PKStrokePath(controlPoints: points, creationDate: Date()),
                         randomSeed: seed)
     }
 

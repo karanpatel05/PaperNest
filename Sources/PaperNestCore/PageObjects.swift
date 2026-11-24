@@ -109,6 +109,13 @@ public struct InkStroke: Hashable, Codable, Sendable {
     /// every pen stroke since. Only a flat-edged highlighter sets it, so the
     /// stored form of all other ink is byte-for-byte what it always was.
     public var cap: Cap?
+    /// Tape: a strip that hides what is under it until it is tapped (`Tape`).
+    /// Nil for every other stroke, which encodes exactly as it did; an older
+    /// build draws tape as an ordinary highlight.
+    public var isTape: Bool?
+
+    /// Whether this stroke is drawn as tape.
+    public var drawsAsTape: Bool { isTape == true }
 
     /// How opaque highlighter ink is drawn over the page.
     public static let highlighterOpacity = 0.35
@@ -119,12 +126,14 @@ public struct InkStroke: Hashable, Codable, Sendable {
         width * min(max(point.widthScale, 0.05), 4)
     }
 
-    public init(tool: Tool, color: RGBAColor, width: Double, points: [InkPoint], cap: Cap? = nil) {
+    public init(tool: Tool, color: RGBAColor, width: Double, points: [InkPoint], cap: Cap? = nil,
+                isTape: Bool? = nil) {
         self.tool = tool
         self.color = color
         self.width = width
         self.points = points
         self.cap = cap
+        self.isTape = isTape
     }
 }
 

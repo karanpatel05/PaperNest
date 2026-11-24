@@ -1,3 +1,20 @@
+## 2026-11-24 — Tape for studying: hide what to remember, tap to reveal (Claude)
+
+Owner: "Tape for studying". The highlighter's **Tape** style lays a straight, opaque, striped strip; while reading, a tap shows what is under it and another covers it. A document opens with its tape down. Exports and printing leave tape out (my call: a study aid on the screen). Design: `docs/superpowers/specs/2026-11-24-tape-design.md`.
+
+| Check (git-free copy of `76bd647` plus this slice) | Result |
+|---|---|
+| `TapeTests` (Core, 5): stored form unchanged for other strokes, round trip, hit inside the width and not past a square end, a diagonal strip hit only along itself, the outline's corners | **5 passed** |
+| `TapeRenderTests`: every pixel along the strip is tape and no black word shows through; revealed, the words are there; a picture leaving the app has no tape | **Passed** |
+| `TapeExportTests` (2): a PDF export is the source file byte for byte (tape was the only mark); a PNG shows no tape | **2 passed** |
+| `TapeStyleTests` (2): a Tape drag saves a straight, opaque, flat strip; other styles and the pen never lay tape | **2 passed** |
+| `./scripts/test.sh`, the whole suite | **1,963 tests, 0 failures, 0 warnings** |
+| `TapeUITests` (3: tap to show and cover again; French and Spanish names and values; the highlighter offers Tape and it can be chosen), iPhone 17 and iPad Pro 13, iOS 27.0 | **3 passed on each device** |
+
+Screenshots: `/tmp/pn-tape-shots/` (hidden, shown, the style).
+
+**Not driven:** drawing a strip with a finger or Pencil on the iPad canvas (the style and the stroke it saves are unit-tested; `InkCanvasCoordinatorTests` is not in the app's test scheme and was not run), the Mac canvas by hand, VoiceOver.
+
 ## 2026-11-24 — Edit pictures inside a PDF: lift one out to move, or remove it (Claude)
 
 Owner: "Yes, pictures next". Press a picture on a PDF page and the selection bar offers **Edit Picture** and **Remove Picture**. Design: the Pictures section of `docs/superpowers/specs/2026-11-24-edit-pdf-text-design.md`.

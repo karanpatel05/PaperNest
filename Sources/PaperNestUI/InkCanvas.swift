@@ -84,8 +84,13 @@ struct InkCanvas: UIViewRepresentable {
             let width = studioWidth * InkConversion.uniformScale(sourceToView)
             switch studioTool {
             case .pen, .highlighter:
-                let ink = studioTool == .pen ? Self.inkType(for: style.preset, usesPressure: style.usesPressure) : .marker
-                setTool(PKInkingTool(ink, color: InkConversion.color(studioColor), width: width), on: canvas)
+                // Tape is drawn as it will be saved: opaque, never marker.
+                let tape = studioTool == .highlighter && style.isTape
+                let ink = studioTool == .pen ? Self.inkType(for: style.preset, usesPressure: style.usesPressure)
+                    : tape ? .pen : .marker
+                var color = studioColor
+                if tape { color.alpha = 1 }
+                setTool(PKInkingTool(ink, color: InkConversion.color(color), width: width), on: canvas)
             case .eraser: setTool(Self.eraser(mode: eraserMode, size: studioWidth), on: canvas)
             case .lasso: setTool(PKLassoTool(), on: canvas)
             // Dragged out on its own layer; this canvas is down while Shapes
@@ -247,15 +252,24 @@ struct InkCanvas: UIViewRepresentable {
                     // drew it, and may be asking to become a clean shape.
                     for index in inks.indices where inks[index].tool == .highlighter { inks[index].cap = style.cap }
                     if strokes.count == 1, inks.count == 1, let snapped = snapped(strokes[0], as: inks[0]) {
-                        inks = [snapped]
-                        let replacement = conversion.pkStroke(from: snapped, seed: seed)
+                        inks = [style.taped(snapped)]
+                        let replacement = conversion.pkStroke(from: inks[0], seed: seed)
                         redrawn[seed] = replacement
                         shape = [StrokeShape(replacement)]
                     }
                 } else if case .ink(let original)? = previous.first?.payload {
                     // Moved or partly erased: the pieces keep the tip the
                     // stroke was drawn with, whatever is in hand now.
-                    for index in inks.indices { inks[index].cap = original.cap }
+                    // Tape, too: PencilKit draws it as plain opaque ink, which
+                    // would otherwise come back as pen.
+                    for index in inks.indices {
+                        inks[index].cap = original.cap
+                        if original.drawsAsTape {
+                            inks[index].tool = original.tool
+                            inks[index].isTape = true
+                            inks[index].color = original.color
+                        }
+                    }
                     // And the width each point had. The canvas draws fine ink
                     // wider than saved (`InkConversion.minimumPencilKitSize`),
                     // so reading widths back from PencilKit would thicken a

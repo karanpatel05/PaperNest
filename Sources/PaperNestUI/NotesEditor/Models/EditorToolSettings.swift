@@ -51,10 +51,14 @@ enum HighlighterStyle: String, Codable, CaseIterable, Sendable {
     case marker
     /// Always drawn dead straight from where it starts to where it ends.
     case straight
+    /// Tape for studying: a straight, opaque strip that hides what is under
+    /// it until it is tapped (`Tape`).
+    case tape
 
     var defaultWidth: Double {
         switch self {
         case .standard, .flat, .straight: 20
+        case .tape: 24
         case .underline: 4
         case .marker: 30
         }
@@ -66,12 +70,12 @@ enum HighlighterStyle: String, Codable, CaseIterable, Sendable {
     var defaultStrength: Double {
         switch self {
         case .standard, .flat, .straight: 0.8
-        case .underline, .marker: 1
+        case .underline, .marker, .tape: 1
         }
     }
 
-    var cap: InkStroke.Cap? { self == .flat ? .flat : nil }
-    var straightens: Bool { self == .straight || self == .underline }
+    var cap: InkStroke.Cap? { self == .flat || self == .tape ? .flat : nil }
+    var straightens: Bool { self == .straight || self == .underline || self == .tape }
 }
 
 /// What the eraser is allowed to touch.
@@ -436,6 +440,8 @@ struct InkDrawingStyle: Equatable, Sendable {
     /// Every stroke is saved as the straight line between its two ends.
     var straightens = false
     var eraserTarget: EraserTarget = .all
+    /// Highlighter strokes are saved as tape (`HighlighterStyle.tape`).
+    var isTape = false
 }
 
 extension EditorToolSettings {
@@ -445,6 +451,7 @@ extension EditorToolSettings {
         if tool == .highlighter {
             style.cap = highlighterStyle.cap
             style.straightens = highlighterStyle.straightens
+            style.isTape = highlighterStyle == .tape
             // A highlighter has no pen preset; it is one even band.
             style.preset = .marker
             style.smoothing = 0
@@ -471,15 +478,26 @@ extension InkDrawingStyle {
             snapped = StrokeSnapping.recognize(path)
         }
         if let snapped {
-            return InkStroke(tool: tool, color: color, width: width,
-                             points: snapped.outline.map { InkPoint(x: $0.x, y: $0.y) }, cap: cap)
+            return taped(InkStroke(tool: tool, color: color, width: width,
+                                   points: snapped.outline.map { InkPoint(x: $0.x, y: $0.y) }, cap: cap))
         }
         if tool == .highlighter {
-            return InkStroke(tool: tool, color: color, width: width,
-                             points: samples.map { InkPoint(x: $0.x, y: $0.y, time: $0.time) }, cap: cap)
+            return taped(InkStroke(tool: tool, color: color, width: width,
+                                   points: samples.map { InkPoint(x: $0.x, y: $0.y, time: $0.time) }, cap: cap))
         }
         let smoothed = StrokeSmoothing.smooth(samples, amount: smoothing)
         return InkStroke(tool: tool, color: color, width: width,
                          points: PenDynamics.points(from: smoothed, preset: preset, usesPressure: usesPressure))
+    }
+
+    /// A highlighter stroke as tape when this style draws tape: flagged,
+    /// square-ended and fully opaque, since it is there to hide.
+    func taped(_ stroke: InkStroke) -> InkStroke {
+        guard isTape, stroke.tool == .highlighter else { return stroke }
+        var tape = stroke
+        tape.isTape = true
+        tape.cap = .flat
+        tape.color.alpha = 1
+        return tape
     }
 }

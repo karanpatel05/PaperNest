@@ -53,14 +53,15 @@ public struct PageRenderer: Sendable {
     /// `.screen` to show the page, `.paper` for a picture that leaves the app.
     public func renderImage(_ page: Page, pixelsPerPoint: CGFloat, includingInk: Bool = true,
                             excludingObjectIDs: Set<PageObjectID> = [],
-                            annotations use: PageAnnotations.Use = .screen) async throws -> CGImage {
+                            annotations use: PageAnnotations.Use = .screen,
+                            includingTape: Bool = true) async throws -> CGImage {
         let size = page.geometry.pageSize
         let width = max(1, Int((size.width * pixelsPerPoint).rounded()))
         let height = max(1, Int((size.height * pixelsPerPoint).rounded()))
         guard width * height <= Self.maxPixelCount else { throw RenderError.outputTooLarge }
         let source = try await prepareSource(for: page, pixelsPerPoint: pixelsPerPoint, annotations: use)
         let layers = try await layers(for: page, pixelsPerPoint: pixelsPerPoint, includingInk: includingInk,
-                                      excludingObjectIDs: excludingObjectIDs)
+                                      excludingObjectIDs: excludingObjectIDs, includingTape: includingTape)
         return try Self.bitmap(width: width, height: height) { ctx in
             let pageToContext = CGAffineTransform(a: CGFloat(width) / size.width, b: 0, c: 0, d: -CGFloat(height) / size.height,
                                                   tx: 0, ty: CGFloat(height))
@@ -156,11 +157,15 @@ public struct PageRenderer: Sendable {
     /// being skipped: a page quietly missing part of itself is worse than one
     /// that says it cannot be drawn.
     public func layers(for page: Page, pixelsPerPoint: CGFloat,
-                       includingInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = []) async throws -> [PageLayer] {
+                       includingInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = [],
+                       includingTape: Bool = true) async throws -> [PageLayer] {
         // A text box hidden while it is typed in or dragged keeps its patches
         // drawn: they belong to the page's words, not to the box, and without
         // them the old words would show through under the editor.
         let objects = try await store.objects(on: page.id).compactMap { object -> PageObject? in
+            // Tape is a study aid on the screen; a page leaving the app is
+            // written without it.
+            if !includingTape, case .ink(let stroke) = object.payload, stroke.drawsAsTape { return nil }
             guard excludingObjectIDs.contains(object.id) else { return object }
             guard case .text(let box) = object.payload, let covers = box.covers, !covers.isEmpty else { return nil }
             var patches = object
@@ -430,6 +435,37 @@ public struct PageRenderer: Sendable {
         CTFrameDraw(frame, ctx)
     }
 
+    /// Tape: an opaque band in the stroke's colour, square-ended, with faint
+    /// diagonal stripes so it reads as tape and not as a block of paint. It
+    /// hides what is under it completely, whatever the colour's alpha.
+    static func drawTape(_ stroke: InkStroke, in ctx: CGContext) {
+        guard let first = stroke.points.first, stroke.width > 0 else { return }
+        let c = stroke.color
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: first.x, y: first.y))
+        for p in stroke.points.dropFirst() { path.addLine(to: CGPoint(x: p.x, y: p.y)) }
+        if stroke.points.count == 1 { path.addLine(to: CGPoint(x: first.x + 0.01, y: first.y)) }
+        let band = path.copy(strokingWithWidth: stroke.width, lineCap: .butt, lineJoin: .miter, miterLimit: 4)
+        ctx.addPath(band)
+        ctx.setFillColor(CGColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: 1))
+        ctx.fillPath()
+        ctx.addPath(band)
+        ctx.clip()
+        let box = band.boundingBox
+        let step = max(4, stroke.width / 3)
+        ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.18))
+        ctx.setLineWidth(max(1, step / 3))
+        var x = box.minX - box.height
+        while x < box.maxX {
+            ctx.move(to: CGPoint(x: x, y: box.maxY))
+            ctx.addLine(to: CGPoint(x: x + box.height, y: box.minY))
+            x += step
+        }
+        ctx.strokePath()
+    }
+
     /// A stamp's border (outlined) or tint (filled), under its words, in the
     /// box's frame in source space. The border sits inside the frame, so a
     /// stamp's frame is everything it paints.
@@ -599,6 +635,7 @@ public struct PageRenderer: Sendable {
     /// path, multiplied so the page shows through.
     static func drawInk(_ stroke: InkStroke, in ctx: CGContext) {
         guard let first = stroke.points.first else { return }
+        if stroke.drawsAsTape { drawTape(stroke, in: ctx); return }
         let c = stroke.color
         ctx.saveGState()
         defer { ctx.restoreGState() }

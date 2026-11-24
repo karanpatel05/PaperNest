@@ -266,7 +266,7 @@ public struct Exporter: Sendable {
             let pageScale = layout.contentRect.width / pageSize.width
             let drawnQuality = rasterQuality ?? options.pdfImageQuality.rasterQuality
             let layers = try await renderer.layers(
-                for: page, pixelsPerPoint: drawnQuality.maxDPI / 72 * pageScale)
+                for: page, pixelsPerPoint: drawnQuality.maxDPI / 72 * pageScale, includingTape: false)
             // A page with edited words (`TextEdit`) leaves as a picture with
             // the patches painted in, so the old words are gone from the file,
             // and carries its remaining own words as an invisible layer so
@@ -618,7 +618,8 @@ public struct Exporter: Sendable {
             // transparent page into black-on-black. A picture that leaves the
             // app is paper: the page's annotations follow the author's print
             // flags, as they do in a PDF export of the same page.
-            var image = try await renderer.renderImage(page, pixelsPerPoint: pixelsPerPoint, annotations: .paper)
+            var image = try await renderer.renderImage(page, pixelsPerPoint: pixelsPerPoint, annotations: .paper,
+                                                       includingTape: false)
             if !options.drawnMarks.isEmpty {
                 image = try WatermarkDrawing.applying(options.drawnMarks, to: image, pageSize: page.geometry.pageSize)
             }
