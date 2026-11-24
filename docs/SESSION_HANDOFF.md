@@ -58,6 +58,11 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — a file sent to PaperNest at launch: checked, not reproduced; the debug launch fix's explanation corrected, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No app change.** The question: can a file sent from another app just after launch open behind Home on iPhone, as the `-PaperNestDebugOpenItem` hook did? Both go through `LibraryModel.open`.
+- **Checked:** `ReceivedFilesUITests` passed 5 runs out of 5 on iPhone 17 and 5 out of 5 on iPad Pro 13: 20 launches, in English and French, and the sent PDF opened every time. Not reproduced, so no app code changed.
+- **Corrected:** `DebugLaunch.swift`'s comment blamed the split view taking Home back. The failure screenshots showed Home's bottom bar, which Home shows only with no `homeDocument`. So the push was never asked for, or SwiftUI dropped it and reset it. The comment now says that, and says which cause it was is not known. New unit test: `DebugLaunchTests.aDroppedPushOverHomeIsOpenedAgain`.
+- **If "the sent PDF did not open" ever shows up:** a received file opens once, through `openImported`, without DebugLaunch's re-open. Look there first.
+
 **Claude released — inline-text race tests no longer poll for a moment they can miss, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. Tests only.** `InlineTextSessionTests.concurrentFlushWaitersPersistLatestDraftAsOneObject` failed twice in loaded full runs on 2026-11-23, at "the test must observe an in-flight operation". Its helper polled `isSaving` / `isFinishing` for 2,000 yields; the test passed every time alone.
 - **What was learned:**
   - Five quiet full runs did not reproduce it.

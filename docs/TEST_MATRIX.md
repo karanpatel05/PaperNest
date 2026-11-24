@@ -1,3 +1,27 @@
+## 2026-11-24 — A file sent to PaperNest at launch, run again and again: it opens; the debug launch fix's explanation corrected (Claude)
+
+Owner: "go ahead". The debug option that opens a document at launch (`-PaperNestDebugOpenItem`) sometimes left UI tests on Home, and was fixed in `ca78d81`. That raised a question. A file sent from another app ("Open in PaperNest", the share sheet, AirDrop) also opens through `LibraryModel.open` just after launch. Could it be left behind Home on iPhone too?
+
+**What changed**
+- No app code.
+- `Sources/PaperNestUI/DebugLaunch.swift`, comment only. It blamed the iPhone split view taking Home back. The failure screenshots did not show that: Home had its bottom bar, which it shows only with no `homeDocument`. On an iPhone the sidebar's selection is nil from launch, and a document opens by setting `homeDocument`. So the push was never asked for, or SwiftUI dropped it and reset it to nil before Home was ready. The comment now says that, and that which of the two it was is not known.
+- One unit test for the dropped push.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `5c29255` (the stress runs: HEAD alone; the unit tests: HEAD plus this slice).
+
+| Check | Result |
+|---|---|
+| `ReceivedFilesUITests`, iPhone 17, run 5 times | **5/5 passed.** Each run launches twice, in English and French, with a PDF handed over through the debug seam `-PaperNestDebugReceive`. The seam calls the same code the system hand-over does. The PDF's page was on screen every time, and "did not open" was never logged. |
+| The same, iPad Pro 13 (M5) | **5/5 passed.** |
+| `DebugLaunchTests` (5, with the new `aDroppedPushOverHomeIsOpenedAgain`) | **Pass.** The new test starts at the iPhone home and resets `homeDocument` to nil after the first open, as a dropped push would. The document is opened again. **Mutation:** with the re-open removed from `DebugLaunch.open`, the new test fails at "not opened again"; the code was then restored. |
+| Whole suite, Mac and iOS builds | **Not run:** this slice is one comment and one unit test. The test target built for the run above. |
+
+**Not reproduced; that is not proof.** Ten runs per device cannot show the failure never happens. A received file opens once, through `openImported`, and it has no DebugLaunch-style re-open. If "the sent PDF did not open" ever shows up, look there first.
+
+**Not verified:** the system's own hand-over (a test cannot drive "Open in PaperNest" or AirDrop), a real device.
+
 ## 2026-11-24 — Inline-text race tests run their in-flight step in flight, not by polling (Claude, test reliability)
 
 Owner: "Go ahead with next feature" (the recommended next step). `InlineTextSessionTests.concurrentFlushWaitersPersistLatestDraftAsOneObject` failed twice in loaded full runs on 2026-11-23 at "the test must observe an in-flight operation". Its helper polled `isSaving` / `isFinishing` for up to 2,000 yields; the test passed every time alone.

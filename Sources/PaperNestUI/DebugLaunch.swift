@@ -6,11 +6,15 @@ import PaperNestStore
 /// What `-PaperNestDebugOpenItem <name>` does at launch, debug builds only:
 /// find the document, open it, and make sure it is the one on screen.
 ///
-/// It used to look once and open once. A lookup that failed was swallowed,
-/// and on an iPhone the split view can take the home column back just after
-/// launch, leaving a document opened a moment earlier behind Home. Both left
-/// UI tests on Home ("the notebook did not open"), several times on
-/// 2026-11-23 and 24.
+/// It used to look once and open once, and it left UI tests on Home ("the
+/// notebook did not open") several times on 2026-11-23 and 24. Which way it
+/// failed was not caught. A lookup that failed was swallowed; and in the
+/// failures' screenshots Home showed its bottom bar, which it shows only with
+/// no `homeDocument` — so on an iPhone, where the sidebar's selection is nil
+/// from launch and a document opens by setting `homeDocument`, the push was
+/// either never asked for or dropped and reset to nil by SwiftUI before Home
+/// was ready. Both are covered: the lookup is retried, and the document is
+/// opened again while the model does not show it.
 @MainActor enum DebugLaunch {
     /// The document called `name`, asked for until the library answers: a
     /// lookup that throws or does not find it yet is tried again, up to

@@ -56,6 +56,23 @@ import PaperNestCore
         #expect(model.homeDocument == id && DebugLaunch.isShowing(id, in: model), "not opened again over Home")
     }
 
+    /// iPhone from launch: the sidebar's selection is nil and a document
+    /// opens by setting `homeDocument`. A push SwiftUI drops before Home is
+    /// ready resets it to nil; the document is opened again.
+    @Test func aDroppedPushOverHomeIsOpenedAgain() async throws {
+        let (root, session) = await session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = LibraryModel(session: session, startsAtHome: true)
+        let id = try await model.createNotebook(named: "Journal", template: .blank)
+        model.homeDocument = nil
+        let opening = Task { @MainActor in await DebugLaunch.open(id, in: model, attempts: 4, delay: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(model.sidebarSelection == nil && model.homeDocument == id, "opened over Home")
+        model.homeDocument = nil  // the push dropped and the binding reset
+        await opening.value
+        #expect(model.homeDocument == id, "not opened again")
+    }
+
     /// Shown once, then closed: it stays closed.
     @Test func onceShownItIsLeftAlone() async throws {
         let (root, session) = await session()
