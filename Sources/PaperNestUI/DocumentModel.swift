@@ -1093,6 +1093,43 @@ final class DocumentModel {
         return result.objects.last { if case .image = $0.payload { true } else { false } }
     }
 
+    // MARK: - Measuring
+
+    /// Places a measurement on `page`: its line or outline, ticks at a
+    /// distance's ends, and its label — the length or area at `scale`, in the
+    /// reader's language — as ordinary marks in one write and one undo step.
+    /// `points` are in source space; a distance takes the first two, a
+    /// perimeter at least two, an area at least three.
+    func addMeasurement(_ kind: MeasureKind, points: [CGPoint], scale: MeasureScale, color: RGBAColor,
+                        on page: Page, undoManager: UndoManager?, locale: Locale = .current) async throws {
+        try SubscriptionStore.shared.require(.markup)
+        await finishPendingHistory()
+        guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
+        let needed = kind == .area ? 3 : 2
+        guard scale.isValid, points.count >= needed, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+            throw StoreError.invalidPlacement
+        }
+        let used = kind == .distance ? Array(points.prefix(2)) : points
+        let label = kind == .area
+            ? Measure.label(scale.realArea(ofSquarePoints: Measure.area(used)), unit: scale.realUnit, isArea: true, locale: locale)
+            : Measure.label(scale.realLength(ofPoints: Measure.length(used, closed: false)), unit: scale.realUnit,
+                            isArea: false, locale: locale)
+        let marks = Measure.marks(kind: kind, points: used, label: label, color: color)
+        var key = try await store.objects(on: page.id).last?.zKey
+        var objects: [PageObject] = []
+        for payload in marks.strokes.map(PageObject.Payload.ink) + [.text(marks.label)] {
+            let next = try SortKey.between(key, nil)
+            key = next
+            objects.append(PageObject(pageID: page.id, zKey: next, payload: payload, modifiedAt: Date()))
+        }
+        replace(try await store.applyInkChanges(on: page.id, saving: objects, replacing: [], deleting: [],
+                                                expectedPage: page))
+        let change = InkChange(pageID: page.id, saved: objects, replaced: [], deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager, actionName: L10n.measure)
+        await loadSelectedPageObjects()
+        session.didChange()
+    }
+
     // MARK: - Lasso editing
 
     /// How far a duplicate, or a paste onto the page its originals still lie

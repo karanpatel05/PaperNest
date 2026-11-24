@@ -1,3 +1,18 @@
+## 2026-11-24 — Measure tool: distances, perimeters and areas at a drawing's scale (Claude)
+
+Owner: "Yes, measure tool". Document Tools → **Measure**: tap two points for a distance, a path then Finish for a perimeter, corners then Finish (or the first corner again) for an area, at a scale such as 1 in = 10 ft. Each measurement is saved as ordinary marks (line or outline, end ticks, a label). Design: `docs/superpowers/specs/2026-11-24-measure-design.md`.
+
+| Check (git-free copy of `8b41f27` plus this slice) | Result |
+|---|---|
+| `MeasureTests` (Core, 6): lengths, perimeters, shoelace area either way round; actual size (72 pt = 1 in = 2.54 cm); 1 in = 10 ft and 1 cm = 2 m scales; invalid scales refused; labels "12.5 ft", "12,5 m" in French, area in square units, two decimals; a distance's line, ticks and label above it; an area's closed outline with its label inside; a perimeter left open | **6 passed** |
+| `MeasureWorkflowTests` (3): a distance saved as three strokes and a "25 ft" label, one undo; an area labelled 150; too few points or a bad scale save nothing | **3 passed** |
+| `./scripts/test.sh`, the whole suite | **1,984 tests, 0 failures, 0 warnings** |
+| `MeasureUITests` (2: set 1 in = 10 ft, measure a distance (25.04 ft) and an area (150.57 sq ft) by tapping, Undo, Done; Mesurer/Medir and Surface/Área in French and Spanish, the bar on the screen), iPhone 17 and iPad Pro 13, iOS 27.0 | **2 passed on each device** |
+
+The UI test picks unit segments by position: the inch segment did not answer to "in" by name. Screenshots: `/tmp/pn-measure-shots/`.
+
+**Not run:** the Mac app by hand (the overlay is built for the Mac but no one has clicked through it), VoiceOver. Labels do not update when a measurement is moved, and there is no per-page scale stored in the document.
+
 ## 2026-11-24 — Audio and video play in the library (Claude, F7a local playback, partly done)
 
 Owner: "Go ahead with next feature". F7a in `docs/FEATURE_EXPANSION.md`: "Open supported audio/music, video and audiobook files from the library; play/pause, seek, elapsed/remaining time, video fit/fill; stream large local files without loading the whole file into memory." Before this, an audio or video file item opened in Quick Look. The roadmap says that does not count as the player.

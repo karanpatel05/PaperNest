@@ -1539,3 +1539,20 @@
 "tape.strip" = "Ruban";
 "tape.hidden" = "Masqué";
 "tape.shown" = "Visible";
+
+/* Measure */
+"measure.title" = "Mesurer";
+"measure.distance" = "Distance";
+"measure.perimeter" = "Périmètre";
+"measure.area" = "Surface";
+"measure.scale" = "Échelle";
+"measure.finish" = "Terminer";
+"measure.undoPoint" = "Annuler le point";
+"measure.done" = "OK";
+"measure.onPaper" = "Sur le papier";
+"measure.inReality" = "En réalité";
+"measure.metric" = "Métrique";
+"measure.imperial" = "Impérial";
+"measure.actualSize" = "Taille réelle";
+"measure.hint" = "Touchez des points de la page pour mesurer.";
+"measure.scale.summary" = "%1$@ = %2$@";

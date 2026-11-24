@@ -20,6 +20,8 @@ struct DocumentView: View {
     #endif
     @State private var isShowingExport = false
     @State private var isShowingPDFTools = false
+    /// Document Tools → Measure: taps on the page being read place points.
+    @State private var isMeasuring = false
     @State private var isShowingDisplaySettings = false
     /// Bumped to ask the page viewer to fit the page's width to the window.
     @State private var fitWidthRequest = 0
@@ -255,7 +257,8 @@ struct DocumentView: View {
                                onLeaveSelection: { isMarkingUp = false },
                                appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
-                               textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow)
+                               textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow,
+                               measuring: $isMeasuring)
                         // One point of padding keeps the scroll view from
                         // extending under the toolbar above it. Without it
                         // the hidden top of a page taller than the screen
@@ -277,7 +280,7 @@ struct DocumentView: View {
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection,
                                twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
-                               zoomWindowShown: $isShowingZoomWindow)
+                               zoomWindowShown: $isShowingZoomWindow, measuring: $isMeasuring)
                     }
                 }
             }
@@ -1202,6 +1205,7 @@ struct DocumentView: View {
                 .disabled(model.selectedPage == nil || model.isChangingNotebookPage || isLoadingPhoto)
                 .accessibilityIdentifier("utilities-insert-image")
             shapeButton
+            measureButton
             stampButton
             textStampButton
         }
@@ -1584,6 +1588,7 @@ struct DocumentView: View {
             annotateTextButton
             manageMarkupButton
             shapeButton
+            measureButton
             stampButton
             textStampButton
             textBoxButton
@@ -1636,6 +1641,21 @@ struct DocumentView: View {
         }
         .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
         .accessibilityIdentifier("editor-text-stamps")
+    }
+
+    private var measureButton: some View {
+        Button {
+            finishThen {
+                isMarkingUp = false
+                // On a phone the tools are a drawer over the page; get it out of the way.
+                if !usesPDFToolsSidebar { isShowingPDFTools = false }
+                isMeasuring = true
+            }
+        } label: {
+            Label(L10n.measure, systemImage: "ruler")
+        }
+        .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
+        .accessibilityIdentifier("utilities-measure")
     }
 
     private var shapeButton: some View {
@@ -1803,6 +1823,7 @@ struct DocumentView: View {
             annotateTextButton
             manageMarkupButton
             shapeButton
+            measureButton
             stampButton
             textStampButton
             textBoxButton
@@ -2110,6 +2131,8 @@ private struct PageViewer: View {
     var coverAlone = false
     /// Whether the zoom window is open; its strip's close button shuts it.
     var zoomWindowShown: Binding<Bool> = .constant(false)
+    /// Whether measuring is on; the measure bar's Done turns it off.
+    var measuring: Binding<Bool> = .constant(false)
     @State private var zoomWindow = ZoomWindowState()
 
     /// The zoom window shows while it is open, a page is being written on,
@@ -2596,6 +2619,16 @@ private struct PageViewer: View {
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
                         kind: tools.shapeKind, color: tools.shapeColor, width: tools.shapeWidth,
                         locksAspect: tools.shapeLocksAspect, undoManager: undoManager)
+                }
+                if active && measuring.wrappedValue {
+                    let pageSize = page.geometry.pageSize
+                    MeasureOverlay(
+                        model: model, page: page,
+                        sourceToView: page.geometry.sourceToPage.concatenating(
+                            CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
+                        visible: proxy.frame(in: .global).offsetBy(dx: -pageFrame.minX, dy: -pageFrame.minY)
+                            .intersection(CGRect(origin: .zero, size: size)),
+                        undoManager: undoManager) { measuring.wrappedValue = false }
                 }
             }
             #if os(macOS)

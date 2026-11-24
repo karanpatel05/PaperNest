@@ -1539,3 +1539,20 @@
 "tape.strip" = "Tape";
 "tape.hidden" = "Hidden";
 "tape.shown" = "Shown";
+
+/* Measure */
+"measure.title" = "Measure";
+"measure.distance" = "Distance";
+"measure.perimeter" = "Perimeter";
+"measure.area" = "Area";
+"measure.scale" = "Scale";
+"measure.finish" = "Finish";
+"measure.undoPoint" = "Undo Point";
+"measure.done" = "Done";
+"measure.onPaper" = "On paper";
+"measure.inReality" = "In reality";
+"measure.metric" = "Metric";
+"measure.imperial" = "Imperial";
+"measure.actualSize" = "Actual Size";
+"measure.hint" = "Tap points on the page to measure.";
+"measure.scale.summary" = "%1$@ = %2$@";
