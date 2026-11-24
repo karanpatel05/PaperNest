@@ -1455,3 +1455,11 @@
 /* Form choices */
 "form.choice.none" = "Aucun choix";
 "form.choice.selected" = "Sélectionné";
+
+/* Reader limits */
+"export.limits.title" = "Ce que les lecteurs peuvent faire";
+"export.limits.printing" = "Autoriser l’impression";
+"export.limits.copying" = "Autoriser la copie du texte et des images";
+"export.limits.footer" = "La plupart des apps PDF respectent ces limites, mais une app peut les ignorer. Seul un mot de passe empêche d’ouvrir le fichier. Personne ne pourra les lever plus tard, PaperNest compris, et le document de votre bibliothèque reste tel quel.";
+"export.limits.author" = "Ce qui est grisé a déjà été désactivé par l’auteur du document.";
+"export.limits.notSupported" = "Seul un PDF peut limiter l’impression et la copie. Choisissez PDF, ou autorisez les deux.";

@@ -149,6 +149,12 @@ public struct ExportOptions: Hashable, Sendable {
     /// Compress and printing for someone without Pro; nil everywhere else,
     /// the backup and the form workspace included.
     public var attribution: Watermark?
+    /// What readers of an exported PDF may do, as the person exporting chose:
+    /// printing and copying, each switched off on request. Taken together
+    /// with the authors' own limits (only what both allow), written under an
+    /// owner password nobody keeps, and checked in the written file. A
+    /// format other than PDF cannot carry them and is refused.
+    public var readerPermissions: DocumentPermissions = .unrestricted
 
     public init(
         format: ExportFormat = .pdf,
@@ -285,6 +291,10 @@ public enum ExportError: Error, Equatable, Sendable {
     /// draw it on — plain text or editable Word. Writing the file without it
     /// would be a silent false promise, so it is refused, as a password is.
     case watermarkNotSupported
+    /// Limits on printing or copying were asked for in a format that cannot
+    /// carry them: only a PDF records what its readers may do. Refused, as a
+    /// password is, rather than written without them.
+    case limitsNotSupported
 }
 
 /// Filenames for exported files.

@@ -58,6 +58,17 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — limits the person exporting chooses: no printing, no copying (roadmap P0 item 4), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** For a PDF, the export sheet has **What Readers May Do**, with **Allow printing** and **Allow copying text and pictures**, under the password. They work with or without a password.
+- **How they are written.** `ExportOptions.readerPermissions` is combined with the authors' limits into the one `AuthorProtection`, under an owner password nobody keeps. Every writer applies it (the drawing context, the pass-through rebuild, comments and links, and the original written again), and the written file is checked against it before it is handed over.
+- **An untouched original** is no longer handed back byte for byte when limits are chosen. It is written again with them, so a form keeps its fields; the export sheet's "fields kept" note follows the same rule.
+- **Refused for other formats:** JPEG, PNG, HEIC, TXT and Word throw `ExportError.limitsNotSupported`. The sheet carries the limits only into a PDF.
+- **Shown honestly.** The footer says most PDF apps keep these limits but an app can ignore them; only a password keeps people out, and no one can lift the limits later. A switch the author already turned off shows off, greyed, with a line saying so.
+- **Calls I made:** limits are gated as a Pro feature with the password (`.passwordExport`), both being a protected PDF, with no new paywall entry. Reading aloud, filling in and commenting stay allowed, as `AuthorProtection` already writes. Editing gets no switch in this slice. Where PDFKit writes the file, changing and reassembling the document is already off whenever a limit is written. What Core Graphics writes for editing was not checked.
+- New: `Sources/PaperNestUI/ReaderLimitsStrings.swift`, `Tests/PaperNestExportTests/ReaderLimitsExportTests.swift`, `Tests/PaperNestUITests/ReaderLimitsWorkflowTests.swift`, `Apps/iOS/UITests/ReaderLimitsUITests.swift`.
+- Edited: `ExportOptions.swift` (the option and `limitsNotSupported`), `Exporter.swift`, `FormFieldFate.swift`, `AuthorProtection.swift` (doc), `ExportSheet.swift` (the section, the options, `proFeature(for:password:)`), and a "Reader limits" block in the three strings files. Also one comment corrected in `FormChoiceUITests.swift`: the UI test target does have the form builder.
+- **For Codex:** the identifiers are `export-allow-printing` and `export-allow-copying` (switches) and `export-limits-author`.
+- **Not verified:** whether other PDF apps honour the limits (only PDFKit and Core Graphics read them back here), VoiceOver, Mac interaction, a real device.
+
 **Claude released — radio buttons and dropdowns in Fill Form (roadmap P0 item 2, the gap left on 2026-11-18), 2026-11-23. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Fill Form now fills radio groups and dropdowns (or lists choosing one), not only text and checkboxes. The choice goes into the filled copy, which stays a form.
 - Each option is a row with a tick. Lists longer than five fold under a row that shows the current choice.
 - Only the answers changed in the sheet are written.

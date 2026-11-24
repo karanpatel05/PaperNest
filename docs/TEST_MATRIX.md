@@ -1,3 +1,31 @@
+## 2026-11-23 — Limits the person exporting chooses: no printing, no copying (Claude, roadmap P0 item 4)
+
+Owner: "continue next feature". This is the 2026-11-18 entry's open item: "PDF permissions the person exporting could choose (no printing, no copying) are not offered — only the author's are kept". It is chosen first because whether it holds can be proved by reading the written file back. iPhone, iPad and Mac share the sheet; Mac interaction was not run.
+
+**What it does**
+- **For a PDF, the export sheet has What Readers May Do** under the password, with **Allow printing** and **Allow copying text and pictures** (both on to start). They work with or without a password; with one, the password opens the file as a reader, never as its owner.
+- **They are written with the author's limits, through the existing `AuthorProtection`:** only what both allow, under an owner password made up and never kept. Every writer applies them (the drawing context, the pass-through rebuild, comments and links, and the original written again), and the written file is checked against them before it is handed over.
+- **An untouched original is written again with the limits**, no longer handed back byte for byte, so a form keeps its fields. With nothing chosen it is still handed back byte for byte. The sheet's "fields kept" note follows the same rule.
+- **Other formats refuse limits** (`ExportError.limitsNotSupported`) rather than writing a file without them. The sheet hides the switches for them, and they come back as they were with PDF chosen again.
+- **What they are worth is said plainly** in the footer: most PDF apps keep these limits but an app can ignore them, only a password keeps people out, and nobody can lift them later, PaperNest included. A switch the author already turned off shows off, greyed, with a line saying so.
+- **Pro, with the password** (`.passwordExport`): both make a protected PDF.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `44b5b80` plus this slice only.
+
+| Check | Result |
+|---|---|
+| New `ReaderLimitsExportTests` (8, Export). **Written first, run against the option with no effect: failures on every write path and every refusal.** | **Pass.** All read back through Core Graphics and PDFKit. A rebuilt PDF with each of no-copying, no-printing and both opens for anyone with exactly those off, and its text is still readable. With a password: locked, a wrong password refused, and printing still off once opened with it. The untouched original is written again limited (no longer the same bytes, both pages kept), and with nothing chosen it is still byte for byte. An untouched form, limited, keeps both fields with and without a password (AES), and the note's predicate says "kept". Pages put back beside a drawn one are limited, comments written in do not lift the limits, and the author's no-copying plus the chosen no-printing come out as both off. JPEG, PNG, TXT and Word are refused. |
+| New `ReaderLimitsWorkflowTests` (3, UI module) | **Pass.** The sheet carries the limits only into a PDF, never into a picture or text. Limits need Pro as a password does, and text exports still need theirs. A notebook page exported from the sheet's options opens for anyone with printing off. |
+| Neighbouring tests (`ProtectedForm`, `RestrictedPDF`, `FormFieldFate`, `WholeSourceCopy`, `PDFPassThrough`, `CommentExport`, `ExportPassword`, `PDFFormChoice`, `SignedExport`; sheet: `WatermarkDraft`, `BrandWatermark`, `Localization`) | **Pass**: 95 in Export, 36 in the UI module. |
+| `./scripts/test.sh`, whole suite | **1,838 tests, 1 failure, 0 warnings.** The failure is `InlineTextSessionTests.concurrentFlushWaitersPersistLatestDraftAsOneObject`, a timing-dependent test in inline text editing that this slice does not touch. It flaked the same way earlier the same day. **Run alone three times afterwards, it passed 3/3.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| `xcodebuild -scheme PaperNestUI`, iOS Simulator | **Built, 0 warnings.** |
+| New iOS UI test `ReaderLimitsUITests` (2), iPhone 17 and iPad Pro 13 (M5) | **Passed on both** (third run). In en, fr and es the switches are there for a PDF and on to start, with no author line. Printing switches off, and a Copy with it off completes. In en, JPEG hides the switches and PDF brings them back still off. A PDF whose author switched copying off shows copying off and fixed, with printing still on, and the author line shown. Screenshots looked at in fr and es on a phone: the long French label wraps to two lines, and nothing is cut. XCUITest cannot read the copied file; the engine tests above prove what it carries. Earlier runs failed in the test: a JPEG check after the export, when the sheet takes no more taps; one Spanish launch where the launch options did not open the sheet (the test now launches once more); and one iPad tap that missed the switch (it is now brought into view and tapped once more). |
+
+**Not verified:** whether other PDF apps honour these limits (only PDFKit and Core Graphics read them back), what Core Graphics writes for editing, VoiceOver, native Mac interaction, a real device. Still open from 2026-11-18: date pickers, initials, and a restricted or already-encrypted form keeping its fields under a password.
+
 ## 2026-11-23 — Fill Form chooses radio buttons and dropdown entries (Claude, roadmap P0 item 2)
 
 Owner: "Go ahead" (the recommended next feature: forms, signatures and security). The 2026-11-18 entry had already verified forms, signatures and passwords end to end. It left radio buttons, dropdowns, date fields, initials, restricted forms under a password, and restrictions you choose yourself open. This slice closes the first two, the ones most real forms have. iPhone, iPad and Mac share the sheet; Mac interaction was not run.

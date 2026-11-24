@@ -82,6 +82,10 @@ struct ExportSheet: View {
     @State private var proFeature: ProFeature?
     /// Empty means no password, which is not the same as an empty one.
     @State private var password = ""
+    /// What readers of the PDF may do, as switched here. The authors' own
+    /// limits are added by the exporter; switches they already turned off
+    /// show off and cannot be turned on.
+    @State private var readerLimits = DocumentPermissions.unrestricted
     /// The watermark being set up. Forgotten when the sheet closes, and
     /// handed to every export the sheet makes, so Save, Copy and Share
     /// draw the same one.
@@ -279,6 +283,7 @@ struct ExportSheet: View {
             }
             docxLayoutSection
             passwordSection
+            readerLimitsSection
             if options.canCarryWatermark {
                 ExportWatermarkSection(draft: $watermarkDraft, previewPage: selectedPages.first ?? pages.first,
                                        paper: options.format == .pdf ? options.paperSize : .original,
@@ -333,7 +338,8 @@ struct ExportSheet: View {
         let chosen = selectedPages
         guard rangeIsValid, !chosen.isEmpty else { return nil }
         let options = Self.optionsToExport(options, watermark: watermarkDraft, includesBrandMark: Self.brandMarkToExport(
-            switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)))
+            switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)),
+            readerLimits: readerLimits)
         return FormFateRequest(options: options, pages: chosen.map(\.id), revisions: chosen.map(\.revision),
                                password: Self.passwordToUse(password))
     }
@@ -546,16 +552,61 @@ struct ExportSheet: View {
         Self.passwordProblem(in: password, format: options.format)
     }
 
+    /// Printing and copying for readers of the PDF. Under the password, with
+    /// what they are worth said plainly: an app can ignore them, and only a
+    /// password keeps people out.
+    @ViewBuilder private var readerLimitsSection: some View {
+        if options.format.canCarryPassword {
+            Section {
+                Toggle(L10n.readerLimitsPrinting, isOn: Binding(
+                    get: { readerLimits.allowsPrinting && permissions.allowsPrinting },
+                    set: { readerLimits.allowsPrinting = $0 }))
+                    .disabled(!permissions.allowsPrinting)
+                    .accessibilityIdentifier("export-allow-printing")
+                Toggle(L10n.readerLimitsCopying, isOn: Binding(
+                    get: { readerLimits.allowsCopying && permissions.allowsCopying },
+                    set: { readerLimits.allowsCopying = $0 }))
+                    .disabled(!permissions.allowsCopying)
+                    .accessibilityIdentifier("export-allow-copying")
+            } header: {
+                Text(L10n.readerLimitsTitle)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if permissions.isRestricted {
+                        Text(L10n.readerLimitsAuthor).accessibilityIdentifier("export-limits-author")
+                    }
+                    Text(L10n.readerLimitsFooter)
+                }
+                .font(.app(.caption))
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+
     /// The options an export is made with: the sheet's, carrying the
     /// watermark being set up when the format can hold one. Save, Copy and
     /// Share all export through here, so all three draw the same mark.
     nonisolated static func optionsToExport(_ options: ExportOptions, watermark draft: WatermarkDraft,
-                                            includesBrandMark: Bool, on date: Date = Date()) -> ExportOptions {
+                                            includesBrandMark: Bool, readerLimits: DocumentPermissions = .unrestricted,
+                                            on date: Date = Date()) -> ExportOptions {
         var configured = options
         configured.watermark = options.canCarryWatermark ? draft.watermark(on: date) : nil
         configured.attribution = options.canCarryWatermark && includesBrandMark
             ? Watermark.freeExportMark(allowsRemoval: false) : nil
+        // Only a PDF carries them; switched off for a PDF and the format then
+        // changed, they are not carried into a picture or a text file.
+        configured.readerPermissions = options.format.canCarryPassword ? readerLimits : .unrestricted
         return configured
+    }
+
+    /// The Pro feature an export with these options needs, if any. Limits
+    /// on readers go with the password: both are a protected PDF.
+    nonisolated static func proFeature(for options: ExportOptions, password: String) -> ProFeature? {
+        if options.format == .txt || options.format == .docx || (options.format == .pdf && options.includesRecognizedText) {
+            return .textExport
+        }
+        if options.format == .pdf, !password.isEmpty || options.readerPermissions.isRestricted { return .passwordExport }
+        return nil
     }
 
     /// Where the PaperNest mark switch starts: on for someone who may not
@@ -577,6 +628,7 @@ struct ExportSheet: View {
         case .passwordNotRepresentable: L10n.exportPasswordNotRepresentable
         case .passwordNotSupported: L10n.exportPasswordNotSupported
         case .watermarkNotSupported: L10n.exportWatermarkNotSupported
+        case .limitsNotSupported: L10n.readerLimitsNotSupported
         case .emptyPassword: L10n.exportPasswordEmpty
         case .copyingNotAllowed: L10n.restrictedExportRefused
         case .printingNotAllowed: L10n.restrictedPrintRefused
@@ -1049,14 +1101,15 @@ struct ExportSheet: View {
     }
 
     private func startExport(to target: Destination) {
-        let needed: ProFeature? = if options.format == .txt || options.format == .docx
-            || (options.format == .pdf && options.includesRecognizedText) { .textExport }
-            else if options.format == .pdf && !password.isEmpty { .passwordExport } else { nil }
-        if let needed, !SubscriptionStore.shared.allows(needed) { proFeature = needed; return }
+        let options = Self.optionsToExport(options, watermark: watermarkDraft, includesBrandMark: Self.brandMarkToExport(
+            switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)),
+            readerLimits: readerLimits)
+        if let needed = Self.proFeature(for: options, password: password), !SubscriptionStore.shared.allows(needed) {
+            proFeature = needed
+            return
+        }
         guard let exporter = session.environment?.exporter else { return }
         let selection = selectedPages
-        let options = Self.optionsToExport(options, watermark: watermarkDraft, includesBrandMark: Self.brandMarkToExport(
-            switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)))
         let name = itemName
         let password = Self.passwordToUse(password)
         phase = .exporting(ExportProgress(completedPages: 0, totalPages: selection.count))

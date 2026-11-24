@@ -62,7 +62,11 @@ public struct Exporter: Sendable {
         let permissions = try await renderer.permissions(for: pages)
         if purpose == .printing, !permissions.allowsPrinting { throw ExportError.printingNotAllowed }
         if !permissions.allowsCopying, options.format != .pdf { throw ExportError.copyingNotAllowed }
-        let protection = AuthorProtection(permissions)
+        if options.readerPermissions.isRestricted, options.format != .pdf { throw ExportError.limitsNotSupported }
+        // The authors' limits and the exporter's own, together: only what
+        // both allow. One protection carries them through every writer below
+        // and is checked in the written file.
+        let protection = AuthorProtection(permissions.combined(with: options.readerPermissions))
         // All refused before a directory exists, so a refusal writes nothing.
         if let password {
             guard options.format == .pdf else { throw ExportError.passwordNotSupported }
@@ -336,18 +340,20 @@ public struct Exporter: Sendable {
         if untouched.count == pages.count,
            let asset = Self.wholeSourceAsset(of: pages, options: options, rasterQuality: rasterQuality),
            let document = sourceDocuments[asset], document.pageCount == pages.count,
-           let data = sourceData[asset], password == nil {
+           let data = sourceData[asset], password == nil, !options.readerPermissions.isRestricted {
             try data.write(to: url, options: .atomic)
-        } else if untouched.count == pages.count, let password, protection == nil,
+        } else if untouched.count == pages.count, password != nil || options.readerPermissions.isRestricted,
                   let asset = Self.wholeSourceAsset(of: pages, options: options, rasterQuality: rasterQuality),
                   let document = sourceDocuments[asset], document.pageCount == pages.count,
                   !document.isEncrypted, let data = sourceData[asset] {
-            // The same file under the password: the original written again,
-            // not rebuilt from its pages, so its form keeps its fields and its
-            // links stay links. Only from a source that is not encrypted
-            // already — what PDFKit writes from one is not relied on — and
-            // only without an author's limits, which the rebuild keeps.
-            try Self.writeProtectedCopy(of: data, to: url, password: password)
+            // The same file under the password, the limits asked for, or
+            // both: the original written again, not rebuilt from its pages,
+            // so its form keeps its fields and its links stay links. Only
+            // from a source that is not encrypted already — what PDFKit
+            // writes from one is not relied on. An unencrypted PDF carries no
+            // author's limits (they live in its encryption), so `protection`
+            // here holds only the exporter's own.
+            try Self.writeProtectedCopy(of: data, to: url, password: password, protection: protection)
         } else if !untouched.isEmpty {
             try Self.replaceWithSourcePages(untouched, in: url, password: password, protection: protection)
         }
@@ -407,21 +413,29 @@ public struct Exporter: Sendable {
         return asset
     }
 
-    /// The source PDF written again under `password` — every page, its form
-    /// and its links as they are, because the document itself is written
-    /// rather than its pages copied into a new one (which keeps the widget
-    /// boxes and loses the form). PDFKit encrypts it with AES, as it does the
-    /// rebuild. Both passwords are the one asked for, as elsewhere here: a
+    /// The source PDF written again under `password`, with the limits in
+    /// `protection`, or both — every page, its form and its links as they
+    /// are, because the document itself is written rather than its pages
+    /// copied into a new one (which keeps the widget boxes and loses the
+    /// form). PDFKit encrypts it with AES, as it does the rebuild. With no
+    /// limits both passwords are the one asked for, as elsewhere here: a
     /// document opens with either, so an empty owner password would open it.
-    static func writeProtectedCopy(of data: Data, to url: URL, password: String) throws {
-        guard let document = PDFDocument(data: data), !document.isLocked, !document.isEncrypted else {
+    /// With limits the owner password is the protection's, which nobody keeps.
+    static func writeProtectedCopy(of data: Data, to url: URL, password: String?, protection: AuthorProtection?) throws {
+        guard password != nil || protection != nil,
+              let document = PDFDocument(data: data), !document.isLocked, !document.isEncrypted else {
             throw ExportError.writeFailed
         }
+        let options: [PDFDocumentWriteOption: Any] = if let protection {
+            protection.writeOptions(userPassword: password)
+        } else if let password {
+            [.userPasswordOption: password, .ownerPasswordOption: password]
+        } else { [:] }
         // Beside the file the context wrote, then over it, as the pass-through does.
         let staged = url.deletingLastPathComponent().appendingPathComponent("protected-\(UUID().uuidString).pdf")
         let wrote = PDFKitAnnotationLock.run {
             PDFForm.restoreButtonNames(in: document)
-            return document.write(to: staged, withOptions: [.userPasswordOption: password, .ownerPasswordOption: password])
+            return document.write(to: staged, withOptions: options)
         }
         guard wrote else {
             try? FileManager.default.removeItem(at: staged)

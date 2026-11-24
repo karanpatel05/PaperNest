@@ -45,7 +45,9 @@ extension Exporter {
         guard let asset = Self.wholeSourceAsset(of: pages, options: options, rasterQuality: nil),
               let data = sources[asset], let document = PDFDocument(data: data),
               document.pageCount == pages.count else { return .lost }
-        guard password != nil else { return .kept }
+        // Neither a password nor limits of the exporter's own: the original
+        // itself is handed back.
+        guard password != nil || options.readerPermissions.isRestricted else { return .kept }
         let protection = AuthorProtection(try await renderer.permissions(for: pages))
         return protection == nil && !document.isEncrypted ? .kept : .lost
     }

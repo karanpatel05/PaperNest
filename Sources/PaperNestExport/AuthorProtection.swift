@@ -16,6 +16,10 @@ import PaperNestCore
 /// The owner password is made up here, used once and never kept. Nobody can
 /// lift the limits with it, PaperNest included — which is the position the
 /// reader was in with the original.
+///
+/// It also carries the limits the person exporting chose
+/// (`ExportOptions.readerPermissions`), taken together with the authors':
+/// one set of limits, written and checked the same way.
 struct AuthorProtection: Sendable {
     let permissions: DocumentPermissions
     /// 32 ASCII characters: the most a PDF owner password honours.

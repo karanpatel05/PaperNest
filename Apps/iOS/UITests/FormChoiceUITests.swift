@@ -7,7 +7,7 @@ import PaperNestStore
 /// rows with a tick (no pop-up menu), a long dropdown folds and says its
 /// choice, and the saved copy stores the choices, read back from the library
 /// as another reader would. Each test makes its own library holding a form
-/// written here byte by byte (the UI test target has no form writer).
+/// written here byte by byte.
 /// Screenshots: `/tmp/pn-formchoice-shots`.
 @MainActor final class FormChoiceUITests: XCTestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
