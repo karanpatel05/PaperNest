@@ -1593,3 +1593,12 @@
 "comments.replies.count" = "Replies: %d";
 "comments.replies.limit" = "A reply holds 1–10,000 characters, and a comment keeps up to 200 replies.";
 "comments.replies.note" = "Replies stay with their comment. A PDF export with comments writes them in the same note, under the comment.";
+
+/* Audio extraction */
+"audio.extract" = "Extract Audio";
+"audio.convert" = "Convert to M4A";
+"audio.working" = "Saving the audio…";
+"audio.saved" = "Saved as “%@”, next to this file.";
+"audio.failed" = "Couldn’t save the audio. This file is unchanged.";
+"audio.noSound" = "This file has no sound to save.";
+"audio.extractedName" = "%@ (Audio)";

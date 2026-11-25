@@ -64,6 +64,7 @@ targets:
       - path: Apps/iOS/UITests
       - path: Tests/Support/SyntheticDocuments.swift
       - path: Tests/Support/SyntheticHandwriting.swift
+      - path: Tests/Support/SyntheticMedia.swift
     dependencies:
       - target: PaperNest-iOS
       - package: PaperNestKit

@@ -1,3 +1,27 @@
+## 2026-11-24 — Extract Audio from a video; Convert audio to M4A (Claude, F7c)
+
+Owner: "continue". F7c: "Extract audio from supported videos and convert supported media to MP3; choose destination, show progress, cancel safely, then share/save the output. Verify an actual decoder/encoder and its licence before implementation commitments."
+
+**What it does**
+- **Extract Audio** in a video's Info sheet (only when the video has sound) and **Convert to M4A** in the Info sheet of audio in another form (WAVE, AIFF, MP3, Core Audio). Nothing is offered for audio that is already MPEG-4, a silent video, or a file AVFoundation cannot read.
+- **Written by the system's own AAC encoder**, with progress and Cancel. The new file item goes beside the original ("Harbour clip (Audio)", "Walk (M4A)"), which is only read. It keeps the source's title, artist, album and cover, plays in the player, and shares or saves like any file. Closing Info cancels a run and leaves nothing half-written.
+- **Not MP3 (the licence check the roadmap asks for):** Apple's frameworks have no MP3 encoder. LAME is LGPL, and bringing it in is the owner's decision. **Destination:** the original's folder, not a chooser; Move works afterwards.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `d7b825c` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `AudioExtractionTests` (5, Import) | **Pass.** Read back with `MediaInspection`. A generated movie with sound becomes an M4A with sound and no picture, 3 s long, and the movie's bytes are unchanged; progress rises to 1. A tagged WAVE becomes an M4A with its title and artist. A silent video is `noAudio` and nothing is written. Bytes that are not media are refused and nothing is written. A 10-minute WAVE cancelled part-way throws `CancellationError` and leaves no file. **Mutation:** without the tags carried over, 1 test fails. Restored. |
+| New `AudioExtractionJobTests` (4, UI module) | **Pass.** Offers: movie with sound → Extract; silent movie → none; WAVE → Convert; M4A → none; PDF → none. A video in a folder gives "Harbour clip (Audio)" (M4A) in the same folder, with the video still there, and the result says so. A WAVE gives "Walk (M4A)". Cancelled part-way, nothing is said and nothing added. **Mutation:** with M4A offered too, 1 fails. Restored. |
+| The engine, first version | **Deadlocked the full suite** (the filtered runs passed). Sampled: every test thread was in `AVAssetReaderOutput copyNextSampleBuffer` on Swift's cooperative pool, from this engine and from existing fixtures that read the same way. Now fed by `requestMediaDataWhenReady` on a queue of its own. |
+| `./scripts/test.sh`, whole suite | **2,042 tests (six runs), 0 failures, 0 warnings.** `LocalizationTests` passes; it first caught French guillemets without no-break spaces. |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| New iOS UI tests `AudioExtractionUITests` (4), plus `PhotosVideoUITests` Save to Photos and Audio checks, iPhone 17 Pro and iPad Pro 13 (M5) | **All 6 passed on both.** A generated 3-second movie with sound: Extract Audio → "Saved as “Harbour clip (Audio)”, next to this file."; the library holds both, the new one `com.apple.m4a-audio`; it opens in the player at −0:03. A WAVE: Convert to M4A → "Walk (M4A)". No offer for an M4A or a silent video. French "Extraire l’audio", Spanish "Extraer audio". **The first run failed on iPhone:** the row's own `onDisappear` cancel fired when progress replaced the button (in a `Form` each view is its own row). The Info sheet now owns the job. Screenshot looked at: iPhone, the saved line under Extract Audio. |
+
+**Not verified:** a real device, long or large videos (only seconds-long generated media), stereo and 48 kHz sources (the fixtures are mono 44.1 kHz), VoiceOver, Mac interaction (built only). Cancel was tested in the engine and the job, not by a tap in the UI: a 3-second file finishes before a tap could land.
+
 ## 2026-11-24 — Replies on comments (Claude)
 
 Owner's Acrobat list (2026-11-24), the item after page numbers: Acrobat's comment threads. A comment can now have **replies**: the comment's editor has a **Replies** section listing each reply (who wrote it when a file named them, when, its words), **Add Reply**, and a tap on a reply to change or delete it. Each reply is saved as it is written and is one undo step. The Comments list shows how many replies a comment has. The editor's Cancel reads **Done** once nothing typed in it is waiting, since replies are already saved.

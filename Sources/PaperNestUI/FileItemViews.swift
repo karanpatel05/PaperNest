@@ -119,6 +119,10 @@ struct FileDetailsSheet: View {
     @State private var isSavingToPhotos = false
     /// What Save to Photos last said: added, not allowed, or failed.
     @State private var photosResult: String?
+    /// Extract Audio or Convert to M4A, when the file's sound can be saved.
+    @State private var audioOffer: AudioExtractionOffer?
+    /// The extraction under way, if any; closing the sheet cancels it.
+    @State private var audioJob = AudioExtractionJob()
 
     private var payload: FilePayload? { request.summary.file }
     private var shareURL: URL? { preparedCopy?.url ?? existingCopy?.url }
@@ -175,6 +179,9 @@ struct FileDetailsSheet: View {
                             }
                         }
                         #endif
+                        if let audioOffer, let shareURL {
+                            AudioExtractionRow(offer: audioOffer, source: shareURL, summary: request.summary, job: audioJob)
+                        }
                     } footer: {
                         Text(L10n.fileDetailsFooter)
                     }
@@ -217,7 +224,12 @@ struct FileDetailsSheet: View {
                     photosCanTake = await SaveToPhotos.photosCanTake(video: shareURL)
                 }
                 #endif
+                if let shareURL, let payload {
+                    audioOffer = await AudioExtractionOffer.for(shareURL, uti: payload.uti)
+                }
             }
+            // Closing Info stops an extraction and leaves nothing half-written.
+            .onDisappear { audioJob.cancel() }
         }
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 320, idealHeight: 380)

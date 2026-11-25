@@ -1593,3 +1593,12 @@
 "comments.replies.count" = "Respuestas: %d";
 "comments.replies.limit" = "Una respuesta tiene entre 1 y 10 000 caracteres, y un comentario guarda hasta 200 respuestas.";
 "comments.replies.note" = "Las respuestas se quedan con su comentario. Una exportación PDF con comentarios las escribe en la misma nota, debajo del comentario.";
+
+/* Audio extraction */
+"audio.extract" = "Extraer audio";
+"audio.convert" = "Convertir a M4A";
+"audio.working" = "Guardando el audio…";
+"audio.saved" = "Guardado como «%@», junto a este archivo.";
+"audio.failed" = "No se pudo guardar el audio. Este archivo no ha cambiado.";
+"audio.noSound" = "Este archivo no tiene sonido que guardar.";
+"audio.extractedName" = "%@ (audio)";
