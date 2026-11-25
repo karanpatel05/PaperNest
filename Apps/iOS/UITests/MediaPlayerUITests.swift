@@ -116,9 +116,48 @@ import PaperNestStore
         app = launch(library)
         defer { app.terminate() }
         open("Walk recording", in: app, showing: "media-audio")
-        XCTAssertEqual(value(app.staticTexts["media-elapsed"]), "0:00", "where it was left is not remembered yet")
+        // Twenty seconds is a short clip: it is not picked up where it was left.
+        XCTAssertEqual(value(app.staticTexts["media-elapsed"]), "0:00", "a short clip did not start at the beginning")
+        XCTAssertFalse(app.staticTexts["media-resumed"].exists)
         app.buttons["media-play"].tap()
         wait(app.staticTexts["media-elapsed"], "value != %@", "0:00", timeout: 15)
+    }
+
+    /// A ninety-second recording left at 0:45 opens there again, after Done
+    /// and after a relaunch, saying so; Start Over goes back and forgets it.
+    func testALongRecordingOpensWhereItWasLeft() async throws {
+        continueAfterFailure = false
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 90, title: "Long talk")
+        let library = try await seed([(audio, "Long talk.m4a")])
+        var app = launch(library)
+        open("Long talk", in: app, showing: "media-audio")
+        let elapsed = app.staticTexts["media-elapsed"]
+        XCTAssertFalse(app.staticTexts["media-resumed"].exists, "picked up somewhere the first time")
+        for _ in 0..<3 { app.buttons["media-forward"].tap() }
+        wait(elapsed, "value == %@", "0:45")
+        app.buttons["file-preview-done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["media-audio"].firstMatch.waitForNonExistence(timeout: 10))
+
+        open("Long talk", in: app, showing: "media-audio")
+        wait(elapsed, "value == %@", "0:45")
+        let resumed = app.staticTexts["media-resumed"]
+        XCTAssertTrue(resumed.waitForExistence(timeout: 5), "nothing said where it was picked up")
+        XCTAssertEqual(resumed.label, "Picked up at 0:45")
+        app.buttons["file-preview-done"].tap()
+        app.terminate()
+
+        app = launch(library)
+        defer { app.terminate() }
+        open("Long talk", in: app, showing: "media-audio")
+        wait(app.staticTexts["media-elapsed"], "value == %@", "0:45")
+        XCTAssertTrue(app.staticTexts["media-resumed"].waitForExistence(timeout: 5), "not picked up after a relaunch")
+        snap(app, "picked-up")
+        app.buttons["media-start-over"].tap()
+        wait(app.staticTexts["media-elapsed"], "value == %@", "0:00")
+        XCTAssertFalse(app.staticTexts["media-resumed"].exists, "still says picked up after Start Over")
+        app.buttons["file-preview-done"].tap()
+        open("Long talk", in: app, showing: "media-audio")
+        XCTAssertEqual(value(app.staticTexts["media-elapsed"]), "0:00", "Start Over did not forget the place")
     }
 
     func testAMovieFillsTheScreenPlaysToTheEndAndStartsAgain() async throws {

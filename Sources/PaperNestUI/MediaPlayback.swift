@@ -15,7 +15,9 @@ import UniformTypeIdentifiers
 /// knows how to make, which carries an extension. What AVFoundation will not
 /// play at all is handed back, copy and all, for Quick Look to show.
 ///
-/// Nothing here is stored: where a file was left is not remembered yet.
+/// Where a file was left is remembered for a file of a minute or more, and it
+/// opens there again (`LibraryStore.playbackPosition`, schema v21); a short
+/// clip, or one left in its first or last seconds, starts at the beginning.
 @MainActor @Observable final class MediaPlayback {
     enum Opening {
         /// It plays.
@@ -31,6 +33,13 @@ import UniformTypeIdentifiers
 
     /// The speeds the speed button steps through, starting at normal.
     static let rates: [Float] = [1, 1.25, 1.5, 2, 0.75]
+    /// Files shorter than this start at the beginning every time: nobody
+    /// needs to be put back in the middle of a short clip.
+    static let remembersFrom: Double = 60
+    /// Left within this of the start or the end, a file starts over.
+    static let edge: Double = 5
+    /// While playing, where it is is written down this often.
+    static let rememberEvery: Double = 10
 
     private(set) var source: Source?
     private(set) var duration: Double = 0
@@ -45,12 +54,20 @@ import UniformTypeIdentifiers
     private(set) var failed = false
     /// A video fills its frame (cropping) instead of fitting inside it.
     var fillsFrame = false
+    /// Where it was picked up again, until the person moves it themselves.
+    private(set) var resumedFrom: Double?
 
     @ObservationIgnored let player = AVPlayer()
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var copy: PreparedFileCopy?
+    @ObservationIgnored private var store: LibraryStore?
+    @ObservationIgnored private var itemID: ItemID?
+    /// What the library was last told, so the same place is not written twice.
+    @ObservationIgnored private var lastKept: Double?
+    /// The writes asked for, one after another, in order.
+    @ObservationIgnored private var keeping: Task<Void, Never>?
     #if os(iOS)
     @ObservationIgnored private var holdsAudio = false
     /// Audio-session calls can block; they are made off the main thread, in
@@ -61,8 +78,10 @@ import UniformTypeIdentifiers
     var isAtEnd: Bool { duration > 0 && elapsed >= duration - 0.05 }
 
     /// Finds the file and gets it ready to play, streaming the stored file
-    /// when its type allows it.
-    func open(_ payload: FilePayload, in store: LibraryStore) async -> Opening {
+    /// when its type allows it, at the place it was left if there is one.
+    func open(_ payload: FilePayload, item: ItemID, in store: LibraryStore) async -> Opening {
+        self.store = store
+        itemID = item
         guard let record = try? await store.assetRecord(payload.assetID), record.availability == .local else {
             return .missing
         }
@@ -70,6 +89,7 @@ import UniformTypeIdentifiers
         guard FileManager.default.fileExists(atPath: stored.path) else { return .missing }
         if let mime = UTType(payload.uti)?.preferredMIMEType,
            await adopt(AVURLAsset(url: stored, options: [AVURLAssetOverrideMIMETypeKey: mime]), source: .stored) {
+            await resume()
             return .ready
         }
         guard !Task.isCancelled, let copy = try? await FileKind.prepareTemporaryCopy(of: payload, in: store) else {
@@ -77,9 +97,52 @@ import UniformTypeIdentifiers
         }
         if await adopt(AVURLAsset(url: copy.url), source: .copy) {
             self.copy = copy
+            await resume()
             return .ready
         }
         return .notPlayable(copy)
+    }
+
+    /// Picks the file up where it was left, when that is worth doing.
+    private func resume() async {
+        guard duration >= Self.remembersFrom, let store, let itemID,
+              let left = try? await store.playbackPosition(of: itemID) else { return }
+        lastKept = left
+        guard left > Self.edge, left < duration - Self.edge else { return }
+        await seek(to: left)
+        resumedFrom = left
+    }
+
+    /// Back to the beginning, and the place it was left forgotten.
+    func startOver() async {
+        await seek(to: 0)
+        keepPosition()
+    }
+
+    /// Where it is now, as the library should keep it: nothing for a short
+    /// file, or near either end.
+    var positionToKeep: Double? {
+        guard duration >= Self.remembersFrom, elapsed > Self.edge, elapsed < duration - Self.edge else { return nil }
+        return elapsed
+    }
+
+    /// Tells the library where it is, unless it already knows. A short file
+    /// is never written at all.
+    private func keepPosition() {
+        guard duration >= Self.remembersFrom, let store, let itemID else { return }
+        let position = positionToKeep
+        guard position != lastKept else { return }
+        lastKept = position
+        let earlier = keeping
+        keeping = Task {
+            await earlier?.value
+            try? await store.setPlaybackPosition(position, of: itemID)
+        }
+    }
+
+    /// Waits for the writes already asked for.
+    func finishKeeping() async {
+        await keeping?.value
     }
 
     /// Takes `asset` as the one to play when AVFoundation reads it as sound
@@ -108,6 +171,9 @@ import UniformTypeIdentifiers
                 guard let self else { return }
                 if time.isNumeric { self.elapsed = min(max(time.seconds, 0), self.duration) }
                 self.isPlaying = self.player.timeControlStatus != .paused
+                if self.isPlaying, abs(self.elapsed - (self.lastKept ?? -.infinity)) >= Self.rememberEvery {
+                    self.keepPosition()
+                }
             }
         }
         endObserver = NotificationCenter.default.addObserver(
@@ -116,6 +182,8 @@ import UniformTypeIdentifiers
                 guard let self else { return }
                 self.isPlaying = false
                 self.elapsed = self.duration
+                // Finished: the next time starts at the beginning.
+                self.keepPosition()
             }
         }
         statusObservation = item.observe(\.status) { [weak self] item, _ in
@@ -145,11 +213,14 @@ import UniformTypeIdentifiers
     func pause() {
         player.pause()
         isPlaying = false
+        keepPosition()
     }
 
-    /// Goes exactly to `seconds`, kept within the file.
+    /// Goes exactly to `seconds`, kept within the file. Moving it is the
+    /// person's own choice, so "picked up at" no longer applies.
     func seek(to seconds: Double) async {
         let target = min(max(seconds, 0), duration)
+        resumedFrom = nil
         elapsed = target
         await player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -171,6 +242,7 @@ import UniformTypeIdentifiers
     func stop() {
         player.pause()
         isPlaying = false
+        keepPosition()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }

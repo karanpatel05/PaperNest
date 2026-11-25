@@ -1580,3 +1580,7 @@
 /* Photos import */
 "import.files" = "Files…";
 "file.saveToPhotos" = "Save to Photos";
+
+/* Media resume */
+"media.resumedAt" = "Picked up at %@";
+"media.startOver" = "Start Over";

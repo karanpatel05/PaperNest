@@ -99,6 +99,7 @@ struct MediaPlayerView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
+            if let resumedFrom = playback.resumedFrom { resumedRow(resumedFrom) }
             Slider(value: Binding(get: { shownElapsed }, set: { value in
                 if isScrubbing { scrub = value } else { Task { await playback.seek(to: value) } }
             }), in: 0...max(playback.duration, 0.01)) { editing in
@@ -149,6 +150,27 @@ struct MediaPlayerView: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+
+    /// "Picked up at 12:34", and the way back to the beginning. Gone once
+    /// the person moves it themselves.
+    private func resumedRow(_ seconds: Double) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "clock.arrow.circlepath")
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityHidden(true)
+            Text(L10n.mediaResumedAt(MediaTime.text(seconds, showingHours: showsHours)))
+                .font(.app(.footnote))
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityIdentifier("media-resumed")
+            Spacer(minLength: 8)
+            Button(L10n.mediaStartOver) {
+                Task { await playback.startOver() }
+            }
+            .font(.app(.footnote).weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .accessibilityIdentifier("media-start-over")
+        }
+    }
 
     private var playButton: some View {
         Button {

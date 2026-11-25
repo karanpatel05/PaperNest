@@ -156,7 +156,7 @@ struct FilePreviewSheet: View {
                 }
                 if FileKind.isPlayableMedia(payload.uti) {
                     let player = MediaPlayback()
-                    switch await player.open(payload, in: store) {
+                    switch await player.open(payload, item: request.summary.item.id, in: store) {
                     case .ready:
                         playback = player
                         return

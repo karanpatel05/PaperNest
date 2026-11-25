@@ -418,5 +418,18 @@ enum Schema {
         Migration(version: 20, sql: """
         ALTER TABLE signatures ADD COLUMN kind TEXT NOT NULL DEFAULT 'signature';
         """),
+        // Where an audio or video file item was left (`PlaybackPositions.swift`),
+        // so it opens there again. A new table and nothing rebuilt, so v10's
+        // sync triggers stay where they were; like bookmarks, not synced. The
+        // row goes with its item when the item is deleted for good. WITHOUT
+        // ROWID: keyed by the item itself, it needs no index of its own, so
+        // the library's indexes are exactly what they were.
+        Migration(version: 21, sql: """
+        CREATE TABLE playback_positions (
+            item_id TEXT PRIMARY KEY NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            seconds REAL NOT NULL,
+            modified_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        """),
     ]
 }

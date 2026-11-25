@@ -1,3 +1,29 @@
+## 2026-11-24 — Audio and video open where they were left (Claude, F7b remembered position)
+
+Owner: "continue". The next player slice after F7a: remembered position, from F7b ("remembered position").
+
+**What it does**
+- **A file of a minute or more opens where it was left.** A row above the scrubber says "Picked up at 0:45" (fr "Reprise à 0:45", es "Retomado en 0:45"). **Start Over** goes back to the beginning and forgets the place. The row goes once the person moves the file themselves.
+- **When the place is written down:** on Pause, on Done, and every 10 seconds while it plays, so a crash loses at most that.
+- **When it is forgotten:** the file played to the end, or left within 5 seconds of either end. A clip under a minute always starts at the beginning; nobody needs to be put back in the middle of one.
+- **Stored in the library, schema v21:** `playback_positions` (`item_id`, `seconds`, `modified_at`), one row per file item, gone with the item when it is deleted for good. Keeping a place is not an edit: no date or revision moves, so Recent does not change. **Not synced**, like bookmarks.
+- **v21 was taken over** from the reading-position claim, which reserved it but never landed: no file of it existed, and no live session held it.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD plus this slice. The suite and UI runs used `4787883`. `44b2fcf`, which came after, changes only design-token spacing and its test; the store, player, design-token and localization suites were run again on it.
+
+| Check | Result |
+|---|---|
+| New `PlaybackPositionTests` (7, Store) | **Pass.** A place is kept, replaced, and forgotten (nil, or NaN). It survives reopening. It is not an edit (modified date unchanged). Only a file item in the library takes one: a document, a missing item and one in Recently Deleted are refused. It survives a restore and goes with a permanent delete (cascade). With sync on it queues nothing. A new library is at v21. |
+| Store suite and migration checks | **350 tests pass.** That includes `MarkLinkStoreTests` and `PDFNotesStoreTests`, which compare the library's indexes and triggers across migrations. They failed with an ordinary table, because of the primary key's automatic index; the table is `WITHOUT ROWID`, so no index is added and they pass unchanged. |
+| `MediaPlaybackTests` (16, 4 new) | **Pass.** Left at 0:40 of 90 s, the file opens at 0:40, says so, and has the player there. Start Over goes to 0:00 and forgets the place. Skipping clears "picked up". Left at 0:87 or picked up at 0:03, it starts over; a 20-second clip keeps nothing. While playing at 2×, the place is written without a pause. **Mutations:** with resuming removed, 2 tests fail; with writing removed, 2 fail. Restored. |
+| `./scripts/test.sh`, whole suite | **2,011 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| iOS UI tests `MediaPlayerUITests` (4, 1 new), iPhone 17 Pro and iPad Pro 13 (M5) | **All 4 passed on both.** *New:* a 90-second recording is skipped to 0:45, then Done. Opened again, it is at 0:45 with "Picked up at 0:45". After a relaunch it is still at 0:45. Start Over goes to 0:00 and the row goes. Opened again, it is at 0:00. *Existing:* the 20-second recording still starts at 0:00 after a relaunch, with no "picked up". Screenshot looked at: iPhone, "Picked up at 0:45 · Start Over". |
+
+**Not verified:** a real device, VoiceOver, Mac interaction (built only), very long files (hours; the time shows hours past 60 minutes, which is unit-tested only), and what a phone call does to the written place.
+
 ## 2026-11-24 — LibraryView's last odd spacing; the design-token guard has no allowlist (Claude)
 
 Owner: "Yes, when it's free". The document row's name/details stack in `LibraryView` went from `spacing: 3` to 4, once the Photos-import commit `4787883` released the file. That commit also removed the two labels that faded themselves inside `PremiumButtonStyle` buttons (Home's quick actions, the Tools sheet), which was that session's change. `DesignTokenTests` now has no allowlist: no odd paddings and no raw status colours anywhere in `PaperNestUI`.

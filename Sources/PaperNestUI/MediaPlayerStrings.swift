@@ -1,7 +1,8 @@
 import Foundation
 
-/// The player an audio or video file opens in. The keys are the block
-/// marked "Media player" in the en/fr/es `Localizable.strings`.
+/// The player an audio or video file opens in. The keys are the blocks
+/// marked "Media player" and "Media resume" in the en/fr/es
+/// `Localizable.strings`.
 extension L10n {
     static var mediaPlay: String { tr("media.play") }
     static var mediaPause: String { tr("media.pause") }
@@ -17,6 +18,9 @@ extension L10n {
     }
     static var mediaElapsed: String { tr("media.elapsed") }
     static var mediaRemaining: String { tr("media.remaining") }
+    /// "Picked up at 12:34": where a file was left, and opened again.
+    static func mediaResumedAt(_ time: String) -> String { tr("media.resumedAt", time) }
+    static var mediaStartOver: String { tr("media.startOver") }
     static var mediaFailed: String { tr("media.failed") }
     static var mediaFailedDescription: String { tr("media.failed.description") }
 }

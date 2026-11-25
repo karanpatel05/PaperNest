@@ -28,10 +28,16 @@ import PaperNestTestSupport
         return try #require(try await store.filePayload(item.id))
     }
 
+    /// Opened as the preview opens it: for the item holding `payload`.
     private func opened(_ payload: FilePayload, in store: LibraryStore) async -> (MediaPlayback, MediaPlayback.Opening) {
         let playback = MediaPlayback()
         playback.player.isMuted = true
-        return (playback, await playback.open(payload, in: store))
+        let item = (try? await store.items(in: .all).first(where: { $0.file == payload })?.item.id) ?? ItemID.make()
+        return (playback, await playback.open(payload, item: item, in: store))
+    }
+
+    private func itemID(of payload: FilePayload, in store: LibraryStore) async throws -> ItemID {
+        try #require(try await store.items(in: .all).first(where: { $0.file == payload })?.item.id)
     }
 
     private func isReady(_ opening: MediaPlayback.Opening) -> Bool {
@@ -190,6 +196,98 @@ import PaperNestTestSupport
         playback.stop()
         #expect(!playback.isPlaying)
         #expect(playback.player.currentItem == nil && playback.player.rate == 0)
+    }
+
+    /// Left at 0:40 of a ninety-second file: opened again there, saying so.
+    /// Start Over goes back and forgets it.
+    @Test func aLongFileOpensWhereItWasLeft() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 90)
+        let payload = try await importFile(audio, named: "talk.m4a", into: store, at: root)
+        let item = try await itemID(of: payload, in: store)
+
+        let first = await opened(payload, in: store).0
+        #expect(first.resumedFrom == nil && first.elapsed == 0)
+        await first.seek(to: 40)
+        first.pause()
+        await first.finishKeeping()
+        first.stop()
+        #expect(try await store.playbackPosition(of: item) == 40)
+
+        let again = await opened(payload, in: store).0
+        defer { again.stop() }
+        #expect(again.elapsed == 40 && again.resumedFrom == 40)
+        #expect(abs(again.player.currentTime().seconds - 40) < 0.01)
+        await again.startOver()
+        await again.finishKeeping()
+        #expect(again.elapsed == 0 && again.resumedFrom == nil)
+        #expect(try await store.playbackPosition(of: item) == nil, "Start Over did not forget it")
+    }
+
+    /// Moving it is the person's choice: "picked up at" goes.
+    @Test func movingItClearsPickedUpAt() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let payload = try await importFile(try await SyntheticDocuments.taggedAudio(seconds: 90), named: "move.m4a",
+                                           into: store, at: root)
+        try await store.setPlaybackPosition(30, of: try await itemID(of: payload, in: store))
+        let playback = await opened(payload, in: store).0
+        defer { playback.stop() }
+        #expect(playback.resumedFrom == 30)
+        await playback.skip(by: 15)
+        #expect(playback.resumedFrom == nil && playback.elapsed == 45)
+    }
+
+    /// The first and last seconds, and a short clip, are never kept.
+    @Test func theEdgesAndShortFilesStartAtTheBeginning() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let long = try await importFile(try await SyntheticDocuments.taggedAudio(seconds: 90), named: "long.m4a",
+                                        into: store, at: root)
+        let longID = try await itemID(of: long, in: store)
+        let playback = await opened(long, in: store).0
+        await playback.seek(to: 40)
+        playback.pause()
+        await playback.seek(to: 87)
+        playback.pause()
+        await playback.finishKeeping()
+        playback.stop()
+        #expect(try await store.playbackPosition(of: longID) == nil, "left near the end, it was kept")
+        try await store.setPlaybackPosition(3, of: longID)
+        let nearStart = await opened(long, in: store).0
+        #expect(nearStart.elapsed == 0 && nearStart.resumedFrom == nil, "kept near the start, it was picked up")
+        nearStart.stop()
+
+        let short = try await importFile(try await SyntheticDocuments.taggedAudio(seconds: 20), named: "short.m4a",
+                                         into: store, at: root)
+        let shortID = try await itemID(of: short, in: store)
+        let clip = await opened(short, in: store).0
+        await clip.seek(to: 12)
+        clip.pause()
+        await clip.finishKeeping()
+        clip.stop()
+        #expect(try await store.playbackPosition(of: shortID) == nil, "a short clip's place was kept")
+    }
+
+    /// While it plays, where it is gets written down without a pause.
+    @Test func playingWritesThePlaceDown() async throws {
+        let (root, store) = try library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let payload = try await importFile(try await SyntheticDocuments.taggedAudio(seconds: 90), named: "play.m4a",
+                                           into: store, at: root)
+        let item = try await itemID(of: payload, in: store)
+        let playback = await opened(payload, in: store).0
+        defer { playback.stop() }
+        await playback.seek(to: 30)
+        playback.nextRate()
+        playback.nextRate()
+        playback.nextRate()
+        await playback.play()
+        #expect(await waitFor(timeout: .seconds(15)) { playback.elapsed > 30 + MediaPlayback.rememberEvery + 1 })
+        await playback.finishKeeping()
+        let kept = try #require(try await store.playbackPosition(of: item))
+        #expect(kept > 30 + MediaPlayback.rememberEvery - 1, "kept \(kept)")
     }
 
     @Test func whatCountsAsMedia() {
