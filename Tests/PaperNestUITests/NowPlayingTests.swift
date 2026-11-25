@@ -98,4 +98,53 @@ import PaperNestTestSupport
         #expect(info[MPMediaItemPropertyTitle] as? String == playback.displayTitle)
         #expect(number(MPNowPlayingInfoPropertyMediaType) == Double(MPNowPlayingInfoMediaType.video.rawValue))
     }
+
+    /// Playing from a list, the system's next and previous move through it,
+    /// in place of the 15-second skips; alone, it is the skips again. Each
+    /// look follows its press with no wait between, so no other player's
+    /// update can come in between.
+    @Test func theSystemsNextAndPreviousMoveThroughAList() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("NowPlayingList-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try LibraryStore(directory: root.appendingPathComponent("Library"))
+        var summaries: [LibraryStore.ItemSummary] = []
+        for title in ["First talk", "Second talk"] {
+            let source = root.appendingPathComponent("\(title).m4a")
+            try await SyntheticDocuments.taggedAudio(seconds: 20, title: title).write(to: source)
+            let made = try await FileItemImporter(store: store).importFile(at: source)
+            summaries.append(try #require(try await store.items(in: .all).first { $0.id == made.id }))
+        }
+        let model = FilePreviewModel(request: FilePreviewRequest(summary: summaries[0], list: summaries))
+        model.muted = true
+        await model.start(in: store)
+        defer { model.close() }
+        let commands = MPRemoteCommandCenter.shared()
+        await model.player?.play()
+        let now = try #require(model.player?.nowPlaying)
+        #expect(commands.nextTrackCommand.isEnabled && commands.previousTrackCommand.isEnabled)
+        #expect(!commands.skipForwardCommand.isEnabled && !commands.skipBackwardCommand.isEnabled,
+                "the skips would take the place of next and previous")
+
+        #expect(await now.perform(.next) == .success)
+        #expect(model.current.id == summaries[1].id)
+        #expect(info[MPMediaItemPropertyTitle] as? String == "Second talk")
+        #expect(!commands.nextTrackCommand.isEnabled, "next is offered at the end of the list")
+        #expect(await now.perform(.next) == .noSuchContent)
+
+        #expect(await now.perform(.previous) == .success)
+        #expect(model.current.id == summaries[0].id)
+        #expect(info[MPMediaItemPropertyTitle] as? String == "First talk")
+        #expect(model.player?.isPlaying == true, "moving through the list stopped the sound")
+
+        model.close()
+        #expect(commands.skipForwardCommand.isEnabled && commands.nextTrackCommand.isEnabled,
+                "the commands were left as the list set them")
+
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 20, title: "Alone")
+        let (aloneRoot, alone) = try await opened(audio, named: "alone.m4a")
+        defer { try? FileManager.default.removeItem(at: aloneRoot); alone.stop() }
+        await alone.play()
+        #expect(commands.skipForwardCommand.isEnabled && !commands.nextTrackCommand.isEnabled)
+        #expect(await alone.nowPlaying.perform(.next) == .noSuchContent)
+    }
 }

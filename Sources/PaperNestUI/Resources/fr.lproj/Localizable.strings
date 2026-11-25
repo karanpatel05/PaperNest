@@ -1688,3 +1688,16 @@
 "signatures.from" = "Dans %@";
 "signatures.unknownSigner" = "Signataire inconnu";
 "signatures.note" = "Vérifié dans le PDF d’origine tel qu’il a été importé. Les modifications faites dans PaperNest n’en font pas partie ; un PDF exporté avec des modifications est un nouveau fichier dont les signatures ne tiennent plus.";
+
+/* Playlists */
+"queue.previous" = "Précédent";
+"queue.next" = "Suivant";
+"queue.place" = "Place dans la liste";
+"queue.position" = "%1$lld sur %2$lld";
+"queue.shuffle" = "Lecture aléatoire";
+"queue.repeat" = "Répéter";
+"queue.on" = "Activé";
+"queue.off" = "Désactivé";
+"queue.repeat.all" = "Tout";
+"queue.repeat.one" = "Cet élément";
+"queue.plays" = "Lit « %@ ».";

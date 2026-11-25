@@ -370,7 +370,8 @@ struct LibraryView: View {
             } else if model.scope == .recentlyDeleted {
                 ItemCell(summary: summary, showsDeletionDate: true, layout: layout)
             } else if summary.file != nil {
-                Button { filePreview = FilePreviewRequest(summary: summary) } label: {
+                // A recording plays the others shown with it, in this order.
+                Button { filePreview = FilePreviewRequest(summary: summary, list: visibleItems) } label: {
                     ItemCell(summary: summary, showsDeletionDate: false, layout: layout, cloud: cloudState(summary))
                 }
                 .buttonStyle(.plain)

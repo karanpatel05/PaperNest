@@ -18,6 +18,9 @@ import UniformTypeIdentifiers
 /// Where a file was left is remembered for a file of a minute or more, and it
 /// opens there again (`LibraryStore.playbackPosition`, schema v21); a short
 /// clip, or one left in its first or last seconds, starts at the beginning.
+///
+/// Playing a list, the same player opens each recording in turn, so the
+/// sound and the lock screen's controls are not given up between them.
 @MainActor @Observable final class MediaPlayback {
     enum Opening {
         /// It plays.
@@ -70,10 +73,18 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var keeping: Task<Void, Never>?
     /// The lock screen's and Control Center's view of this file.
     @ObservationIgnored let nowPlaying = NowPlaying()
+    /// The list it plays from, if any: the lock screen's next and previous.
+    @ObservationIgnored weak var list: (any MediaPlaylist)?
+    /// Called when the file plays to its end, after its place is forgotten.
+    @ObservationIgnored var onFinished: (@MainActor () -> Void)?
+    /// Counts the files opened, so an opening overtaken by a later one
+    /// leaves the player to it.
+    @ObservationIgnored private var openings = 0
     /// The item's name, for when the file carries no title of its own.
     @ObservationIgnored private var itemName: String?
     #if os(iOS)
     @ObservationIgnored private var holdsAudio = false
+    @ObservationIgnored private var heldMode: AVAudioSession.Mode?
     /// Audio-session calls can block; they are made off the main thread, in
     /// order, as Read Aloud makes its own.
     private static let audio = DispatchQueue(label: "PaperNest.media-audio-session")
@@ -83,39 +94,78 @@ import UniformTypeIdentifiers
 
     /// Finds the file and gets it ready to play, streaming the stored file
     /// when its type allows it, at the place it was left if there is one.
+    /// A file already open is put away first, its place kept. Overtaken by
+    /// a later `open`, it touches nothing and says `.missing`.
     func open(_ payload: FilePayload, item: ItemID, in store: LibraryStore) async -> Opening {
+        putAway()
+        openings += 1
+        let opening = openings
         self.store = store
         itemID = item
-        itemName = try? await store.item(item)?.name
+        let name = try? await store.item(item)?.name
+        guard opening == openings else { return .missing }
+        itemName = name
         guard let record = try? await store.assetRecord(payload.assetID), record.availability == .local else {
             return .missing
         }
         let stored = store.assets.url(for: payload.assetID, kind: record.kind)
         guard FileManager.default.fileExists(atPath: stored.path) else { return .missing }
         if let mime = UTType(payload.uti)?.preferredMIMEType,
-           await adopt(AVURLAsset(url: stored, options: [AVURLAssetOverrideMIMETypeKey: mime]), source: .stored) {
-            await resume()
+           await adopt(AVURLAsset(url: stored, options: [AVURLAssetOverrideMIMETypeKey: mime]), source: .stored,
+                       opening: opening) {
+            await resume(opening)
             return .ready
         }
-        guard !Task.isCancelled, let copy = try? await FileKind.prepareTemporaryCopy(of: payload, in: store) else {
+        guard !Task.isCancelled, opening == openings,
+              let copy = try? await FileKind.prepareTemporaryCopy(of: payload, in: store) else {
             return .missing
         }
-        if await adopt(AVURLAsset(url: copy.url), source: .copy) {
+        if await adopt(AVURLAsset(url: copy.url), source: .copy, opening: opening) {
             self.copy = copy
-            await resume()
+            await resume(opening)
             return .ready
         }
-        return .notPlayable(copy)
+        return opening == openings ? .notPlayable(copy) : .missing
     }
 
     /// Picks the file up where it was left, when that is worth doing.
-    private func resume() async {
+    private func resume(_ opening: Int) async {
         guard duration >= Self.remembersFrom, let store, let itemID,
-              let left = try? await store.playbackPosition(of: itemID) else { return }
+              let left = try? await store.playbackPosition(of: itemID), opening == openings else { return }
         lastKept = left
         guard left > Self.edge, left < duration - Self.edge else { return }
         await seek(to: left)
+        guard opening == openings else { return }
         resumedFrom = left
+    }
+
+    /// Puts the file away for the next one: its place kept, nothing of it
+    /// left in the player. The sound and the system's controls stay.
+    private func putAway() {
+        keepPosition()
+        unwatch()
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        copy = nil
+        source = nil
+        duration = 0
+        elapsed = 0
+        isPlaying = false
+        hasVideo = false
+        title = nil
+        artist = nil
+        artwork = nil
+        failed = false
+        resumedFrom = nil
+        lastKept = nil
+    }
+
+    private func unwatch() {
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
+        statusObservation = nil
     }
 
     /// Back to the beginning, and the place it was left forgotten.
@@ -151,10 +201,11 @@ import UniformTypeIdentifiers
     }
 
     /// Takes `asset` as the one to play when AVFoundation reads it as sound
-    /// or pictures and says it can play it.
-    private func adopt(_ asset: AVURLAsset, source: Source) async -> Bool {
+    /// or pictures and says it can play it, unless a later opening has
+    /// begun meanwhile.
+    private func adopt(_ asset: AVURLAsset, source: Source, opening: Int) async -> Bool {
         guard let info = try? await MediaInspection.inspect(asset), info.hasAudio || info.hasVideo,
-              (try? await asset.load(.isPlayable)) == true, !Task.isCancelled else { return false }
+              (try? await asset.load(.isPlayable)) == true, !Task.isCancelled, opening == openings else { return false }
         duration = max(info.duration ?? 0, 0)
         hasVideo = info.hasVideo
         title = info.title
@@ -164,10 +215,12 @@ import UniformTypeIdentifiers
         let item = AVPlayerItem(asset: asset)
         player.replaceCurrentItem(with: item)
         watch(item)
+        nowPlaying.update()
         return true
     }
 
     private func watch(_ item: AVPlayerItem) {
+        unwatch()
         // Fired as time moves, and whenever playing starts or stops: a call
         // or another app taking the sound stops the player, and this is how
         // the button finds out.
@@ -193,6 +246,7 @@ import UniformTypeIdentifiers
                 // Finished: the next time starts at the beginning.
                 self.keepPosition()
                 self.nowPlaying.update()
+                self.onFinished?()
             }
         }
         statusObservation = item.observe(\.status) { [weak self] item, _ in
@@ -262,13 +316,10 @@ import UniformTypeIdentifiers
         isPlaying = false
         keepPosition()
         nowPlaying.stop()
-        if let timeObserver { player.removeTimeObserver(timeObserver) }
-        timeObserver = nil
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-        endObserver = nil
-        statusObservation = nil
+        unwatch()
         player.replaceCurrentItem(with: nil)
         copy = nil
+        onFinished = nil
         letGoOfAudio()
     }
 
@@ -276,9 +327,11 @@ import UniformTypeIdentifiers
     /// Heard with the ring switch on silent, as a player is; other audio
     /// stops for it, as it does for any player.
     private func holdAudio() {
-        guard !holdsAudio else { return }
-        holdsAudio = true
         let mode: AVAudioSession.Mode = hasVideo ? .moviePlayback : .default
+        // Held already, unless a list has gone from sound to a video or back.
+        guard !holdsAudio || heldMode != mode else { return }
+        holdsAudio = true
+        heldMode = mode
         Self.audio.async {
             let session = AVAudioSession.sharedInstance()
             try? session.setCategory(.playback, mode: mode)
@@ -289,6 +342,7 @@ import UniformTypeIdentifiers
     private func letGoOfAudio() {
         guard holdsAudio else { return }
         holdsAudio = false
+        heldMode = nil
         Self.audio.async {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }

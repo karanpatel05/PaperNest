@@ -11,6 +11,7 @@ import AppKit
 /// The player an audio or video file item opens in: the picture or the
 /// file's own cover and title, a scrubber with the time gone and left, and
 /// play, 15 seconds back and forward, speed and, for a video, fit or fill.
+/// Played from a folder or list, the list's own row comes last.
 struct MediaPlayerView: View {
     @Bindable var playback: MediaPlayback
     /// The item's name, shown when the file carries no title of its own.
@@ -19,6 +20,8 @@ struct MediaPlayerView: View {
     var summary: LibraryStore.ItemSummary?
     /// The transcript in place of the cover; the controls stay below it.
     var showsTranscript: Binding<Bool> = .constant(false)
+    /// Shuffle, previous, the place in the list, next and repeat.
+    var queueBar: AnyView? = nil
     /// Where the scrubber is being dragged to, until it is let go.
     @State private var scrub: Double?
     @State private var isScrubbing = false
@@ -32,6 +35,12 @@ struct MediaPlayerView: View {
                               description: L10n.mediaFailedDescription)
                     .frame(maxHeight: 220)
                     .accessibilityIdentifier("media-error")
+                if let queueBar {
+                    queueBar
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .background(Theme.surface)
+                }
             } else {
                 controls
             }
@@ -75,7 +84,10 @@ struct MediaPlayerView: View {
 
     /// The transcript where the cover was; a video's picture above it, smaller.
     @ViewBuilder private func transcriptStage(_ summary: LibraryStore.ItemSummary) -> some View {
+        // One panel per recording: moving on in a list puts this one's
+        // typing away under its own recording and loads the next one's.
         let panel = TranscriptPanel(summary: summary, playback: playback) { showsTranscript.wrappedValue = false }
+            .id(summary.id)
         if playback.hasVideo {
             VStack(spacing: 0) {
                 VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
@@ -162,6 +174,10 @@ struct MediaPlayerView: View {
                     if playback.hasVideo { fillButton } else { Color.clear.frame(width: 44, height: 44) }
                 }
                 .frame(maxWidth: .infinity)
+            }
+            if let queueBar {
+                Divider()
+                queueBar
             }
         }
         .padding(.horizontal, 20)

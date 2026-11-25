@@ -14,12 +14,16 @@ import AppKit
 /// when the player goes away (Done). Between those, the time shown is moved
 /// on by the system from the rate given here, so the information is sent
 /// again only when something changes: play, pause, a jump, the speed, the end.
+///
+/// Playing from a list, the system shows next and previous instead of the
+/// 15-second skips (it shows one pair or the other).
 @MainActor final class NowPlaying {
     /// What the system's buttons ask for.
     enum Action: Equatable {
         case play, pause, toggle
         case skip(Double)
         case seek(Double)
+        case next, previous
     }
 
     private weak var playback: MediaPlayback?
@@ -48,6 +52,8 @@ import AppKit
             listen(commands.changePlaybackPositionCommand) { event in
                 (event as? MPChangePlaybackPositionCommandEvent).map { .seek($0.positionTime) }
             }
+            listen(commands.nextTrackCommand) { _ in .next }
+            listen(commands.previousTrackCommand) { _ in .previous }
         }
         update()
     }
@@ -63,6 +69,12 @@ import AppKit
         case .toggle: await playback.togglePlay()
         case .skip(let seconds): await playback.skip(by: seconds)
         case .seek(let seconds): await playback.seek(to: seconds)
+        case .next:
+            guard let list = playback.list, list.canPlayNext else { return .noSuchContent }
+            await list.playNext()
+        case .previous:
+            guard let list = playback.list else { return .noSuchContent }
+            await list.playPrevious()
         }
         update()
         return .success
@@ -71,6 +83,11 @@ import AppKit
     /// Sends what the player shows now.
     func update() {
         guard let playback, isActive else { return }
+        let list = playback.list
+        commands.nextTrackCommand.isEnabled = list?.canPlayNext ?? false
+        commands.previousTrackCommand.isEnabled = list != nil
+        commands.skipForwardCommand.isEnabled = list == nil
+        commands.skipBackwardCommand.isEnabled = list == nil
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: playback.displayTitle,
             MPMediaItemPropertyPlaybackDuration: playback.duration,
@@ -90,7 +107,11 @@ import AppKit
 
     /// Gives the system's controls back and clears what it shows.
     func stop() {
-        for (command, target) in targets { command.removeTarget(target) }
+        for (command, target) in targets {
+            command.removeTarget(target)
+            // The command center is the whole app's: left as it was found.
+            command.isEnabled = true
+        }
         targets = []
         center.nowPlayingInfo = nil
         #if os(macOS)
@@ -130,4 +151,13 @@ import AppKit
         return MPMediaItemArtwork(boundsSize: size) { _ in NSImage(data: data) ?? NSImage() }
         #endif
     }
+}
+
+/// A list being played, as the player and the system's controls see it.
+@MainActor protocol MediaPlaylist: AnyObject {
+    /// Next would play something: false at the end with repeat off.
+    var canPlayNext: Bool { get }
+    func playNext() async
+    /// Back to the start of the one playing, or the one before it.
+    func playPrevious() async
 }

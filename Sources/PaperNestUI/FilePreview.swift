@@ -18,6 +18,9 @@ struct FilePreviewRequest: Identifiable {
     /// For a recording found by what was said in it: where to play from,
     /// in place of where it was left.
     var startAt: Double? = nil
+    /// The folder or list it was opened from, as shown: a recording plays
+    /// the other recordings in it after it.
+    var list: [LibraryStore.ItemSummary] = []
 }
 
 /// Both library tiles and Recent use the same presentation and dismissal path.
@@ -101,105 +104,92 @@ private struct QuickLookPreview: NSViewRepresentable {
 #endif
 
 struct FilePreviewSheet: View {
-    let request: FilePreviewRequest
     @Environment(LibrarySession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @State private var preparedCopy: PreparedFileCopy?
-    /// Audio or video that AVFoundation plays, shown in the player.
-    @State private var playback: MediaPlayback?
-    @State private var failed = false
+    @State private var model: FilePreviewModel
     @State private var showingDetails = false
     @State private var showingTranscript = false
 
+    init(request: FilePreviewRequest) {
+        _model = State(initialValue: FilePreviewModel(request: request))
+    }
+
     var body: some View {
         NavigationStack {
-            Group {
-                if let playback {
-                    // A container of its own, so the controls keep their own
-                    // identifiers rather than all taking this one.
-                    MediaPlayerView(playback: playback, name: request.summary.item.name, summary: request.summary,
-                                    showsTranscript: $showingTranscript)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("file-preview")
-                } else if let preparedCopy {
-                    QuickLookPreview(copy: preparedCopy, title: request.summary.item.name)
-                        .accessibilityIdentifier("file-preview")
-                } else if failed {
-                    AppEmptyState(title: L10n.filePreviewFailed, systemImage: "doc.questionmark",
-                                  description: L10n.filePreviewFailedDescription)
-                        .accessibilityIdentifier("file-preview-error")
-                } else {
-                    ProgressView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(request.summary.item.name)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            // Over a video's black, the bar's buttons are drawn for the dark.
-            .toolbarColorScheme(playback?.hasVideo == true ? .dark : nil, for: .navigationBar)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { showingDetails = true } label: {
-                        Label(L10n.fileShowDetails, systemImage: "info.circle")
-                    }
-                    .accessibilityIdentifier("file-preview-info")
-                }
-                // Audio and video only, on a system that can transcribe.
-                if playback != nil, Transcription.systemSupportsTranscription {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button { showingTranscript.toggle() } label: {
-                            Label(L10n.transcriptTitle, systemImage: "text.quote")
-                        }
-                        .accessibilityAddTraits(showingTranscript ? .isSelected : [])
-                        .accessibilityIdentifier("media-transcript")
+            preview
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // One in a list that will not play: the way on stays.
+                    if model.queue != nil, model.preparedCopy != nil || model.isFailed {
+                        PlayQueueBar(model: model)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .background(Theme.surface)
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.done) { dismiss() }
-                        .accessibilityIdentifier("file-preview-done")
+                .navigationTitle(model.current.item.name)
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                // Over a video's black, the bar's buttons are drawn for the dark.
+                .toolbarColorScheme(model.player?.hasVideo == true ? .dark : nil, for: .navigationBar)
+                #endif
+                .toolbar { toolbar }
+                .sheet(isPresented: $showingDetails) {
+                    FileDetailsSheet(request: FileDetailsRequest(summary: model.current), existingCopy: model.preparedCopy)
                 }
-            }
-            .sheet(isPresented: $showingDetails) {
-                FileDetailsSheet(request: FileDetailsRequest(summary: request.summary), existingCopy: preparedCopy)
-            }
-            .task {
-                guard preparedCopy == nil, playback == nil else { return }
-                guard let payload = request.summary.file, let store = session.environment?.store else {
-                    failed = true
-                    return
-                }
-                if FileKind.isPlayableMedia(payload.uti) {
-                    let player = MediaPlayback()
-                    switch await player.open(payload, item: request.summary.item.id, in: store) {
-                    case .ready:
-                        if let start = request.startAt { await player.seek(to: start) }
-                        playback = player
-                        return
-                    case .missing:
-                        if !Task.isCancelled { failed = true }
-                        return
-                    case .notPlayable(let copy):
-                        // What AVFoundation will not play is still shown,
-                        // the way any other file is.
-                        if let copy {
-                            preparedCopy = copy
-                            return
-                        }
-                    }
-                }
-                do {
-                    preparedCopy = try await FileKind.prepareTemporaryCopy(of: payload, in: store)
-                } catch is CancellationError {
-                    // The owner can close the preview while a large file is copying.
-                } catch { failed = true }
-            }
+                .task { await model.start(in: session.environment?.store) }
         }
         // Done, a swipe down or the window closing: nothing keeps playing.
-        .onDisappear { playback?.stop() }
+        .onDisappear { model.close() }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 640, minHeight: 420, idealHeight: 560)
         #endif
+    }
+
+    @ViewBuilder private var preview: some View {
+        switch model.content {
+        case .player(let playback):
+            // A container of its own, so the controls keep their own
+            // identifiers rather than all taking this one.
+            MediaPlayerView(playback: playback, name: model.current.item.name, summary: model.current,
+                            showsTranscript: $showingTranscript,
+                            queueBar: model.queue == nil ? nil : AnyView(PlayQueueBar(model: model)))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("file-preview")
+        case .quickLook(let copy):
+            QuickLookPreview(copy: copy, title: model.current.item.name)
+                // A new item in a list is a new preview, not the last one's.
+                .id(model.current.id)
+                .accessibilityIdentifier("file-preview")
+        case .failed:
+            AppEmptyState(title: L10n.filePreviewFailed, systemImage: "doc.questionmark",
+                          description: L10n.filePreviewFailedDescription)
+                .accessibilityIdentifier("file-preview-error")
+        case .loading:
+            ProgressView()
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button { showingDetails = true } label: {
+                Label(L10n.fileShowDetails, systemImage: "info.circle")
+            }
+            .accessibilityIdentifier("file-preview-info")
+        }
+        // Audio and video only, on a system that can transcribe.
+        if model.player != nil, Transcription.systemSupportsTranscription {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { showingTranscript.toggle() } label: {
+                    Label(L10n.transcriptTitle, systemImage: "text.quote")
+                }
+                .accessibilityAddTraits(showingTranscript ? .isSelected : [])
+                .accessibilityIdentifier("media-transcript")
+            }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button(L10n.done) { dismiss() }
+                .accessibilityIdentifier("file-preview-done")
+        }
     }
 }
