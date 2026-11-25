@@ -1667,3 +1667,24 @@
 "fieldfill.typeHint" = "Opens a text box on this line.";
 "fieldfill.tickHint" = "Ticks this box.";
 "fieldfill.count" = "Fields: %d";
+
+/* PDF signatures */
+"signatures.title" = "Signatures";
+"signatures.empty" = "No Digital Signatures";
+"signatures.empty.detail" = "This document’s PDFs carry no digital signatures. Drawn signatures, including the ones you place in PaperNest, are pictures, not digital signatures.";
+"signatures.missing" = "Some of this document’s original files aren’t on this device, so their signatures can’t be checked.";
+"signatures.valid" = "Valid: unchanged since it was signed, by a signer this device trusts.";
+"signatures.unconfirmed" = "Unchanged since it was signed. Who signed can’t be confirmed: their certificate isn’t from an authority this device trusts.";
+"signatures.invalid" = "Not valid: the signed part of the file was changed, or the signature doesn’t match.";
+"signatures.uncheckable.format" = "Can’t be checked here: PaperNest doesn’t check this kind of signature.";
+"signatures.uncheckable.algorithm" = "Can’t be checked here: it uses a method PaperNest doesn’t check.";
+"signatures.uncheckable.certificate" = "Can’t be checked: the signer’s certificate isn’t in the signature.";
+"signatures.uncheckable.malformed" = "Can’t be checked: the signature is damaged.";
+"signatures.uncheckable.timestamp" = "A timestamp of the document, not a person’s signature. Not checked here.";
+"signatures.changedAfter" = "The file was saved again after this signature, for example with a later signature or filled-in fields.";
+"signatures.signedAt" = "Signed %@, by the signer’s clock";
+"signatures.reason" = "Reason: %@";
+"signatures.location" = "Place: %@";
+"signatures.from" = "From %@";
+"signatures.unknownSigner" = "Unknown signer";
+"signatures.note" = "Checked in the original PDF as it was imported. Changes made in PaperNest aren’t part of it; a PDF exported with changes is a new file whose signatures no longer hold.";

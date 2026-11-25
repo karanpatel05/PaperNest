@@ -1667,3 +1667,24 @@
 "fieldfill.typeHint" = "Ouvre une zone de texte sur cette ligne.";
 "fieldfill.tickHint" = "Coche cette case.";
 "fieldfill.count" = "Champs : %d";
+
+/* PDF signatures */
+"signatures.title" = "Signatures";
+"signatures.empty" = "Aucune signature numérique";
+"signatures.empty.detail" = "Les PDF de ce document ne portent aucune signature numérique. Les signatures dessinées, y compris celles que vous placez dans PaperNest, sont des images, pas des signatures numériques.";
+"signatures.missing" = "Certains fichiers d’origine de ce document ne sont pas sur cet appareil : leurs signatures ne peuvent pas être vérifiées.";
+"signatures.valid" = "Valide : inchangé depuis la signature, par un signataire auquel cet appareil fait confiance.";
+"signatures.unconfirmed" = "Inchangé depuis la signature. L’identité du signataire ne peut pas être confirmée : son certificat ne vient pas d’une autorité à laquelle cet appareil fait confiance.";
+"signatures.invalid" = "Non valide : la partie signée du fichier a été modifiée, ou la signature ne correspond pas.";
+"signatures.uncheckable.format" = "Impossible à vérifier ici : PaperNest ne vérifie pas ce type de signature.";
+"signatures.uncheckable.algorithm" = "Impossible à vérifier ici : elle utilise une méthode que PaperNest ne vérifie pas.";
+"signatures.uncheckable.certificate" = "Impossible à vérifier : le certificat du signataire n’est pas dans la signature.";
+"signatures.uncheckable.malformed" = "Impossible à vérifier : la signature est endommagée.";
+"signatures.uncheckable.timestamp" = "Un horodatage du document, pas la signature d’une personne. Non vérifié ici.";
+"signatures.changedAfter" = "Le fichier a été enregistré à nouveau après cette signature, par exemple avec une autre signature ou des champs remplis.";
+"signatures.signedAt" = "Signé le %@, selon l’horloge du signataire";
+"signatures.reason" = "Motif : %@";
+"signatures.location" = "Lieu : %@";
+"signatures.from" = "Dans %@";
+"signatures.unknownSigner" = "Signataire inconnu";
+"signatures.note" = "Vérifié dans le PDF d’origine tel qu’il a été importé. Les modifications faites dans PaperNest n’en font pas partie ; un PDF exporté avec des modifications est un nouveau fichier dont les signatures ne tiennent plus.";

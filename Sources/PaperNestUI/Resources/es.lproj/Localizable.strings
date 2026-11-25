@@ -1667,3 +1667,24 @@
 "fieldfill.typeHint" = "Abre un cuadro de texto en esta línea.";
 "fieldfill.tickHint" = "Marca esta casilla.";
 "fieldfill.count" = "Campos: %d";
+
+/* PDF signatures */
+"signatures.title" = "Firmas";
+"signatures.empty" = "No hay firmas digitales";
+"signatures.empty.detail" = "Los PDF de este documento no llevan firmas digitales. Las firmas dibujadas, incluidas las que colocas en PaperNest, son imágenes, no firmas digitales.";
+"signatures.missing" = "Algunos archivos originales de este documento no están en este dispositivo, así que sus firmas no se pueden comprobar.";
+"signatures.valid" = "Válida: sin cambios desde que se firmó, por un firmante en el que este dispositivo confía.";
+"signatures.unconfirmed" = "Sin cambios desde que se firmó. No se puede confirmar quién firmó: su certificado no es de una autoridad en la que este dispositivo confíe.";
+"signatures.invalid" = "No válida: la parte firmada del archivo cambió, o la firma no coincide.";
+"signatures.uncheckable.format" = "No se puede comprobar aquí: PaperNest no comprueba este tipo de firma.";
+"signatures.uncheckable.algorithm" = "No se puede comprobar aquí: usa un método que PaperNest no comprueba.";
+"signatures.uncheckable.certificate" = "No se puede comprobar: el certificado del firmante no está en la firma.";
+"signatures.uncheckable.malformed" = "No se puede comprobar: la firma está dañada.";
+"signatures.uncheckable.timestamp" = "Una marca de tiempo del documento, no la firma de una persona. No se comprueba aquí.";
+"signatures.changedAfter" = "El archivo se guardó de nuevo después de esta firma, por ejemplo con otra firma o campos rellenados.";
+"signatures.signedAt" = "Firmado el %@, según el reloj del firmante";
+"signatures.reason" = "Motivo: %@";
+"signatures.location" = "Lugar: %@";
+"signatures.from" = "En %@";
+"signatures.unknownSigner" = "Firmante desconocido";
+"signatures.note" = "Comprobado en el PDF original tal como se importó. Los cambios hechos en PaperNest no forman parte de él; un PDF exportado con cambios es un archivo nuevo cuyas firmas ya no valen.";

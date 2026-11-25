@@ -55,6 +55,8 @@ struct DocumentView: View {
     @State private var isShowingOutline = false
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
+    /// The digital signatures in this document's PDFs, checked.
+    @State private var isShowingSignatures = false
     /// The blanks of a form printed flat, outlined to be filled in.
     @State private var isFillingFields = false
     @State private var commandContext: DocumentCommandContext?
@@ -557,6 +559,7 @@ struct DocumentView: View {
     private func documentSheets<Content: View>(_ content: Content) -> some View {
         content
             .sheet(isPresented: $isShowingAttachments) { PDFAttachmentsSheet(model: model) }
+            .sheet(isPresented: $isShowingSignatures) { PDFSignaturesSheet(model: model) }
     }
 
     /// The sheet each page tool opens where there is no tools panel to hold it.
@@ -1128,7 +1131,7 @@ struct DocumentView: View {
             || isShowingCrop || isShowingFilePicker || isShowingPDFForm || isShowingPageOrganizer
             || isShowingExport || isShowingAdjustments || isShowingOutline || isShowingImagePicker
             || isShowingPhotoPicker || isShowingCompress || isShowingOCR || isShowingRedact || isShowingCompare || isShowingDetails || isShowingCleanup
-            || isShowingAttachments
+            || isShowingAttachments || isShowingSignatures
         #if os(iOS)
         presenting = presenting || cameraPurpose != nil || photoCameraPage != nil
         #endif
@@ -1248,6 +1251,7 @@ struct DocumentView: View {
             .disabled(model.pages.isEmpty)
             .accessibilityIdentifier("utilities-compare")
             attachmentsButton
+            signaturesButton
             Button { finishThen { isShowingDetails = true } } label: {
                 Label(L10n.detailsExtract, systemImage: "doc.text.magnifyingglass")
             }
@@ -1614,6 +1618,7 @@ struct DocumentView: View {
             Divider()
             outlineButton
             attachmentsButton
+            signaturesButton
             deleteButton
         } label: {
             Label(L10n.more, systemImage: "ellipsis.circle")
@@ -1788,6 +1793,14 @@ struct DocumentView: View {
         .accessibilityIdentifier("utilities-attachments")
     }
 
+    private var signaturesButton: some View {
+        Button { finishThen { isShowingSignatures = true } } label: {
+            Label(L10n.signaturesTitle, systemImage: "checkmark.seal")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("utilities-signatures")
+    }
+
     private var outlineButton: some View {
         Button { isShowingOutline = true } label: {
             Label(L10n.outline, systemImage: "list.bullet.indent")
@@ -1871,6 +1884,7 @@ struct DocumentView: View {
             Divider()
             outlineButton
             attachmentsButton
+            signaturesButton
             deleteButton
         } label: {
             Label(L10n.more, systemImage: "ellipsis.circle")
