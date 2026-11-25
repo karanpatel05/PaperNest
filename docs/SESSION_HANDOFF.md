@@ -70,8 +70,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
   - Paddings and stack spacing are even. A deliberate odd value carries `// odd on purpose: <why>` on the same line.
   - Status text uses `Theme.warning`/`danger`/`success`, never `.orange`/`.red`/`.green` or `Color.red`.
   - Literal `cornerRadius: <number>` may not go above 177. New code uses `Theme.Radius`; lower `cornerRadiusCeiling` when you remove some.
-  - Files claimed by other sessions at landing are allowlisted in the test: `LibraryView.swift` (1 odd spacing). Those counts can only go down.
-- **For the Photos claim (messaged):** with the new button style, `HomeQuickActions` (`label(_:)`, `.opacity(item.isEnabled ? 1 : 0.45)`) and `ToolsSheet` (`ToolCardLabel`, `.opacity(isEnabled ? 1 : 0.45)`) fade twice when disabled, to about 20%. This shows on Scan on the Simulator and the Mac. Delete those two `.opacity` lines.
+  - A label inside a `PremiumButtonStyle` button does not fade itself when disabled; the style does it.
+- **Done since:** the Photos-import commit `4787883` removed the two labels' own fades (`HomeQuickActions`, `ToolsSheet`), so nothing fades twice. `LibraryView`'s last odd spacing became 4, and the test has no allowlist left (owner: "Yes, when it's free").
 - **ExportSheet's 8 status colours** were switched to the tokens after the page-numbers commit `0cc077b`, and its allowance is gone (owner: "Yes, when it's free").
 
 **Claude released — measure tool, 2026-11-24. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Document Tools → Measure: distance, perimeter and area at a chosen scale, saved as ordinary marks with labels. Details: TEST_MATRIX "Measure tool".

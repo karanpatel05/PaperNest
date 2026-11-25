@@ -12,12 +12,6 @@ import UIKit
 /// 2026-11-24: "Yes, fix them"). The source checks read the views the way
 /// `AppFontTests.noViewSetsASystemTextStyle` does.
 @Suite struct DesignTokenTests {
-    /// Files another session had claimed when these guards arrived
-    /// (docs/SESSION_HANDOFF.md, 2026-11-24). They keep what they had, and the
-    /// count can only go down: fix the line and drop the entry.
-    static let oddSpacingAllowance = ["LibraryView.swift": 1]
-    static let statusColourAllowance: [String: Int] = [:]
-
     /// Literal corner sizes left in the views. New code uses `Theme.Radius`;
     /// when you replace some literals, lower this number to the new count.
     static let cornerRadiusCeiling = 177
@@ -26,16 +20,15 @@ import UIKit
     /// code). A line that needs an odd value says why with "odd on purpose".
     @Test func paddingAndSpacingAreEven() throws {
         let pattern = try Regex(#"(?:\.padding\((?:\.[A-Za-z]+,\s*)?|spacing:\s*)(\d+(?:\.\d+)?)(?=\s*[,)])"#)
-        var offenders: [String: [String]] = [:]
+        var offenders: [String] = []
         for line in try Self.sourceLines() where !line.text.contains("odd on purpose") {
             for match in line.text.matches(of: pattern) {
                 guard let value = match.output[1].substring.flatMap({ Double($0) }),
                       value.truncatingRemainder(dividingBy: 2) != 0 else { continue }
-                offenders[line.file, default: []].append("\(line.file):\(line.number) (\(value))")
+                offenders.append("\(line.file):\(line.number) (\(value))")
             }
         }
-        let unexpected = offenders.filter { $0.value.count > Self.oddSpacingAllowance[$0.key, default: 0] }
-        #expect(unexpected.isEmpty, "use an even value or Theme.Space: \(unexpected.values.flatMap { $0 }.sorted())")
+        #expect(offenders.isEmpty, "use an even value or Theme.Space: \(offenders.sorted())")
     }
 
     /// Warnings, errors and success use `Theme.warning`, `.danger` and
@@ -45,12 +38,8 @@ import UIKit
     /// and are not caught.
     @Test func statusTextUsesTheThemeColours() throws {
         let pattern = try Regex(#"(?:\.foregroundStyle\(\s*|\.tint\(\s*|tint:\s*)(?:Color)?\.(?:red|orange|green)\b|Color\.(?:red|orange|green)\b"#)
-        var offenders: [String: [String]] = [:]
-        for line in try Self.sourceLines() where line.text.contains(pattern) {
-            offenders[line.file, default: []].append("\(line.file):\(line.number)")
-        }
-        let unexpected = offenders.filter { $0.value.count > Self.statusColourAllowance[$0.key, default: 0] }
-        #expect(unexpected.isEmpty, "use Theme.warning, Theme.danger or Theme.success: \(unexpected.values.flatMap { $0 }.sorted())")
+        let offenders = try Self.sourceLines().filter { $0.text.contains(pattern) }.map { "\($0.file):\($0.number)" }
+        #expect(offenders.isEmpty, "use Theme.warning, Theme.danger or Theme.success: \(offenders.sorted())")
     }
 
     @Test func literalCornerSizesDoNotGrow() throws {

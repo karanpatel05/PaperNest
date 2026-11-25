@@ -760,7 +760,7 @@ struct ItemCell: View {
     }
 
     private var metadata: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(summary.item.name).font(.app(.subheadline).weight(.medium))
                     .foregroundStyle(.primary).lineLimit(2)

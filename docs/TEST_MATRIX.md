@@ -1,3 +1,14 @@
+## 2026-11-24 — LibraryView's last odd spacing; the design-token guard has no allowlist (Claude)
+
+Owner: "Yes, when it's free". The document row's name/details stack in `LibraryView` went from `spacing: 3` to 4, once the Photos-import commit `4787883` released the file. That commit also removed the two labels that faded themselves inside `PremiumButtonStyle` buttons (Home's quick actions, the Tools sheet), which was that session's change. `DesignTokenTests` now has no allowlist: no odd paddings and no raw status colours anywhere in `PaperNestUI`.
+
+| Check (worktree at `4787883` plus this change) | Result |
+|---|---|
+| `./scripts/test.sh --filter 'DesignTokenTests|Library'` | **97 tests passed (6 runs), 0 warnings** |
+| `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
+
+**Not run:** the library rows on screen (1 point more between a document's name and its details); the whole suite.
+
 ## 2026-11-24 — Import from Files or Photos; videos from Photos, and a video back to Photos (Claude, F7a's rest)
 
 Owner: "go ahead" with finishing F7a ("Include video import from Photos and saving supported media back to Photos"). Nothing visible opened the photo picker into the library; only the hidden Tools screen did. Where the entry should go was asked. **The owner chose "Import asks Files or Photos."**
@@ -72,8 +83,8 @@ Owner: "Yes, fix them", for the three priority actions of the design-system audi
 
 **Pending, in files other sessions held at landing:**
 - ~~`ExportSheet` keeps 8 raw status colours~~: switched after the page-numbers commit `0cc077b` (entry above).
-- `LibraryView` keeps one `spacing: 3` (Photos claim). The test allows it.
-- **Known regression until the Photos claim removes two lines:** Home's quick-action cards (`HomeQuickActions`) and the Tools sheet's cards (`ToolsSheet`) fade their own labels when disabled, so with the button style they drop to about 20%. That shows on Scan on the Simulator and the Mac. That session has been messaged.
+- ~~`LibraryView` keeps one `spacing: 3`~~: made 4 after the Photos-import commit `4787883` (entry "LibraryView's last odd spacing").
+- **Fixed in the Photos-import commit `4787883` (that session's change):** ~~Known regression until the Photos claim removes two lines:~~ Home's quick-action cards (`HomeQuickActions`) and the Tools sheet's cards (`ToolsSheet`) fade their own labels when disabled, so with the button style they drop to about 20%. That shows on Scan on the Simulator and the Mac. That session has been messaged.
 
 **Not run:** the editor in the running app on iPhone or iPad. The Simulator access prompt was not answered, and the offscreen render draws no material blur. The Documents buttons while selecting were not seen; they are disabled by `LibraryView` (`.disabled(isSelecting || isComposing)`), and the pixel test covers the style. No VoiceOver or Dynamic Type pass.
 
