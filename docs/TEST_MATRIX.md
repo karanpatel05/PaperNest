@@ -1,3 +1,30 @@
+## 2026-11-24 — Build caches: orphaned folders removed, and a script that finds them (Claude)
+
+Owner: "lets work removing uncessary caches from papernest", then "Yes, add it" for the script.
+
+**What changed**
+- **`~/Library/Caches/PaperNest` went from 50 GB to 15 GB.** The owner chose four groups, deleted for good:
+  - 15 `build-<hash>` folders whose throwaway checkout was gone (20 GB): the verify-*, ds-* and footerfix copies.
+  - 15 one-off derived-data folders inside the main checkout's build folder, from Nov 4–15 (8.4 GB).
+  - The git-free copies basepres, hwcommit and scanq, with their builds and `dd-scanq` (4.7 GB).
+  - Old results (2.4 GB): `claude-ui-review-results`, the `verify-*-results` folders, three Nov 15 apps and the Nov 22–23 logs.
+- **Older entries name paths that are now gone:** `build-17de0868e51d/notebook-device`, `pro-ipad`, `pro-xcodeproj` and `claude-ui-review-results`. Their outcomes stay recorded in those entries as text.
+- **Kept:**
+  - The main checkout's `debug`, `out`, `dist` and `xcodeproj`.
+  - Everything touched today: applock-verify, applock-ios-dd, lasso-verify, resume, their builds, today's logs and `land.py`.
+  - Codex's three worktrees, which hold uncommitted files, and their derived data.
+- **New `scripts/prune-caches.sh`** lists build folders whose recorded checkout no longer exists. It reads the checkout from SwiftPM's `manifest.pif` or from Xcode's `info.plist` (`WorkspacePath`). `--delete` removes what it lists. It skips anything changed in the last 60 minutes (`PRUNE_MIN_AGE`). It never touches checkouts, results, logs, or folders that record no checkout.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| Synthetic cache folder (12 entries, a space in the root path) | **Pass.** The dry run lists three orphans (a SwiftPM build, an Xcode `info.plist`, an `xcodeproj/info.plist` as `ui-test-ios.sh` makes) and deletes nothing. `--delete` removes exactly those three. Kept: a live checkout's build, a live Xcode folder, a folder that records nothing, a manifest with no package path, a manifest naming only a dependency, a results folder, a log and a symlink. A recently changed orphan is reported busy and kept; `PRUNE_MIN_AGE=0` lists it. Bad arguments, a relative root and a non-numeric age exit 2; a missing root exits 0. |
+| Real cache, dry run | **No orphans**, because they had just been removed; 0.3 s. Checked by hand on real folders: lasso-verify's build, the main checkout's, Codex's worktree build, applock-ios-dd and codex-ui-schema15-dd each name their checkout. |
+| `bash -n` | **Pass.** shellcheck is not installed on this machine. |
+
+**Not verified:** the full test suite. Only regenerable build output was removed, and the script is not part of the build.
+
 ## 2026-11-24 — Audio and video open where they were left (Claude, F7b remembered position)
 
 Owner: "continue". The next player slice after F7a: remembered position, from F7b ("remembered position").

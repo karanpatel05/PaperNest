@@ -10,6 +10,7 @@ Design work: follow `docs/CLEAN_NATIVE_DESIGN.md` and the owner's mockups in `do
 ./scripts/test.sh                 # all tests (Swift Testing)
 ./scripts/build-mac-app.sh        # dev PaperNest.app; prints its path (under ~/Library/Caches/PaperNest)
 ./scripts/run-mac-app.sh /tmp/pn-dev   # build + open with a seeded throwaway library; never test against a real library
+./scripts/prune-caches.sh         # list build caches whose checkout is gone; --delete removes them
 ```
 
 - Build output and built `.app` bundles live in `~/Library/Caches/PaperNest/build-<hash>` (`scripts/env.sh`), because the checkout is on an iCloud-synced Desktop. iCloud re-tags bundles after signing, which breaks `codesign --verify`. Use `scripts/swift.sh <cmd>` instead of bare `swift build`/`swift run`, and never commit or sync `.build`.
