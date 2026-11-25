@@ -48,6 +48,9 @@ struct PageCommentsSheet: View {
                                 Text(comment.commentText ?? "").lineLimit(3)
                                     .multilineTextAlignment(.leading)
                                 Spacer()
+                                if !comment.commentReplies.isEmpty {
+                                    replyCount(comment.commentReplies.count)
+                                }
                                 if comment.commentSpot != nil {
                                     Image(systemName: "mappin")
                                         .font(.app(.caption).weight(.semibold))
@@ -133,6 +136,18 @@ struct PageCommentsSheet: View {
         .disabled(!available || model.isChangingNotebookPage)
     }
 
+    /// How many replies a comment has, beside its words.
+    private func replyCount(_ count: Int) -> some View {
+        HStack(spacing: Theme.Space.xxs) {
+            Image(systemName: "arrowshape.turn.up.left")
+            Text(verbatim: "\(count)")
+        }
+        .font(.app(.caption).weight(.semibold))
+        .foregroundStyle(EditorChrome.secondaryText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.commentReplyCount(count))
+    }
+
     private func takeIn() async {
         takingIn = true
         defer { takingIn = false }
@@ -163,6 +178,14 @@ struct PageCommentsSheet: View {
 struct CommentEditorSheet: View {
     @Bindable var draft: PageCommentDraft
     @Environment(\.dismiss) private var dismiss
+    /// The reply being written or changed, in its own editor.
+    @State private var replying: ReplyEditing?
+
+    struct ReplyEditing: Identifiable {
+        let id = UUID()
+        /// Nil for a new reply.
+        let reply: CommentReply?
+    }
 
     var body: some View {
         NavigationStack {
@@ -178,6 +201,24 @@ struct CommentEditorSheet: View {
                         .accessibilityIdentifier("comment-text")
                 } header: { Text(L10n.commentBody) }
                   footer: { Text(L10n.commentLimit) }
+                if draft.original != nil {
+                    // Saved as each is written, under the comment as saved;
+                    // words typed above and not yet saved are kept.
+                    Section {
+                        ForEach(Array(draft.replies.enumerated()), id: \.element.id) { index, reply in
+                            Button { replying = ReplyEditing(reply: reply) } label: { CommentReplyRow(reply: reply) }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("comment-reply-\(index)")
+                        }
+                        Button { replying = ReplyEditing(reply: nil) } label: {
+                            Label(L10n.commentReplyAdd, systemImage: "arrowshape.turn.up.left")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("comment-reply-add")
+                    } header: { Text(L10n.commentReplies) }
+                      footer: { Text(L10n.commentRepliesNote) }
+                }
                 if draft.original != nil {
                     // Put on the page or moved there by a tap, once the words
                     // are saved; or taken off it, kept for the whole page.
@@ -213,7 +254,10 @@ struct CommentEditorSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.cancel) { dismiss() }.disabled(draft.saving)
+                    // Done once nothing typed here is waiting: replies are
+                    // saved as they are written.
+                    Button(draft.original != nil && !draft.hasUnsavedWords ? L10n.done : L10n.cancel) { dismiss() }
+                        .disabled(draft.saving)
                         .accessibilityIdentifier("comment-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -223,6 +267,9 @@ struct CommentEditorSheet: View {
                 }
             }
             .interactiveDismissDisabled(draft.saving)
+            .sheet(item: $replying) { editing in
+                CommentReplyEditorSheet(draft: draft, reply: editing.reply)
+            }
             .alert(L10n.genericErrorTitle, isPresented: $draft.failed) {
                 if draft.canSaveAsNew {
                     Button(L10n.commentSaveAsNew) { Task { if await draft.save(asNew: true) { dismiss() } } }
@@ -235,5 +282,128 @@ struct CommentEditorSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 400)
         #endif
+    }
+}
+
+/// One reply under a comment: who wrote it when the file named them, when,
+/// and its words.
+struct CommentReplyRow: View {
+    let reply: CommentReply
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                if reply.author != nil || reply.date != nil {
+                    HStack(spacing: Theme.Space.xs) {
+                        if let author = reply.author {
+                            Text(verbatim: author).font(.app(.caption).weight(.semibold))
+                        }
+                        if let date = reply.date {
+                            Text(date, format: .dateTime.day().month().year().hour().minute())
+                                .font(.app(.caption))
+                                .foregroundStyle(EditorChrome.secondaryText)
+                        }
+                    }
+                }
+                Text(verbatim: reply.text)
+                    .lineLimit(6)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Theme.Space.xs)
+            Image(systemName: "chevron.right")
+                .font(.app(.caption).weight(.semibold))
+                .foregroundStyle(EditorChrome.secondaryText)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Writes a new reply or changes one, or deletes it. Saved straight away,
+/// each an undo step of its own; the comment editor below stays open.
+struct CommentReplyEditorSheet: View {
+    let draft: PageCommentDraft
+    /// Nil for a new reply.
+    let reply: CommentReply?
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+    @State private var saving = false
+    @State private var problem: String?
+
+    init(draft: PageCommentDraft, reply: CommentReply?) {
+        self.draft = draft
+        self.reply = reply
+        _text = State(initialValue: reply?.text ?? "")
+    }
+
+    private var clean: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSave: Bool {
+        !saving && !clean.isEmpty && clean.count <= CommentReply.maximumLength && clean != reply?.text
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextEditor(text: $text)
+                        .frame(minHeight: 140)
+                        .padding(Theme.Space.xs)
+                        .scrollContentBackground(.hidden)
+                        .background(EditorChrome.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Theme.Radius.control).strokeBorder(EditorChrome.border, lineWidth: 1)
+                        }
+                        .accessibilityLabel(L10n.commentReply)
+                        .accessibilityIdentifier("comment-reply-text")
+                } header: { Text(L10n.commentReply) }
+                  footer: { Text(L10n.commentReplyLimit) }
+                if reply != nil {
+                    Section {
+                        Button(L10n.commentReplyDelete, role: .destructive) { save(deleting: true) }
+                            .accessibilityIdentifier("comment-reply-delete")
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(EditorChrome.secondaryBackground)
+            .disabled(saving)
+            .navigationTitle(L10n.commentReply)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.cancel) { dismiss() }.disabled(saving)
+                        .accessibilityIdentifier("comment-reply-cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.commentSave) { save(deleting: false) }
+                        .disabled(!canSave)
+                        .accessibilityIdentifier("comment-reply-save")
+                }
+            }
+            .interactiveDismissDisabled(saving)
+            .alert(L10n.genericErrorTitle, isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(L10n.ok, role: .cancel) {}
+            } message: { Text(problem ?? "") }
+        }
+        .toolPanelAppearance()
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 320)
+        #endif
+    }
+
+    private func save(deleting: Bool) {
+        guard !saving else { return }
+        saving = true
+        Task {
+            let failure = await draft.saveReply(reply?.id, text: deleting ? nil : clean)
+            saving = false
+            if let failure { problem = failure } else { dismiss() }
+        }
     }
 }

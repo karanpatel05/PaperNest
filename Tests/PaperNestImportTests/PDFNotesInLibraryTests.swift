@@ -43,7 +43,8 @@ import PaperNestTestSupport
         let found = await PDFNotesInLibrary.waiting(in: pages, store: store)
         #expect(found.map(\.pageID) == [pages[0].id], "page 2 has no notes; page 3's are taken in already")
         let first = try #require(found.first)
-        #expect(first.notes.map(\.text) == ["Check the total\n\nBen: Agreed, fixed it", "Révisez la date"])
+        #expect(first.notes.map(\.text) == ["Check the total", "Révisez la date"])
+        #expect(first.notes.map { $0.replies.map(\.text) } == [["Agreed, fixed it"], []])
         #expect(first.notes.map(\.spot) == [CommentSpot(x: 110, y: 792 - 610), CommentSpot(x: 412, y: 792 - 212)])
         guard case .pdfPage(let asset, let index) = pages[0].content else { Issue.record("not a PDF page"); return }
         #expect(first.asset == asset && first.index == index)

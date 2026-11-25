@@ -7,7 +7,9 @@ import PaperNestStore
 /// A conflict can explicitly save a second comment without overwriting either.
 @MainActor @Observable final class PageCommentDraft: Identifiable {
     let id = UUID()
-    let original: PageObject?
+    /// The comment as last saved. A reply saved from the editor moves it on,
+    /// so words typed here still save over the comment as it now is.
+    private(set) var original: PageObject?
     var text: String
     private(set) var saving = false
     private(set) var canSaveAsNew = false
@@ -34,6 +36,9 @@ import PaperNestStore
     /// Shown as a note on the page, or about to be.
     var isPlaced: Bool { (original?.commentSpot ?? spot) != nil }
 
+    /// The comment's replies as last saved, oldest first.
+    var replies: [CommentReply] { original?.commentReplies ?? [] }
+
     /// Words typed here and not yet saved. Place and Move wait for them to be
     /// saved first: the wait can end in Cancel, which must not drop them.
     var hasUnsavedWords: Bool { original != nil && cleanText != original?.commentText }
@@ -44,6 +49,29 @@ import PaperNestStore
         guard let original, !hasUnsavedWords, !saving else { return false }
         model.notePlacement = NotePlacement(pageID: pageID, comment: original)
         return true
+    }
+
+    /// Adds a reply (nil `reply`), gives one new words, or deletes it with nil
+    /// `text`. Nil when saved; otherwise what went wrong, for whoever asked.
+    /// The comment's own words typed here and not yet saved are kept.
+    func saveReply(_ reply: CommentReply.ID?, text: String?) async -> String? {
+        guard let original, !saving else { return L10n.saveFailed }
+        saving = true
+        defer { saving = false }
+        do {
+            let saved = try await model.setCommentReply(on: pageID, comment: original, reply: reply, text: text,
+                                                        undoManager: undoManager)
+            if let saved { self.original = saved }
+            return nil
+        } catch StoreError.pageObjectsChanged {
+            return L10n.commentChanged
+        } catch StoreError.pageNotFound {
+            return L10n.commentPageUnavailable
+        } catch StoreError.invalidComment {
+            return L10n.commentReplyLimit
+        } catch {
+            return L10n.saveFailed
+        }
     }
 
     /// Saves the words. `unpinning` also takes a placed note off the page,

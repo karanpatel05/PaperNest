@@ -1118,7 +1118,7 @@ public actor LibraryStore {
         let kept = notes.compactMap { note -> PDFNote? in
             let text = String(note.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maximumCommentLength))
             guard !text.isEmpty, let spot = note.spot.keptOn(page.sourceSize) else { return nil }
-            return PDFNote(text: text, spot: spot)
+            return PDFNote(text: text, spot: spot, replies: CommentReply.kept(note.replies))
         }.prefix(Self.maximumPDFNotesPerPage)
         guard !kept.isEmpty else { return [] }
         let last = try objects(on: page.id).last?.zKey
@@ -1127,7 +1127,9 @@ public actor LibraryStore {
         for note in kept {
             let next = try SortKey.between(key, nil)
             key = next
-            let comment = PageObject(pageID: page.id, zKey: next, payload: .comment(note.text, spot: note.spot), modifiedAt: timestamp)
+            let payload = PageObject.Payload.comment(note.text, spot: note.spot,
+                                                     replies: note.replies.isEmpty ? nil : note.replies)
+            let comment = PageObject(pageID: page.id, zKey: next, payload: payload, modifiedAt: timestamp)
             try upsertObjectRow(comment)
             made.append(comment)
         }

@@ -248,11 +248,13 @@ public struct Exporter: Sendable {
             let objects = try await renderer.store.objects(on: page.id)
             if options.includesComments {
                 // A pinned comment's spot, through the page's geometry onto
-                // the paper; the rest go down the corner column.
+                // the paper; the rest go down the corner column. A thread is
+                // one note, its replies under the comment: PDFKit cannot write
+                // a note "in reply to" another (`/IRT`).
                 let toPaper = layout.pageToPaper(pageSize: pageSize)
                 let notes = objects.compactMap { object in
                     object.commentText.map { text in
-                        PDFComments.Note(text: text,
+                        PDFComments.Note(text: CommentReply.joined(text, replies: object.commentReplies),
                                          center: object.commentSpot.map { $0.pagePoint(in: page.geometry).applying(toPaper) })
                     }
                 }

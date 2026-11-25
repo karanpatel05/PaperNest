@@ -61,7 +61,9 @@ extension LibraryStore {
                     spot = chosen
                 }
                 if var object = expected {
-                    object.payload = .comment(clean, spot: spot)
+                    // New words or a new spot keep the thread under them.
+                    let replies = object.commentReplies
+                    object.payload = .comment(clean, spot: spot, replies: replies.isEmpty ? nil : replies)
                     object.modifiedAt = Date()
                     saved = object
                 } else {
@@ -72,6 +74,39 @@ extension LibraryStore {
                 guard expected != nil else { throw StoreError.invalidComment }
                 saved = nil
             }
+            let change = PageCommentChange(pageID: pageID, before: expected, after: saved)
+            _ = try applyPageCommentChange(change)
+            return change
+        }
+    }
+
+    /// Adds a reply to `expected` when `reply` is nil, gives the reply with
+    /// that id new words, or deletes it when `text` is nil. The comment keeps
+    /// its words and its spot. One change, undone as one, and refused if the
+    /// comment changed since it was read.
+    public func setCommentReply(on pageID: PageID, comment expected: PageObject, reply id: CommentReply.ID?,
+                                text: String?) throws -> PageCommentChange {
+        try db.transaction {
+            guard expected.pageID == pageID, let words = expected.commentText else { throw StoreError.invalidComment }
+            var replies = expected.commentReplies
+            if let text {
+                let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !clean.isEmpty, clean.count <= CommentReply.maximumLength else { throw StoreError.invalidComment }
+                if let id {
+                    guard let index = replies.firstIndex(where: { $0.id == id }) else { throw StoreError.pageObjectsChanged }
+                    replies[index].text = clean
+                } else {
+                    replies.append(CommentReply(text: clean))
+                }
+                guard CommentReply.fit(replies) else { throw StoreError.invalidComment }
+            } else {
+                guard let id else { throw StoreError.invalidComment }
+                guard let index = replies.firstIndex(where: { $0.id == id }) else { throw StoreError.pageObjectsChanged }
+                replies.remove(at: index)
+            }
+            var saved = expected
+            saved.payload = .comment(words, spot: expected.commentSpot, replies: replies.isEmpty ? nil : replies)
+            saved.modifiedAt = Date()
             let change = PageCommentChange(pageID: pageID, before: expected, after: saved)
             _ = try applyPageCommentChange(change)
             return change

@@ -817,15 +817,18 @@ public struct SyntheticNote: Sendable {
     public var hidden: Bool
     /// A review status ("Accepted") rather than a comment.
     public var state: String?
+    /// When it was last changed, as the file writes it (`/M`, "D:2026…").
+    public var modified: String?
 
     public init(_ contents: String, rect: CGRect, author: String? = nil, replyTo: Int? = nil,
-                hidden: Bool = false, state: String? = nil) {
+                hidden: Bool = false, state: String? = nil, modified: String? = nil) {
         self.contents = contents
         self.rect = rect
         self.author = author
         self.replyTo = replyTo
         self.hidden = hidden
         self.state = state
+        self.modified = modified
     }
 }
 
@@ -868,6 +871,7 @@ extension SyntheticDocuments {
                 if note.hidden { body += " /F 2" } else { body += " /F 4" }
                 if let reply = note.replyTo { body += " /IRT \(noteObjects[reply]) 0 R" }
                 if let state = note.state { body += " /State (\(state)) /StateModel (Review)" }
+                if let modified = note.modified { body += " /M (\(modified))" }
                 body += " >>"
                 objects[noteObjects[index] - 1] = body
             }

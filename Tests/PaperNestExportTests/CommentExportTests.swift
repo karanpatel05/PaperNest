@@ -53,6 +53,24 @@ import PaperNestTestSupport
         #expect(pdf.page(at: 0)?.string?.contains("First page") == true)
     }
 
+    /// A thread is one note: PDFKit cannot write a note "in reply to"
+    /// another, so the replies go under the comment, each after a blank line
+    /// with its author's name, or a dash for a reply written here.
+    @Test func aThreadBecomesOneNoteWithItsRepliesUnderTheComment() async throws {
+        let fixture = try ExportFixture()
+        let (_, pages) = try await fixture.importPDF(["First page"])
+        let made = try await fixture.store.setPageComment(on: pages[0].id, replacing: nil, text: "Check the total")
+        var threaded = try #require(made.after)
+        threaded.payload = .comment("Check the total", replies: [CommentReply(text: "Agreed, fixed it", author: "Ben")])
+        try await fixture.store.saveObject(threaded)
+        _ = try await fixture.store.setCommentReply(on: pages[0].id, comment: threaded, reply: nil, text: "Thanks")
+
+        let output = try await export(fixture, pages, comments: true)
+        defer { output.removeTemporaryFiles() }
+        let pdf = try #require(PDFDocument(url: output.files[0]))
+        #expect(notes(on: pdf.page(at: 0)).map(\.contents) == ["Check the total\n\nBen: Agreed, fixed it\n\n— Thanks"])
+    }
+
     @Test func commentsStayOutOfAnExportThatDidNotAskForThem() async throws {
         let fixture = try ExportFixture()
         let (_, pages) = try await fixture.importPDF(["First page"])

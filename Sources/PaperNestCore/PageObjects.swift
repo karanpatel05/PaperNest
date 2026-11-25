@@ -53,8 +53,11 @@ public struct PageObject: Identifiable, Hashable, Codable, Sendable {
         ///
         /// A comment with no spot encodes exactly as it did before spots
         /// existed (`{"comment":{"_0":…}}`), and a build from before spots
-        /// reads a pinned one as a comment of the whole page.
-        case comment(String, spot: CommentSpot? = nil)
+        /// reads a pinned one as a comment of the whole page. Likewise its
+        /// replies (`CommentReply`): nil when there are none, never empty, so
+        /// a comment without replies encodes as before; a build from before
+        /// replies shows only the comment, and drops the replies if it edits it.
+        case comment(String, spot: CommentSpot? = nil, replies: [CommentReply]? = nil)
 
         public var kind: String {
             switch self {
@@ -372,14 +375,20 @@ extension PageObject {
     }
 
     public var commentText: String? {
-        if case .comment(let text, _) = payload { return text }
+        if case .comment(let text, _, _) = payload { return text }
         return nil
     }
 
     /// Where the comment is pinned, or nil for a comment of the whole page
     /// (and for anything that is not a comment).
     public var commentSpot: CommentSpot? {
-        if case .comment(_, let spot) = payload { return spot }
+        if case .comment(_, let spot, _) = payload { return spot }
         return nil
+    }
+
+    /// The comment's replies, oldest first; none for anything else.
+    public var commentReplies: [CommentReply] {
+        if case .comment(_, _, let replies) = payload { return replies ?? [] }
+        return []
     }
 }

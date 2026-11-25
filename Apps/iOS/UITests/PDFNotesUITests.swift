@@ -98,7 +98,7 @@ import PaperNestStore
         defer { app.terminate() }
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the sent PDF did not open")
 
-        // One note, the reply in it, where the file's icon sat.
+        // One note, the reply in its thread, where the file's icon sat.
         let note = app.buttons["placed-note"]
         XCTAssertTrue(note.waitForExistence(timeout: 10), "the file's note is not a PaperNest note")
         XCTAssertEqual(app.buttons.matching(identifier: "placed-note").count, 1, "the reply became a note of its own")
@@ -117,14 +117,19 @@ import PaperNestStore
         let page = try XCTUnwrap(pages.first)
         XCTAssertTrue(page.pdfNotesTakenIn)
         var saved = try await comments(store, page.id) { $0.count == 1 }
-        XCTAssertEqual(saved.first?.commentText, "Check the total\n\nBen: Agreed, fixed it")
+        XCTAssertEqual(saved.first?.commentText, "Check the total")
+        XCTAssertEqual(saved.first?.commentReplies.map(\.text), ["Agreed, fixed it"])
+        XCTAssertEqual(saved.first?.commentReplies.first?.author, "Ben")
         XCTAssertEqual(saved.first?.commentSpot, spot)
 
         // Editable: the words are PaperNest's now.
         note.tap()
         let text = app.textViews["comment-text"]
         XCTAssertTrue(text.waitForExistence(timeout: 5), "a tap on the note did not open it")
-        XCTAssertEqual(text.value as? String, "Check the total\n\nBen: Agreed, fixed it")
+        XCTAssertEqual(text.value as? String, "Check the total")
+        let reply = app.buttons["comment-reply-0"]
+        XCTAssertTrue(reply.exists, "the reply is not under the note")
+        XCTAssertTrue(reply.label.contains("Ben") && reply.label.contains("Agreed, fixed it"), "reply: \(reply.label)")
         text.tap()
         text.typeText(" Checked")
         app.buttons["comment-save"].tap()
@@ -132,6 +137,7 @@ import PaperNestStore
         saved = try await comments(store, page.id) { $0.first?.commentText?.contains("Checked") == true }
         XCTAssertEqual(saved.count, 1)
         XCTAssertTrue(saved.first?.commentText?.contains("Checked") == true, "the edit was not saved: \(String(describing: saved.first?.commentText))")
+        XCTAssertEqual(saved.first?.commentReplies.map(\.text), ["Agreed, fixed it"], "new words lost the thread")
 
         // Dragged away, it leaves plain paper: the file does not draw its own copy.
         let shown = app.images["document-page-image"].frame

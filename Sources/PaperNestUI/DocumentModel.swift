@@ -1562,6 +1562,20 @@ final class DocumentModel {
         }
     }
 
+    /// Adds a reply to `comment` (nil `reply`), changes a reply's words, or
+    /// deletes it with nil text, each undone as one. Returns the comment as
+    /// saved, so an editor open on it carries on from there.
+    func setCommentReply(on pageID: PageID, comment expected: PageObject, reply: CommentReply.ID?, text: String?,
+                         undoManager: UndoManager?) async throws -> PageObject? {
+        var saved: PageObject?
+        try await changeComment(on: pageID, undoManager: undoManager) { store in
+            let change = try await store.setCommentReply(on: pageID, comment: expected, reply: reply, text: text)
+            saved = change.after
+            return change
+        }
+        return saved
+    }
+
     private func changeComment(on pageID: PageID, undoManager: UndoManager?,
                                _ write: (LibraryStore) async throws -> LibraryStore.PageCommentChange) async throws {
         await finishPendingHistory()

@@ -10,9 +10,10 @@ import PaperNestCore
 /// highlights, boxes, ink, typed text (`FreeText`), stamps — is a mark on the
 /// page and stays one, drawn as the file draws it.
 ///
-/// - A reply (`/IRT`, "in reply to") joins the note it answers, after a blank
-///   line and its author's name when it has one, so a conversation reads as
-///   one note. A reply to something that is not a note is a note of its own.
+/// - A reply (`/IRT`, "in reply to") becomes a reply in the thread of the
+///   note it answers, with its author's name and date when the file gives
+///   them; a reply to a reply joins the same thread. A reply to something
+///   that is not a note is a note of its own.
 /// - A review status ("Accepted", "Rejected": a note with `/State`) is not a
 ///   comment and is left out, as is a note its author hid.
 /// - A note with no words is left out.
@@ -33,6 +34,7 @@ enum PDFNotesReader {
             var spot: CommentSpot
             var parent: CGPDFDictionaryRef?
             var author: String?
+            var date: Date?
         }
         var found: [Found] = []
         for index in 0..<CGPDFArrayGetCount(list) {
@@ -50,10 +52,12 @@ enum PDFNotesReader {
             var parent: CGPDFDictionaryRef?
             _ = CGPDFDictionaryGetDictionary(annotation, "IRT", &parent)
             found.append(Found(dictionary: annotation, text: words, spot: spot, parent: parent,
-                               author: text(annotation, "T")?.trimmingCharacters(in: .whitespacesAndNewlines)))
+                               author: text(annotation, "T")?.trimmingCharacters(in: .whitespacesAndNewlines),
+                               date: (text(annotation, "M") ?? text(annotation, "CreationDate")).flatMap(date)))
         }
 
-        // Replies join the note they answer, in the order the file lists them.
+        // Replies join the thread of the note they answer, in the order the
+        // file lists them.
         var notes: [(dictionary: CGPDFDictionaryRef, note: PDFNote)] = []
         for item in found where item.parent == nil || !found.contains(where: { $0.dictionary == item.parent }) {
             notes.append((item.dictionary, PDFNote(text: item.text, spot: item.spot)))
@@ -61,8 +65,12 @@ enum PDFNotesReader {
         for item in found {
             guard let parent = item.parent, found.contains(where: { $0.dictionary == parent }),
                   let index = rootIndex(of: parent, notes: notes) else { continue }
-            let author = item.author.map { $0.isEmpty ? "" : "\($0): " } ?? ""
-            notes[index].note.text += "\n\n" + author + item.text
+            let author = item.author.flatMap { $0.isEmpty ? nil : $0 }
+            // Numbered in the thread rather than made up, so reading the same
+            // file twice finds the same notes.
+            let number = notes[index].note.replies.count + 1
+            notes[index].note.replies.append(CommentReply(id: "file-\(number)", text: item.text, author: author,
+                                                          date: item.date))
         }
         return notes.map(\.note)
     }
@@ -80,6 +88,44 @@ enum PDFNotesReader {
             steps += 1
         }
         return nil
+    }
+
+    /// A PDF date, `D:YYYYMMDDHHmmSSOHH'mm'`, where everything after the
+    /// year may be left out and the zone is `Z`, `+` or `-` (local time when
+    /// absent, read as UTC here). Nil for anything else.
+    static func date(_ string: String) -> Date? {
+        var text = Substring(string.trimmingCharacters(in: .whitespaces))
+        if text.hasPrefix("D:") { text = text.dropFirst(2) }
+        let digits = text.prefix { $0.isASCII && $0.isNumber }
+        guard digits.count >= 4, digits.count <= 14, digits.count.isMultiple(of: 2) else { return nil }
+        let characters = Array(digits)
+        func field(_ offset: Int, _ length: Int, _ fallback: Int) -> Int {
+            guard offset + length <= characters.count else { return fallback }
+            return Int(String(characters[offset..<offset + length])) ?? fallback
+        }
+        var parts = DateComponents()
+        parts.year = field(0, 4, 0)
+        parts.month = field(4, 2, 1)
+        parts.day = field(6, 2, 1)
+        parts.hour = field(8, 2, 0)
+        parts.minute = field(10, 2, 0)
+        parts.second = field(12, 2, 0)
+        guard let year = parts.year, year > 0, (1...12).contains(parts.month ?? 0), (1...31).contains(parts.day ?? 0),
+              (0...23).contains(parts.hour ?? 0), (0...59).contains(parts.minute ?? 0),
+              (0...59).contains(parts.second ?? 0) else { return nil }
+        var offset = 0
+        let zone = text.dropFirst(digits.count)
+        if let sign = zone.first, sign == "+" || sign == "-" {
+            let numbers = zone.dropFirst().filter { $0.isASCII && $0.isNumber }
+            let hours = Int(numbers.prefix(2)) ?? 0, minutes = Int(numbers.dropFirst(2).prefix(2)) ?? 0
+            guard hours <= 23, minutes <= 59 else { return nil }
+            offset = (hours * 3600 + minutes * 60) * (sign == "-" ? -1 : 1)
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        guard let utc = TimeZone(identifier: "UTC"), let zoneHere = TimeZone(secondsFromGMT: offset) else { return nil }
+        calendar.timeZone = utc
+        parts.timeZone = zoneHere
+        return calendar.date(from: parts)
     }
 
     private static func name(_ dictionary: CGPDFDictionaryRef, _ key: String) -> String? {

@@ -8,9 +8,13 @@ import Foundation
 public struct PDFNote: Hashable, Sendable {
     public var text: String
     public var spot: CommentSpot
+    /// The notes written in reply to it, oldest first, each with its author
+    /// and date as the file gave them: they become the comment's replies.
+    public var replies: [CommentReply]
 
-    public init(text: String, spot: CommentSpot) {
+    public init(text: String, spot: CommentSpot, replies: [CommentReply] = []) {
         self.text = text
         self.spot = spot
+        self.replies = replies
     }
 }
