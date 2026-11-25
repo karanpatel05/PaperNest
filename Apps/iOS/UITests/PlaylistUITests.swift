@@ -223,6 +223,41 @@ import PaperNestStore
         snap(app, "transcript-moved-on")
     }
 
+    /// A recording whose file is gone: reached with Next or Previous it says
+    /// why, the list's row stays under it, and the list goes on from there.
+    func testOneThatWillNotOpenShowsWhyAndTheListGoesOn() async throws {
+        continueAfterFailure = false
+        let (library, ids) = try await seed()
+        let store = try LibraryStore(directory: library)
+        let gone = "Bravo talk"
+        let stored = try await store.filePayload(ids[gone]!)
+        let payload = try XCTUnwrap(stored)
+        try FileManager.default.removeItem(at: store.assets.url(for: payload.assetID, kind: .file))
+        let app = launch(library)
+        defer { app.terminate() }
+        openFolder(in: app)
+        let order = shownOrder(in: app)
+        let place = try XCTUnwrap(order.firstIndex(of: gone))
+        let start = place == 0 ? 1 : place - 1
+        cell(order[start], in: app).tap()
+        XCTAssertTrue(any("queue-bar", in: app).waitForExistence(timeout: 20))
+        app.buttons[place == 0 ? "queue-previous" : "queue-next"].tap()
+
+        XCTAssertTrue(title(gone, in: app).waitForExistence(timeout: 10), "the list did not move to it")
+        XCTAssertTrue(any("file-preview-error", in: app).waitForExistence(timeout: 10), "nothing said it cannot open")
+        XCTAssertTrue(any("queue-bar", in: app).exists, "the list's row went with the recording")
+        await waitForPosition("\(place + 1) of 3", in: app)
+        snap(app, "will-not-open")
+
+        // On from there: to the next, or back to the one before at the end.
+        let (button, then) = place < 2 ? ("queue-next", order[place + 1]) : ("queue-previous", order[1])
+        XCTAssertTrue(app.buttons[button].isHittable, "\(button) cannot be pressed under the error")
+        app.buttons[button].tap()
+        XCTAssertTrue(title(then, in: app).waitForExistence(timeout: 10), "the list did not go on")
+        XCTAssertTrue(any("media-audio", in: app).waitForExistence(timeout: 20), "the next did not open in the player")
+        XCTAssertFalse(any("file-preview-error", in: app).exists)
+    }
+
     func testTheListRowInFrenchAndSpanish() async throws {
         continueAfterFailure = false
         let (library, _) = try await seed()

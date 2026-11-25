@@ -16,8 +16,9 @@ struct PlayQueueBar: View {
                     model.toggleShuffle()
                 }
                 .frame(maxWidth: .infinity)
-                step("backward.end.fill", label: L10n.queuePrevious, hint: queue.upPrevious.flatMap(hint),
-                     id: "queue-previous") {
+                // No hint: past 3 s it starts this one again rather than
+                // playing the one before, so naming that one would mislead.
+                step("backward.end.fill", label: L10n.queuePrevious, hint: nil, id: "queue-previous") {
                     await model.playPrevious()
                 }
                 .frame(maxWidth: .infinity)
@@ -46,7 +47,7 @@ struct PlayQueueBar: View {
         }
     }
 
-    /// "Plays Budget memo.", for the one Next or Previous would play.
+    /// "Plays Budget memo.", for the one Next would play.
     private func hint(_ id: ItemID) -> String? {
         model.name(of: id).map(L10n.queuePlays)
     }
