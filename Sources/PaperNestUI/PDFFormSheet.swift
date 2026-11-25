@@ -109,6 +109,8 @@ struct PDFFormSheet: View {
     let beforeAction: (() async -> Bool)?
     @State private var draft: PDFFormSession
     let useTextBox: () -> Void
+    /// Fills a form printed flat: the page's blanks found and outlined.
+    let findFields: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var proFeature: ProFeature?
     @FocusState private var focusedField: String?
@@ -117,12 +119,13 @@ struct PDFFormSheet: View {
 
     init(model: DocumentModel, isEmbedded: Bool = false, onClose: (() -> Void)? = nil,
          beforeAction: (() async -> Bool)? = nil, retainedSession: PDFFormSession? = nil,
-         useTextBox: @escaping () -> Void) {
+         useTextBox: @escaping () -> Void, findFields: @escaping () -> Void) {
         self.beforeAction = beforeAction
         self.isEmbedded = isEmbedded
         self.onClose = onClose
         _draft = State(initialValue: retainedSession ?? PDFFormSession(itemID: model.itemID, library: model.session))
         self.useTextBox = useTextBox
+        self.findFields = findFields
     }
 
     var body: some View {
@@ -139,6 +142,10 @@ struct PDFFormSheet: View {
                         Label(L10n.formNoFields, systemImage: "doc.text")
                     } description: { Text(L10n.formNoFieldsHelp) }
                     actions: {
+                        // A form printed flat still has blanks: find them.
+                        Button(L10n.fieldFillFind) { close(); findFields() }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("form-find-fields")
                         Button(L10n.textBox) { close(); useTextBox() }.accessibilityIdentifier("form-use-text")
                     }
                 } else {

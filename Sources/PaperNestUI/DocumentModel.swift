@@ -420,6 +420,21 @@ final class DocumentModel {
         session.didChange()
     }
 
+    /// Puts finished words at `frame`, in source points: the tick in a
+    /// form's box. One write, one undo step.
+    func placeFieldText(_ text: String, on page: Page, frame: CGRect, fontSize: Double,
+                        undoManager: UndoManager?) async throws {
+        await finishPendingHistory()
+        guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
+        let result = try await store.placeText(text, on: page.id, frame: Self.clamped(frame, within: page.sourceSize),
+                                               fontSize: fontSize, color: .black, alignment: .center)
+        replace(result.page)
+        let change = InkChange(pageID: page.id, saved: [result.object], replaced: [], deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager, actionName: L10n.textBox)
+        await loadSelectedPageObjects()
+        session.didChange()
+    }
+
     // MARK: - Handwriting to text
 
     /// What reading a selection of handwriting found: the pen strokes read,

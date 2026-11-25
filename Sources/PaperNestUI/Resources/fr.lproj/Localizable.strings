@@ -1655,3 +1655,15 @@
 "search.inRecordings" = "Dans les enregistrements";
 "search.source.spoken" = "Dit dans l’enregistrement";
 "search.spoken.hint" = "Lit l’enregistrement à partir de là.";
+
+/* Field fill */
+"fieldfill.find" = "Trouver les champs à remplir";
+"fieldfill.looking" = "Recherche des champs…";
+"fieldfill.hint" = "Touchez un champ pour le remplir.";
+"fieldfill.none" = "Aucun champ trouvé sur cette page.";
+"fieldfill.failed" = "Impossible de trouver les champs de cette page.";
+"fieldfill.field" = "Champ";
+"fieldfill.checkbox" = "Case à cocher";
+"fieldfill.typeHint" = "Ouvre une zone de texte sur cette ligne.";
+"fieldfill.tickHint" = "Coche cette case.";
+"fieldfill.count" = "Champs : %d";

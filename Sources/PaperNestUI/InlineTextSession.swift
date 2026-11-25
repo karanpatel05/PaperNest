@@ -35,14 +35,25 @@ final class InlineTextSession {
     var excludedIDs: Set<PageObjectID> { original.map { [$0.id] } ?? [] }
 
     func beginNew(on page: Page, at point: CGPoint, sourceToView: CGAffineTransform, zoom: CGFloat = 1) {
-        guard box == nil, !isFinishing else { return }
         let source = point.applying(sourceToView.inverted())
-        let frame = DocumentModel.clamped(CGRect(x: source.x, y: source.y,
-            width: min(240, page.sourceSize.width * 0.6), height: 90), within: page.sourceSize)
+        begin(on: page, frame: CGRect(x: source.x, y: source.y, width: min(240, page.sourceSize.width * 0.6), height: 90),
+              fontSize: nil, sourceToView: sourceToView, zoom: zoom)
+    }
+
+    /// A new box at `frame` in source points, typed at `fontSize`: a form's
+    /// blank, which the words should fit.
+    func beginNew(on page: Page, frame: CGRect, fontSize: Double, sourceToView: CGAffineTransform, zoom: CGFloat = 1) {
+        begin(on: page, frame: frame, fontSize: fontSize, sourceToView: sourceToView, zoom: zoom)
+    }
+
+    private func begin(on page: Page, frame wanted: CGRect, fontSize: Double?, sourceToView: CGAffineTransform, zoom: CGFloat) {
+        guard box == nil, !isFinishing else { return }
+        let frame = DocumentModel.clamped(wanted, within: page.sourceSize)
         self.page = page
         captureCanvas(page: page, sourceToView: sourceToView, zoom: zoom)
         var fresh = TextBox(frame: frame, text: "", fontSize: 18)
         styleForNewBox?(&fresh)
+        if let fontSize { fresh.fontSize = fontSize }
         box = fresh
         original = nil
         generation = UUID()

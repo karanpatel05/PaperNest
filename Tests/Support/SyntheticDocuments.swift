@@ -1047,3 +1047,56 @@ extension SyntheticDocuments {
         return output
     }
 }
+
+extension SyntheticDocuments {
+    /// A form printed flat, with no form of its own, as most paper forms
+    /// scanned or saved to PDF are. Page 1 has blanks: "Full name:" and
+    /// "Email" before drawn lines, "Date:" before underscores typed as text,
+    /// and two empty squares labelled "Yes" and "No". Page 2 has none, only
+    /// what documents draw for themselves: an underlined heading, a divider
+    /// across the page and a ruled table with words in every row.
+    public static func flatFormPDF() -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let ctx = CGContext(consumer: CGDataConsumer(data: data as CFMutableData)!, mediaBox: &box, nil)!
+        func rule(_ x0: CGFloat, _ x1: CGFloat, _ y: CGFloat) {
+            ctx.setLineWidth(0.75)
+            ctx.move(to: CGPoint(x: x0, y: y))
+            ctx.addLine(to: CGPoint(x: x1, y: y))
+            ctx.strokePath()
+        }
+        ctx.beginPDFPage(nil)
+        ctx.setStrokeColor(gray: 0, alpha: 1)
+        drawText("Application", in: ctx, at: CGPoint(x: 72, y: 720), size: 20)
+        drawText("Full name:", in: ctx, at: CGPoint(x: 72, y: 650), size: 12)
+        rule(140, 420, 647)
+        drawText("Date:____________________", in: ctx, at: CGPoint(x: 72, y: 610), size: 12)
+        drawText("Email", in: ctx, at: CGPoint(x: 72, y: 570), size: 12)
+        rule(140, 420, 567)
+        ctx.setLineWidth(0.75)
+        ctx.stroke(CGRect(x: 72, y: 519, width: 10, height: 10))
+        drawText("Yes", in: ctx, at: CGPoint(x: 88, y: 520), size: 12)
+        ctx.stroke(CGRect(x: 140, y: 519, width: 10, height: 10))
+        drawText("No", in: ctx, at: CGPoint(x: 156, y: 520), size: 12)
+        ctx.endPDFPage()
+
+        ctx.beginPDFPage(nil)
+        ctx.setStrokeColor(gray: 0, alpha: 1)
+        drawText("Terms of service", in: ctx, at: CGPoint(x: 72, y: 720), size: 16)
+        rule(72, 205, 716)
+        drawText("These terms apply to every order placed with us.", in: ctx, at: CGPoint(x: 72, y: 690), size: 12)
+        rule(40, 572, 660)
+        for (row, y) in [CGFloat(600), 580, 560].enumerated() {
+            drawText("Item \(row + 1)", in: ctx, at: CGPoint(x: 78, y: y + 5), size: 11)
+            drawText("\(row * 10 + 12).00", in: ctx, at: CGPoint(x: 300, y: y + 5), size: 11)
+            rule(72, 540, y)
+        }
+        rule(72, 540, 620)
+        for x in [CGFloat(72), 290, 540] {
+            ctx.move(to: CGPoint(x: x, y: 560)); ctx.addLine(to: CGPoint(x: x, y: 620)); ctx.strokePath()
+        }
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return data as Data
+    }
+}

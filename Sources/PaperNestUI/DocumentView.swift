@@ -55,6 +55,8 @@ struct DocumentView: View {
     @State private var isShowingOutline = false
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
+    /// The blanks of a form printed flat, outlined to be filled in.
+    @State private var isFillingFields = false
     @State private var commandContext: DocumentCommandContext?
     @State private var editingOwner = UUID()
     @State private var textSession: InlineTextSession
@@ -260,7 +262,7 @@ struct DocumentView: View {
                                appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow,
-                               measuring: $isMeasuring)
+                               measuring: $isMeasuring, fillingFields: $isFillingFields)
                         // One point of padding keeps the scroll view from
                         // extending under the toolbar above it. Without it
                         // the hidden top of a page taller than the screen
@@ -282,7 +284,8 @@ struct DocumentView: View {
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection,
                                twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
-                               zoomWindowShown: $isShowingZoomWindow, measuring: $isMeasuring)
+                               zoomWindowShown: $isShowingZoomWindow, measuring: $isMeasuring,
+                               fillingFields: $isFillingFields)
                     }
                 }
             }
@@ -586,6 +589,7 @@ struct DocumentView: View {
             .sheet(isPresented: $isShowingPDFForm) {
                 PDFFormSheet(model: model, onClose: { clearFormDraft(); isShowingPDFForm = false },
                              retainedSession: retainedState?.formSession ?? formSession) { armText() }
+                             findFields: { startFillingFields() }
             }
             .sheet(item: $signaturePage) { page in
                 SignatureSheet(model: model, page: page, undoManager: undoManager,
@@ -1386,6 +1390,7 @@ struct DocumentView: View {
                                  onClose: { editor.clearFormDraft(); editor.inspectorTool = nil },
                                  beforeAction: { await editor.finishTextForPanelAction() },
                                  retainedSession: editor.retainedState?.formSession ?? editor.formSession) { editor.armText() }
+                                 findFields: { editor.startFillingFields() }
                 case .pages:
                     DocumentPagesSheet(model: editor.model, undoManager: editor.undoManager,
                                        isEmbedded: true, onClose: { editor.inspectorTool = nil },
@@ -1752,6 +1757,19 @@ struct DocumentView: View {
         .background(!isNotebook && (textSession.isPlacing || textSession.isSelected) ? Theme.selection : .clear,
                     in: RoundedRectangle(cornerRadius: 16))
         .accessibilityValue(textSession.isPlacing || textSession.isSelected ? L10n.selectionOn : L10n.selectionOff)
+    }
+
+    /// Outlines the blanks of the page being read, to fill them in. Filling a
+    /// form is Pro, as Fill Form is.
+    private func startFillingFields() {
+        openProTool(.forms) {
+            finishThen {
+                isMarkingUp = false
+                // On a phone the tools are a drawer over the page; get it out of the way.
+                if !usesPDFToolsSidebar { isShowingPDFTools = false }
+                isFillingFields = true
+            }
+        }
     }
 
     private func armText() {
@@ -2155,6 +2173,8 @@ private struct PageViewer: View {
     var zoomWindowShown: Binding<Bool> = .constant(false)
     /// Whether measuring is on; the measure bar's Done turns it off.
     var measuring: Binding<Bool> = .constant(false)
+    /// Whether the page's blanks are outlined to fill; the bar's Done turns it off.
+    var fillingFields: Binding<Bool> = .constant(false)
     @State private var zoomWindow = ZoomWindowState()
 
     /// The zoom window shows while it is open, a page is being written on,
@@ -2603,6 +2623,15 @@ private struct PageViewer: View {
                             .offsetBy(dx: -pageFrame.minX, dy: -pageFrame.minY)
                             .intersection(CGRect(origin: .zero, size: size)),
                         zoom: zoom, undoManager: undoManager)
+                    if fillingFields.wrappedValue {
+                        FieldFillOverlay(model: model, page: page,
+                            sourceToView: page.geometry.sourceToPage.concatenating(
+                                CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
+                            visible: proxy.frame(in: .global)
+                                .offsetBy(dx: -pageFrame.minX, dy: -pageFrame.minY)
+                                .intersection(CGRect(origin: .zero, size: size)),
+                            session: textSession, zoom: zoom, undoManager: undoManager) { fillingFields.wrappedValue = false }
+                    }
                 }
             }
     }
