@@ -1626,3 +1626,27 @@
 "attachments.tooLarge" = "This file is too large to open here.";
 "attachments.unreadable" = "This file can’t be read from the PDF.";
 "attachments.note" = "Attached files stay inside the original PDF. An export of the untouched PDF keeps them; an export with marks, comments, page numbers or a password does not.";
+
+/* Transcripts */
+"transcript.title" = "Transcript";
+"transcript.privacy" = "Turn what’s said in this recording into text. It’s done on this device: the recording isn’t sent anywhere. The first time, Apple’s speech model for the language may be downloaded.";
+"transcript.language" = "Language";
+"transcript.start" = "Transcribe";
+"transcript.preparing" = "Getting the speech model ready…";
+"transcript.working" = "Transcribing…";
+"transcript.unavailable" = "Transcription isn’t available on this device.";
+"transcript.unsupported" = "This language can’t be transcribed on this device.";
+"transcript.modelUnavailable" = "The speech model for this language couldn’t be downloaded. Check the connection and try again.";
+"transcript.noSpeech" = "No speech was found in this recording.";
+"transcript.failed" = "Couldn’t transcribe this recording.";
+"transcript.footer" = "Transcribed on this device in %@.";
+"transcript.edited" = "Corrected by hand.";
+"transcript.again" = "Transcribe Again…";
+"transcript.againConfirm" = "Your corrections will be replaced.";
+"transcript.delete" = "Delete Transcript";
+"transcript.deleteConfirm" = "The recording stays; only its text is deleted.";
+"transcript.share" = "Share Text";
+"transcript.options" = "Transcript Options";
+"transcript.playFrom" = "Play from %@";
+"transcript.lineAt" = "Line at %@";
+"transcript.hide" = "Hide Transcript";

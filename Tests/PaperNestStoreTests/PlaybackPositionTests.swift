@@ -94,11 +94,13 @@ import PaperNestCore
         #expect(try await store.testQueuedForSync() == queued)
     }
 
-    @Test func aNewLibraryIsAtVersion21() throws {
+    /// A new library has the table, at v21 or later.
+    @Test func aNewLibraryHasTheTable() throws {
         let dir = TempDirectory()
         _ = try LibraryStore(directory: dir.url)
-        #expect(Schema.latestVersion == 21)
+        #expect(Schema.latestVersion >= 21)
         let raw = try SQLiteDatabase(path: dir.url.appendingPathComponent(LibraryStore.databaseFilename).path)
-        #expect(try raw.userVersion == 21)
+        #expect(try raw.userVersion == Schema.latestVersion)
+        #expect(try raw.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'playback_positions'") { $0.text(0) } == ["playback_positions"])
     }
 }

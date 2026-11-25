@@ -431,5 +431,21 @@ enum Schema {
             modified_at REAL NOT NULL
         ) WITHOUT ROWID;
         """),
+        // What was said in an audio or video file item (`Transcripts.swift`),
+        // recognised on the device and corrected by hand: one per item, its
+        // lines as JSON. A new table and nothing rebuilt, so v10's sync
+        // triggers stay where they were; not synced, like bookmarks. Gone with
+        // its item when the item is deleted for good. WITHOUT ROWID, so the
+        // library's indexes are exactly what they were.
+        Migration(version: 22, sql: """
+        CREATE TABLE transcripts (
+            item_id TEXT PRIMARY KEY NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            locale TEXT NOT NULL,
+            lines_json TEXT NOT NULL,
+            edited INTEGER NOT NULL DEFAULT 0,
+            created_at REAL NOT NULL,
+            modified_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        """),
     ]
 }

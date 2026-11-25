@@ -1626,3 +1626,27 @@
 "attachments.tooLarge" = "Ce fichier est trop volumineux pour être ouvert ici.";
 "attachments.unreadable" = "Ce fichier ne peut pas être lu dans le PDF.";
 "attachments.note" = "Les fichiers joints restent dans le PDF d’origine. L’export du PDF intact les garde ; un export avec annotations, commentaires, numéros de page ou mot de passe ne les garde pas.";
+
+/* Transcripts */
+"transcript.title" = "Transcription";
+"transcript.privacy" = "Transformez en texte ce qui est dit dans cet enregistrement. Tout se fait sur cet appareil : l’enregistrement n’est envoyé nulle part. La première fois, le modèle vocal d’Apple pour la langue peut être téléchargé.";
+"transcript.language" = "Langue";
+"transcript.start" = "Transcrire";
+"transcript.preparing" = "Préparation du modèle vocal…";
+"transcript.working" = "Transcription en cours…";
+"transcript.unavailable" = "La transcription n’est pas disponible sur cet appareil.";
+"transcript.unsupported" = "Cette langue ne peut pas être transcrite sur cet appareil.";
+"transcript.modelUnavailable" = "Le modèle vocal de cette langue n’a pas pu être téléchargé. Vérifiez la connexion et réessayez.";
+"transcript.noSpeech" = "Aucune parole n’a été trouvée dans cet enregistrement.";
+"transcript.failed" = "Impossible de transcrire cet enregistrement.";
+"transcript.footer" = "Transcrit sur cet appareil en %@.";
+"transcript.edited" = "Corrigé à la main.";
+"transcript.again" = "Transcrire à nouveau…";
+"transcript.againConfirm" = "Vos corrections seront remplacées.";
+"transcript.delete" = "Supprimer la transcription";
+"transcript.deleteConfirm" = "L’enregistrement reste ; seul son texte est supprimé.";
+"transcript.share" = "Partager le texte";
+"transcript.options" = "Options de transcription";
+"transcript.playFrom" = "Lire à partir de %@";
+"transcript.lineAt" = "Ligne à %@";
+"transcript.hide" = "Masquer la transcription";

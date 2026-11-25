@@ -93,4 +93,66 @@ public enum SyntheticMedia {
         if let error = writer.error { throw error }
         return try Data(contentsOf: movie)
     }
+
+    /// `text` read aloud by the system's own voice for `language`, as a CAF
+    /// file: generated speech, nobody's recording. For transcription tests,
+    /// which compare stable words, never the exact text.
+    public static func spokenAudio(_ text: String, language: String = "en-US") async throws -> Data {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SyntheticSpeech-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("spoken.caf")
+        try await speak(text, language: language, to: url)
+        return try Data(contentsOf: url)
+    }
+
+    /// The synthesiser's callback is made here, outside any actor: it is
+    /// called on the synthesiser's own queue.
+    private nonisolated static func speak(_ text: String, language: String, to url: URL) async throws {
+        let synthesizer = AVSpeechSynthesizer()
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: language)
+        let writer = SpeechFile(url: url)
+        await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
+            writer.whenDone { finished.resume() }
+            synthesizer.write(utterance) { writer.take($0) }
+        }
+        withExtendedLifetime(synthesizer) {}
+        guard writer.wroteAnything else { throw SyntheticDocuments.FixtureError.couldNotWrite }
+    }
+
+    /// Writes the synthesiser's buffers to a file until it sends an empty one.
+    private final class SpeechFile: @unchecked Sendable {
+        private let url: URL
+        private let lock = NSLock()
+        private var file: AVAudioFile?
+        private var finished = false
+        private var done: (@Sendable () -> Void)?
+        private(set) var wroteAnything = false
+
+        init(url: URL) { self.url = url }
+
+        func whenDone(_ callback: @escaping @Sendable () -> Void) { lock.withLock { done = callback } }
+
+        func take(_ buffer: AVAudioBuffer) {
+            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            let callback: (@Sendable () -> Void)? = lock.withLock {
+                if pcm.frameLength == 0 {
+                    guard !finished else { return nil }
+                    finished = true
+                    file = nil
+                    return done
+                }
+                if file == nil {
+                    file = try? AVAudioFile(forWriting: url, settings: pcm.format.settings,
+                                            commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
+                }
+                if (try? file?.write(from: pcm)) != nil { wroteAnything = true }
+                return nil
+            }
+            callback?()
+        }
+    }
 }
+

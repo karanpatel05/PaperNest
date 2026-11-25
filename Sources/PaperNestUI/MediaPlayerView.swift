@@ -1,4 +1,5 @@
 import AVFoundation
+import PaperNestStore
 import SwiftUI
 
 #if os(iOS)
@@ -14,6 +15,10 @@ struct MediaPlayerView: View {
     @Bindable var playback: MediaPlayback
     /// The item's name, shown when the file carries no title of its own.
     let name: String
+    /// The item, for its transcript.
+    var summary: LibraryStore.ItemSummary?
+    /// The transcript in place of the cover; the controls stay below it.
+    var showsTranscript: Binding<Bool> = .constant(false)
     /// Where the scrubber is being dragged to, until it is let go.
     @State private var scrub: Double?
     @State private var isScrubbing = false
@@ -37,7 +42,9 @@ struct MediaPlayerView: View {
     // MARK: Picture or cover
 
     @ViewBuilder private var stage: some View {
-        if playback.hasVideo {
+        if showsTranscript.wrappedValue, let summary {
+            transcriptStage(summary)
+        } else if playback.hasVideo {
             VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
                 .accessibilityIdentifier("media-video")
         } else {
@@ -63,6 +70,21 @@ struct MediaPlayerView: View {
                 .accessibilityElement(children: .combine)
             }
             .accessibilityIdentifier("media-audio")
+        }
+    }
+
+    /// The transcript where the cover was; a video's picture above it, smaller.
+    @ViewBuilder private func transcriptStage(_ summary: LibraryStore.ItemSummary) -> some View {
+        let panel = TranscriptPanel(summary: summary, playback: playback) { showsTranscript.wrappedValue = false }
+        if playback.hasVideo {
+            VStack(spacing: 0) {
+                VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
+                    .frame(maxHeight: 220)
+                    .accessibilityIdentifier("media-video")
+                panel
+            }
+        } else {
+            panel
         }
     }
 

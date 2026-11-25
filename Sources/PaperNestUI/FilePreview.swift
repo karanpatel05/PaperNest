@@ -1,5 +1,6 @@
 import Foundation
 import PaperNestCore
+import PaperNestImport
 import PaperNestStore
 import SwiftUI
 
@@ -105,6 +106,7 @@ struct FilePreviewSheet: View {
     @State private var playback: MediaPlayback?
     @State private var failed = false
     @State private var showingDetails = false
+    @State private var showingTranscript = false
 
     var body: some View {
         NavigationStack {
@@ -112,7 +114,8 @@ struct FilePreviewSheet: View {
                 if let playback {
                     // A container of its own, so the controls keep their own
                     // identifiers rather than all taking this one.
-                    MediaPlayerView(playback: playback, name: request.summary.item.name)
+                    MediaPlayerView(playback: playback, name: request.summary.item.name, summary: request.summary,
+                                    showsTranscript: $showingTranscript)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("file-preview")
                 } else if let preparedCopy {
@@ -139,6 +142,16 @@ struct FilePreviewSheet: View {
                         Label(L10n.fileShowDetails, systemImage: "info.circle")
                     }
                     .accessibilityIdentifier("file-preview-info")
+                }
+                // Audio and video only, on a system that can transcribe.
+                if playback != nil, Transcription.systemSupportsTranscription {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { showingTranscript.toggle() } label: {
+                            Label(L10n.transcriptTitle, systemImage: "text.quote")
+                        }
+                        .accessibilityAddTraits(showingTranscript ? .isSelected : [])
+                        .accessibilityIdentifier("media-transcript")
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.done) { dismiss() }

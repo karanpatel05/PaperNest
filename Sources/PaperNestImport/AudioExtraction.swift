@@ -72,7 +72,10 @@ public enum AudioExtraction {
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: rate,
                 AVNumberOfChannelsKey: channels,
-                AVEncoderBitRateKey: channels == 1 ? 96_000 : 160_000,
+                // The encoder picks a bit rate it takes at this sample rate. A
+                // fixed 96 kbps was refused on iOS for 22.05 kHz mono (system
+                // speech, many voice memos): "AudioCodecInitialize failed".
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
             ])
             input.expectsMediaDataInRealTime = false
             writer.metadata = tags(info)

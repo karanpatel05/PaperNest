@@ -55,6 +55,21 @@ import PaperNestImport
         #expect(info.title == "Morning Walk" && info.artist == "Ana Ruiz")
     }
 
+    /// Low sample rates, as voice memos and the system's speech have: a
+    /// fixed 96 kbps was refused on iOS for 22.05 kHz mono.
+    @Test func lowSampleRatesAreWritten() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for rate in [8_000, 16_000, 22_050] {
+            let wave = directory.appendingPathComponent("memo-\(rate).wav")
+            try SyntheticDocuments.wavAudio(seconds: 2, sampleRate: rate).write(to: wave)
+            let output = directory.appendingPathComponent("memo-\(rate).m4a")
+            try await AudioExtraction.writeM4A(from: wave, to: output)
+            let info = try #require(try await MediaInspection.inspect(at: output))
+            #expect(abs((info.duration ?? 0) - 2) < 0.2, "\(rate) Hz: \(info.duration ?? -1) s")
+        }
+    }
+
     /// No sound: said so, and nothing is written.
     @Test func aSilentVideoHasNoSoundToTake() async throws {
         let directory = try temporaryDirectory()
