@@ -1,3 +1,27 @@
+## 2026-11-24 — Audio keeps playing in the background, with lock-screen controls (Claude, F7b)
+
+Owner: "continue". F7b: "background audio, system media controls".
+
+**What it does**
+- **Background audio.** While the player is open, a recording keeps playing with the app in the background or the screen locked: `UIBackgroundModes` gains `audio`, and the audio session was already `.playback`. Done still stops it; there is no mini player. A video pauses in the background, as the system pauses a player with a picture.
+- **Now Playing** on the lock screen, in Control Center and on the Mac (`NowPlaying.swift`). It shows the file's own title (or the item's name), artist, cover, length, time and speed. Play, pause, play/pause, back and forward 15 s, and scrubbing all work from there. The controls are taken at the first play and given back on Done. The information is sent again only when something changes (play, pause, a jump, the speed, the end, or a stop by something else), and the system moves the time on in between.
+- The Photos permission text now names videos (the previous slice saves them).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `3e16c36` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `NowPlayingTests` (3, UI module, Mac) | **Pass.** Nothing is taken before the first play. Then the title, artist, length, rate 1 and cover are shown. Done clears Now Playing, and a button pressed afterwards gets "no item". Pause shows rate 0. Scrubbing to 0:30, +15 and −15 move the player and the time shown. Play/pause and the speed (1.25) are shown. An untitled movie is shown by its item's name, as video. **Mutation:** with Done not giving the controls back, `itShowsTheFileOnceItPlaysAndGoesWithDone` fails. Restored. |
+| First run | **Crashed (SIGTRAP), then fixed.** The cover's request closure and the commands' handlers were formed on the main actor, and MediaPlayer calls them from its own queue, where Swift 6's isolation check traps. They are now built in `nonisolated` helpers that hand the work to the main actor. A 0 read back from Now Playing does not cast with `as? Double`; the test reads `NSNumber`. |
+| `./scripts/test.sh`, whole suite | **2,015 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| iOS UI tests `MediaPlayerUITests` (5, 1 new), iPhone 17 Pro and iPad Pro 13 (M5) | **All 5 passed on both.** *New:* a 90-second recording is played, Home is pressed, and 6 seconds later the app comes back with the time at least 5 seconds on. |
+| Does that test prove the background mode? | **No: measured.** With `audio` taken out of the built app, the same test still passed on the iPhone 17 Pro, even with 30 seconds in the background: the Simulator does not suspend the app. So on the Simulator it shows only that PaperNest does not stop playback itself. **The built app's Info.plist** has `UIBackgroundModes` = `remote-notification`, `audio`, and the Photos text in en/fr/es names videos. |
+
+**Not verified:** a real device (the background mode, the lock screen's controls as shown, a phone call or headphones unplugged in the middle), VoiceOver, Mac interaction (built only; Now Playing on the Mac is unit-tested only). Not built: a mini player after Done, playlists, picture-in-picture.
+
 ## 2026-11-24 — Build caches: orphaned folders removed, and a script that finds them (Claude)
 
 Owner: "lets work removing uncessary caches from papernest", then "Yes, add it" for the script.

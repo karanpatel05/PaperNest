@@ -34,7 +34,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>PaperNest adds the pages and pictures you choose to save to Photos.</string>
+	<string>PaperNest adds the pages, pictures and videos you choose to save to Photos.</string>
 	<!-- Files other apps send ("Open in PaperNest", Copy to PaperNest, AirDrop)
 	     are copied into Documents/Inbox and land in the library's Inbox
 	     folder (ReceivedFiles.swift). Any file: what does not become pages is
@@ -68,9 +68,12 @@
 	     and permission to be woken by iCloud's silent "something changed" push. -->
 	<key>PaperNestICloudContainer</key>
 	<string>$(PAPERNEST_ICLOUD_CONTAINER)</string>
+	<!-- audio: a recording keeps playing while the player is open and the app
+	     is in the background or the screen is locked (MediaPlayback, NowPlaying). -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>audio</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

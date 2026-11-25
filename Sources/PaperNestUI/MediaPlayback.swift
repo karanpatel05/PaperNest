@@ -68,6 +68,10 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var lastKept: Double?
     /// The writes asked for, one after another, in order.
     @ObservationIgnored private var keeping: Task<Void, Never>?
+    /// The lock screen's and Control Center's view of this file.
+    @ObservationIgnored let nowPlaying = NowPlaying()
+    /// The item's name, for when the file carries no title of its own.
+    @ObservationIgnored private var itemName: String?
     #if os(iOS)
     @ObservationIgnored private var holdsAudio = false
     /// Audio-session calls can block; they are made off the main thread, in
@@ -82,6 +86,7 @@ import UniformTypeIdentifiers
     func open(_ payload: FilePayload, item: ItemID, in store: LibraryStore) async -> Opening {
         self.store = store
         itemID = item
+        itemName = try? await store.item(item)?.name
         guard let record = try? await store.assetRecord(payload.assetID), record.availability == .local else {
             return .missing
         }
@@ -170,7 +175,10 @@ import UniformTypeIdentifiers
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if time.isNumeric { self.elapsed = min(max(time.seconds, 0), self.duration) }
+                let wasPlaying = self.isPlaying
                 self.isPlaying = self.player.timeControlStatus != .paused
+                // Stopped or started by something else (a call, the system).
+                if wasPlaying != self.isPlaying { self.nowPlaying.update() }
                 if self.isPlaying, abs(self.elapsed - (self.lastKept ?? -.infinity)) >= Self.rememberEvery {
                     self.keepPosition()
                 }
@@ -184,6 +192,7 @@ import UniformTypeIdentifiers
                 self.elapsed = self.duration
                 // Finished: the next time starts at the beginning.
                 self.keepPosition()
+                self.nowPlaying.update()
             }
         }
         statusObservation = item.observe(\.status) { [weak self] item, _ in
@@ -208,13 +217,19 @@ import UniformTypeIdentifiers
         player.defaultRate = rate
         player.play()
         isPlaying = true
+        // The system's controls are this file's from its first play on.
+        nowPlaying.start(for: self)
     }
 
     func pause() {
         player.pause()
         isPlaying = false
         keepPosition()
+        nowPlaying.update()
     }
+
+    /// What the lock screen calls it: its own title, or the item's name.
+    var displayTitle: String { title ?? itemName ?? "" }
 
     /// Goes exactly to `seconds`, kept within the file. Moving it is the
     /// person's own choice, so "picked up at" no longer applies.
@@ -223,6 +238,7 @@ import UniformTypeIdentifiers
         resumedFrom = nil
         elapsed = target
         await player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        nowPlaying.update()
     }
 
     func skip(by seconds: Double) async {
@@ -235,14 +251,17 @@ import UniformTypeIdentifiers
         rate = Self.rates[(index + 1) % Self.rates.count]
         player.defaultRate = rate
         if isPlaying { player.rate = rate }
+        nowPlaying.update()
     }
 
     /// Stops for good when the player goes away: nothing keeps playing after
-    /// Done, and the sound is handed back to other apps.
+    /// Done, the sound is handed back to other apps, and the lock screen's
+    /// controls go.
     func stop() {
         player.pause()
         isPlaying = false
         keepPosition()
+        nowPlaying.stop()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }

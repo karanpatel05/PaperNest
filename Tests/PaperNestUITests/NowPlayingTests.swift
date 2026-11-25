@@ -1,0 +1,101 @@
+import Foundation
+import MediaPlayer
+import Testing
+import PaperNestCore
+import PaperNestImport
+import PaperNestStore
+import PaperNestTestSupport
+@testable import PaperNestUI
+
+/// The file in the player as the lock screen, Control Center and the Mac's
+/// Now Playing show it, and what their buttons do. The buttons are driven
+/// through `NowPlaying.perform`, which is what each system command calls;
+/// the system's own press cannot be made from a test. Played muted.
+@MainActor @Suite(.serialized) struct NowPlayingTests {
+    private var info: [String: Any] { MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:] }
+
+    /// A number Now Playing holds. Read through `NSNumber`: after the round
+    /// trip a 0 does not come back as something `as? Double` takes.
+    private func number(_ key: String) -> Double? { (info[key] as? NSNumber)?.doubleValue }
+
+    private func opened(_ data: Data, named filename: String) async throws -> (URL, MediaPlayback) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("NowPlaying-\(UUID())")
+        let store = try LibraryStore(directory: root)
+        let source = root.deletingLastPathComponent().appendingPathComponent("NowPlayingSource-\(UUID())-\(filename)")
+        try data.write(to: source)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let item = try await FileItemImporter(store: store).importFile(at: source)
+        let payload = try #require(try await store.filePayload(item.id))
+        let playback = MediaPlayback()
+        playback.player.isMuted = true
+        guard case .ready = await playback.open(payload, item: item.id, in: store) else {
+            Issue.record("the file did not open")
+            return (root, playback)
+        }
+        return (root, playback)
+    }
+
+    @Test func itShowsTheFileOnceItPlaysAndGoesWithDone() async throws {
+        let cover = SyntheticDocuments.image(width: 80, height: 80, type: .png)
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 90, title: "Long talk", artist: "Ana Ruiz",
+                                                             artwork: cover)
+        let (root, playback) = try await opened(audio, named: "talk.m4a")
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(!playback.nowPlaying.isActive, "the system's controls were taken before anything played")
+
+        await playback.play()
+        #expect(playback.nowPlaying.isActive)
+        #expect(info[MPMediaItemPropertyTitle] as? String == "Long talk")
+        #expect(info[MPMediaItemPropertyArtist] as? String == "Ana Ruiz")
+        #expect(abs((number(MPMediaItemPropertyPlaybackDuration) ?? 0) - 90) < 0.1)
+        #expect(number(MPNowPlayingInfoPropertyPlaybackRate) == 1)
+        #expect(info[MPMediaItemPropertyArtwork] is MPMediaItemArtwork, "no cover")
+
+        playback.stop()
+        #expect(!playback.nowPlaying.isActive)
+        #expect(MPNowPlayingInfoCenter.default().nowPlayingInfo == nil, "Now Playing still shows it after Done")
+        #expect(await playback.nowPlaying.perform(.play) == .noActionableNowPlayingItem)
+    }
+
+    /// Pause, ±15 s, scrubbing and play/pause from the lock screen move the
+    /// player, and what it shows follows.
+    @Test func theSystemsButtonsMoveThePlayer() async throws {
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 90, title: "Long talk")
+        let (root, playback) = try await opened(audio, named: "talk.m4a")
+        defer { try? FileManager.default.removeItem(at: root); playback.stop() }
+        await playback.play()
+        let now = playback.nowPlaying
+
+        #expect(await now.perform(.pause) == .success)
+        #expect(!playback.isPlaying)
+        #expect(number(MPNowPlayingInfoPropertyPlaybackRate) == 0, "paused, but shown as playing")
+
+        await now.perform(.seek(30))
+        #expect(playback.elapsed == 30)
+        #expect(number(MPNowPlayingInfoPropertyElapsedPlaybackTime) == 30)
+        await now.perform(.skip(15))
+        #expect(playback.elapsed == 45)
+        await now.perform(.skip(-15))
+        #expect(playback.elapsed == 30)
+        #expect(number(MPNowPlayingInfoPropertyElapsedPlaybackTime) == 30)
+
+        await now.perform(.toggle)
+        #expect(playback.isPlaying)
+        #expect(number(MPNowPlayingInfoPropertyPlaybackRate) == 1)
+        playback.nextRate()
+        #expect(number(MPNowPlayingInfoPropertyPlaybackRate) == 1.25, "the speed is not shown")
+        await now.perform(.toggle)
+        #expect(!playback.isPlaying)
+    }
+
+    /// A file with no title of its own is shown by its name.
+    @Test func anUntitledFileIsShownByItsName() async throws {
+        let clip = try await SyntheticDocuments.videoClip(frames: 20, framesPerSecond: 10)
+        let (root, playback) = try await opened(clip, named: "Harbour clip.mov")
+        defer { try? FileManager.default.removeItem(at: root); playback.stop() }
+        await playback.play()
+        #expect(playback.displayTitle.hasSuffix("Harbour clip"), "\(playback.displayTitle)")
+        #expect(info[MPMediaItemPropertyTitle] as? String == playback.displayTitle)
+        #expect(number(MPNowPlayingInfoPropertyMediaType) == Double(MPNowPlayingInfoMediaType.video.rawValue))
+    }
+}

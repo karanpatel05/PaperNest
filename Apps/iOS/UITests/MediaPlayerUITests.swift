@@ -160,6 +160,40 @@ import PaperNestStore
         XCTAssertEqual(value(app.staticTexts["media-elapsed"]), "0:00", "Start Over did not forget the place")
     }
 
+    /// With the app in the background, a recording keeps playing: the time
+    /// has moved on when it comes back. **On the Simulator this shows only
+    /// that PaperNest does not stop it itself.** A device suspends an app
+    /// without the `audio` background mode and the sound stops; the Simulator
+    /// does not: with the mode taken out of the built app, it still played
+    /// 30 seconds in the background (measured 2026-11-24). The mode itself is
+    /// checked in the built app's Info.plist, and on a device.
+    func testARecordingKeepsPlayingInTheBackground() async throws {
+        continueAfterFailure = false
+        let audio = try await SyntheticDocuments.taggedAudio(seconds: 90, title: "Background talk")
+        let library = try await seed([(audio, "Background talk.m4a")])
+        let app = launch(library)
+        defer { app.terminate() }
+        open("Background talk", in: app, showing: "media-audio")
+        let elapsed = app.staticTexts["media-elapsed"]
+        app.buttons["media-play"].tap()
+        wait(app.buttons["media-play"], "label == %@", "Pause")
+        wait(elapsed, "value != %@", "0:00", timeout: 15)
+        let before = seconds(value(elapsed))
+
+        XCUIDevice.shared.press(.home)
+        try await Task.sleep(for: .seconds(6))
+        app.activate()
+        XCTAssertTrue(app.descendants(matching: .any)["media-audio"].firstMatch.waitForExistence(timeout: 15))
+        let after = seconds(value(app.staticTexts["media-elapsed"]))
+        XCTAssertGreaterThanOrEqual(after - before, 5, "it stopped in the background: \(before) s, then \(after) s")
+        app.buttons["media-play"].tap()
+    }
+
+    /// "1:05" as 65.
+    private func seconds(_ time: String) -> Int {
+        time.split(separator: ":").reduce(0) { $0 * 60 + (Int($1) ?? 0) }
+    }
+
     func testAMovieFillsTheScreenPlaysToTheEndAndStartsAgain() async throws {
         continueAfterFailure = false
         // Eight seconds: long enough that "Pause" is still showing when a
