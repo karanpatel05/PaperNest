@@ -1650,3 +1650,8 @@
 "transcript.playFrom" = "Play from %@";
 "transcript.lineAt" = "Line at %@";
 "transcript.hide" = "Hide Transcript";
+
+/* Transcript search */
+"search.inRecordings" = "In Recordings";
+"search.source.spoken" = "Said in the recording";
+"search.spoken.hint" = "Plays the recording from there.";

@@ -96,6 +96,7 @@ struct SearchPageHitsList: View {
         case .typed: "character.cursor.ibeam"
         case .handwritten: "pencil.and.scribble"
         case .title: "textformat"
+        case .spoken: "waveform"
         }
     }
 
@@ -108,7 +109,70 @@ struct SearchPageHitsList: View {
         // a percentage it does not have.
         case .handwritten: mayBeMisread ? L10n.searchSourceHandwrittenUnsure : L10n.searchSourceHandwritten
         case .title: L10n.searchSourceTitle
+        case .spoken: L10n.searchSourceSpoken
         }
+    }
+}
+
+/// While searching, the recordings whose transcripts matched: the words
+/// around the match and when they were said. A tap plays from there.
+struct SearchSpokenHitsList: View {
+    let hits: [LibraryModel.SpokenHit]
+    let open: (LibraryModel.SpokenHit) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.searchInRecordings)
+                .font(.app(.headline))
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(hits.enumerated()), id: \.element.id) { index, hit in
+                    if index > 0 { Divider().padding(.leading, 50) }
+                    Button { open(hit) } label: { row(hit) }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint(L10n.searchSpokenHint)
+                        .accessibilityIdentifier("search-spoken-hit-\(index)")
+                        // When it plays from, for tests and for anyone checking.
+                        .accessibilityValue(hit.timeText)
+                }
+            }
+            .modifier(PremiumCard())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("search-spoken-hits")
+    }
+
+    private func row(_ hit: LibraryModel.SpokenHit) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: SearchPageHitsList.symbol(for: .spoken))
+                .font(.app(.body))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: "\(hit.itemName) · \(hit.timeText)")
+                    .font(.app(.subheadline).weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(SearchPageHitsList.attributed(hit.snippet))
+                    .font(.app(.callout))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                Text(SearchPageHitsList.sourceName(.spoken))
+                    .font(.app(.caption))
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.app(.footnote).weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(14)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

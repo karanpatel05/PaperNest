@@ -176,6 +176,14 @@ struct LibraryView: View {
                             model.open(hit.itemID, at: hit.pageID)
                         }
                     }
+                    // And in recordings: what was said, and when.
+                    if !model.spokenHits.isEmpty {
+                        SearchSpokenHitsList(hits: model.spokenHits) { hit in
+                            endSelection()
+                            guard let summary = model.items.first(where: { $0.id == hit.itemID }) else { return }
+                            filePreview = FilePreviewRequest(summary: summary, startAt: hit.time)
+                        }
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: 1200)

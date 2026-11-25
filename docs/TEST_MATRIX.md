@@ -1,3 +1,29 @@
+## 2026-11-25 — Find recordings by what was said in them (Claude, transcripts in library search)
+
+Owner: "go ahead?" (the step after F7d's transcripts). A recording could be found only by its name, however much was said in it.
+
+**What it does**
+- **Indexed:** a transcript's words are one `search_index` row, field `transcript`, with no page (as a title has). The row is rewritten in the same transaction as every save, correction and delete. No schema change: the index is derived and its `field` is unconstrained.
+- **Found:** library search, and Home's search (which hands its query to the library), list the recording for a word said in it. Under the page hits, **In Recordings** shows "Budget memo · 0:12", the words around the match with the match in bold, and "Said in the recording".
+- **Played from there:** a tap opens the player at that time, in place of where the recording was left. `SearchHit` gains `.spoken` and a `time`: the start of the first line holding the first matched word, letter case and accents aside.
+- A recording in Recently Deleted is not found; once restored, it is. Deleted for good, its rows go with it, as before.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `d61bd7c` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `TranscriptSearchTests` (6, Store) | **Pass.** A word only said ("figures") finds the recording: one `spoken` hit with no page, at 0:05, the word marked in the snippet. "FRIDAY", "cafe" (for "café") and "quart" (for "quarterly") find their lines' times. After a correction, the old word finds nothing and the new one finds the line. Deleting the transcript takes its words out while the name still finds it (a title hit only). Recently Deleted hides it; restore brings it back. `among` narrows the hits to the recordings on screen. **Mutation:** with a correction not reindexed, `aCorrectionIsFoundAndTheOldWordsAreNot` fails. Restored. |
+| New `SpokenHitsTests` (1, UI module) | **Pass.** The library model's search for a said word lists the recording, gives no page hits, and gives one spoken hit: "Budget memo" at 0:05 ("0:05"). A search for nothing said clears them. |
+| Existing `SearchHitTests`, `TranscriptStoreTests` | **Pass.** |
+| `./scripts/test.sh`, whole suite | **2,084 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+| New iOS UI test `TranscriptUITests.testARecordingIsFoundByWhatWasSaidAndPlaysFromThere`, plus the rest of `TranscriptUITests` (5), `SearchHitsUITests` (3) and `MediaPlayerUITests` (5), iPhone 17 Pro and iPad Pro 13 (M5) | **All passed on both.** "Friday" typed into Home's search (a word not in the name "Budget memo") lists the recording. The first In Recordings row has value "0:12" and its label contains "Friday". A tap opens the player at 0:12. Screenshot looked at (iPhone): the recording listed, then "In Recordings — Budget memo · 0:12 — …Thanks, see you on **Friday**." |
+| `LibrarySearchUITests` (1) | **Failed in the combined run on both devices, then passed on both.** It reads the shared library `/tmp/papernest-uitest-library`, which `scripts/ui-test-ios.sh` seeds. Something else had changed it at 13:32, so "Crop target" was not there. Rerun against a library seeded the same way (`papernest-seed` with `Crop target.png`) and pointed to with `TEST_RUNNER_PAPERNEST_UITEST_LIBRARY`, as the test's own header says: **passed on both.** |
+
+**Not verified:** a real device, VoiceOver on the new section, Mac interaction (built only), very long transcripts (the hit's time comes from the snippet's first matched word, so for a common word it is the first line saying it).
+
 ## 2026-11-25 — Transcripts of audio and video, made on the device (Claude, F7d)
 
 Owner: "go ahead with F7d". F7d: "Audio/video → timestamped text, editable transcript, save/reopen and text export. Select and disclose on-device versus network processing, verify supported languages, handle silence/failure/cancellation, and persist edits." **Choice made: on the device only.** Network recognition was not built.

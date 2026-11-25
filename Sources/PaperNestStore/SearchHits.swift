@@ -23,6 +23,9 @@ public struct SearchHit: Hashable, Sendable {
         case typed
         /// Read off the page's handwriting, by on-device recognition.
         case handwritten
+        /// Said in an audio or video file item: its transcript. Has no page;
+        /// `time` says where.
+        case spoken
     }
 
     public let itemID: ItemID
@@ -36,15 +39,19 @@ public struct SearchHit: Hashable, Sendable {
     /// Handwriting Vision read without full confidence: the words may be
     /// misread. False for every other source.
     public let mayBeMisread: Bool
+    /// For a spoken hit, the seconds into the recording where the matching
+    /// line starts. Nil for every other source.
+    public let time: Double?
 
     init(itemID: ItemID, pageID: PageID?, pageNumber: Int?, source: Source, snippet: SearchSnippet,
-         mayBeMisread: Bool = false) {
+         mayBeMisread: Bool = false, time: Double? = nil) {
         self.itemID = itemID
         self.pageID = pageID
         self.pageNumber = pageNumber
         self.source = source
         self.snippet = snippet
         self.mayBeMisread = mayBeMisread
+        self.time = time
     }
 }
 
@@ -209,11 +216,19 @@ extension LibraryStore {
                 hits.append(SearchHit(itemID: item, pageID: nil, pageNumber: nil, source: .title,
                                       snippet: SearchSnippet(marked: title.snippet)))
             }
+            // A recording's transcript: one hit, at the line that was said.
+            if let spoken = found.first(where: { $0.page == nil && Self.source(of: $0.field) == .spoken }),
+               pageHits < limit {
+                let snippet = SearchSnippet(marked: spoken.snippet)
+                hits.append(SearchHit(itemID: item, pageID: nil, pageNumber: nil, source: .spoken, snippet: snippet,
+                                      time: try spokenTime(of: item, matching: snippet)))
+                pageHits += 1
+            }
             // One per page: the best source, as find reads the page.
             var best: [PageID: (source: SearchHit.Source, snippet: String, number: Int)] = [:]
             for entry in found {
                 guard let page = entry.page, let number = entry.number,
-                      let source = Self.source(of: entry.field), source != .title else { continue }
+                      let source = Self.source(of: entry.field), source != .title, source != .spoken else { continue }
                 if let held = best[page], Self.precedence(held.source) <= Self.precedence(source) { continue }
                 best[page] = (source, entry.snippet, number)
             }
@@ -237,6 +252,7 @@ extension LibraryStore {
         case embeddedTextField: .pageText
         case typedTextField: .typed
         case handwritingField: .handwritten
+        case transcriptField: .spoken
         default: nil
         }
     }
@@ -249,6 +265,7 @@ extension LibraryStore {
         case .typed: 2
         case .handwritten: 3
         case .title: 4
+        case .spoken: 5
         }
     }
 }

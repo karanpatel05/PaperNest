@@ -109,6 +109,32 @@ import PaperNestStore
         snap(app, "share")
     }
 
+    /// Searched from Home by a word said in it, not in its name: the
+    /// recording is listed, "In Recordings" says when, and a tap plays from
+    /// there.
+    func testARecordingIsFoundByWhatWasSaidAndPlaysFromThere() async throws {
+        continueAfterFailure = false
+        let (library, _) = try await seed(kept)
+        let app = launch(library)
+        defer { app.terminate() }
+        let search = app.textFields["home-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 20), "no search on Home")
+        search.tap()
+        search.typeText("Friday\n")
+        let hit = any("search-spoken-hit-0", in: app)
+        XCTAssertTrue(hit.waitForExistence(timeout: 20), "the recording was not found by what was said in it")
+        XCTAssertEqual(hit.value as? String, "0:12")
+        XCTAssertTrue(hit.label.contains("Friday"), hit.label)
+        XCTAssertTrue(any("search-spoken-hits", in: app).staticTexts["In Recordings"].exists
+                      || app.staticTexts["In Recordings"].exists, "no In Recordings heading")
+        snap(app, "search-spoken")
+        hit.tap()
+        XCTAssertTrue(any("media-audio", in: app).waitForExistence(timeout: 20), "the hit did not open the recording")
+        let elapsed = app.staticTexts["media-elapsed"]
+        let there = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0:12"), object: elapsed)
+        await fulfillment(of: [there], timeout: 10)
+    }
+
     /// The Simulator has no speech models: Transcribe says so, and keeps
     /// nothing. On a device that can transcribe, lines come instead.
     func testTranscribingSaysWhatTheDeviceCanDo() async throws {

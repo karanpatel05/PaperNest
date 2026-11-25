@@ -29,6 +29,8 @@ public final class LibraryModel {
     /// match, for the documents in `items` and in their order. Empty when
     /// not searching.
     private(set) var pageHits: [PageHit] = []
+    /// While searching: the recordings whose transcripts match, and when.
+    private(set) var spokenHits: [SpokenHit] = []
 
     /// One page a search matched, as the results list shows it.
     struct PageHit: Identifiable, Hashable {
@@ -41,6 +43,19 @@ public final class LibraryModel {
         /// Handwriting read without full confidence; see `SearchHit.mayBeMisread`.
         var mayBeMisread = false
         var id: PageID { pageID }
+    }
+
+    /// One recording a search found in its transcript, as the results list
+    /// shows it.
+    struct SpokenHit: Identifiable, Hashable {
+        let itemID: ItemID
+        let itemName: String
+        /// Seconds into the recording where the matching line starts.
+        let time: Double
+        let snippet: SearchSnippet
+        var id: ItemID { itemID }
+        /// "1:05", or "1:02:05" past an hour.
+        var timeText: String { Transcript.timestamp(time, showingHours: time >= 3600) }
     }
 
     /// A small picture of the page a handwriting hit is on, as its tile would
@@ -175,6 +190,7 @@ public final class LibraryModel {
                   requestedScope == scope, requestedSearch == searchText, requestedKind == contentKind else { return }
             items = sorted(summaries)
             pageHits = Self.pageHits(hits, shownIn: items)
+            spokenHits = Self.spokenHits(hits, shownIn: items)
             folders = loadedFolders
             counts = loadedCounts
             if case .folder(let id?) = scope, !folders.contains(where: { $0.id == id }) {
@@ -200,6 +216,18 @@ public final class LibraryModel {
                            source: hit.source, snippet: hit.snippet, mayBeMisread: hit.mayBeMisread)
         }
         .sorted { (position[$0.itemID] ?? 0, $0.pageNumber) < (position[$1.itemID] ?? 0, $1.pageNumber) }
+    }
+
+    /// The transcript hits for the recordings on screen, in the order they
+    /// are listed.
+    static func spokenHits(_ hits: [SearchHit], shownIn items: [LibraryStore.ItemSummary]) -> [SpokenHit] {
+        let position = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(items.map { ($0.id, $0.item.name) }, uniquingKeysWith: { first, _ in first })
+        return hits.compactMap { hit -> SpokenHit? in
+            guard hit.source == .spoken, let name = names[hit.itemID] else { return nil }
+            return SpokenHit(itemID: hit.itemID, itemName: name, time: hit.time ?? 0, snippet: hit.snippet)
+        }
+        .sorted { (position[$0.itemID] ?? 0) < (position[$1.itemID] ?? 0) }
     }
 
     struct ImportLocationRequest: Identifiable { let id = UUID() }

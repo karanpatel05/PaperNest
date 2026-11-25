@@ -15,6 +15,9 @@ import QuickLookUI
 struct FilePreviewRequest: Identifiable {
     let id = UUID()
     let summary: LibraryStore.ItemSummary
+    /// For a recording found by what was said in it: where to play from,
+    /// in place of where it was left.
+    var startAt: Double? = nil
 }
 
 /// Both library tiles and Recent use the same presentation and dismissal path.
@@ -171,6 +174,7 @@ struct FilePreviewSheet: View {
                     let player = MediaPlayback()
                     switch await player.open(payload, item: request.summary.item.id, in: store) {
                     case .ready:
+                        if let start = request.startAt { await player.seek(to: start) }
                         playback = player
                         return
                     case .missing:
