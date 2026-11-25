@@ -1602,3 +1602,27 @@
 "audio.failed" = "Couldn’t save the audio. This file is unchanged.";
 "audio.noSound" = "This file has no sound to save.";
 "audio.extractedName" = "%@ (Audio)";
+
+/* PDF attachments */
+"attachments.title" = "Attachments";
+"attachments.empty" = "No Attached Files";
+"attachments.empty.detail" = "Files attached inside this document’s PDFs, such as a spreadsheet or the original Word file, show here so you can open, share or keep them.";
+"attachments.missing" = "Some of this document’s original files aren’t on this device, so their attachments can’t be listed.";
+"attachments.onFile" = "Attached to the file";
+"attachments.onPage" = "Page %d";
+"attachments.from" = "From %@";
+"attachments.size" = "Size";
+"attachments.modified" = "Modified";
+"attachments.place" = "Where";
+"attachments.source" = "Original File";
+"attachments.open" = "Open";
+"attachments.share" = "Share";
+"attachments.save" = "Save a Copy…";
+"attachments.add" = "Add to Library";
+"attachments.added" = "Added to Library";
+"attachments.addFailed" = "The file couldn’t be added to your library.";
+"attachments.restricted" = "The author of this PDF doesn’t allow its contents to be taken out, so this file can’t be opened or saved.";
+"attachments.notOnDevice" = "The original PDF isn’t on this device yet.";
+"attachments.tooLarge" = "This file is too large to open here.";
+"attachments.unreadable" = "This file can’t be read from the PDF.";
+"attachments.note" = "Attached files stay inside the original PDF. An export of the untouched PDF keeps them; an export with marks, comments, page numbers or a password does not.";

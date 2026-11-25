@@ -901,3 +901,149 @@ extension SyntheticDocuments {
         return Data(output.utf8)
     }
 }
+
+/// A file for `SyntheticDocuments.attachmentsPDF` to carry.
+public struct SyntheticAttachment: Sendable {
+    public var contents: Data
+    /// `/F`, in the PDF's own encoding (ASCII here).
+    public var name: String?
+    /// `/UF`, written as UTF-16: the name a reader shows first.
+    public var unicodeName: String?
+    public var description: String?
+    /// Its type, written as PDFs write it: "text/csv" becomes `/text#2Fcsv`.
+    public var mimeType: String?
+    /// `/Params /Size`: the file's word for its size, which may be a lie.
+    public var declaredSize: Int?
+    /// `/Params /ModDate`, as the file writes it ("D:2026…").
+    public var modified: String?
+    /// Stored Flate-compressed, as most writers store attachments.
+    public var compressed: Bool
+    /// Only names a file elsewhere: no `/EF`, nothing to open.
+    public var external: Bool
+    /// The page (from 0) it is pinned to as a file attachment; nil for one
+    /// of the PDF's own embedded files.
+    public var page: Int?
+
+    public init(_ contents: Data, name: String? = nil, unicodeName: String? = nil, description: String? = nil,
+                mimeType: String? = nil, declaredSize: Int? = nil, modified: String? = nil, compressed: Bool = false,
+                external: Bool = false, page: Int? = nil) {
+        self.contents = contents
+        self.name = name
+        self.unicodeName = unicodeName
+        self.description = description
+        self.mimeType = mimeType
+        self.declaredSize = declaredSize ?? contents.count
+        self.modified = modified
+        self.compressed = compressed
+        self.external = external
+        self.page = page
+    }
+}
+
+extension SyntheticDocuments {
+    /// A PDF carrying files, written byte by byte, since PDFKit writes none
+    /// and drops any it is given. The PDF's own embedded files go in its
+    /// `/EmbeddedFiles` name tree (split across two `/Kids` with
+    /// `splitIntoKids`); the rest are file attachments on their pages. Each
+    /// page has a line of real text.
+    public static func attachmentsPDF(pages: [String], attachments: [SyntheticAttachment],
+                                      splitIntoKids: Bool = false) -> Data {
+        var objects: [Data] = []   // body of object n is objects[n - 1]
+        func add(_ body: String) -> Int { objects.append(Data(body.utf8)); return objects.count }
+        func add(_ body: Data) -> Int { objects.append(body); return objects.count }
+        func hex(_ text: String) -> String { "<FEFF" + text.utf16.map { String(format: "%04X", $0) }.joined() + ">" }
+        func literal(_ text: String) -> String {
+            "(" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "(", with: "\\(")
+                .replacingOccurrences(of: ")", with: "\\)") + ")"
+        }
+        /// zlib's format, which `/FlateDecode` reads: a header, the deflated
+        /// bytes, and their Adler-32 checksum.
+        func flate(_ data: Data) -> Data {
+            let raw = (try? (data as NSData).compressed(using: .zlib) as Data) ?? Data()
+            var a: UInt32 = 1, b: UInt32 = 0
+            for byte in data { a = (a + UInt32(byte)) % 65_521; b = (b + a) % 65_521 }
+            var out = Data([0x78, 0x9C])
+            out.append(raw)
+            out.append(contentsOf: withUnsafeBytes(of: ((b << 16) | a).bigEndian, Array.init))
+            return out
+        }
+
+        let catalog = add("")
+        let pagesObject = add("")
+        let font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        var specs: [(object: Int, attachment: SyntheticAttachment, key: String)] = []
+        for (index, attachment) in attachments.enumerated() {
+            var body = "<< /Type /Filespec"
+            if let name = attachment.name { body += " /F \(literal(name))" }
+            if let name = attachment.unicodeName { body += " /UF \(hex(name))" }
+            if let description = attachment.description { body += " /Desc \(hex(description))" }
+            if !attachment.external {
+                let stored = attachment.compressed ? flate(attachment.contents) : attachment.contents
+                var head = "<< /Type /EmbeddedFile /Length \(stored.count)"
+                if attachment.compressed { head += " /Filter /FlateDecode" }
+                if let type = attachment.mimeType { head += " /Subtype /" + type.replacingOccurrences(of: "/", with: "#2F") }
+                var parameters: [String] = []
+                if let size = attachment.declaredSize { parameters.append("/Size \(size)") }
+                if let modified = attachment.modified { parameters.append("/ModDate (\(modified))") }
+                if !parameters.isEmpty { head += " /Params << \(parameters.joined(separator: " ")) >>" }
+                var stream = Data((head + " >>\nstream\n").utf8)
+                stream.append(stored)
+                stream.append(Data("\nendstream".utf8))
+                let file = add(stream)
+                body += " /EF << /F \(file) 0 R >>"
+            }
+            body += " >>"
+            specs.append((add(body), attachment, String(format: "%03d", index)))
+        }
+
+        var kids: [Int] = []
+        for (pageIndex, text) in pages.enumerated() {
+            let stream = "BT /F1 18 Tf 72 600 Td \(literal(text)) Tj ET"
+            let content = add("<< /Length \(stream.utf8.count) >>\nstream\n\(stream)\nendstream")
+            var annots: [Int] = []
+            for spec in specs where spec.attachment.page == pageIndex {
+                var body = "<< /Type /Annot /Subtype /FileAttachment /Rect [100 650 120 670] /FS \(spec.object) 0 R /Name /PushPin"
+                if let description = spec.attachment.description { body += " /Contents \(hex(description))" }
+                annots.append(add(body + " >>"))
+            }
+            let annotList = annots.isEmpty ? "" : " /Annots [\(annots.map { "\($0) 0 R" }.joined(separator: " "))]"
+            kids.append(add("<< /Type /Page /Parent \(pagesObject) 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 \(font) 0 R >> >> /Contents \(content) 0 R\(annotList) >>"))
+        }
+
+        let own = specs.filter { $0.attachment.page == nil }
+        func pairs(_ list: ArraySlice<(object: Int, attachment: SyntheticAttachment, key: String)>) -> String {
+            list.map { "\(literal($0.key)) \($0.object) 0 R" }.joined(separator: " ")
+        }
+        var catalogBody = "<< /Type /Catalog /Pages \(pagesObject) 0 R"
+        if !own.isEmpty {
+            let tree: Int
+            if splitIntoKids && own.count > 1 {
+                let half = own.count / 2
+                let first = own[..<half], second = own[half...]
+                let a = add("<< /Names [\(pairs(first))] /Limits [\(literal(first.first!.key)) \(literal(first.last!.key))] >>")
+                let b = add("<< /Names [\(pairs(second))] /Limits [\(literal(second.first!.key)) \(literal(second.last!.key))] >>")
+                tree = add("<< /Kids [\(a) 0 R \(b) 0 R] >>")
+            } else {
+                tree = add("<< /Names [\(pairs(own[...]))] >>")
+            }
+            catalogBody += " /Names << /EmbeddedFiles \(tree) 0 R >>"
+        }
+        objects[catalog - 1] = Data((catalogBody + " >>").utf8)
+        objects[pagesObject - 1] = Data("<< /Type /Pages /Kids [\(kids.map { "\($0) 0 R" }.joined(separator: " "))] /Count \(kids.count) >>".utf8)
+
+        var output = Data("%PDF-1.7\n".utf8)
+        var offsets: [Int] = []
+        for (index, body) in objects.enumerated() {
+            offsets.append(output.count)
+            output.append(Data("\(index + 1) 0 obj\n".utf8))
+            output.append(body)
+            output.append(Data("\nendobj\n".utf8))
+        }
+        let xref = output.count
+        var table = "xref\n0 \(objects.count + 1)\n0000000000 65535 f \n"
+        for offset in offsets { table += String(format: "%010d 00000 n \n", offset) }
+        table += "trailer\n<< /Size \(objects.count + 1) /Root \(catalog) 0 R >>\nstartxref\n\(xref)\n%%EOF\n"
+        output.append(Data(table.utf8))
+        return output
+    }
+}

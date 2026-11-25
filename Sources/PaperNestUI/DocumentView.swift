@@ -53,6 +53,8 @@ struct DocumentView: View {
     @State private var isShowingAdjustments = false
     @State private var isShowingPageOrganizer = false
     @State private var isShowingOutline = false
+    /// The files attached inside this document's PDFs.
+    @State private var isShowingAttachments = false
     @State private var commandContext: DocumentCommandContext?
     @State private var editingOwner = UUID()
     @State private var textSession: InlineTextSession
@@ -222,7 +224,7 @@ struct DocumentView: View {
     /// was put down.) Put a new modifier in the function it belongs with,
     /// and start another function rather than let one grow past a dozen.
     var body: some View {
-        readingView(readerServices(pageSources(templateDialogs(toolSheets(exportAndPictures(lifecycle(toolsPanel(bars(pages)))))))))
+        readingView(readerServices(pageSources(templateDialogs(documentSheets(toolSheets(exportAndPictures(lifecycle(toolsPanel(bars(pages))))))))))
     }
 
     /// The pages themselves, or what stands in for them while there are none.
@@ -544,6 +546,14 @@ struct DocumentView: View {
                 }
                 Button(L10n.cancel, role: .cancel) {}
             } message: { Text(L10n.templatesDeleteDetail) }
+    }
+
+    /// Sheets about the document as a whole, beside `toolSheets`, which is
+    /// already past a dozen.
+    @inline(never)
+    private func documentSheets<Content: View>(_ content: Content) -> some View {
+        content
+            .sheet(isPresented: $isShowingAttachments) { PDFAttachmentsSheet(model: model) }
     }
 
     /// The sheet each page tool opens where there is no tools panel to hold it.
@@ -1114,6 +1124,7 @@ struct DocumentView: View {
             || isShowingCrop || isShowingFilePicker || isShowingPDFForm || isShowingPageOrganizer
             || isShowingExport || isShowingAdjustments || isShowingOutline || isShowingImagePicker
             || isShowingPhotoPicker || isShowingCompress || isShowingOCR || isShowingRedact || isShowingCompare || isShowingDetails || isShowingCleanup
+            || isShowingAttachments
         #if os(iOS)
         presenting = presenting || cameraPurpose != nil || photoCameraPage != nil
         #endif
@@ -1232,6 +1243,7 @@ struct DocumentView: View {
             }
             .disabled(model.pages.isEmpty)
             .accessibilityIdentifier("utilities-compare")
+            attachmentsButton
             Button { finishThen { isShowingDetails = true } } label: {
                 Label(L10n.detailsExtract, systemImage: "doc.text.magnifyingglass")
             }
@@ -1596,6 +1608,7 @@ struct DocumentView: View {
             commentsButton
             Divider()
             outlineButton
+            attachmentsButton
             deleteButton
         } label: {
             Label(L10n.more, systemImage: "ellipsis.circle")
@@ -1749,6 +1762,14 @@ struct DocumentView: View {
         }
     }
 
+    private var attachmentsButton: some View {
+        Button { finishThen { isShowingAttachments = true } } label: {
+            Label(L10n.attachmentsTitle, systemImage: "paperclip")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("utilities-attachments")
+    }
+
     private var outlineButton: some View {
         Button { isShowingOutline = true } label: {
             Label(L10n.outline, systemImage: "list.bullet.indent")
@@ -1831,6 +1852,7 @@ struct DocumentView: View {
             commentsButton
             Divider()
             outlineButton
+            attachmentsButton
             deleteButton
         } label: {
             Label(L10n.more, systemImage: "ellipsis.circle")

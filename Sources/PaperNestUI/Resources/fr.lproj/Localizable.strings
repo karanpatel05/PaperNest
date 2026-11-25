@@ -1602,3 +1602,27 @@
 "audio.failed" = "Impossible d’enregistrer l’audio. Ce fichier n’est pas modifié.";
 "audio.noSound" = "Ce fichier n’a pas de son à enregistrer.";
 "audio.extractedName" = "%@ (audio)";
+
+/* PDF attachments */
+"attachments.title" = "Pièces jointes";
+"attachments.empty" = "Aucun fichier joint";
+"attachments.empty.detail" = "Les fichiers joints aux PDF de ce document, comme un tableur ou le fichier Word d’origine, s’affichent ici pour les ouvrir, les partager ou les garder.";
+"attachments.missing" = "Certains fichiers d’origine de ce document ne sont pas sur cet appareil : leurs pièces jointes ne peuvent pas être listées.";
+"attachments.onFile" = "Joint au fichier";
+"attachments.onPage" = "Page %d";
+"attachments.from" = "Dans %@";
+"attachments.size" = "Taille";
+"attachments.modified" = "Modifié";
+"attachments.place" = "Emplacement";
+"attachments.source" = "Fichier d’origine";
+"attachments.open" = "Ouvrir";
+"attachments.share" = "Partager";
+"attachments.save" = "Enregistrer une copie…";
+"attachments.add" = "Ajouter à la bibliothèque";
+"attachments.added" = "Ajouté à la bibliothèque";
+"attachments.addFailed" = "Le fichier n’a pas pu être ajouté à votre bibliothèque.";
+"attachments.restricted" = "L’auteur de ce PDF n’autorise pas à en extraire le contenu : ce fichier ne peut être ni ouvert ni enregistré.";
+"attachments.notOnDevice" = "Le PDF d’origine n’est pas encore sur cet appareil.";
+"attachments.tooLarge" = "Ce fichier est trop volumineux pour être ouvert ici.";
+"attachments.unreadable" = "Ce fichier ne peut pas être lu dans le PDF.";
+"attachments.note" = "Les fichiers joints restent dans le PDF d’origine. L’export du PDF intact les garde ; un export avec annotations, commentaires, numéros de page ou mot de passe ne les garde pas.";

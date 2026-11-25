@@ -1602,3 +1602,27 @@
 "audio.failed" = "No se pudo guardar el audio. Este archivo no ha cambiado.";
 "audio.noSound" = "Este archivo no tiene sonido que guardar.";
 "audio.extractedName" = "%@ (audio)";
+
+/* PDF attachments */
+"attachments.title" = "Adjuntos";
+"attachments.empty" = "No hay archivos adjuntos";
+"attachments.empty.detail" = "Los archivos adjuntos en los PDF de este documento, como una hoja de cálculo o el archivo de Word original, aparecen aquí para abrirlos, compartirlos o guardarlos.";
+"attachments.missing" = "Algunos archivos originales de este documento no están en este dispositivo, así que sus adjuntos no se pueden mostrar.";
+"attachments.onFile" = "Adjunto al archivo";
+"attachments.onPage" = "Página %d";
+"attachments.from" = "En %@";
+"attachments.size" = "Tamaño";
+"attachments.modified" = "Modificado";
+"attachments.place" = "Ubicación";
+"attachments.source" = "Archivo original";
+"attachments.open" = "Abrir";
+"attachments.share" = "Compartir";
+"attachments.save" = "Guardar una copia…";
+"attachments.add" = "Añadir a la biblioteca";
+"attachments.added" = "Añadido a la biblioteca";
+"attachments.addFailed" = "No se pudo añadir el archivo a tu biblioteca.";
+"attachments.restricted" = "El autor de este PDF no permite extraer su contenido, así que este archivo no se puede abrir ni guardar.";
+"attachments.notOnDevice" = "El PDF original aún no está en este dispositivo.";
+"attachments.tooLarge" = "Este archivo es demasiado grande para abrirlo aquí.";
+"attachments.unreadable" = "No se puede leer este archivo del PDF.";
+"attachments.note" = "Los archivos adjuntos se quedan en el PDF original. Exportar el PDF intacto los conserva; una exportación con marcas, comentarios, números de página o contraseña no.";
