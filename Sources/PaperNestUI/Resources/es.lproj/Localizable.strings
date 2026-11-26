@@ -1701,3 +1701,9 @@
 "queue.repeat.all" = "Todo";
 "queue.repeat.one" = "Este elemento";
 "queue.plays" = "Reproduce «%@».";
+
+/* Find options */
+"find.options" = "Opciones de búsqueda";
+"find.matchCase" = "Coincidir mayúsculas";
+"find.wholeWords" = "Palabras completas";
+"find.optionsNone" = "Ninguna";

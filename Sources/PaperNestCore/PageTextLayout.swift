@@ -79,7 +79,7 @@ public struct PageTextLayout: Hashable, Sendable {
     public var searchText: PageSearchText {
         var assembler = SearchTextAssembler(tracksOwners: false)
         feed(&assembler)
-        return PageSearchText(folded: assembler.string)
+        return PageSearchText(assembler)
     }
 
     /// One box per line that `range` of the search text touches: the union of
@@ -164,12 +164,27 @@ public struct PageTextLayout: Hashable, Sendable {
 /// are not.
 public struct PageSearchText: Hashable, Sendable {
     public let folded: String
+    /// The same text with accents and width removed but its case kept, for
+    /// Match Case. Folding case can change a word's length (ß becomes ss), so
+    /// it is kept beside `folded` with `casedToFolded`, which says where each
+    /// of its UTF-16 units falls in `folded`, one more for its end.
+    public let cased: String
+    let casedToFolded: [Int]
 
     /// A page with nothing to find on it.
     public static let empty = PageSearchText(folded: "")
 
+    /// Text whose case is already gone, as tests give it.
     init(folded: String) {
         self.folded = folded
+        cased = folded
+        casedToFolded = Array(0...(folded as NSString).length)
+    }
+
+    fileprivate init(_ assembler: SearchTextAssembler) {
+        folded = assembler.string
+        cased = assembler.cased
+        casedToFolded = assembler.casedToFolded + [(assembler.string as NSString).length]
     }
 
     /// From the string a PDF page reports for itself.
@@ -185,39 +200,81 @@ public struct PageSearchText: Hashable, Sendable {
                 assembler.append(token.text, owner: 0, breaksAfter: token.spaceAfter || position == line.count - 1)
             }
         }
-        folded = assembler.string
+        self.init(assembler)
     }
 
     public var isEmpty: Bool { folded.isEmpty }
 
     /// Where `query` occurs, as UTF-16 ranges of `folded`, in reading order
-    /// and never overlapping.
-    public func ranges(of query: PageSearchQuery) -> [Range<Int>] {
-        let haystack = folded as NSString
-        let needle = query.folded as NSString
+    /// and never overlapping. With `.matchCase` its letters must be the
+    /// page's in case as well (accents and width still do not count); with
+    /// `.wholeWords` a hit must not start or end inside a word.
+    public func ranges(of query: PageSearchQuery, options: PageSearchOptions = []) -> [Range<Int>] {
+        let matchCase = options.contains(.matchCase)
+        let haystack = (matchCase ? cased : folded) as NSString
+        let needle = matchCase ? query.cased : query.folded
         var found: [Range<Int>] = []
         var start = 0
         while start < haystack.length {
-            // Both sides are already folded, so the comparison is literal.
-            let hit = haystack.range(of: needle as String, options: .literal,
+            // Both sides are already folded alike, so the comparison is literal.
+            let hit = haystack.range(of: needle, options: .literal,
                                      range: NSRange(location: start, length: haystack.length - start))
             guard hit.location != NSNotFound, hit.length > 0 else { break }
-            found.append(hit.location..<(hit.location + hit.length))
-            start = hit.location + hit.length
+            let range = hit.location..<(hit.location + hit.length)
+            if !options.contains(.wholeWords) || Self.isWhole(range, in: haystack) {
+                found.append(matchCase ? folded(range) : range)
+                start = range.upperBound
+            } else {
+                // Not a whole word here: a whole one may begin inside it.
+                start = range.lowerBound + 1
+            }
         }
         return found
     }
+
+    /// A range of `cased` as the range of `folded` it covers.
+    private func folded(_ range: Range<Int>) -> Range<Int> {
+        let lower = casedToFolded[min(range.lowerBound, casedToFolded.count - 1)]
+        let upper = casedToFolded[min(range.upperBound, casedToFolded.count - 1)]
+        return lower..<max(lower, upper)
+    }
+
+    /// Neither the unit before a range nor the one after it is part of a word.
+    private static func isWhole(_ range: Range<Int>, in text: NSString) -> Bool {
+        func inWord(_ index: Int) -> Bool {
+            guard index >= 0, index < text.length else { return false }
+            let unit = text.character(at: index)
+            // Half of a pair: a letter outside the first plane.
+            guard let scalar = Unicode.Scalar(unit) else { return true }
+            return CharacterSet.alphanumerics.contains(scalar)
+        }
+        return !inWord(range.lowerBound - 1) && !inWord(range.upperBound)
+    }
+}
+
+/// How find matches, beyond its words: Acrobat's find options.
+public struct PageSearchOptions: OptionSet, Hashable, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+
+    /// Capitals and small letters as typed.
+    public static let matchCase = PageSearchOptions(rawValue: 1 << 0)
+    /// Only where the words stand alone, not inside longer ones.
+    public static let wholeWords = PageSearchOptions(rawValue: 1 << 1)
 }
 
 /// What someone typed into find, folded the way a page's text is.
 public struct PageSearchQuery: Hashable, Sendable {
     public let folded: String
+    /// Folded as `PageSearchText.cased` is: its case kept, for Match Case.
+    public let cased: String
 
     /// Nil when there is nothing to look for.
     public init?(_ text: String) {
-        let words = PageTextFolding.fold(text).split(whereSeparator: \.isWhitespace)
+        let words = text.split(whereSeparator: \.isWhitespace)
         guard !words.isEmpty else { return nil }
-        folded = words.joined(separator: " ")
+        folded = words.map { PageTextFolding.fold(String($0)) }.joined(separator: " ")
+        cased = words.map { PageTextFolding.foldKeepingCase(String($0)) }.joined(separator: " ")
     }
 }
 
@@ -260,6 +317,11 @@ enum PageTextFolding {
     static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
+
+    /// Accents and width removed, case kept: for Match Case.
+    static func foldKeepingCase(_ text: String) -> String {
+        text.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: nil)
+    }
 }
 
 /// Builds a page's search text one fragment at a time, and — when asked —
@@ -273,6 +335,13 @@ private struct SearchTextAssembler {
     /// The fragment each UTF-16 unit of `string` belongs to, or -1 for the
     /// space between two.
     private(set) var owners: [Int] = []
+    /// The same words with their case kept, and where each of its UTF-16
+    /// units falls in `string`.
+    private(set) var cased = ""
+    private(set) var casedToFolded: [Int] = []
+    /// `string`'s length in UTF-16 units, kept as it grows: counting it each
+    /// time would make a long page slow.
+    private var foldedLength = 0
     private let tracksOwners: Bool
     /// A space is owed before whatever comes next. Owed rather than written,
     /// so a page never starts or ends in one and two breaks in a row are one.
@@ -288,13 +357,27 @@ private struct SearchTextAssembler {
     mutating func append(_ text: String, owner: Int, breaksAfter: Bool) {
         // A fragment may hold several words and line breaks of its own.
         var isFirstWord = true
-        for word in PageTextFolding.fold(text).split(whereSeparator: \.isWhitespace) {
+        for original in text.split(whereSeparator: \.isWhitespace) {
+            let word = PageTextFolding.fold(String(original))
+            let casedWord = PageTextFolding.foldKeepingCase(String(original))
+            guard !word.isEmpty else { continue }
             if (owesSpace || !isFirstWord), !string.isEmpty {
+                casedToFolded.append(foldedLength)
+                cased += " "
                 string += " "
+                foldedLength += 1
                 if tracksOwners { owners.append(-1) }
             }
+            // Where each unit of the cased word falls in the folded one: one
+            // for one when folding case kept its length, spread when not.
+            let start = foldedLength, length = word.utf16.count, casedLength = casedWord.utf16.count
+            for unit in 0..<casedLength {
+                casedToFolded.append(start + (casedLength == length ? unit : unit * length / max(casedLength, 1)))
+            }
+            cased += casedWord
             string += word
-            if tracksOwners { owners.append(contentsOf: repeatElement(owner, count: word.utf16.count)) }
+            foldedLength += length
+            if tracksOwners { owners.append(contentsOf: repeatElement(owner, count: length)) }
             isFirstWord = false
             owesSpace = false
         }

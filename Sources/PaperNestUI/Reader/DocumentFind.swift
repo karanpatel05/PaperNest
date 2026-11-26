@@ -51,6 +51,27 @@ final class DocumentFind {
         }
     }
 
+    /// Capitals and small letters must match as typed. Changing it searches again.
+    var matchCase: Bool {
+        get { options.contains(.matchCase) }
+        set { setOption(.matchCase, newValue) }
+    }
+
+    /// Only whole words count, not the same letters inside longer ones.
+    var wholeWords: Bool {
+        get { options.contains(.wholeWords) }
+        set { setOption(.wholeWords, newValue) }
+    }
+
+    /// Acrobat's find options, kept while the document is open.
+    private(set) var options: PageSearchOptions = []
+
+    private func setOption(_ option: PageSearchOptions, _ on: Bool) {
+        guard options.contains(option) != on else { return }
+        if on { options.insert(option) } else { options.remove(option) }
+        search()
+    }
+
     /// The page being read. A new search starts from here rather than from
     /// the top of the document.
     var anchorPageID: PageID?
@@ -163,7 +184,7 @@ final class DocumentFind {
         let held = current
         texts[id] = (stamp, text)
         pagesRead += 1
-        let found = PageSearchQuery(typed).map { text.ranges(of: $0) } ?? []
+        let found = PageSearchQuery(typed).map { text.ranges(of: $0, options: options) } ?? []
         ranges[id] = found.isEmpty ? nil : found
         rebuild(keeping: held)
     }
@@ -172,7 +193,7 @@ final class DocumentFind {
         ranges = [:]
         if let wanted = PageSearchQuery(typed) {
             for (id, read) in texts {
-                let found = read.text.ranges(of: wanted)
+                let found = read.text.ranges(of: wanted, options: options)
                 if !found.isEmpty { ranges[id] = found }
             }
         }

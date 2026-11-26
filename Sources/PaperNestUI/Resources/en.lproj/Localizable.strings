@@ -1701,3 +1701,9 @@
 "queue.repeat.all" = "All";
 "queue.repeat.one" = "This item";
 "queue.plays" = "Plays %@.";
+
+/* Find options */
+"find.options" = "Find Options";
+"find.matchCase" = "Match Case";
+"find.wholeWords" = "Whole Words";
+"find.optionsNone" = "None";

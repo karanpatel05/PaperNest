@@ -119,6 +119,7 @@ struct DocumentFindBar: View {
                     isFieldFocused = true
                 }
                 .accessibilityIdentifier("find-field")
+            optionsMenu
             if !find.query.isEmpty {
                 Button { find.query = ""; isFieldFocused = true } label: {
                     Label(L10n.findClear, systemImage: "xmark.circle.fill")
@@ -135,6 +136,26 @@ struct DocumentFindBar: View {
             RoundedRectangle(cornerRadius: EditorChrome.controlRadius, style: .continuous)
                 .strokeBorder(EditorChrome.border, lineWidth: 0.75)
         }
+    }
+
+    /// Acrobat's find options, in the field so the bar's five parts stay
+    /// five; filled in and tinted while one is on.
+    private var optionsMenu: some View {
+        let on = [find.matchCase ? L10n.findMatchCase : nil, find.wholeWords ? L10n.findWholeWords : nil].compactMap { $0 }
+        return Menu {
+            Toggle(L10n.findMatchCase, isOn: $find.matchCase)
+                .accessibilityIdentifier("find-match-case")
+            Toggle(L10n.findWholeWords, isOn: $find.wholeWords)
+                .accessibilityIdentifier("find-whole-words")
+        } label: {
+            Label(L10n.findOptions, systemImage: on.isEmpty ? "line.3.horizontal.decrease.circle"
+                                                           : "line.3.horizontal.decrease.circle.fill")
+                .frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .menuIndicator(.hidden)
+        .foregroundStyle(on.isEmpty ? EditorChrome.secondaryText : EditorChrome.purple)
+        .accessibilityValue(on.isEmpty ? L10n.findOptionsNone : on.joined(separator: ", "))
+        .accessibilityIdentifier("find-options")
     }
 
     @ViewBuilder

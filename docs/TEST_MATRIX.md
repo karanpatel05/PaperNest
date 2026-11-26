@@ -1,3 +1,23 @@
+## 2026-11-25 — Find options: Match Case and Whole Words (Claude)
+
+Owner's Acrobat list, "Go ahead with it please" (2026-11-25): Acrobat's find options. The find bar's field has an options menu with **Match Case** (capitals and small letters as typed; accents and letter width still do not count) and **Whole Words** (not the same letters inside a longer word). Either narrows the count as soon as it is chosen; the icon fills in and turns purple while one is on, and VoiceOver hears which. They stay while the document is open. No schema change.
+
+- **How:** a page's search text already had a copy folded for case, accents and width, whose positions lead to the word boxes a hit lights. It now keeps a second copy with only accents and width folded, built in step with the first, and a map from its positions to the folded ones. Match Case searches that copy and moves each hit onto the folded text, so it lights the same boxes. Folding case can lengthen a word (ß becomes ss, ﬁ becomes fi), which is why it is a map and not the same positions. Whole Words checks that no letter or digit touches either end of a hit; when a match is not a whole word, the search goes on from its second unit, so a whole word overlapping it is still found.
+- The bar keeps its five parts (field, count, previous, next, Done) and its own layout: the menu sits in the field.
+
+**Files:** `Sources/PaperNestCore/PageTextLayout.swift` (`PageSearchText.cased`, its map, `PageSearchOptions`, `ranges(of:options:)`, `PageSearchQuery.cased`), `Sources/PaperNestUI/Reader/DocumentFind.swift` (`matchCase`, `wholeWords`), `DocumentFindBar.swift` (the menu), new `Sources/PaperNestUI/FindOptionsStrings.swift`, `Tests/PaperNestCoreTests/PageSearchOptionsTests.swift`, `Apps/iOS/UITests/FindOptionsUITests.swift`, a test in `Tests/PaperNestUITests/DocumentFindTests.swift`, a "Find options" strings block.
+
+| Check (git-free copy of `11c60b4` plus this slice) | Result |
+|---|---|
+| `PageSearchOptionsTests` (Core, 8): Match Case keeps capitals (Total, total, TOTAL each alone; ToTaL none); accents still ignored with it; Whole Words leaves out category, concat and cats but keeps "cat." and "(cat)", and a phrase of whole words; a whole word inside an overlapping match still found; both together; a hit after ß lights exactly its five letters; words arriving a character at a time (a PDF's text); no options matches as before | **8 passed** |
+| `DocumentFindTests` (new case): Whole Words then Match Case narrow 4 hits to 3 then 1, and turning them off gives 4 again | **Passed** |
+| Existing `PageTextLayoutTests`, search and find suites, `LocalizationTests`, `DesignTokenTests` | **Passed** |
+| Mutation: Match Case's hit used on the folded text without the map | **Caught** by the ß test once it was made a box a character (with a box a word the shortened range still lit the same word, so the first version did not catch it); restored |
+| `./scripts/test.sh`, the whole suite | **2,151 tests, 0 failures, 0 warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `FindOptionsUITests` (2: "budget" counts 3, Whole Words 2, Match Case 1, the menu's value names both, Match Case off gives 2; French and Spanish menu items, and Whole Words narrowing "1 sur 2" / "1 de 2"), and the existing `DocumentFindUITests` | **All 5 passed on each device** (2 new, 3 existing). Screenshots looked at: both options on, only the small-letter "budget" lit, "1 of 1", the options icon filled and purple; the French menu, Respecter la casse and Mots entiers in full |
+
+**Not run / limits:** the Mac app by hand; VoiceOver. The library's search across documents has no options (it searches its own index). Match Case still ignores accents and width, as Acrobat's does; there is no separate "match accents".
+
 ## 2026-11-25 — Playlists: a folder or list of recordings plays as a queue (Claude, F7b)
 
 Owner: "go ahead" (the next F7b piece after transcripts: playlists, previous/next, shuffle/repeat). A recording played alone, and the player knew nothing of the others in its folder.

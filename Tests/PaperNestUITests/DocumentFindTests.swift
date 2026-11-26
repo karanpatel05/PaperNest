@@ -39,6 +39,27 @@ import PaperNestTestSupport
         #expect(!find.isIndexing)
     }
 
+    /// Match Case and Whole Words narrow what is counted as soon as they
+    /// are turned on, and widen it again when turned off.
+    @Test func theFindOptionsNarrowTheHits() async throws {
+        let (url, store) = try #require(library())
+        defer { try? FileManager.default.removeItem(at: url) }
+        let pages = try await document(["Budget budget budgets", "BUDGET"], in: store)
+        let find = DocumentFind()
+        await find.index(pages, with: PageRenderer(store: store))
+        find.query = "budget"
+        #expect(find.hits.count == 4)
+        find.wholeWords = true
+        #expect(find.hits.count == 3, "budgets is left out")
+        find.matchCase = true
+        #expect(find.hits.map(\.pageID) == [pages[0].id], "only the small-letter budget")
+        find.query = "Budget"
+        #expect(find.hits.count == 1)
+        find.matchCase = false
+        find.wholeWords = false
+        #expect(find.hits.count == 4)
+    }
+
     /// Typing before the pages have been read is the ordinary case: the bar
     /// opens with the keyboard up.
     @Test func aQueryTypedBeforeThePagesWereReadIsAnsweredOnceTheyAre() async throws {
