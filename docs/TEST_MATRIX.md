@@ -1,3 +1,19 @@
+## 2026-11-26 — Archival PDF validated with veraPDF (Claude)
+
+Owner: "Yes, download it" (2026-11-26), after the archival PDF slice (`b83d1d9`) recorded it as not independently validated. **veraPDF 1.30.4** (greenfield, the veraPDF Consortium's open-source PDF/A validator), `verapdf-installer.zip` (32,971,924 bytes, SHA-256 `04415ef3…cc23`) from software.verapdf.org, installed unattended to `~/Library/Caches/PaperNest/verapdf` (outside the checkout; Java 11 already on the Mac). Run as `verapdf --flavour 2b`. No app code changed.
+
+Samples: archival exports written by a temporary test (in the git-free copy only, never committed; kept in `~/Library/Caches/PaperNest/claude-drafts/validation/`), one per case the archival tests cover — text pages with highlighter and pen ink and a typed box; a name with accents, `&`, `<>` and Chinese; an opaque and a see-through placed picture, a watermark, the PaperNest mark with its logo and page numbers; a form; a source PDF whose font is not embedded; a photo as a page; Best and Compact image quality. Written twice: by the Mac's PDF writer (`swift test`, Producer "macOS Version 26.6.2 … Quartz PDFContext") and by iOS's, in the app on the iPhone 17 Simulator through the `PaperNest-Canvas` scheme (Producer "iOS Version 27.0 … Quartz PDFContext"; the package's export tests cannot build for iOS, as some import AppKit).
+
+| Check | Result |
+|---|---|
+| veraPDF, PDF/A-2b, the 8 Mac samples | **All 8 compliant**: 144 rules passed, 0 failed, in each (290 to 4,409 checks a file, 0 failed) |
+| veraPDF, PDF/A-2b, the 6 iOS samples | **All 6 compliant**: 144 rules passed, 0 failed, in each (290 to 4,406 checks, 0 failed) |
+| veraPDF with no flavour given | Reads the file's own claim and validates it as **2b**: compliant |
+| Controls, to show veraPDF bites: one picture's `/Interpolate false` turned back to `true`; bytes after `%%EOF` | **Both not compliant**, as they should be |
+| Control: the XMP title changed while the information dictionary's stays | **veraPDF passes it** (144 rules, 931 checks, none about the two agreeing): its PDF/A-2b profile does not compare them. The app's own check (`PDFArchive.problems`) refuses such a file, so on that point the app is the stricter of the two |
+
+**Not run / limits:** veraPDF validates against the PDF/A-2b profile; it is not a rendering check, and no other validator (Acrobat Preflight, callas) was run. The samples are synthetic, not the owner's documents. A real device's PDF writer was not checked (the Simulator's iOS 27.0 was).
+
 ## 2026-11-26 — PaperNest's folder in the Files app and Finder (Claude, inventory #40 cable/Files access; iPhone and iPad)
 
 Owner: "go ahead" (the next unblocked inventory item). There was no way to add to the library from the Files app or a computer except Import → Files… one pick at a time.
