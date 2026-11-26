@@ -20,11 +20,9 @@ enum ImportSource {
         choices.append(HomeQuickAction.Choice(id: "import-web", title: L10n.importWebPage, systemImage: "globe") {
             model.isShowingWebPage = true
         })
-        #if os(iOS)
         choices.append(HomeQuickAction.Choice(id: "import-wifi", title: L10n.importWifi, systemImage: "wifi") {
             model.isShowingTransfer = true
         })
-        #endif
         return choices
     }
 }
@@ -77,6 +75,9 @@ struct PhotoImportPresentation: ViewModifier {
                 Task { await model.finishWebPage() }
             }) {
                 WebPageSheet(library: model)
+            }
+            .sheet(isPresented: $model.isShowingTransfer) {
+                TransferSheet(library: model)
             }
             #endif
     }

@@ -1,3 +1,4 @@
 /* Localized Info.plist values (macOS). */
 "CFBundleName" = "PaperNest";
 "CFBundleDisplayName" = "PaperNest";
+"NSLocalNetworkUsageDescription" = "PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.";

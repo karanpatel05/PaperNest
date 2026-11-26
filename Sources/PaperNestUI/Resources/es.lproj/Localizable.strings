@@ -1819,3 +1819,7 @@
 "wifi.web.ended" = "La transferencia ha terminado. Vuelve a abrir la transferencia por Wi-Fi en tu dispositivo.";
 "wifi.web.document" = "Documento";
 "wifi.web.file" = "Archivo";
+
+/* Wi-Fi transfer (Mac) */
+"wifi.open.mac" = "En otro ordenador, un teléfono o una tableta de la misma red, abre esta dirección en un navegador web:";
+"wifi.notice.mac" = "Mantén esta ventana abierta mientras transfieres. Usa una red de confianza: las transferencias no están cifradas y otras personas de la red podrían leerlas.";

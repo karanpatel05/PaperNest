@@ -17,6 +17,10 @@
 	-->
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Incoming connections: Import → Wi-Fi Transfer… serves a page to other
+	     devices on the local network while its window is open (2026-11-26). -->
+	<key>com.apple.security.network.server</key>
+	<true/>
 	<!--
 	iCloud sync needs a provisioning profile, so its entitlements live in
 	PaperNest.iCloud.entitlements and are used only when

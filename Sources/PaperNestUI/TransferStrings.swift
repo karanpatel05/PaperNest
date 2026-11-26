@@ -13,6 +13,9 @@ extension L10n {
     static var wifiNoNetwork: String { tr("wifi.noNetwork") }
     static var wifiFailed: String { tr("wifi.failed") }
     static var wifiNotice: String { tr("wifi.notice") }
+    /// The Mac's: "this window", and any device as the other end.
+    static var wifiOpenMac: String { tr("wifi.open.mac") }
+    static var wifiNoticeMac: String { tr("wifi.notice.mac") }
     static func wifiWrongCodes(_ count: Int) -> String { tr("wifi.wrongCodes", count) }
     static var wifiActivity: String { tr("wifi.activity") }
     static func wifiReceived(_ name: String) -> String { tr("wifi.received", name) }

@@ -1,17 +1,30 @@
-#if os(iOS)
 import SwiftUI
+#if os(iOS)
 import UIKit
+#endif
 
 /// Import → Wi-Fi Transfer…: the address to open on a computer and the code
 /// to type there, what has come and gone, and why to use it only on a
-/// trusted network. The transfer runs only while this is on screen, the app
-/// in front and unlocked; the screen stays awake meanwhile.
+/// trusted network. The transfer runs only while this is open and the app is
+/// unlocked; on iPhone and iPad also only while the app is in front, with the
+/// screen kept awake. On the Mac it carries on while other apps are in front
+/// (another device is doing the sending), and the Mac is kept from idle sleep.
 struct TransferSheet: View {
     let library: LibraryModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(AppLock.self) private var appLock: AppLock?
     @State private var server: TransferServer?
+    #if os(macOS)
+    /// Holds off idle sleep while the transfer is open.
+    @State private var awake: NSObjectProtocol?
+    #endif
+
+    /// `server` lets a test give its own (on the loopback).
+    init(library: LibraryModel, server: TransferServer? = nil) {
+        self.library = library
+        _server = State(initialValue: server)
+    }
 
     var body: some View {
         NavigationStack {
@@ -28,7 +41,7 @@ struct TransferSheet: View {
                     }
                 }
                 Section {
-                    Text(L10n.wifiNotice)
+                    Text(Self.notice)
                         .font(.app(.footnote))
                         .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("wifi-notice")
@@ -43,7 +56,9 @@ struct TransferSheet: View {
                 }
             }
             .navigationTitle(L10n.wifiTitle)
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.done) { dismiss() }
@@ -53,15 +68,28 @@ struct TransferSheet: View {
         }
         .onAppear { begin() }
         .onDisappear { end() }
+        #if os(iOS)
         .onChange(of: phase) { _, now in now == .active ? begin() : end() }
+        #endif
         .onChange(of: appLock?.isLocked ?? false) { _, locked in locked ? end() : begin() }
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 460, idealHeight: 560)
+        #endif
     }
+
+    #if os(iOS)
+    private static var open: String { L10n.wifiOpen }
+    private static var notice: String { L10n.wifiNotice }
+    #else
+    private static var open: String { L10n.wifiOpenMac }
+    private static var notice: String { L10n.wifiNoticeMac }
+    #endif
 
     @ViewBuilder private var connection: some View {
         switch server?.state ?? .starting {
         case .running where server?.shownAddress != nil:
             VStack(alignment: .leading, spacing: Theme.Space.md) {
-                Text(L10n.wifiOpen)
+                Text(Self.open)
                     .font(.app(.subheadline))
                     .foregroundStyle(Theme.secondaryText)
                 Text(verbatim: server?.shownAddress ?? "")
@@ -114,16 +142,30 @@ struct TransferSheet: View {
     }
 
     private func begin() {
-        guard phase == .active, appLock?.isLocked != true else { return }
+        guard appLock?.isLocked != true else { return }
+        #if os(iOS)
+        guard phase == .active else { return }
+        #endif
         let server = server ?? TransferServer(library: library)
         self.server = server
         server.start()
+        #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = true
+        #else
+        if awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated],
+                                                         reason: "Wi-Fi Transfer")
+        }
+        #endif
     }
 
     private func end() {
         server?.stop()
+        #if os(iOS)
         UIApplication.shared.isIdleTimerDisabled = false
+        #else
+        if let awake { ProcessInfo.processInfo.endActivity(awake) }
+        awake = nil
+        #endif
     }
 }
-#endif

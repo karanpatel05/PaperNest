@@ -1,3 +1,36 @@
+## 2026-11-26 — Wi-Fi transfer on the Mac (Claude, inventory #40)
+
+Owner: "Yes go ahead" (to bringing Wi-Fi transfer to the Mac; the server already built there for its tests).
+
+**What it does**
+- **Import → Wi-Fi Transfer…** on the Mac opens the same window and server as on iPhone and iPad. The wording is the Mac's own: "On another computer, a phone or a tablet on the same network…" and "Keep this window open while you transfer…".
+- **While open:** it keeps serving when other apps are in front, since another device is doing the sending, and holds off idle sleep (`ProcessInfo.beginActivity`, `.idleSystemSleepDisabled`).
+- **Stops** when the window closes or the app locks.
+- **For tests:** `TransferSheet(library:server:)` takes a server.
+- **Config** (the owner may veto either):
+  - `com.apple.security.network.server` in both Mac entitlements files. A sandboxed app cannot accept a connection without it.
+  - `NSLocalNetworkUsageDescription` in `Apps/Mac/Info.plist` and its three `InfoPlist.strings`.
+  - The same English text in the Info.plist that `scripts/build-mac-app.sh` writes for the dev app. That script writes its own plist and would otherwise have lacked the key; it already copies the localized `InfoPlist.strings`.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `d76066f` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `TransferSheetMacTests` (1, UI module on the Mac) | **Pass.** It hosts the real `TransferSheet` in an offscreen `NSWindow`, with a server limited to the loopback. Opening the window starts the transfer, and `http://127.0.0.1:<port>/` answers 200. The address shown is the server's. Setting the window's content to nil stops the transfer, and nothing answers after. The render was looked at: Mac wording, address, the code "648 310" and the encryption notice. The title and Done sit in the window's toolbar, which an offscreen capture does not draw; not seen. |
+| **Mutation** (restored) | With the window's `onDisappear` emptied, the test fails: "closing the window left the transfer running", and the URL still answers. Restored, it passes. |
+| `./scripts/test.sh`, whole suite | **2,245 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox` | **Both built, 0 warnings, `codesign --verify --strict` passes.** The sandboxed app's entitlements are app-sandbox, files.user-selected.read-write, network.client, **network.server** and print. Its `Info.plist` passes `plutil -lint` and carries `NSLocalNetworkUsageDescription`; `fr.lproj/InfoPlist.strings` has the French text. (The first build, before the script change, had no such key; found then.) |
+| iOS `WiFiTransferUITests` (4), iPhone 17 Pro and iPad Pro 13 (M5) `046CA563` | **3 passed and 1 skipped on both**, as before: the network-address test skips because of this Mac's firewall. The iOS screen is unchanged apart from building on both platforms. |
+
+**Not verified:**
+- the window's clicks on a real Mac (Import → Wi-Fi Transfer…, Done);
+- another device connecting over the network: this Mac's firewall holds such connections, and the macOS firewall's own prompt to accept incoming connections is for a person on a real Mac;
+- whether listening shows the local-network prompt;
+- the sandboxed app accepting a connection: the tests run unsandboxed;
+- VoiceOver.
+
 ## 2026-11-26 — Wi-Fi transfer (Claude, inventory #40; iPhone and iPad)
 
 Owner: "go ahead" (to the design proposed: a one-time code, open only while its screen is, plain HTTP on the local network). A computer could reach the library only through Files, Finder or a share.
