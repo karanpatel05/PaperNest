@@ -33,6 +33,8 @@ extension Exporter {
             if let data = try await renderer.sourcePDFData(for: page) { sources[asset] = data }
         }
         guard sources.values.contains(where: Self.hasFormFields) else { return .notApplicable }
+        // An archival copy is every page as a picture: no fields survive.
+        if options.archival { return .lost }
 
         for page in pages {
             try Task.checkCancellation()

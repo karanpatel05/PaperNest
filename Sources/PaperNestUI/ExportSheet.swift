@@ -284,6 +284,7 @@ struct ExportSheet: View {
                 }
             }
             docxLayoutSection
+            archivalSection
             passwordSection
             readerLimitsSection
             if options.canCarryWatermark {
@@ -344,7 +345,7 @@ struct ExportSheet: View {
             switchOn: includesBrandMark, allowsRemoval: SubscriptionStore.shared.allows(.removeWatermark)),
             readerLimits: readerLimits)
         return FormFateRequest(options: options, pages: chosen.map(\.id), revisions: chosen.map(\.revision),
-                               password: Self.passwordToUse(password))
+                               password: passwordForExport)
     }
 
     /// Asks the exporter, by the rules it writes with, whether a form's
@@ -537,7 +538,7 @@ struct ExportSheet: View {
     /// has an accent in it, and finding that out from "export failed" would
     /// send them looking for the wrong thing.
     @ViewBuilder private var passwordSection: some View {
-        if options.format.canCarryPassword {
+        if options.format.canCarryPassword, !options.archival {
             Section {
                 SecureField(L10n.exportPasswordField, text: $password)
                     .accessibilityIdentifier("export-password")
@@ -562,15 +563,55 @@ struct ExportSheet: View {
         }
     }
 
+    /// An archival copy (PDF/A-2b), for keeping. Above the password and
+    /// limits it hides, so turning it on moves nothing under the finger.
+    @ViewBuilder private var archivalSection: some View {
+        if options.format == .pdf {
+            Section {
+                archivalToggle
+            } footer: {
+                archivalNote
+                    .font(.app(.caption))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Offered for a PDF whose author set no limits, since an archival file
+    /// cannot keep any.
+    private var archivalToggle: some View {
+        Toggle(L10n.archivalTitle, isOn: Binding(
+            get: { options.archival && !permissions.isRestricted },
+            set: { options.archival = $0 }))
+            .disabled(permissions.isRestricted)
+            .accessibilityIdentifier("export-archival")
+    }
+
+    /// What an archival copy keeps and what it does not, or why there is none.
+    @ViewBuilder private var archivalNote: some View {
+        if permissions.isRestricted {
+            Text(L10n.archivalRestricted).accessibilityIdentifier("export-archival-restricted")
+        } else if options.archival {
+            Text(L10n.archivalNote).accessibilityIdentifier("export-archival-note")
+        }
+    }
+
+    /// Nothing for an archival copy, whose password field is hidden and
+    /// whatever was typed in it unused: it must not hold the export back.
     private var passwordProblem: ExportError? {
-        Self.passwordProblem(in: password, format: options.format)
+        options.archival ? nil : Self.passwordProblem(in: password, format: options.format)
+    }
+
+    /// The password the export is made with: none for an archival copy.
+    private var passwordForExport: String? {
+        options.archival ? nil : Self.passwordToUse(password)
     }
 
     /// Printing and copying for readers of the PDF. Under the password, with
     /// what they are worth said plainly: an app can ignore them, and only a
     /// password keeps people out.
     @ViewBuilder private var readerLimitsSection: some View {
-        if options.format.canCarryPassword {
+        if options.format.canCarryPassword, !options.archival {
             Section {
                 Toggle(L10n.readerLimitsPrinting, isOn: Binding(
                     get: { readerLimits.allowsPrinting && permissions.allowsPrinting },
@@ -609,7 +650,10 @@ struct ExportSheet: View {
             ? Watermark.freeExportMark(allowsRemoval: false) : nil
         // Only a PDF carries them; switched off for a PDF and the format then
         // changed, they are not carried into a picture or a text file.
-        configured.readerPermissions = options.format.canCarryPassword ? readerLimits : .unrestricted
+        configured.readerPermissions = options.format.canCarryPassword && !options.archival ? readerLimits : .unrestricted
+        // An archival copy is a PDF's alone, and carries no comments.
+        configured.archival = options.archival && options.format == .pdf
+        if configured.archival { configured.includesComments = false }
         return configured
     }
 
@@ -619,6 +663,8 @@ struct ExportSheet: View {
         if options.format == .txt || options.format == .docx || (options.format == .pdf && options.includesRecognizedText) {
             return .textExport
         }
+        // Its pages' words written out searchable: the text export's.
+        if options.format == .pdf, options.archival { return .textExport }
         if options.format == .pdf, !password.isEmpty || options.readerPermissions.isRestricted { return .passwordExport }
         return nil
     }
@@ -646,6 +692,8 @@ struct ExportSheet: View {
         case .emptyPassword: L10n.exportPasswordEmpty
         case .copyingNotAllowed: L10n.restrictedExportRefused
         case .printingNotAllowed: L10n.restrictedPrintRefused
+        case .archivalNotPossible: L10n.archivalNotPossible
+        case .archivalCheckFailed: L10n.archivalCheckFailed
         case .noPages, .writeFailed, .archiveTooLarge: L10n.exportFailed
         }
     }
@@ -668,12 +716,15 @@ struct ExportSheet: View {
                 .choicePickerStyle()
                 // Off unless asked: a comment is private until its author
                 // chooses to send it with the file.
-                Toggle(L10n.exportComments, isOn: $options.includesComments)
+                Toggle(L10n.exportComments, isOn: Binding(
+                    get: { options.includesComments && !options.archival },
+                    set: { options.includesComments = $0 }))
+                    .disabled(options.archival)
                     .accessibilityIdentifier("export-comments")
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     formFateNote
-                    if options.includesComments { Text(L10n.exportCommentsNote) }
+                    if options.includesComments, !options.archival { Text(L10n.exportCommentsNote) }
                     if options.paperSize != .original { Text(L10n.paperNote) }
                     Text(L10n.exportVectorNote)
                 }
@@ -1125,7 +1176,7 @@ struct ExportSheet: View {
         guard let exporter = session.environment?.exporter else { return }
         let selection = selectedPages
         let name = itemName
-        let password = Self.passwordToUse(password)
+        let password = passwordForExport
         phase = .exporting(ExportProgress(completedPages: 0, totalPages: selection.count))
         exportTask = Task {
             do {

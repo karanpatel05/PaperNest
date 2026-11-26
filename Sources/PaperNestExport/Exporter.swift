@@ -67,6 +67,9 @@ public struct Exporter: Sendable {
         // both allow. One protection carries them through every writer below
         // and is checked in the written file.
         let protection = AuthorProtection(permissions.combined(with: options.readerPermissions))
+        // An archival file cannot be encrypted, so it could keep neither a
+        // password nor anyone's limits.
+        if options.archival, options.format != .pdf || password != nil || protection != nil { throw ExportError.archivalNotPossible }
         // All refused before a directory exists, so a refusal writes nothing.
         if let password {
             guard options.format == .pdf else { throw ExportError.passwordNotSupported }
@@ -204,6 +207,8 @@ public struct Exporter: Sendable {
                           progress: @Sendable (ExportProgress) -> Void) async throws -> URL {
         var defaultBox = CGRect(x: 0, y: 0, width: 612, height: 792)
         var info: [CFString: Any] = [kCGPDFContextCreator: Brand.pdfCreator, kCGPDFContextTitle: title]
+        let archival = options.archival
+        if archival { info[kCGPDFContextOutputIntents] = [PDFArchive.outputIntent] }
         if let protection {
             // The author's limits, under an owner password nobody holds. A
             // password the exporter asked for only opens the file.
@@ -218,6 +223,9 @@ public struct Exporter: Sendable {
         guard let ctx = CGContext(url as CFURL, mediaBox: &defaultBox, info as CFDictionary) else { throw ExportError.writeFailed }
         var closed = false
         defer { if !closed { ctx.closePDF() } }
+        // The catalog then points at a metadata stream, which `PDFArchive.finish`
+        // replaces with the real one once the file is written.
+        if archival { ctx.addDocumentMetadata(PDFArchive.placeholderMetadata as CFData) }
 
         progress(ExportProgress(completedPages: 0, totalPages: pages.count))
         // Pages nobody has changed are copied from their source file after the
@@ -246,7 +254,8 @@ public struct Exporter: Sendable {
             let pageSize = page.geometry.pageSize
             let layout = PaperLayout(pageSize: pageSize, paper: options.paperSize)
             let objects = try await renderer.store.objects(on: page.id)
-            if options.includesComments {
+            // An archival file carries no annotations: no notes, no links.
+            if options.includesComments, !archival {
                 // A pinned comment's spot, through the page's geometry onto
                 // the paper; the rest go down the corner column. A thread is
                 // one note, its replies under the comment: PDFKit cannot write
@@ -260,7 +269,7 @@ public struct Exporter: Sendable {
                 }
                 if !notes.isEmpty { comments[index] = (notes, layout) }
             }
-            let specs = PDFLinks.specs(for: objects, on: page, layout: layout, exported: exported)
+            let specs = archival ? [] : PDFLinks.specs(for: objects, on: page, layout: layout, exported: exported)
             if !specs.isEmpty { links[index] = specs }
             // The resolution the page will be drawn at, which also decides
             // how large a placed image needs decoding. Same arithmetic as
@@ -279,12 +288,14 @@ public struct Exporter: Sendable {
             }
             var textLayer = options.includesRecognizedText
                 ? try await renderer.recognizedLines(for: page) : []
-            if hasPatches {
+            if hasPatches || archival {
+                // An archival page is a picture too: all its words go in the
+                // invisible layer, in a font the file carries.
                 textLayer = Self.searchableRuns(of: try await renderer.textLayout(for: page), sourceSize: page.sourceSize,
-                                                includingRecognized: options.includesRecognizedText)
+                                                includingRecognized: options.includesRecognizedText || archival)
             }
 
-            let untouchedCandidate = Self.isUntouched(
+            let untouchedCandidate = !archival && Self.isUntouched(
                 page, options: options, hasPaintedObjects: !layers.isEmpty,
                 hasTextLayer: !textLayer.isEmpty)
 
@@ -355,7 +366,7 @@ public struct Exporter: Sendable {
             } else {
                 source = try await pdfSource(
                     for: page, layout: layout,
-                    quality: rasterQuality ?? options.pdfImageQuality.rasterQuality, rasterizing: hasPatches)
+                    quality: rasterQuality ?? options.pdfImageQuality.rasterQuality, rasterizing: hasPatches || archival)
             }
 
             var box = CGRect(origin: .zero, size: layout.paperSize)
@@ -432,6 +443,10 @@ public struct Exporter: Sendable {
             try Self.replaceWithSourcePages(untouched, in: url, password: password, protection: protection)
         }
         try PDFComments.attach(comments, links: links, to: url, password: password, protection: protection)
+        if archival {
+            try PDFArchive.finish(url)
+            guard PDFArchive.problems(in: try Data(contentsOf: url)).isEmpty else { throw ExportError.archivalCheckFailed }
+        }
         // The copies are read lazily from the documents they came from, which
         // must therefore outlive the write. Scope alone is not a guarantee
         // once the optimizer is involved, and every run here is Debug.

@@ -1754,3 +1754,10 @@
 "webDownload.cancel" = "Cancel Download";
 "webDownload.open" = "Open";
 "webDownload.untitled" = "Download";
+
+/* Archival PDF */
+"archival.title" = "Archival Copy (PDF/A)";
+"archival.note" = "Made for keeping: each page is saved as a picture with its words still searchable, in standard color. It has no password, reader limits, comments or links, and is checked before it is saved.";
+"archival.restricted" = "This PDF’s author limited printing or copying, which an archival copy cannot keep.";
+"archival.notPossible" = "An archival copy can’t have a password or reader limits. Turn them off, or export an ordinary PDF.";
+"archival.checkFailed" = "The archival copy didn’t pass its own check, so it wasn’t saved. Try an ordinary PDF.";

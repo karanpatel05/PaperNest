@@ -1754,3 +1754,10 @@
 "webDownload.cancel" = "Annuler le téléchargement";
 "webDownload.open" = "Ouvrir";
 "webDownload.untitled" = "Téléchargement";
+
+/* Archival PDF */
+"archival.title" = "Copie d’archivage (PDF/A)";
+"archival.note" = "Faite pour être conservée : chaque page est enregistrée comme une image dont les mots restent cherchables, en couleurs standard. Elle n’a ni mot de passe, ni limites pour les lecteurs, ni commentaires, ni liens, et elle est vérifiée avant d’être enregistrée.";
+"archival.restricted" = "L’auteur de ce PDF a limité l’impression ou la copie, ce qu’une copie d’archivage ne peut pas conserver.";
+"archival.notPossible" = "Une copie d’archivage ne peut avoir ni mot de passe ni limites pour les lecteurs. Désactivez-les, ou exportez un PDF ordinaire.";
+"archival.checkFailed" = "La copie d’archivage n’a pas passé sa propre vérification, elle n’a donc pas été enregistrée. Essayez un PDF ordinaire.";

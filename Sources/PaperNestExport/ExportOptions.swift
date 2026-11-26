@@ -158,6 +158,10 @@ public struct ExportOptions: Hashable, Sendable {
     /// owner password nobody keeps, and checked in the written file. A
     /// format other than PDF cannot carry them and is refused.
     public var readerPermissions: DocumentPermissions = .unrestricted
+    /// PDF only. An archival copy, PDF/A-2b (`PDFArchive`): every page as a
+    /// picture with its words searchable, sRGB, no password, limits,
+    /// comments or links, and checked before it is handed out.
+    public var archival = false
 
     public init(
         format: ExportFormat = .pdf,
@@ -298,6 +302,14 @@ public enum ExportError: Error, Equatable, Sendable {
     /// carry them: only a PDF records what its readers may do. Refused, as a
     /// password is, rather than written without them.
     case limitsNotSupported
+    /// An archival PDF was asked for with a password or limits, or from a
+    /// PDF whose author set limits: an archival file cannot be encrypted, so
+    /// it would carry none of them. Refused rather than written without.
+    case archivalNotPossible
+    /// The archival PDF written broke a rule of PDF/A it was checked against
+    /// (`PDFArchive.problems`). Nothing is handed out rather than a file that
+    /// says it is archival and is not.
+    case archivalCheckFailed
 }
 
 /// Filenames for exported files.
