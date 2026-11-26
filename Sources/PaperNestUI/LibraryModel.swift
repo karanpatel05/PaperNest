@@ -98,6 +98,16 @@ public final class LibraryModel {
         let name: String
     }
     var pendingWebPage: PendingWebPage?
+    /// A download saved from the web page sheet, to open once it has gone.
+    var pendingOpen: ItemID?
+    /// What adding a downloaded file came to.
+    enum DownloadOutcome: Equatable, Sendable {
+        case saved(ItemID)
+        /// A locked PDF: its password is asked for at the library's root.
+        case needsPassword
+        case notAdded
+    }
+    @ObservationIgnored private var importChain: Task<Void, Never>?
     var isShowingScanner = false
     var isShowingSettings = false
     var isShowingTools = false
@@ -312,9 +322,46 @@ public final class LibraryModel {
     /// and one asked for while another is still closing never shows, which
     /// would leave the import waiting for good.
     func finishWebPage() async {
-        guard let page = pendingWebPage else { return }
-        pendingWebPage = nil
-        await importWebPage(page.pdf, name: page.name)
+        if let page = pendingWebPage {
+            pendingWebPage = nil
+            await queued { await self.importWebPage(page.pdf, name: page.name) }
+        } else if let id = pendingOpen {
+            pendingOpen = nil
+            await openImported(id)
+        }
+    }
+
+    /// Runs `work` after the imports queued before it, once no other import
+    /// is running: downloads finishing together, or a page saved while one
+    /// is still being added, wait their turn rather than being refused.
+    private func queued<T: Sendable>(_ work: @escaping @MainActor () async -> T) async -> T {
+        let earlier = importChain
+        let task = Task { @MainActor () -> T in
+            await earlier?.value
+            while self.isImporting { try? await Task.sleep(for: .milliseconds(100)) }
+            return await work()
+        }
+        importChain = Task { _ = await task.value }
+        return await task.value
+    }
+
+    /// A file downloaded in the web page sheet, added as Files… adds one (a
+    /// PDF or picture as a document, Word and Excel as pages where they can
+    /// be, anything else as the file) into `folder`, without asking where:
+    /// a sheet to ask cannot show over the web page's.
+    func importDownload(_ url: URL, into folder: FolderID?) async -> DownloadOutcome {
+        await queued {
+            let waiting = self.passwordQueue.count
+            guard let ids = await self.importedItems(from: [url], folder: folder) else { return .notAdded }
+            if let id = ids.first { return .saved(id) }
+            return self.passwordQueue.count > waiting ? .needsPassword : .notAdded
+        }
+    }
+
+    /// The name of the folder on show; nil for the library's top level.
+    var currentFolderName: String? {
+        guard currentFolderID != nil else { return nil }
+        return scopeTitle
     }
 
     /// A web page's printed pages, kept as a new document where the person

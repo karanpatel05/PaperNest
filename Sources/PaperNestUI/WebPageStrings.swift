@@ -15,6 +15,7 @@ extension L10n {
     static var webPageSaveFailed: String { tr("webPage.saveFailed") }
     static var webPageFailed: String { tr("webPage.failed") }
     static var webPageNotSecure: String { tr("webPage.notSecure") }
+    /// The heading over the sheet's downloads.
     static var webPageDownload: String { tr("webPage.download") }
     /// An address WebKit will not open, such as one on a restricted port.
     static var webPageBlocked: String { tr("webPage.blocked") }
@@ -25,4 +26,22 @@ extension L10n {
     static var webPageClear: String { tr("webPage.clear") }
     /// A saved page with no title and no host.
     static var webPageUntitled: String { tr("webPage.untitled") }
+
+    // Web downloads: the block marked "Web downloads".
+    static func webDownloadAsk(_ name: String) -> String { tr("webDownload.ask", name) }
+    static var webDownloadAskMessage: String { tr("webDownload.askMessage") }
+    static var webDownloadConfirm: String { tr("webDownload.confirm") }
+    /// "1.2 MB of 3 MB".
+    static func webDownloadProgress(_ received: String, _ total: String) -> String { tr("webDownload.progress", received, total) }
+    static var webDownloadAdding: String { tr("webDownload.adding") }
+    static func webDownloadSavedIn(_ folder: String) -> String { tr("webDownload.savedIn", folder) }
+    static var webDownloadSavedLibrary: String { tr("webDownload.savedLibrary") }
+    static var webDownloadPassword: String { tr("webDownload.password") }
+    static var webDownloadFailed: String { tr("webDownload.failed") }
+    static var webDownloadNotAdded: String { tr("webDownload.notAdded") }
+    static var webDownloadCancelled: String { tr("webDownload.cancelled") }
+    static var webDownloadCancel: String { tr("webDownload.cancel") }
+    static var webDownloadOpen: String { tr("webDownload.open") }
+    /// A downloaded file whose server gave no usable name.
+    static var webDownloadUntitled: String { tr("webDownload.untitled") }
 }

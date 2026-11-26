@@ -1724,7 +1724,7 @@
 "webPage.saveFailed" = "Impossible d’enregistrer la page en PDF.";
 "webPage.failed" = "Impossible d’ouvrir la page";
 "webPage.notSecure" = "PaperNest n’ouvre que les pages sécurisées (https).";
-"webPage.download" = "Ce lien est un fichier à télécharger. PaperNest ne peut pas encore télécharger de fichiers depuis le web.";
+"webPage.download" = "Téléchargements";
 "webPage.blocked" = "Impossible d’ouvrir cette adresse.";
 "webPage.back" = "Précédent";
 "webPage.forward" = "Suivant";
@@ -1738,3 +1738,19 @@
 "callout.place" = "Touchez l’endroit que la bulle désigne.";
 "callout.point" = "Pointe de la bulle";
 "callout.pointHint" = "Faites glisser pour changer ce que la bulle désigne.";
+
+/* Web downloads */
+"webDownload.ask" = "Télécharger « %@ » ?";
+"webDownload.askMessage" = "Le fichier est ajouté à la bibliothèque, dans le dossier affiché. Annuler ne conserve rien.";
+"webDownload.confirm" = "Télécharger";
+"webDownload.progress" = "%1$@ sur %2$@";
+"webDownload.adding" = "Ajout à la bibliothèque…";
+"webDownload.savedIn" = "Enregistré dans « %@ »";
+"webDownload.savedLibrary" = "Enregistré dans la bibliothèque";
+"webDownload.password" = "Mot de passe requis : fermez cette page pour le saisir.";
+"webDownload.failed" = "Impossible de télécharger";
+"webDownload.notAdded" = "Impossible d’ajouter à la bibliothèque";
+"webDownload.cancelled" = "Annulé";
+"webDownload.cancel" = "Annuler le téléchargement";
+"webDownload.open" = "Ouvrir";
+"webDownload.untitled" = "Téléchargement";

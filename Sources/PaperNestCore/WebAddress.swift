@@ -46,6 +46,42 @@ public enum WebAddress {
         return nil
     }
 
+    /// Schemes a download may come from, besides web pages: what a page
+    /// makes itself (`blob:`) or carries inline (`data:`). Never navigated to.
+    public static let downloadSchemes: Set<String> = ["http", "https", "blob", "data"]
+
+    /// Whether a link marked as a download may be fetched.
+    public static func mayDownload(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        return downloadSchemes.contains(scheme)
+    }
+
+    /// Whether a response's `Content-Disposition` asks for it to be saved,
+    /// not shown: `attachment`, in any case, before any parameters.
+    public static func isAttachment(_ contentDisposition: String?) -> Bool {
+        guard let value = contentDisposition else { return false }
+        let kind = value.split(separator: ";", maxSplits: 1).first.map(String.init) ?? value
+        return kind.trimmingCharacters(in: .whitespaces).lowercased() == "attachment"
+    }
+
+    /// A downloaded file's name, safe to keep: the server's suggestion with
+    /// any folders taken off, no control characters, no leading dots or
+    /// spaces, and 120 characters at most with its extension kept. Nil when
+    /// nothing is left (the caller names it in the person's language).
+    public static func downloadFilename(_ suggested: String) -> String? {
+        let lastPart = suggested.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? ""
+        var name = String(lastPart.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
+            .map(Character.init))
+        name = String(name.drop { $0 == "." || $0.isWhitespace })
+        name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return nil }
+        guard name.count > 120 else { return name }
+        let ext = (name as NSString).pathExtension
+        let keep = ext.isEmpty || ext.count > 10 ? "" : "." + ext
+        let stem = keep.isEmpty ? name : String(name.dropLast(keep.count))
+        return String(stem.prefix(120 - keep.count)) + keep
+    }
+
     /// `localhost:8080` or `example.com:443/path`: a host and a port, not a scheme.
     private static func looksLikeHostAndPort(_ text: String) -> Bool {
         guard let colon = text.firstIndex(of: ":") else { return false }

@@ -1,3 +1,37 @@
+## 2026-11-26 — Downloads in the web page sheet (Claude, F8; iPhone and iPad)
+
+Owner: "Go ahead" (the next piece after saving a web page as PDF). A download link only said that PaperNest could not download yet.
+
+**What it does**
+- **What counts as a file to download:** a link WebKit can't show; an `<a download>` link, including a `blob:` or `data:` file the page makes itself (fetched, never navigated to); a response sent as `Content-Disposition: attachment` (in any case, with parameters).
+- **Asked first:** "Download “report.zip”?", with "It's added to the library, in the folder on show. Cancel keeps nothing." While one question is open, any other file the page offers is turned down at once.
+- **Downloaded** into a temporary folder of its own, under a safe name (no folders, no control characters, no leading dots, 120 characters), with progress ("1.2 MB of 3 MB") and Cancel.
+- **Added** into the folder that was on show, without asking where (a sheet to ask can't show over the web page's), the way Files… adds a file: a PDF or picture becomes a document, Word and Excel become pages where they can be, anything else stays a file. The temporary copy then goes.
+- **The tray under the page:** each file's name and state ("Saved in “Clippings”", "Saved in the library", needs its password, couldn't be downloaded, couldn't be added, cancelled), and **Open** for a saved one, which closes the sheet and shows it.
+- **One import queue in the library:** downloads finishing together, and a page saved while one is still being added, wait their turn rather than being refused.
+- **The page stays savable after a link turns into a download.** Closing the sheet stops downloads still arriving and keeps nothing of them; files already handed to the library finish being added.
+- Not built: the Mac.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `b45b28d` plus this slice.
+
+| Check | Result |
+|---|---|
+| `WebAddressTests` (8, Core; 3 new) | **Pass.** Downloads may come from http, https, `blob:` and `data:`, never `file:`, `javascript:`, `mailto:` or an app's scheme, and `blob:`/`data:` are still never followed as pages. `attachment` is recognised in any case and with parameters, and `inline; filename=attachment.txt` is not. Names: `../../etc/passwd` → `passwd`, a Windows path → its last part, `.hidden` → `hidden`, `..`, spaces and empty → nil, control characters dropped, a 300-character name cut to 120 with `.pdf` kept. |
+| `WebPageUITests` (7; 3 new, 1 changed), against the loopback test server, which now sends headers and a slow page (a megabyte in 24 pieces over about 6 s, with its `Content-Length`) | **All 7 passed on iPhone 17 Pro and iPad Pro 13 (M5) `046CA563`.** *Asked and kept:* opened from inside the folder "Clippings". The report asked about and Cancelled: no tray, nothing kept. Asked again and downloaded: "Saved in “Clippings”". Then the notes (`<a download>` PDF), the minutes (an attachment) and a CSV made by the page's own script (`blob:`) each asked and saved. The folder holds exactly "report" (a file of 2,048 bytes), "notes" (a document of 1 page), "minutes" and "list", and nothing else in the library. Save as PDF is still on; Open closes the sheet and shows the zip. *Stopped:* the slow file shows "… of …", Cancel → "Cancelled"; a second one started, then the sheet closed mid-download. 8 s later the library is still empty, and a page saved straight after is kept. *Page after a download:* the report downloaded, then Save as PDF keeps "Harbour Report" with the article's words. *French and Spanish:* the question reads « Télécharger « report.zip » ? » and "¿Descargar «report.zip»?". The four earlier tests pass with the download assertion moved to the new tests. Screenshots looked at (iPhone): the tray with four saved files, the French question. |
+| **Mutations** (each restored) | With a link clearing the page as it starts again, `testThePageIsStillSavedAfterADownload` fails (Save never comes back on). With closing the sheet leaving downloads running, `testAStoppedDownloadKeepsNothing` fails ("big" was kept). |
+| `ApprovedLibraryUITests.testDocumentFavoritesFilterAndImportRemainReachable`, both devices | **Passed.** |
+| `./scripts/test.sh`, whole suite | **2,176 tests (six runs), 0 failures, 0 warnings**, on HEAD `b45b28d` (callout text boxes) plus this slice. |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** |
+
+**Not verified:**
+- a real device, or real websites;
+- very large downloads, or a download that runs out of space;
+- what a locked PDF's download looks like end to end (the password case is said in the tray and the prompt comes from the existing import path, but no test downloads a locked PDF);
+- VoiceOver on the tray;
+- Files…/Photos… started from elsewhere while a download is still being added (they are refused as before, not queued).
+
 ## 2026-11-26 — Callout text boxes (Claude)
 
 Owner's Acrobat list, "Please do it" (2026-11-26): Acrobat's Callout tool. Document Tools → Insert → **Callout** (also in both tools menus): the next tap on the page is the spot the callout points to, and its words open beside it (above and to the right, or wherever the page has room) to be typed. The page draws a border round the words and a leader line with an arrowhead to the spot, in the words' colour. Selected again, a callout has a third handle on its spot, to move where it points while its words stay. Moving or scaling it with the lasso carries the spot; a pasted copy keeps the spot beside its words. Editing its words, font or colour keeps everything.

@@ -11,16 +11,14 @@ import WebKit
 ///
 /// Pages open privately: the web view keeps nothing (no cookies, no site
 /// data) once the sheet closes. Only web pages are opened or followed; a
-/// link to anything else (mail, a phone number, an app) does nothing, and a
-/// link that would download a file says that PaperNest cannot yet. A link
-/// that asks for a new window opens in this one.
+/// link to anything else (mail, a phone number, an app) does nothing. A
+/// link that asks for a new window opens in this one. A file to download
+/// is asked about first, then added to the library (`WebDownloads.swift`).
 @MainActor @Observable final class WebPageModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     enum Failure: Equatable {
         /// Plain http to a site on the internet: App Transport Security
         /// refuses it, so it is said plainly.
         case notSecure
-        /// A link to a file to download.
-        case download
         /// WebKit would not go there (a restricted port, say): it shows a
         /// blank page instead and calls that a success.
         case blocked
@@ -47,6 +45,18 @@ import WebKit
 
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
+
+    // Downloads (`WebDownloads.swift`).
+    /// This sheet's downloads, oldest first.
+    var downloads: [WebDownload] = []
+    /// A file the page offers, asked about before anything is kept.
+    var question: DownloadQuestion?
+    /// Where downloads go: the library, into the folder on show.
+    @ObservationIgnored weak var library: LibraryModel?
+    @ObservationIgnored var answerQuestion: ((Bool) -> Void)?
+    @ObservationIgnored var rows: [ObjectIdentifier: WebDownload] = [:]
+    /// The sheet has gone: nothing more is asked or started.
+    @ObservationIgnored var isClosed = false
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -162,28 +172,31 @@ import WebKit
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-        let allowed = navigationAction.request.url.map(WebAddress.isWebPage) ?? false
-        if allowed, navigationAction.shouldPerformDownload {
-            failure = .download
-            decisionHandler(.cancel)
+        guard let url = navigationAction.request.url else { return decisionHandler(.cancel) }
+        if navigationAction.shouldPerformDownload {
+            // `<a download>`, including a file the page made itself.
+            decisionHandler(WebAddress.mayDownload(url) ? .download : .cancel)
         } else {
-            decisionHandler(allowed ? .allow : .cancel)
+            decisionHandler(WebAddress.isWebPage(url) ? .allow : .cancel)
         }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
                  decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
-        if !navigationResponse.canShowMIMEType, navigationResponse.isForMainFrame {
-            failure = .download
-            decisionHandler(.cancel)
-        } else {
-            decisionHandler(.allow)
-        }
+        let disposition = (navigationResponse.response as? HTTPURLResponse)?
+            .value(forHTTPHeaderField: "Content-Disposition")
+        let isFile = !navigationResponse.canShowMIMEType || WebAddress.isAttachment(disposition)
+        decisionHandler(isFile && navigationResponse.isForMainFrame ? .download : .allow)
     }
 
+    /// The page on show stays savable until another replaces it: a link
+    /// may turn into a download and leave it where it was.
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        hasPage = false
         failure = nil
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        hasPage = false
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -198,9 +211,11 @@ import WebKit
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        hasPage = false
         fail(Self.failure(for: error))
     }
 
+    /// Nothing replaced the page on show; what was asked for says why.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
                  withError error: any Error) {
         fail(Self.failure(for: error))
@@ -216,7 +231,6 @@ import WebKit
     }
 
     private func fail(_ failure: Failure?) {
-        hasPage = false
         refresh()
         // Stopping a load, or the cancelled download, is not a failure to say.
         if let failure, self.failure == nil { self.failure = failure }
@@ -229,7 +243,7 @@ import WebKit
         if error.domain == NSURLErrorDomain, error.code == NSURLErrorAppTransportSecurityRequiresSecureConnection {
             return .notSecure
         }
-        // WebKit's "frame load interrupted", which a cancelled download gives.
+        // WebKit's "frame load interrupted": a link that became a download.
         if error.domain == "WebKitErrorDomain", error.code == 102 { return nil }
         return .other(error.localizedDescription)
     }

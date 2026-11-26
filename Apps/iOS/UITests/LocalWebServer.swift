@@ -9,6 +9,12 @@ final class LocalWebServer: @unchecked Sendable {
     struct Page {
         let type: String
         let body: Data
+        /// More response headers, such as `Content-Disposition`.
+        var headers: [String: String] = [:]
+        /// Sent in this many pieces, `pause` apart, after a `Content-Length`
+        /// that gives the whole size: a download that takes its time.
+        var pieces = 1
+        var pause: TimeInterval = 0
     }
 
     private let listener: NWListener
@@ -56,9 +62,29 @@ final class LocalWebServer: @unchecked Sendable {
             let body = page?.body ?? Data("Not found".utf8)
             var head = "HTTP/1.1 \(page == nil ? "404 Not Found" : "200 OK")\r\n"
             head += "Content-Type: \(page?.type ?? "text/plain")\r\n"
+            for (name, value) in page?.headers ?? [:] { head += "\(name): \(value)\r\n" }
             head += "Content-Length: \(body.count)\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"
-            connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+            let pieces = max(page?.pieces ?? 1, 1)
+            guard pieces > 1, let pause = page?.pause else {
+                return connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+            }
+            connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
+            self.send(body, in: pieces, pause: pause, over: connection, from: 0)
         }
+    }
+
+    /// The body piece by piece, each `pause` after the last.
+    private func send(_ body: Data, in pieces: Int, pause: TimeInterval, over connection: NWConnection, from piece: Int) {
+        let size = (body.count + pieces - 1) / pieces
+        let start = piece * size
+        guard start < body.count else { return connection.cancel() }
+        let chunk = body.subdata(in: start..<min(start + size, body.count))
+        connection.send(content: chunk, completion: .contentProcessed { [weak self] error in
+            guard error == nil, let self else { return connection.cancel() }
+            self.queue.asyncAfter(deadline: .now() + pause) {
+                self.send(body, in: pieces, pause: pause, over: connection, from: piece + 1)
+            }
+        })
     }
 
     /// Resumes a continuation once, whatever the listener reports after.

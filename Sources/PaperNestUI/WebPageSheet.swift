@@ -8,7 +8,8 @@ import WebKit
 /// as a PDF, its pages laid out by the print system with the page's own print
 /// styles. The pages are made while the page is on screen; the sheet then
 /// closes, and the library asks where to keep them once it has gone (two
-/// sheets cannot be asked for at once).
+/// sheets cannot be asked for at once). Files the page offers are asked about,
+/// downloaded, and added to the folder on show, listed under the page.
 struct WebPageSheet: View {
     @Bindable var library: LibraryModel
     @Environment(\.dismiss) private var dismiss
@@ -35,6 +36,13 @@ struct WebPageSheet: View {
                     if let failure = page.failure { message(for: failure) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !page.downloads.isEmpty {
+                    Divider()
+                    WebDownloadTray(page: page) { id in
+                        library.pendingOpen = id
+                        dismiss()
+                    }
+                }
             }
             .background(Theme.libraryBackground)
             .navigationTitle(page.title ?? L10n.webPageTitle)
@@ -43,9 +51,15 @@ struct WebPageSheet: View {
             .alert(L10n.webPageSaveFailed, isPresented: $saveFailed) {
                 Button(L10n.ok, role: .cancel) {}
             }
+            .modifier(DownloadQuestionAlert(page: page))
             .onChange(of: addressFocused) { _, focused in page.isEditingAddress = focused }
-            .task { addressFocused = page.url == nil }
+            .task {
+                page.library = library
+                addressFocused = page.url == nil
+            }
         }
+        // Downloads still arriving stop; files being added carry on.
+        .onDisappear { page.close() }
     }
 
     private var addressBar: some View {
@@ -123,7 +137,6 @@ struct WebPageSheet: View {
     private func message(for failure: WebPageModel.Failure) -> some View {
         let text: String = switch failure {
         case .notSecure: L10n.webPageNotSecure
-        case .download: L10n.webPageDownload
         case .blocked: L10n.webPageBlocked
         case .other(let words): words
         }
@@ -143,7 +156,7 @@ struct WebPageSheet: View {
             } label: {
                 if isSaving { ProgressView() } else { Text(L10n.webPageSave) }
             }
-            .disabled(!page.hasPage || page.isLoading || isSaving)
+            .disabled(!page.hasPage || page.isLoading || isSaving || page.failure != nil)
             .accessibilityIdentifier("web-save")
         }
         ToolbarItemGroup(placement: .bottomBar) {
@@ -170,6 +183,23 @@ struct WebPageSheet: View {
         }
         library.pendingWebPage = LibraryModel.PendingWebPage(pdf: pdf, name: page.documentName)
         dismiss()
+    }
+}
+
+/// "Download “report.zip”?", before anything is kept.
+private struct DownloadQuestionAlert: ViewModifier {
+    let page: WebPageModel
+
+    func body(content: Content) -> some View {
+        content.alert(page.question.map { L10n.webDownloadAsk($0.name) } ?? "",
+                      isPresented: Binding(get: { page.question != nil }, set: { if !$0 { page.answer(false) } }),
+                      presenting: page.question) { _ in
+            Button(L10n.webDownloadConfirm) { page.answer(true) }
+                .accessibilityIdentifier("web-download-confirm")
+            Button(L10n.cancel, role: .cancel) { page.answer(false) }
+        } message: { _ in
+            Text(L10n.webDownloadAskMessage)
+        }
     }
 }
 

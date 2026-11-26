@@ -1724,7 +1724,7 @@
 "webPage.saveFailed" = "The page couldn’t be saved as a PDF.";
 "webPage.failed" = "Couldn’t Open the Page";
 "webPage.notSecure" = "PaperNest opens secure (https) pages only.";
-"webPage.download" = "This link is a file to download. PaperNest can’t download files from the web yet.";
+"webPage.download" = "Downloads";
 "webPage.blocked" = "This address can’t be opened.";
 "webPage.back" = "Back";
 "webPage.forward" = "Forward";
@@ -1738,3 +1738,19 @@
 "callout.place" = "Tap the spot the callout points to.";
 "callout.point" = "Callout Point";
 "callout.pointHint" = "Drag to move where the callout points.";
+
+/* Web downloads */
+"webDownload.ask" = "Download “%@”?";
+"webDownload.askMessage" = "It’s added to the library, in the folder on show. Cancel keeps nothing.";
+"webDownload.confirm" = "Download";
+"webDownload.progress" = "%1$@ of %2$@";
+"webDownload.adding" = "Adding to the library…";
+"webDownload.savedIn" = "Saved in “%@”";
+"webDownload.savedLibrary" = "Saved in the library";
+"webDownload.password" = "Needs its password: close this page to enter it.";
+"webDownload.failed" = "Couldn’t be downloaded";
+"webDownload.notAdded" = "Couldn’t be added to the library";
+"webDownload.cancelled" = "Cancelled";
+"webDownload.cancel" = "Cancel Download";
+"webDownload.open" = "Open";
+"webDownload.untitled" = "Download";

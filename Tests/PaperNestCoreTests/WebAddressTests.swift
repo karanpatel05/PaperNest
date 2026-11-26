@@ -48,4 +48,43 @@ import Testing
         let long = String(repeating: "A", count: 300)
         #expect(WebAddress.documentName(title: long, url: url)?.count == 120)
     }
+
+    @Test func downloadsMayComeFromPagesAndWhatThePageMakes() throws {
+        for link in ["https://example.com/a.zip", "http://localhost:5/x", "blob:https://example.com/1234",
+                     "data:text/plain,hello"] {
+            #expect(WebAddress.mayDownload(try #require(URL(string: link))), "\(link) refused")
+        }
+        for link in ["file:///etc/hosts", "javascript:void(0)", "mailto:a@b.com", "myapp://x"] {
+            #expect(!WebAddress.mayDownload(try #require(URL(string: link))), "\(link) allowed")
+        }
+        // Still never followed as pages.
+        #expect(!WebAddress.isWebPage(try #require(URL(string: "blob:https://example.com/1234"))))
+        #expect(!WebAddress.isWebPage(try #require(URL(string: "data:text/plain,hello"))))
+    }
+
+    @Test func anAttachmentIsSavedNotShown() {
+        #expect(WebAddress.isAttachment("attachment"))
+        #expect(WebAddress.isAttachment("Attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf"))
+        #expect(WebAddress.isAttachment("  ATTACHMENT ;filename=\"a.txt\""))
+        #expect(!WebAddress.isAttachment("inline"))
+        #expect(!WebAddress.isAttachment("inline; filename=attachment.txt"))
+        #expect(!WebAddress.isAttachment(nil))
+        #expect(!WebAddress.isAttachment(""))
+    }
+
+    /// A server's suggested name cannot climb out of the folder, hide
+    /// itself, carry control characters or run on for ever.
+    @Test func aDownloadedFileGetsASafeName() {
+        #expect(WebAddress.downloadFilename("report.zip") == "report.zip")
+        #expect(WebAddress.downloadFilename("../../etc/passwd") == "passwd")
+        #expect(WebAddress.downloadFilename("C:\\Users\\me\\notes.txt") == "notes.txt")
+        #expect(WebAddress.downloadFilename(".hidden") == "hidden")
+        #expect(WebAddress.downloadFilename("..") == nil)
+        #expect(WebAddress.downloadFilename("  ") == nil)
+        #expect(WebAddress.downloadFilename("") == nil)
+        #expect(WebAddress.downloadFilename("bad\u{0}na\u{7}me\n.pdf") == "badname.pdf")
+        let long = String(repeating: "x", count: 300) + ".pdf"
+        let kept = WebAddress.downloadFilename(long)
+        #expect(kept?.count == 120 && kept?.hasSuffix(".pdf") == true)
+    }
 }
