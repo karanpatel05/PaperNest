@@ -51,15 +51,17 @@ public struct PageRenderer: Sendable {
     /// it is editing over the page itself.
     /// `annotations` picks which of a PDF page's annotations are drawn:
     /// `.screen` to show the page, `.paper` for a picture that leaves the app.
+    /// `layerView` draws a PDF page with the layers chosen on screen
+    /// (`showLayers`); 0, the default, draws them as the file has them.
     public func renderImage(_ page: Page, pixelsPerPoint: CGFloat, includingInk: Bool = true,
                             excludingObjectIDs: Set<PageObjectID> = [],
                             annotations use: PageAnnotations.Use = .screen,
-                            includingTape: Bool = true) async throws -> CGImage {
+                            includingTape: Bool = true, layerView: Int = 0) async throws -> CGImage {
         let size = page.geometry.pageSize
         let width = max(1, Int((size.width * pixelsPerPoint).rounded()))
         let height = max(1, Int((size.height * pixelsPerPoint).rounded()))
         guard width * height <= Self.maxPixelCount else { throw RenderError.outputTooLarge }
-        let source = try await prepareSource(for: page, pixelsPerPoint: pixelsPerPoint, annotations: use)
+        let source = try await prepareSource(for: page, pixelsPerPoint: pixelsPerPoint, annotations: use, layerView: layerView)
         let layers = try await layers(for: page, pixelsPerPoint: pixelsPerPoint, includingInk: includingInk,
                                       excludingObjectIDs: excludingObjectIDs, includingTape: includingTape)
         return try Self.bitmap(width: width, height: height) { ctx in
@@ -101,10 +103,19 @@ public struct PageRenderer: Sendable {
 
     /// Renders with the longer page edge at `maxPixelSize` pixels.
     public func renderThumbnail(_ page: Page, maxPixelSize: CGFloat, includingInk: Bool = true,
-                            excludingObjectIDs: Set<PageObjectID> = []) async throws -> CGImage {
+                            excludingObjectIDs: Set<PageObjectID> = [], layerView: Int = 0) async throws -> CGImage {
         let size = page.geometry.pageSize
         return try await renderImage(page, pixelsPerPoint: maxPixelSize / max(size.width, size.height), includingInk: includingInk,
-                                     excludingObjectIDs: excludingObjectIDs)
+                                     excludingObjectIDs: excludingObjectIDs, layerView: layerView)
+    }
+
+    /// Draws `asset`'s pages, wherever a render asks for `view`, from `data`:
+    /// a copy of the PDF showing the layers someone chose (`PDFLayers`).
+    /// Nil puts the file's own layers back. Only a render that names the
+    /// view draws from it; exports, prints, OCR and redaction read the
+    /// original.
+    public func showLayers(_ data: Data?, for asset: AssetID, view: Int) async {
+        await cache.setLayerView(data.map { (view, $0) }, for: asset)
     }
 
     /// The page's recognized text, but only when it still describes the page:
@@ -270,7 +281,8 @@ public struct PageRenderer: Sendable {
     /// printed or redrawn into an exported file (`PageAnnotations.Use`).
     public func prepareSource(for page: Page, pixelsPerPoint: CGFloat,
                               rasterizingPDFPages: Bool = false,
-                              annotations use: PageAnnotations.Use = .screen) async throws -> PreparedSource {
+                              annotations use: PageAnnotations.Use = .screen,
+                              layerView: Int = 0) async throws -> PreparedSource {
         switch page.content {
         case .template(let template):
             return .template(template)
@@ -279,7 +291,7 @@ public struct PageRenderer: Sendable {
             let image = try await cache.uprightImage(assetID, maxPixelSize: needed, store: store)
             return .image(ImageAdjustments.apply(page.transform, to: image), covering: CGRect(origin: .zero, size: page.sourceSize))
         case .pdfPage(let assetID, let index):
-            let data = try await cache.pdfData(assetID, store: store)
+            let data = try await cache.pdfData(assetID, store: store, layerView: layerView)
             guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
                   index + 1 <= document.numberOfPages else { throw RenderError.sourceDamaged }
             let marks = PageAnnotations.load(from: data, document: document, pageNumber: index + 1, use: use,
@@ -788,6 +800,9 @@ actor SourceCache {
     private let capacity: Int
     private var images: [ImageKey: CGImage] = [:]
     private var pdfs: [AssetID: Data] = [:]
+    /// Copies showing the layers chosen on screen, kept apart from the LRU:
+    /// one per asset, for as long as its document is open.
+    private var layerViews: [AssetID: (view: Int, data: Data)] = [:]
     private var order: [AnyHashable] = []
 
     init(capacity: Int) {
@@ -814,6 +829,17 @@ actor SourceCache {
         images[key] = image
         touch(key)
         return image
+    }
+
+    func setLayerView(_ view: (Int, Data)?, for asset: AssetID) {
+        layerViews[asset] = view
+    }
+
+    /// The asset's PDF, or its copy for `layerView` when that is the view
+    /// it was given.
+    func pdfData(_ asset: AssetID, store: LibraryStore, layerView: Int) async throws -> Data {
+        if layerView != 0, let shown = layerViews[asset], shown.view == layerView { return shown.data }
+        return try await pdfData(asset, store: store)
     }
 
     func pdfData(_ asset: AssetID, store: LibraryStore) async throws -> Data {

@@ -1761,3 +1761,15 @@
 "archival.restricted" = "El autor de este PDF limitó la impresión o la copia, algo que una copia de archivo no puede conservar.";
 "archival.notPossible" = "Una copia de archivo no puede tener contraseña ni límites para lectores. Desactívalos o exporta un PDF normal.";
 "archival.checkFailed" = "La copia de archivo no pasó su propia comprobación, así que no se guardó. Prueba con un PDF normal.";
+
+/* PDF layers */
+"layers.title" = "Capas";
+"layers.empty" = "No hay capas";
+"layers.empty.detail" = "Los PDF de este documento no tienen capas que mostrar u ocultar.";
+"layers.missing" = "Algunos archivos de este documento no están en este dispositivo, así que no se pueden listar sus capas.";
+"layers.unnamed" = "Capa %d";
+"layers.locked" = "Bloqueada";
+"layers.reset" = "Mostrar como en el archivo";
+"layers.cannotChange" = "Este PDF está protegido o no se puede leer entero, así que sus capas no se pueden mostrar ni ocultar aquí.";
+"layers.failed" = "No se pudo hacer ese cambio.";
+"layers.note" = "Las capas se muestran u ocultan solo en pantalla, mientras este documento está abierto. Las exportaciones e impresiones las muestran como en el archivo.";

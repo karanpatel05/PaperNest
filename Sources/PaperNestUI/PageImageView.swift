@@ -42,8 +42,13 @@ struct PageImageView: View {
     private var pageSize: CGSize { page.geometry.pageSize }
 
     private var loadKey: ThumbnailCache.Key {
-        ThumbnailCache.Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs)
+        ThumbnailCache.Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs,
+                           layerView: layerView)
     }
+
+    /// The layers chosen on screen for the page's PDF; observed, so a
+    /// choice redraws the page.
+    private var layerView: Int { session.layerViews.view(for: page) }
 
     var body: some View {
         ZStack {
@@ -85,14 +90,17 @@ struct PageImageView: View {
 
     private func load() async {
         let requestKey = loadKey
-        if let cached = session.thumbnails.cached(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs) {
+        if let cached = session.thumbnails.cached(page, pixelSize: pixelSize, includesInk: includesInk,
+                                                  excludingObjectIDs: excludingObjectIDs, layerView: requestKey.layerView) {
             image = cached
             failure = nil
             return
         }
         guard let renderer = session.environment?.renderer else { return }
         do {
-            let rendered = try await session.thumbnails.image(for: page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs, renderer: renderer)
+            let rendered = try await session.thumbnails.image(for: page, pixelSize: pixelSize, includesInk: includesInk,
+                                                              excludingObjectIDs: excludingObjectIDs,
+                                                              layerView: requestKey.layerView, renderer: renderer)
             try Task.checkCancellation()
             guard requestKey == loadKey else { return }
             image = rendered

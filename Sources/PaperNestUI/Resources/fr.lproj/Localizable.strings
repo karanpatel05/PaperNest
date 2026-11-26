@@ -1761,3 +1761,15 @@
 "archival.restricted" = "L’auteur de ce PDF a limité l’impression ou la copie, ce qu’une copie d’archivage ne peut pas conserver.";
 "archival.notPossible" = "Une copie d’archivage ne peut avoir ni mot de passe ni limites pour les lecteurs. Désactivez-les, ou exportez un PDF ordinaire.";
 "archival.checkFailed" = "La copie d’archivage n’a pas passé sa propre vérification, elle n’a donc pas été enregistrée. Essayez un PDF ordinaire.";
+
+/* PDF layers */
+"layers.title" = "Calques";
+"layers.empty" = "Aucun calque";
+"layers.empty.detail" = "Les PDF de ce document n’ont pas de calques à afficher ou masquer.";
+"layers.missing" = "Certains fichiers de ce document ne sont pas sur cet appareil, leurs calques ne peuvent donc pas être listés.";
+"layers.unnamed" = "Calque %d";
+"layers.locked" = "Verrouillé";
+"layers.reset" = "Afficher comme dans le fichier";
+"layers.cannotChange" = "Ce PDF est protégé ou ne peut pas être lu en entier, ses calques ne peuvent donc pas être affichés ou masqués ici.";
+"layers.failed" = "Ce changement n’a pas pu être fait.";
+"layers.note" = "Les calques sont affichés ou masqués à l’écran seulement, tant que ce document est ouvert. Les exports et impressions les montrent comme dans le fichier.";

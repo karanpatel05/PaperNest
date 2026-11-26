@@ -1100,3 +1100,140 @@ extension SyntheticDocuments {
         return data as Data
     }
 }
+
+// MARK: - Layered PDFs
+
+/// How a synthetic layered PDF keeps its layer view (`/OCProperties /D`).
+public enum SyntheticLayerLayout: CaseIterable, Sendable {
+    /// Layer properties and view written straight into the catalog.
+    case direct
+    /// The layer properties an object of their own.
+    case indirectProperties
+    /// The view an object of its own.
+    case indirectView
+    /// Catalog, page tree and layers packed in a compressed object stream,
+    /// found through a cross-reference stream with a PNG predictor, and an
+    /// update after it that renames a layer.
+    case objectStreams
+}
+
+extension SyntheticDocuments {
+    /// The layers of `layeredPDF`, in its `/OCGs` order, each filling a
+    /// square of its own colour on a light grey page 300 × 100 points.
+    public static let layerNames = ["Walls", "Câblage", "Notes"]
+
+    /// A page with three layers: Walls (red, left), Câblage (green, middle,
+    /// hidden by default, named in UTF-16) and Notes (blue, right, locked,
+    /// under a label). `/Order` is Walls, [Câblage], [(Extras) Notes].
+    /// With `.objectStreams` the last layer is renamed "Notes 2" by an
+    /// update appended to the file.
+    public static func layeredPDF(_ layout: SyntheticLayerLayout = .direct) -> Data {
+        func flate(_ data: Data) -> Data {
+            let raw = (try? (data as NSData).compressed(using: .zlib) as Data) ?? Data()
+            var a: UInt32 = 1, b: UInt32 = 0
+            for byte in data { a = (a + UInt32(byte)) % 65_521; b = (b + a) % 65_521 }
+            var out = Data([0x78, 0x9C])
+            out.append(raw)
+            out.append(contentsOf: withUnsafeBytes(of: ((b << 16) | a).bigEndian, Array.init))
+            return out
+        }
+        func hex(_ text: String) -> String { "<FEFF" + text.utf16.map { String(format: "%04X", $0) }.joined() + ">" }
+        let content = """
+        0.9 g 0 0 300 100 re f
+        /OC /L0 BDC 1 0 0 rg 10 10 80 80 re f EMC
+        /OC /L1 BDC 0 1 0 rg 110 10 80 80 re f EMC
+        /OC /L2 BDC 0 0 1 rg 210 10 80 80 re f EMC
+
+        """
+        // Objects: 1 catalog, 2 pages, 3 page, 4 content, 5–7 layers,
+        // 8 layer properties or view when on their own.
+        let view = "<< /Order [5 0 R [6 0 R] [(Extras) 7 0 R]] /OFF [6 0 R] /Locked [7 0 R] /AS [<< /Event /View /Category [/View] /OCGs [5 0 R 6 0 R 7 0 R] >>] >>"
+        let properties: (String) -> String = { "<< /OCGs [5 0 R 6 0 R 7 0 R] /D \($0) >>" }
+        var bodies: [Int: String] = [
+            2: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Properties << /L0 5 0 R /L1 6 0 R /L2 7 0 R >> >> >>",
+            5: "<< /Type /OCG /Name (Walls) >>",
+            6: "<< /Type /OCG /Name \(hex("Câblage")) >>",
+            7: "<< /Type /OCG /Name (Notes) >>",
+        ]
+        switch layout {
+        case .direct, .objectStreams:
+            bodies[1] = "<< /Type /Catalog /Pages 2 0 R /OCProperties \(properties(view)) >>"
+        case .indirectProperties:
+            bodies[1] = "<< /Type /Catalog /Pages 2 0 R /OCProperties 8 0 R >>"
+            bodies[8] = properties(view)
+        case .indirectView:
+            bodies[1] = "<< /Type /Catalog /Pages 2 0 R /OCProperties \(properties("8 0 R")) >>"
+            bodies[8] = view
+        }
+        let stream = flate(Data(content.utf8))
+        var out = Data("%PDF-1.5\n%\u{E2}\u{E3}\u{CF}\u{D3}\n".utf8)
+        var offsets: [Int: Int] = [:]
+        func write(_ number: Int, _ body: Data) {
+            offsets[number] = out.count
+            out.append(Data("\(number) 0 obj\n".utf8)); out.append(body); out.append(Data("\nendobj\n".utf8))
+        }
+        let contentObject = Data("<< /Length \(stream.count) /Filter /FlateDecode >>\nstream\n".utf8) + stream + Data("\nendstream".utf8)
+
+        guard layout == .objectStreams else {
+            for number in bodies.keys.sorted() { write(number, Data(bodies[number]!.utf8)) }
+            write(4, contentObject)
+            let section = out.count
+            let count = (offsets.keys.max() ?? 0) + 1
+            var table = "xref\n0 \(count)\n0000000000 65535 f \n"
+            for number in 1..<count { table += String(format: "%010d 00000 n \n", offsets[number] ?? 0) }
+            table += "trailer\n<< /Size \(count) /Root 1 0 R >>\nstartxref\n\(section)\n%%EOF\n"
+            out.append(Data(table.utf8))
+            return out
+        }
+
+        // 1, 2, 5, 6 and 7 packed in object stream 8; 3 and 4 on their own;
+        // the cross-reference stream is 9, with a PNG Up predictor.
+        let packed = [1, 2, 5, 6, 7]
+        var header = "", body = ""
+        for number in packed {
+            header += "\(number) \(body.utf8.count) "
+            body += bodies[number]! + "\n"
+        }
+        let objectStream = flate(Data((header + body).utf8))
+        write(3, Data(bodies[3]!.utf8))
+        write(4, contentObject)
+        write(8, Data("<< /Type /ObjStm /N \(packed.count) /First \(header.utf8.count) /Length \(objectStream.count) /Filter /FlateDecode >>\nstream\n".utf8)
+              + objectStream + Data("\nendstream".utf8))
+        func row(_ kind: UInt8, _ field: Int, _ third: Int) -> [UInt8] {
+            [kind] + withUnsafeBytes(of: UInt32(field).bigEndian, Array.init) + withUnsafeBytes(of: UInt16(third).bigEndian, Array.init)
+        }
+        func predicted(_ rows: [[UInt8]]) -> Data {
+            var previous = [UInt8](repeating: 0, count: 7), data = Data()
+            for row in rows {
+                data.append(2)
+                data.append(contentsOf: zip(row, previous).map { $0 &- $1 })
+                previous = row
+            }
+            return flate(data)
+        }
+        func crossReference(_ number: Int, _ rows: [[UInt8]], index: [Int], size: Int, previous: Int?) {
+            let section = out.count
+            let data = predicted(rows)
+            var dictionary = "<< /Type /XRef /Size \(size) /W [1 4 2] /Index [\(index.map(String.init).joined(separator: " "))] /Root 1 0 R"
+            dictionary += " /ID [<0123456789ABCDEF0123456789ABCDEF> <0123456789ABCDEF0123456789ABCDEF>]"
+            if let previous { dictionary += " /Prev \(previous)" }
+            dictionary += " /Filter /FlateDecode /DecodeParms << /Columns 7 /Predictor 12 >> /Length \(data.count) >>"
+            out.append(Data("\(number) 0 obj\n\(dictionary)\nstream\n".utf8)); out.append(data)
+            out.append(Data("\nendstream\nendobj\nstartxref\n\(section)\n%%EOF\n".utf8))
+        }
+        let first = out.count
+        var rows: [[UInt8]] = [row(0, 0, 65535)]
+        for number in 1...9 {
+            if let index = packed.firstIndex(of: number) { rows.append(row(2, 8, index)) }
+            else if number == 9 { rows.append(row(1, first, 0)) }
+            else { rows.append(row(1, offsets[number]!, 0)) }
+        }
+        crossReference(9, rows, index: [0, 10], size: 10, previous: nil)
+        // The update: layer 7 renamed, written on its own.
+        write(7, Data("<< /Type /OCG /Name (Notes 2) >>".utf8))
+        let second = out.count
+        crossReference(10, [row(1, offsets[7]!, 0), row(1, second, 0)], index: [7, 1, 10, 1], size: 11, previous: first)
+        return out
+    }
+}

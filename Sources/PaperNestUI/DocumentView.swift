@@ -55,6 +55,7 @@ struct DocumentView: View {
     @State private var isShowingOutline = false
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
+    @State private var isShowingLayers = false
     /// The digital signatures in this document's PDFs, checked.
     @State private var isShowingSignatures = false
     /// The blanks of a form printed flat, outlined to be filled in.
@@ -389,6 +390,10 @@ struct DocumentView: View {
             }
             .onDisappear {
                 readAloud.stop()
+                // The files' own layers again: a choice lasts while the document is open.
+                model.session.layerViews.reset(model.pages.compactMap {
+                    if case .pdfPage(let asset, _) = $0.content { asset } else { nil }
+                }, renderer: model.session.environment?.renderer)
                 Task { await textSession.commitAndFlush(undoManager: undoManager) }
                 if editingGuard.owner == editingOwner {
                     editingGuard.owner = nil
@@ -559,6 +564,7 @@ struct DocumentView: View {
     private func documentSheets<Content: View>(_ content: Content) -> some View {
         content
             .sheet(isPresented: $isShowingAttachments) { PDFAttachmentsSheet(model: model) }
+            .sheet(isPresented: $isShowingLayers) { PDFLayersSheet(model: model) }
             .sheet(isPresented: $isShowingSignatures) { PDFSignaturesSheet(model: model) }
     }
 
@@ -1131,7 +1137,7 @@ struct DocumentView: View {
             || isShowingCrop || isShowingFilePicker || isShowingPDFForm || isShowingPageOrganizer
             || isShowingExport || isShowingAdjustments || isShowingOutline || isShowingImagePicker
             || isShowingPhotoPicker || isShowingCompress || isShowingOCR || isShowingRedact || isShowingCompare || isShowingDetails || isShowingCleanup
-            || isShowingAttachments || isShowingSignatures
+            || isShowingAttachments || isShowingSignatures || isShowingLayers
         #if os(iOS)
         presenting = presenting || cameraPurpose != nil || photoCameraPage != nil
         #endif
@@ -1252,6 +1258,7 @@ struct DocumentView: View {
             .disabled(model.pages.isEmpty)
             .accessibilityIdentifier("utilities-compare")
             attachmentsButton
+            layersButton
             signaturesButton
             Button { finishThen { isShowingDetails = true } } label: {
                 Label(L10n.detailsExtract, systemImage: "doc.text.magnifyingglass")
@@ -1620,6 +1627,7 @@ struct DocumentView: View {
             Divider()
             outlineButton
             attachmentsButton
+            layersButton
             signaturesButton
             deleteButton
         } label: {
@@ -1815,6 +1823,14 @@ struct DocumentView: View {
         .accessibilityIdentifier("utilities-attachments")
     }
 
+    private var layersButton: some View {
+        Button { finishThen { isShowingLayers = true } } label: {
+            Label(L10n.layersTitle, systemImage: "square.3.layers.3d")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("utilities-layers")
+    }
+
     private var signaturesButton: some View {
         Button { finishThen { isShowingSignatures = true } } label: {
             Label(L10n.signaturesTitle, systemImage: "checkmark.seal")
@@ -1907,6 +1923,7 @@ struct DocumentView: View {
             Divider()
             outlineButton
             attachmentsButton
+            layersButton
             signaturesButton
             deleteButton
         } label: {

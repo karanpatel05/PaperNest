@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — PDF layers: show and hide on screen, 2026-11-26. COMMITTED in the commit that carries this line, not pushed; files free. No schema change: nothing is stored.** Document Tools → Layers lists a PDF's layers as the file arranges them; a switch redraws the pages from a copy whose layer view is rewritten in an appended update. On screen only, while the document is open; exports and prints use the file's own. Free. Details: TEST_MATRIX "PDF layers".
+
 **Claude released — archival PDF (PDF/A-2b) export, 2026-11-26. COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Export → PDF → Archival Copy (PDF/A): pages as pictures with searchable words, sRGB output intent, matching XMP; checked against the PDF/A rules the app can test before it is handed out. Not validated with veraPDF. Details: TEST_MATRIX "Archival PDF (PDF/A-2b) export".
 
 **Claude released — the web page sheet on the Mac (F8; owner: "Yes go ahead", 2026-11-26). COMMITTED in the commit that carries this line, not pushed; files free. No schema change. Adds `com.apple.security.network.client` to `Apps/Mac/PaperNest.entitlements`: the sandboxed Mac app cannot load a page without it (the iCloud variant already had it). The owner may veto this; the feature cannot work without it.** Import → Web Page… on the Mac opens the same sheet as on iPhone and iPad (address, back and forward in the toolbar, downloads asked about and added to the folder on show), as a sheet, with the page shown in a column at its printed width (A4 697 px, Letter 720 px, at print's 0.75 point a pixel), so what is seen is what is saved.

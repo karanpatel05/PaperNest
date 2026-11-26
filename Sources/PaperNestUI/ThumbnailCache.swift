@@ -21,8 +21,12 @@ final class ThumbnailCache {
         /// Whether the file's own notes are drawn: they stop being drawn
         /// when they are taken in, which leaves the revision as it was.
         let notesTakenIn: Bool
+        /// The layers chosen on screen for the page's PDF (`PDFLayerViews`):
+        /// 0 for the file's own, which leaves the revision as it was.
+        let layerView: Int
 
-        init(_ page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = []) {
+        init(_ page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = [],
+             layerView: Int = 0) {
             self.page = page.id
             revision = page.revision
             transform = page.transform
@@ -30,6 +34,7 @@ final class ThumbnailCache {
             self.includesInk = includesInk
             excludedIDs = excludingObjectIDs
             notesTakenIn = page.pdfNotesTakenIn
+            self.layerView = layerView
         }
     }
 
@@ -44,15 +49,19 @@ final class ThumbnailCache {
         return steps.first { CGFloat($0) >= pixels } ?? 4096
     }
 
-    func cached(_ page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = []) -> CGImage? {
-        let key = Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs)
+    func cached(_ page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = [],
+                layerView: Int = 0) -> CGImage? {
+        let key = Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs,
+                      layerView: layerView)
         guard let image = images[key] else { return nil }
         touch(key)
         return image
     }
 
-    func image(for page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = [], renderer: PageRenderer) async throws -> CGImage {
-        let key = Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs)
+    func image(for page: Page, pixelSize: CGFloat, includesInk: Bool = true, excludingObjectIDs: Set<PageObjectID> = [],
+               layerView: Int = 0, renderer: PageRenderer) async throws -> CGImage {
+        let key = Key(page, pixelSize: pixelSize, includesInk: includesInk, excludingObjectIDs: excludingObjectIDs,
+                      layerView: layerView)
         if let hit = images[key] {
             touch(key)
             return hit
@@ -61,7 +70,8 @@ final class ThumbnailCache {
         let image: CGImage
         do {
             try Task.checkCancellation()
-            image = try await renderer.renderThumbnail(page, maxPixelSize: CGFloat(key.pixelSize), includingInk: includesInk, excludingObjectIDs: excludingObjectIDs)
+            image = try await renderer.renderThumbnail(page, maxPixelSize: CGFloat(key.pixelSize), includingInk: includesInk,
+                                                       excludingObjectIDs: excludingObjectIDs, layerView: layerView)
             await gate.leave()
         } catch {
             await gate.leave()

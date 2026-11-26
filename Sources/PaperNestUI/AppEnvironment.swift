@@ -81,6 +81,8 @@ public final class LibrarySession {
     /// no page: what find watches to read the open document's text again.
     private(set) var handwritingEpoch = 0
     let thumbnails = ThumbnailCache()
+    /// The PDF layers shown or hidden in open documents, on screen only.
+    let layerViews = PDFLayerViews()
     /// iCloud sync for this library. Nil until the library is open. In a
     /// build made without an iCloud container it exists and reports exactly
     /// that; it never pretends.

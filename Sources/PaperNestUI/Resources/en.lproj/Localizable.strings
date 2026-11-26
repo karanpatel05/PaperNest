@@ -1761,3 +1761,15 @@
 "archival.restricted" = "This PDF’s author limited printing or copying, which an archival copy cannot keep.";
 "archival.notPossible" = "An archival copy can’t have a password or reader limits. Turn them off, or export an ordinary PDF.";
 "archival.checkFailed" = "The archival copy didn’t pass its own check, so it wasn’t saved. Try an ordinary PDF.";
+
+/* PDF layers */
+"layers.title" = "Layers";
+"layers.empty" = "No Layers";
+"layers.empty.detail" = "This document’s PDFs have no layers to show or hide.";
+"layers.missing" = "Some of this document’s files aren’t on this device, so their layers can’t be listed.";
+"layers.unnamed" = "Layer %d";
+"layers.locked" = "Locked";
+"layers.reset" = "Show as the File Has Them";
+"layers.cannotChange" = "This PDF is protected or can’t be read whole, so its layers can’t be shown or hidden here.";
+"layers.failed" = "That change couldn’t be made.";
+"layers.note" = "Layers are shown or hidden on screen only, while this document is open. Exports and prints show them as the file has them.";
