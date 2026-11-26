@@ -23,6 +23,24 @@ struct FilePreviewRequest: Identifiable {
     var list: [LibraryStore.ItemSummary] = []
 }
 
+/// The root's: the same, and also where a floating video's player comes
+/// back when picture in picture is asked to restore it. One per window root,
+/// so the restored player has one place to be shown from.
+struct RootFilePreviewPresentation: ViewModifier {
+    @Binding var request: FilePreviewRequest?
+    @Bindable var floating: FloatingVideo
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .modifier(FilePreviewPresentation(request: $request))
+            .fullScreenCover(item: $floating.restoring) { FilePreviewSheet(restoring: $0.model) }
+        #else
+        content.modifier(FilePreviewPresentation(request: $request))
+        #endif
+    }
+}
+
 /// Both library tiles and Recent use the same presentation and dismissal path.
 struct FilePreviewPresentation: ViewModifier {
     @Binding var request: FilePreviewRequest?
@@ -114,6 +132,11 @@ struct FilePreviewSheet: View {
         _model = State(initialValue: FilePreviewModel(request: request))
     }
 
+    /// A floating video's player, shown again.
+    init(restoring model: FilePreviewModel) {
+        _model = State(initialValue: model)
+    }
+
     var body: some View {
         NavigationStack {
             preview
@@ -137,10 +160,17 @@ struct FilePreviewSheet: View {
                 .sheet(isPresented: $showingDetails) {
                     FileDetailsSheet(request: FileDetailsRequest(summary: model.current), existingCopy: model.preparedCopy)
                 }
-                .task { await model.start(in: session.environment?.store) }
+                .task {
+                    // Opening another file ends a video floating meanwhile.
+                    if !model.started { session.floatingVideo.end() }
+                    await model.start(in: session.environment?.store, floating: session.floatingVideo)
+                }
+                // Floating, the player steps aside for the library.
+                .onChange(of: model.isFloating) { _, floating in if floating { dismiss() } }
         }
-        // Done, a swipe down or the window closing: nothing keeps playing.
-        .onDisappear { model.close() }
+        // Done, a swipe down or the window closing: nothing keeps playing,
+        // unless the video floats in picture in picture.
+        .onDisappear { if !model.isFloating { model.close() } }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 640, minHeight: 420, idealHeight: 560)
         #endif
@@ -177,6 +207,19 @@ struct FilePreviewSheet: View {
             }
             .accessibilityIdentifier("file-preview-info")
         }
+        #if os(iOS)
+        // A video, on a device that floats one.
+        if let pip = model.player?.pictureInPicture, model.player?.hasVideo == true {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { pip.isActive ? pip.stop() : pip.start() } label: {
+                    Label(L10n.pipButton, systemImage: pip.isActive ? "pip.exit" : "pip.enter")
+                }
+                .disabled(!pip.isPossible && !pip.isActive)
+                .accessibilityAddTraits(pip.isActive ? .isSelected : [])
+                .accessibilityIdentifier("media-pip")
+            }
+        }
+        #endif
         // Audio and video only, on a system that can transcribe.
         if model.player != nil, Transcription.systemSupportsTranscription {
             ToolbarItem(placement: .cancellationAction) {

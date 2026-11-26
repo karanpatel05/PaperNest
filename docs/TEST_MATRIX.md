@@ -1,3 +1,37 @@
+## 2026-11-25 — Picture in picture for video (Claude, F7b; iOS and iPadOS)
+
+Owner: "Go ahead" (the last F7b piece after playlists). A video stopped being seen the moment the player closed or the person left the app.
+
+**What it does**
+- **Picture in Picture** in the player's toolbar (beside Info and Transcript; « Image dans l’image », "Imagen dentro de imagen", Apple's own names, read from the iOS 26.5 runtime's AVKit strings) floats the video in the system's window. Shown only for a video on a device that has picture in picture, and dimmed until the system says it could start. It also starts by itself when the person leaves the app while a video plays.
+- **The player steps aside** once it has started, so the library and documents can be used with the video floating. The window's **Restore** brings the player back, with the same preview, at the time reached. While it floats, a player still on screen shows "This video is playing in Picture in Picture." where the picture was.
+- **Closing the window stops the video**, its place kept as when Done is pressed. **Opening another file ends it.** **A list goes on in the window**: the next video plays there; reaching a recording with no picture brings the player back with it.
+- **If the player cannot come back** (another sheet is in the way), the system is told so after 3 s and the video stops, rather than play with nothing to show it.
+- **Not on the Mac yet.** No schema change.
+
+**How**
+- `MediaPlayback` owns one `AVPlayerLayer` (iOS). The video view hosts it, moving it to whichever view is newest (the cover's or the transcript's), and reports once it is in a window with a size. `PictureInPicture` wraps `AVPictureInPictureController`, made from that layer once a video has been on screen. Between recordings the old item stays, paused, until the next replaces it, because emptying the player would close the window.
+- `FloatingVideo`, one per `LibrarySession`, keeps the preview while its player is off screen. `RootFilePreviewPresentation` replaces the root's preview presentation in `RootView` (same line count) and shows the player again from there. The system's restore is answered once: true when the video view is back in a window, or false after the timeout.
+- **Found on the iPad Simulator and fixed:** as the player steps aside, its video view moves between windows. At first that was taken for the player coming back, the holder let go, and the sheet's disappearance closed the preview: the video stopped as it began to float. Now only a restore the system is waiting for counts.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `c551ce3` plus this slice.
+
+| Check | Result |
+|---|---|
+| **Probe:** `AVPictureInPictureController.isPictureInPictureSupported()` in the UI test runner | **iPhone 17 Pro Simulator: false. iPad Pro 13 (M5) Simulator: true.** So everything below except the button's absence was tested on the iPad Simulator. |
+| New `FloatingVideoTests` (7, UI module, real previews of imported audio) | **Pass.** Floated, it is kept and not closed; restore asks the root to show it and answers only when the video is on screen, once (a second "shown" and a later stop change nothing). The video view moving while floating is not taken for the player coming back. The window closed: the preview is closed. A restore whose player never shows (200 ms timeout here): answered false once, the preview closed, and the request to show it taken back. A second floating video closes the first. Brought back (sound alone, or one that will not open): shown without the system asking, no longer floating, and the window's later stop closes nothing; a restore asked after that is refused at once. A preview reports whether it floats. |
+| **Mutations** (each restored) | Counting any move of the video view as the player coming back: `theVideoViewMovingIsNotThePlayerComingBack` fails. Not stopping when the window is closed: `closingItsWindowStopsIt` fails. A second float keeping the first: `anotherFloatingVideoReplacesIt` fails. Clearing the request to show the player on timeout was not caught, because `end()` clears it too; the duplicate line was removed. |
+| New iOS UI tests `PictureInPictureUITests` (8), iPad Pro 13 (M5) `046CA563`, through the system's own window (springboard's `PIP-SBInteractionPassThroughView`, its "Restore fullscreen", "Close Picture in Picture" and "Play") | **All 8 passed in three runs.** *Float and restore:* the window appears, the player steps aside, the library row under it can be tapped; Restore brings back "Harbour clip" playing ("Pause"), at least 3 s on, the window and the placeholder gone. *Close:* the window closes, the player does not come back, the library keeps the place it was closed at (≥ 7 s) and 12 s later it has not moved (still playing unseen, it would have written again within 10 s); reopened, it says where it was picked up. *Leaving the app* while it plays: the window appears by itself; back in the app, Restore brings the player back. *A list:* a 20 s video floated, then played from the window: after 26 s the window is still there, and Restore shows the 60 s one that followed it, playing. *Sound alone next:* the player comes back by itself with the recording, playing, and the window goes. *Another file opened* while one floats: the window goes. *French and Spanish:* the button reads « Image dans l’image » and "Imagen dentro de imagen". Screenshots looked at: the player's toolbar, the video floating over Home, and the player restored with its picture. |
+| Same suite, iPhone 17 Pro | **Passed.** The player opens with no Picture in Picture button (the Simulator has none); the other seven skip as iPad-only. |
+| `MediaPlayerUITests` (5), `PlaylistUITests` (4), `TranscriptUITests` (5), iPhone 17 Pro and iPad Pro 13 (M5) `046CA563`; `PhotosVideoUITests` (4), iPhone 17 Pro and iPad Pro 13 (M5) `6528AE8B` | **All passed.** |
+| `./scripts/test.sh`, whole suite | **2,158 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** Picture in picture is iOS-only; the Mac player is unchanged apart from the video view's signature. |
+| **Test-writing notes** | A tap in the app waits for the app to settle, which it does not while a video plays (measured: up to 10 s late), so the tests that depend on timing float the video paused and start it from the window's own Play. A paused window shows its buttons already; a tap would hide them. |
+
+**Not verified:** a real iPhone or iPad (picture in picture, its automatic start, restore from another app, and the toolbar's width on a phone with four buttons); VoiceOver; restore while another sheet is open (the 3 s fallback is tested on the Mac, not seen on a device); the Mac (no picture in picture there yet).
+
 ## 2026-11-25 — Find options: Match Case and Whole Words (Claude)
 
 Owner's Acrobat list, "Go ahead with it please" (2026-11-25): Acrobat's find options. The find bar's field has an options menu with **Match Case** (capitals and small letters as typed; accents and letter width still do not count) and **Whole Words** (not the same letters inside a longer word). Either narrows the count as soon as it is chosen; the icon fills in and turns purple while one is on, and VoiceOver hears which. They stay while the document is open. No schema change.

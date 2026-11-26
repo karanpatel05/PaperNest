@@ -21,6 +21,9 @@ import UniformTypeIdentifiers
 ///
 /// Playing a list, the same player opens each recording in turn, so the
 /// sound and the lock screen's controls are not given up between them.
+///
+/// On iOS the picture is one layer the player owns (`playerLayer`), which
+/// the video view shows and picture in picture floats.
 @MainActor @Observable final class MediaPlayback {
     enum Opening {
         /// It plays.
@@ -83,6 +86,16 @@ import UniformTypeIdentifiers
     /// The item's name, for when the file carries no title of its own.
     @ObservationIgnored private var itemName: String?
     #if os(iOS)
+    /// The picture: shown by the video view, floated by picture in picture.
+    @ObservationIgnored let playerLayer = AVPlayerLayer()
+    /// Picture in picture, made once the layer has been on screen with a
+    /// video, on a device that has it.
+    private(set) var pictureInPicture: PictureInPicture?
+    /// The video view has put the layer in a window.
+    @ObservationIgnored var onVideoShown: (() -> Void)?
+    /// The last file's copy, kept while picture in picture still shows its
+    /// item, until the next file replaces it.
+    @ObservationIgnored private var retiredCopy: PreparedFileCopy?
     @ObservationIgnored private var holdsAudio = false
     @ObservationIgnored private var heldMode: AVAudioSession.Mode?
     /// Audio-session calls can block; they are made off the main thread, in
@@ -91,6 +104,27 @@ import UniformTypeIdentifiers
     #endif
 
     var isAtEnd: Bool { duration > 0 && elapsed >= duration - 0.05 }
+
+    /// The video floats in picture in picture.
+    var isPictureInPictureActive: Bool {
+        #if os(iOS)
+        pictureInPicture?.isActive ?? false
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    /// The video view has put the layer in a window: picture in picture can
+    /// be made from it now, and a player shown again has its video back.
+    func videoIsOnScreen() {
+        playerLayer.player = player
+        if pictureInPicture == nil, hasVideo {
+            pictureInPicture = PictureInPicture(layer: playerLayer)
+        }
+        onVideoShown?()
+    }
+    #endif
 
     /// Finds the file and gets it ready to play, streaming the stored file
     /// when its type allows it, at the place it was left if there is one.
@@ -145,7 +179,15 @@ import UniformTypeIdentifiers
         keepPosition()
         unwatch()
         player.pause()
-        player.replaceCurrentItem(with: nil)
+        if isPictureInPictureActive {
+            // Emptying the player would close the floating window; the old
+            // item stays, paused, until the next one replaces it.
+            #if os(iOS)
+            if let copy { retiredCopy = copy }
+            #endif
+        } else {
+            player.replaceCurrentItem(with: nil)
+        }
         copy = nil
         source = nil
         duration = 0
@@ -214,6 +256,9 @@ import UniformTypeIdentifiers
         self.source = source
         let item = AVPlayerItem(asset: asset)
         player.replaceCurrentItem(with: item)
+        #if os(iOS)
+        retiredCopy = nil
+        #endif
         watch(item)
         nowPlaying.update()
         return true
@@ -312,6 +357,13 @@ import UniformTypeIdentifiers
     /// Done, the sound is handed back to other apps, and the lock screen's
     /// controls go.
     func stop() {
+        #if os(iOS)
+        // First, so no floating window is left with nothing in it.
+        pictureInPicture?.tearDown()
+        pictureInPicture = nil
+        retiredCopy = nil
+        onVideoShown = nil
+        #endif
         player.pause()
         isPlaying = false
         keepPosition()

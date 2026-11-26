@@ -12,6 +12,10 @@ import PaperNestStore
 /// so the sound and the lock screen's controls carry on between them. When
 /// the next will not open (not downloaded, deleted since, not playable), the
 /// end of a recording skips it; going there by hand shows why instead.
+///
+/// A video put in picture in picture (iOS) is handed to the session's
+/// `FloatingVideo` and the player steps aside; it keeps playing, list and
+/// all, until it is asked back or closed.
 @MainActor @Observable final class FilePreviewModel: MediaPlaylist {
     enum Content {
         case loading
@@ -39,8 +43,11 @@ import PaperNestStore
     @ObservationIgnored private var playback: MediaPlayback?
     /// Counts the items shown, so one overtaken by a later one is dropped.
     @ObservationIgnored private var showings = 0
-    @ObservationIgnored private var started = false
-    @ObservationIgnored private var closed = false
+    @ObservationIgnored private(set) var started = false
+    /// Closed for good: nothing plays and nothing more is shown.
+    @ObservationIgnored private(set) var closed = false
+    /// Where a video goes while it floats.
+    @ObservationIgnored private weak var floating: FloatingVideo?
     /// Tests play muted.
     @ObservationIgnored var muted = false
 
@@ -76,12 +83,16 @@ import PaperNestStore
     }
 
     /// Opens the item tapped, once.
-    func start(in store: LibraryStore?) async {
+    func start(in store: LibraryStore?, floating: FloatingVideo? = nil) async {
         guard !started else { return }
         started = true
         self.store = store
+        self.floating = floating
         await show(current, playing: false, skipping: 0)
     }
+
+    /// The video floats with its player off screen.
+    var isFloating: Bool { floating?.holds(self) ?? false }
 
     /// Done, a swipe down or the window closing: nothing keeps playing.
     func close() {
@@ -167,6 +178,13 @@ import PaperNestStore
                 }
                 content = .player(player)
                 if playing { await player.play() }
+                // Floating, the list reached sound alone: the player comes back.
+                if isFloating, !player.hasVideo {
+                    floating?.bringBack(self)
+                    #if os(iOS)
+                    player.pictureInPicture?.stop()
+                    #endif
+                }
                 return
             case .missing:
                 if await skip(skipping) { return }
@@ -212,11 +230,39 @@ import PaperNestStore
             guard let self else { return }
             Task { await self.finished() }
         }
+        #if os(iOS)
+        player.onVideoShown = { [weak self] in
+            guard let self else { return }
+            self.adoptPictureInPicture()
+            self.floating?.shown(self)
+        }
+        #endif
         return player
     }
 
+    #if os(iOS)
+    /// Wires picture in picture once the video view has made it.
+    func adoptPictureInPicture() {
+        guard let pip = playback?.pictureInPicture, pip.onStart == nil else { return }
+        pip.onStart = { [weak self] in
+            guard let self else { return }
+            self.floating?.float(self)
+        }
+        pip.onRestore = { [weak self] answer in
+            guard let self, let floating = self.floating else { return answer(false) }
+            floating.restore(self, answer: answer)
+        }
+        pip.onStop = { [weak self] restored in
+            guard let self else { return }
+            self.floating?.stopped(self, restored: restored)
+        }
+    }
+    #endif
+
     /// One that will not play: the player goes, and the next one gets a new.
+    /// Floating, its player comes back first to say so.
     private func letGoOfPlayer() {
+        if isFloating { floating?.bringBack(self) }
         playback?.stop()
         playback = nil
     }

@@ -1707,3 +1707,8 @@
 "find.matchCase" = "Respecter la casse";
 "find.wholeWords" = "Mots entiers";
 "find.optionsNone" = "Aucune";
+
+/* Picture in Picture */
+"pip.button" = "Image dans l’image";
+"pip.playing" = "Cette vidéo est lue en Image dans l’image.";
+"pip.failed" = "Impossible de démarrer Image dans l’image.";

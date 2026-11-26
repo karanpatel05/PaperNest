@@ -54,8 +54,7 @@ struct MediaPlayerView: View {
         if showsTranscript.wrappedValue, let summary {
             transcriptStage(summary)
         } else if playback.hasVideo {
-            VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
-                .accessibilityIdentifier("media-video")
+            video
         } else {
             VStack(spacing: 18) {
                 cover
@@ -90,14 +89,39 @@ struct MediaPlayerView: View {
             .id(summary.id)
         if playback.hasVideo {
             VStack(spacing: 0) {
-                VideoSurface(player: playback.player, fills: playback.fillsFrame, label: L10n.mediaVideo)
+                video
                     .frame(maxHeight: 220)
-                    .accessibilityIdentifier("media-video")
                 panel
             }
         } else {
             panel
         }
+    }
+
+    /// The picture, or, while it floats in picture in picture, a note that
+    /// it does. The view stays under the note, so the layer is back in a
+    /// window for the picture to return to.
+    private var video: some View {
+        VideoSurface(playback: playback, fills: playback.fillsFrame, label: L10n.mediaVideo)
+            .accessibilityIdentifier("media-video")
+            .overlay {
+                if playback.isPictureInPictureActive {
+                    VStack(spacing: 12) {
+                        Image(systemName: "pip")
+                            .font(.system(size: 44, weight: .regular))
+                            .accessibilityHidden(true)
+                        Text(L10n.pipPlaying)
+                            .font(.app(.callout))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                    }
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("media-pip-placeholder")
+                }
+            }
     }
 
     @ViewBuilder private var cover: some View {
@@ -133,6 +157,15 @@ struct MediaPlayerView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
+            #if os(iOS)
+            if playback.pictureInPicture?.failed == true {
+                Text(L10n.pipFailed)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("media-pip-failed")
+            }
+            #endif
             if let resumedFrom = playback.resumedFrom { resumedRow(resumedFrom) }
             Slider(value: Binding(get: { shownElapsed }, set: { value in
                 if isScrubbing { scrub = value } else { Task { await playback.seek(to: value) } }
@@ -282,7 +315,7 @@ struct MediaPlayerView: View {
 /// frame, or filling it.
 #if os(iOS)
 private struct VideoSurface: UIViewRepresentable {
-    let player: AVPlayer
+    let playback: MediaPlayback
     let fills: Bool
     let label: String
 
@@ -290,26 +323,62 @@ private struct VideoSurface: UIViewRepresentable {
         let view = PlayerLayerView()
         view.isAccessibilityElement = true
         view.accessibilityTraits = .image
+        view.host(playback.playerLayer)
+        view.onWindow = { [weak playback] in playback?.videoIsOnScreen() }
         return view
     }
 
     func updateUIView(_ view: PlayerLayerView, context: Context) {
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
+        playback.playerLayer.player = playback.player
+        playback.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
         view.accessibilityLabel = label
         view.accessibilityValue = nil
     }
 
+    /// Holds the player's own layer, which moves to whichever of these is
+    /// newest (the cover's and the transcript's), sized to it.
     final class PlayerLayerView: UIView {
-        override class var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        private var hosted: AVPlayerLayer?
+        /// Called each time it is put in a window, once it has a size: a
+        /// picture coming back from picture in picture needs a frame to go to.
+        var onWindow: (() -> Void)?
+        private var reportPending = false
+
+        func host(_ layer: AVPlayerLayer) {
+            layer.removeFromSuperlayer()
+            self.layer.addSublayer(layer)
+            hosted = layer
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            if let hosted, hosted.superlayer === layer { hosted.frame = bounds }
+            CATransaction.commit()
+            if reportPending, window != nil, !bounds.isEmpty {
+                reportPending = false
+                onWindow?()
+            }
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            // Back from another view that took it meanwhile.
+            if let hosted, hosted.superlayer !== layer { host(hosted) }
+            reportPending = true
+            setNeedsLayout()
+        }
     }
 }
 #else
 private struct VideoSurface: NSViewRepresentable {
-    let player: AVPlayer
+    let playback: MediaPlayback
     let fills: Bool
     let label: String
+    private var player: AVPlayer { playback.player }
 
     func makeNSView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()

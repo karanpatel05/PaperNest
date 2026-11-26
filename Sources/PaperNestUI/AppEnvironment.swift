@@ -61,6 +61,8 @@ public final class LibrarySession {
     public private(set) var state: State = .loading
     /// Incremented after every committed change.
     public private(set) var changeToken = 0
+    /// A video floating in picture in picture with its player off screen.
+    @ObservationIgnored let floatingVideo = FloatingVideo()
     /// The background pass that makes pages findable by their contents: it
     /// reads the text digital PDFs already carry, then recognizes the text on
     /// pages that carry none. Internal so tests can wait for it.

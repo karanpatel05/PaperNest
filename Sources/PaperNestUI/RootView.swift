@@ -119,7 +119,7 @@ public struct RootView: View {
                 }
             }
         }
-        .modifier(FilePreviewPresentation(request: $homeFilePreview))
+        .modifier(RootFilePreviewPresentation(request: $homeFilePreview, floating: model.session.floatingVideo))
         .sheet(isPresented: $showFirstProOffer) {
             ProPaywallView(store: .shared).onAppear { proOfferHandled = true; proOfferPending = false }
         }

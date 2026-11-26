@@ -1707,3 +1707,8 @@
 "find.matchCase" = "Match Case";
 "find.wholeWords" = "Whole Words";
 "find.optionsNone" = "None";
+
+/* Picture in Picture */
+"pip.button" = "Picture in Picture";
+"pip.playing" = "This video is playing in Picture in Picture.";
+"pip.failed" = "Picture in Picture couldn’t start.";

@@ -1707,3 +1707,8 @@
 "find.matchCase" = "Coincidir mayúsculas";
 "find.wholeWords" = "Palabras completas";
 "find.optionsNone" = "Ninguna";
+
+/* Picture in Picture */
+"pip.button" = "Imagen dentro de imagen";
+"pip.playing" = "Este vídeo se está reproduciendo en imagen dentro de imagen.";
+"pip.failed" = "No se ha podido iniciar imagen dentro de imagen.";
