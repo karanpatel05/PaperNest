@@ -89,6 +89,15 @@ public final class LibraryModel {
     var isShowingFileImporter = false
     /// The photo library's picker, for pictures and videos (Import → Photos…).
     var isShowingPhotoImport = false
+    /// Import → Web Page… (iOS): a page saved as a PDF.
+    var isShowingWebPage = false
+    /// A web page's printed pages, made while it was on screen, waiting for
+    /// its sheet to close before the library asks where to keep them.
+    struct PendingWebPage {
+        let pdf: Data
+        let name: String
+    }
+    var pendingWebPage: PendingWebPage?
     var isShowingScanner = false
     var isShowingSettings = false
     var isShowingTools = false
@@ -296,6 +305,37 @@ public final class LibraryModel {
         #else
         return nil
         #endif
+    }
+
+    /// Called once the web page sheet has gone: keeps the pages it made.
+    /// Not before: the place to keep them is asked in a sheet of its own,
+    /// and one asked for while another is still closing never shows, which
+    /// would leave the import waiting for good.
+    func finishWebPage() async {
+        guard let page = pendingWebPage else { return }
+        pendingWebPage = nil
+        await importWebPage(page.pdf, name: page.name)
+    }
+
+    /// A web page's printed pages, kept as a new document where the person
+    /// says, then opened.
+    func importWebPage(_ pdf: Data, name: String) async {
+        guard let env = environment, !isImporting else { return }
+        isImporting = true
+        defer { isImporting = false }
+        guard let choice = await chooseImportLocation() else { return }
+        let folderID: FolderID?
+        do { folderID = try await folderForImport(choice) }
+        catch { presentedError = .saveFailed(); return }
+        do {
+            let item = try await env.importer.importItem(.data(pdf, name: name + ".pdf"), folderID: folderID)
+            session.didChange()
+            await openImported(item.id)
+        } catch let error as ImportError {
+            report([error])
+        } catch {
+            presentedError = .saveFailed()
+        }
     }
 
     /// Imports each file as its own document. Failures are collected and

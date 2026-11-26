@@ -1,0 +1,237 @@
+#if os(iOS)
+import Foundation
+import Observation
+import PaperNestCore
+import PDFKit
+import UIKit
+import WebKit
+
+/// A web page opened to be saved as a PDF: the page, where it is going and
+/// coming from, and its printed pages.
+///
+/// Pages open privately: the web view keeps nothing (no cookies, no site
+/// data) once the sheet closes. Only web pages are opened or followed; a
+/// link to anything else (mail, a phone number, an app) does nothing, and a
+/// link that would download a file says that PaperNest cannot yet. A link
+/// that asks for a new window opens in this one.
+@MainActor @Observable final class WebPageModel: NSObject, WKNavigationDelegate, WKUIDelegate {
+    enum Failure: Equatable {
+        /// Plain http to a site on the internet: App Transport Security
+        /// refuses it, so it is said plainly.
+        case notSecure
+        /// A link to a file to download.
+        case download
+        /// WebKit would not go there (a restricted port, say): it shows a
+        /// blank page instead and calls that a success.
+        case blocked
+        /// The system's own words for what went wrong.
+        case other(String)
+    }
+
+    /// Margins around the printed page, in points.
+    static let margin: CGFloat = 36
+
+    var address = ""
+    private(set) var title: String?
+    private(set) var url: URL?
+    private(set) var progress: Double = 0
+    private(set) var isLoading = false
+    private(set) var canGoBack = false
+    private(set) var canGoForward = false
+    /// What went wrong with the last page asked for, until the next.
+    private(set) var failure: Failure?
+    /// A page has loaded with nothing wrong: it can be saved.
+    private(set) var hasPage = false
+    /// What was typed is not a web address.
+    private(set) var refusedAddress = false
+
+    @ObservationIgnored let webView: WKWebView
+    @ObservationIgnored private var observations: [NSKeyValueObservation] = []
+
+    override init() {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        super.init()
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        observations = Self.observe(webView, for: self)
+    }
+
+    /// Opens what was typed, if it is a web address.
+    func go() {
+        guard let target = WebAddress.url(from: address) else {
+            refusedAddress = true
+            return
+        }
+        refusedAddress = false
+        failure = nil
+        address = target.absoluteString
+        webView.load(URLRequest(url: target))
+    }
+
+    func goBack() { webView.goBack() }
+    func goForward() { webView.goForward() }
+    func reload() {
+        failure = nil
+        webView.reload()
+    }
+
+    /// The name the saved document gets.
+    var documentName: String {
+        WebAddress.documentName(title: title, url: url) ?? L10n.webPageUntitled
+    }
+
+    /// Paper for the printed pages: Letter where measurements are American,
+    /// A4 elsewhere.
+    static var paper: CGSize {
+        Locale.current.measurementSystem == .us ? CGSize(width: 612, height: 792) : CGSize(width: 595, height: 842)
+    }
+
+    /// The page printed to PDF pages, with the page's own print styles, or
+    /// nil when it comes out as no pages. Images that load only when scrolled
+    /// to are loaded first, so they are on the pages too.
+    func printedPages() async -> Data? {
+        await loadLazyImages()
+        let paper = CGRect(origin: .zero, size: Self.paper)
+        let renderer = UIPrintPageRenderer()
+        renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
+        renderer.setValue(paper, forKey: "paperRect")
+        renderer.setValue(paper.insetBy(dx: Self.margin, dy: Self.margin), forKey: "printableRect")
+        guard renderer.numberOfPages > 0 else { return nil }
+        let data = NSMutableData()
+        UIGraphicsBeginPDFContextToData(data, paper, [kCGPDFContextTitle as String: documentName])
+        renderer.prepare(forDrawingPages: NSRange(location: 0, length: renderer.numberOfPages))
+        for index in 0..<renderer.numberOfPages {
+            UIGraphicsBeginPDFPage()
+            renderer.drawPage(at: index, in: UIGraphicsGetPDFContextBounds())
+        }
+        UIGraphicsEndPDFContext()
+        guard let document = PDFDocument(data: data as Data), document.pageCount > 0 else { return nil }
+        return data as Data
+    }
+
+    /// Images marked to load only when scrolled to are asked for now, and
+    /// waited for (a few seconds at most), so the printed pages carry them.
+    private func loadLazyImages() async {
+        let script = """
+        const images = Array.from(document.images);
+        images.forEach(image => { image.loading = 'eager'; });
+        await Promise.race([
+            Promise.all(images.map(image => image.complete ? Promise.resolve()
+                : new Promise(done => { image.addEventListener('load', done); image.addEventListener('error', done); }))),
+            new Promise(done => setTimeout(done, 4000)),
+        ]);
+        return images.length;
+        """
+        _ = try? await webView.callAsyncJavaScript(script, contentWorld: .defaultClient)
+    }
+
+    // MARK: Following the page
+
+    /// Watches the page's title, address, progress and history. Each
+    /// handler is `@Sendable`, so it carries no claim to the main actor
+    /// wherever WebKit calls it from; it only hands the news there.
+    private static func observe(_ webView: WKWebView, for owner: WebPageModel) -> [NSKeyValueObservation] {
+        func watch<Value>(_ path: KeyPath<WKWebView, Value>) -> NSKeyValueObservation {
+            webView.observe(path, options: [.initial, .new]) { @Sendable [weak owner] _, _ in
+                Task { @MainActor in owner?.refresh() }
+            }
+        }
+        return [watch(\.title), watch(\.url), watch(\.estimatedProgress), watch(\.isLoading),
+                watch(\.canGoBack), watch(\.canGoForward)]
+    }
+
+    private func refresh() {
+        title = webView.title.flatMap { $0.isEmpty ? nil : $0 }
+        url = webView.url
+        progress = webView.estimatedProgress
+        isLoading = webView.isLoading
+        canGoBack = webView.canGoBack
+        canGoForward = webView.canGoForward
+        // The field follows the page, except while something is being typed;
+        // never to a blank page WebKit put in place of one it refused.
+        if let url, WebAddress.isWebPage(url), !isEditingAddress { address = url.absoluteString }
+    }
+
+    /// Set by the sheet while its address field has focus.
+    @ObservationIgnored var isEditingAddress = false
+
+    // WebKit calls these on the main actor.
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        let allowed = navigationAction.request.url.map(WebAddress.isWebPage) ?? false
+        if allowed, navigationAction.shouldPerformDownload {
+            failure = .download
+            decisionHandler(.cancel)
+        } else {
+            decisionHandler(allowed ? .allow : .cancel)
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
+        if !navigationResponse.canShowMIMEType, navigationResponse.isForMainFrame {
+            failure = .download
+            decisionHandler(.cancel)
+        } else {
+            decisionHandler(.allow)
+        }
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        hasPage = false
+        failure = nil
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        refresh()
+        // A refused address finishes as `about:blank`: not a page to save.
+        guard let url = webView.url, WebAddress.isWebPage(url) else {
+            hasPage = false
+            failure = .blocked
+            return
+        }
+        hasPage = true
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        fail(Self.failure(for: error))
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+                 withError error: any Error) {
+        fail(Self.failure(for: error))
+    }
+
+    /// A link that asks for a new window opens in this one.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = navigationAction.request.url, WebAddress.isWebPage(url) {
+            webView.load(navigationAction.request)
+        }
+        return nil
+    }
+
+    private func fail(_ failure: Failure?) {
+        hasPage = false
+        refresh()
+        // Stopping a load, or the cancelled download, is not a failure to say.
+        if let failure, self.failure == nil { self.failure = failure }
+    }
+
+    /// What to say for `error`; nil for a load that was only stopped.
+    private static func failure(for error: any Error) -> Failure? {
+        let error = error as NSError
+        if error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return nil }
+        if error.domain == NSURLErrorDomain, error.code == NSURLErrorAppTransportSecurityRequiresSecureConnection {
+            return .notSecure
+        }
+        // WebKit's "frame load interrupted", which a cancelled download gives.
+        if error.domain == "WebKitErrorDomain", error.code == 102 { return nil }
+        return .other(error.localizedDescription)
+    }
+}
+#endif

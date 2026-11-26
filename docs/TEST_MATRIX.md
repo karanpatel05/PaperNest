@@ -1,3 +1,48 @@
+## 2026-11-25 — Save a web page as PDF (Claude, F8's first piece; iPhone and iPad)
+
+Owner: "go ahead" (after picture in picture: the next roadmap item; I picked F8's web-to-PDF over the Mac's picture in picture, which could only be built here, not tried). Inventory row 46 was Planned; nothing web existed apart from the hidden web view the Office renderer uses.
+
+**What it does**
+- **Import → Web Page…**, a third choice beside Files… and Photos…, on Home's Import File card and the library's Import. iPhone and iPad only.
+- **The sheet:** an address field (clear button while typing), back, forward, reload or stop, a progress bar, the page, and **Save as PDF**.
+  - A typed address without a scheme opens over https. Text that isn't an address is refused ("That isn't a web address."), so nothing typed is ever sent to a search engine.
+  - Before any page, a note says pages open privately: the web view uses a non-persistent store, so cookies and site data are not kept.
+- **Only web pages:** http and https are opened or followed; mail, phone, app, `javascript:`, `file:` and `data:` links do nothing. A link asking for a new window (`target="_blank"`, `window.open`) opens in the same one.
+- **Save as PDF:** pictures marked to load late are asked to load and waited for (4 s at most), then the print system lays out the pages with the page's own print styles: Letter where measurements are American, A4 elsewhere, 36 pt margins.
+  - The document is named after the page's title, else its host.
+  - It's kept where the person chooses (the usual place sheet), then opened.
+  - Save is off until a page has finished loading without a failure.
+- **Said plainly:**
+  - a download link ("PaperNest can't download files from the web yet");
+  - an unreachable page (the system's own words);
+  - plain http to an internet site ("secure pages only", from App Transport Security);
+  - an address WebKit refuses, such as a restricted port ("can't be opened").
+- **Not built:** downloads, the Mac, object removal (the rest of F8). Free, like the other imports.
+
+**Found and fixed while testing**
+- **WebKit refuses a restricted port (here port 1) by loading `about:blank` and reporting success.** The sheet would have offered to save a blank page, and the address field showed `about:blank`. A finished load that isn't a web page now counts as refused, and the field never takes `about:blank`.
+- **The place to keep the page is asked once the web sheet has gone** (`pendingWebPage`, then `finishWebPage` from the sheet's `onDismiss`). A sheet asked for while another is still closing never shows, and the import would have waited for good, refusing every later import. Pinned by `testTwoPagesSavedOneAfterTheOther`.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `a2dd341` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `WebAddressTests` (5, Core) | **Pass.** `example.com` → `https://example.com`; spaces trimmed, path and query kept; `localhost:8080/page` and `10.0.0.2` taken as hosts; full http/https addresses kept. Refused: empty, words ("best pizza", "pizza"), `mailto:`, `javascript:`, `file:`, `ftp:`, `data:`, `tel:`, `example.`, `https://`, `http://pizza`. Followed: http(s) in any case; not `javascript:`, `file:`, `data:`, `mailto:`, a custom scheme or `about:blank`. Names: whitespace runs and line breaks become one space, 120 characters at most, the host without `www.` when there is no title, nil when there is neither (the UI says "Web Page" in the person's language). |
+| New iOS UI tests `WebPageUITests` (4), iPhone 17 Pro and iPad Pro 13 (M5) `046CA563`, against pages served by a loopback HTTP server inside the test runner (`LocalWebServer`, Network framework, a port the system picks) | **All passed on both, twice each.** *Save:* the privacy note shows and Save is off before any page; `http://localhost:<port>/article` opens as "Harbour Report"; a link opens "Second Page" and Back returns; a `target="_blank"` link opens "Third Page" in place; a mail link does nothing. Saved and kept: the library has "Harbour Report" with 2 or more pages, its PDF holds the article's words and its last line, the page is Letter (612 × 792, the run is en_US), the server was asked for the late-loading picture, and a page of the PDF shows its red. *Cannot open:* "best pizza" is refused; port 1 says it can't be opened, Save is off, and the field does not read `about:blank`; a closed port says why; the download link says downloads are not possible; Cancel closes. *Two in a row:* a page saved, back to the library in the same run, a second page saved: both are kept. *French and Spanish:* « Page web… » and "Página web…", « Enregistrer en PDF » and "Guardar como PDF", the privacy note. Screenshots looked at (iPhone): the start with its note, the article in the sheet. |
+| **Mutation** (restored) | Without asking late-loading pictures to load, `testAPageIsSavedAsAPDFDocument` fails: the picture was never fetched, so it could not be on the pages. |
+| `ApprovedLibraryUITests.testDocumentFavoritesFilterAndImportRemainReachable` (the Import menu), both devices; `PhotosVideoUITests` (4), iPhone 17 Pro and iPad Pro 13 (M5) `6528AE8B` | **All passed** with the third choice in the menu. |
+| `./scripts/test.sh`, whole suite | **2,163 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** The Mac has no Web Page… choice. |
+| **App Transport Security** | `http://localhost` loaded with no Info.plist change, so none was made. |
+
+**Not verified:**
+- a real device, or a real website over the internet: the https path that typed addresses take, and the "secure pages only" message for plain http, were not exercised;
+- how complex real pages paginate (print styles, sticky headers);
+- VoiceOver;
+- a page that keeps loading or loads very slowly when saved.
+
 ## 2026-11-25 — Picture in picture for video (Claude, F7b; iOS and iPadOS)
 
 Owner: "Go ahead" (the last F7b piece after playlists). A video stopped being seen the moment the player closed or the person left the app.

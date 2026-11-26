@@ -1712,3 +1712,23 @@
 "pip.button" = "Picture in Picture";
 "pip.playing" = "This video is playing in Picture in Picture.";
 "pip.failed" = "Picture in Picture couldn’t start.";
+
+/* Web page */
+"import.webPage" = "Web Page…";
+"webPage.title" = "Web Page";
+"webPage.address" = "Web address";
+"webPage.start" = "Type a web address";
+"webPage.privacy" = "Pages open privately: cookies and site data are not kept, and nothing you type is sent to a search engine.";
+"webPage.notAnAddress" = "That isn’t a web address.";
+"webPage.save" = "Save as PDF";
+"webPage.saveFailed" = "The page couldn’t be saved as a PDF.";
+"webPage.failed" = "Couldn’t Open the Page";
+"webPage.notSecure" = "PaperNest opens secure (https) pages only.";
+"webPage.download" = "This link is a file to download. PaperNest can’t download files from the web yet.";
+"webPage.blocked" = "This address can’t be opened.";
+"webPage.back" = "Back";
+"webPage.forward" = "Forward";
+"webPage.reload" = "Reload";
+"webPage.stop" = "Stop Loading";
+"webPage.clear" = "Clear Address";
+"webPage.untitled" = "Web Page";

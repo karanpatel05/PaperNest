@@ -5,11 +5,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Where Import brings things in from (owner, 2026-11-24): the Files picker,
-/// or the photo library. Home's Import File card and the library's Import
-/// button both offer these two.
+/// or the photo library; and on iPhone and iPad a web page, saved as a PDF.
+/// Home's Import File card and the library's Import button both offer these.
 enum ImportSource {
     @MainActor static func choices(for model: LibraryModel) -> [HomeQuickAction.Choice] {
-        [
+        var choices = [
             HomeQuickAction.Choice(id: "import-files", title: L10n.importFromFiles, systemImage: "folder") {
                 model.isShowingFileImporter = true
             },
@@ -17,6 +17,12 @@ enum ImportSource {
                 model.isShowingPhotoImport = true
             },
         ]
+        #if os(iOS)
+        choices.append(HomeQuickAction.Choice(id: "import-web", title: L10n.importWebPage, systemImage: "globe") {
+            model.isShowingWebPage = true
+        })
+        #endif
+        return choices
     }
 }
 
@@ -34,7 +40,8 @@ struct ImportSourceMenuItems: View {
 
 /// The photo library's picker, attached once at the library's root: pictures
 /// and videos, twenty at most, each imported as itself into one place asked
-/// for once. A modifier of its own, so the root's chain stays short.
+/// for once. A modifier of its own, so the root's chain stays short; it also
+/// presents Import's web page sheet, for the same reason.
 struct PhotoImportPresentation: ViewModifier {
     @Bindable var model: LibraryModel
     @State private var picked: [PhotosPickerItem] = []
@@ -53,6 +60,13 @@ struct PhotoImportPresentation: ViewModifier {
                     loaded.removeTemporaryFiles()
                 }
             }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $model.isShowingWebPage, onDismiss: {
+                Task { await model.finishWebPage() }
+            }) {
+                WebPageSheet(library: model)
+            }
+            #endif
     }
 }
 

@@ -1712,3 +1712,23 @@
 "pip.button" = "Image dans l’image";
 "pip.playing" = "Cette vidéo est lue en Image dans l’image.";
 "pip.failed" = "Impossible de démarrer Image dans l’image.";
+
+/* Web page */
+"import.webPage" = "Page web…";
+"webPage.title" = "Page web";
+"webPage.address" = "Adresse web";
+"webPage.start" = "Saisissez une adresse web";
+"webPage.privacy" = "Les pages s’ouvrent en privé : les cookies et les données des sites ne sont pas conservés, et rien de ce que vous saisissez n’est envoyé à un moteur de recherche.";
+"webPage.notAnAddress" = "Ce n’est pas une adresse web.";
+"webPage.save" = "Enregistrer en PDF";
+"webPage.saveFailed" = "Impossible d’enregistrer la page en PDF.";
+"webPage.failed" = "Impossible d’ouvrir la page";
+"webPage.notSecure" = "PaperNest n’ouvre que les pages sécurisées (https).";
+"webPage.download" = "Ce lien est un fichier à télécharger. PaperNest ne peut pas encore télécharger de fichiers depuis le web.";
+"webPage.blocked" = "Impossible d’ouvrir cette adresse.";
+"webPage.back" = "Précédent";
+"webPage.forward" = "Suivant";
+"webPage.reload" = "Recharger";
+"webPage.stop" = "Arrêter le chargement";
+"webPage.clear" = "Effacer l’adresse";
+"webPage.untitled" = "Page web";
