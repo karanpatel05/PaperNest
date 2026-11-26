@@ -13,6 +13,9 @@ final class InlineTextSession {
     private(set) var canvasSize: CGSize?
     private(set) var canvasZoom: CGFloat = 1
     var isPlacing = false
+    /// The next tap places a callout: the tap is the spot it points at, and
+    /// its words open beside it (`Callout`).
+    var placesCallout = false
     var isEditing = false
     var focusRequest = 0
     /// Set by Edit Text: the words it opens start selected, so typing replaces them.
@@ -36,6 +39,13 @@ final class InlineTextSession {
 
     func beginNew(on page: Page, at point: CGPoint, sourceToView: CGAffineTransform, zoom: CGFloat = 1) {
         let source = point.applying(sourceToView.inverted())
+        if placesCallout {
+            let spot = CGPoint(x: min(max(source.x, 0), page.sourceSize.width), y: min(max(source.y, 0), page.sourceSize.height))
+            let size = CGSize(width: min(200, page.sourceSize.width * 0.45), height: 60)
+            begin(on: page, frame: Callout.frame(pointingAt: spot, size: size, page: page.sourceSize), fontSize: nil,
+                  sourceToView: sourceToView, zoom: zoom, callout: spot)
+            return
+        }
         begin(on: page, frame: CGRect(x: source.x, y: source.y, width: min(240, page.sourceSize.width * 0.6), height: 90),
               fontSize: nil, sourceToView: sourceToView, zoom: zoom)
     }
@@ -46,7 +56,8 @@ final class InlineTextSession {
         begin(on: page, frame: frame, fontSize: fontSize, sourceToView: sourceToView, zoom: zoom)
     }
 
-    private func begin(on page: Page, frame wanted: CGRect, fontSize: Double?, sourceToView: CGAffineTransform, zoom: CGFloat) {
+    private func begin(on page: Page, frame wanted: CGRect, fontSize: Double?, sourceToView: CGAffineTransform, zoom: CGFloat,
+                       callout: CGPoint? = nil) {
         guard box == nil, !isFinishing else { return }
         let frame = DocumentModel.clamped(wanted, within: page.sourceSize)
         self.page = page
@@ -54,6 +65,8 @@ final class InlineTextSession {
         var fresh = TextBox(frame: frame, text: "", fontSize: 18)
         styleForNewBox?(&fresh)
         if let fontSize { fresh.fontSize = fontSize }
+        fresh.callout = callout
+        placesCallout = false
         box = fresh
         original = nil
         generation = UUID()

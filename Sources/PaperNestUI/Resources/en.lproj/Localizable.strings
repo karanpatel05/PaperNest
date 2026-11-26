@@ -1732,3 +1732,9 @@
 "webPage.stop" = "Stop Loading";
 "webPage.clear" = "Clear Address";
 "webPage.untitled" = "Web Page";
+
+/* Callouts */
+"callout.title" = "Callout";
+"callout.place" = "Tap the spot the callout points to.";
+"callout.point" = "Callout Point";
+"callout.pointHint" = "Drag to move where the callout points.";

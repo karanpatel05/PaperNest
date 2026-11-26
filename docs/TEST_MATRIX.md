@@ -1,3 +1,25 @@
+## 2026-11-26 — Callout text boxes (Claude)
+
+Owner's Acrobat list, "Please do it" (2026-11-26): Acrobat's Callout tool. Document Tools → Insert → **Callout** (also in both tools menus): the next tap on the page is the spot the callout points to, and its words open beside it (above and to the right, or wherever the page has room) to be typed. The page draws a border round the words and a leader line with an arrowhead to the spot, in the words' colour. Selected again, a callout has a third handle on its spot, to move where it points while its words stay. Moving or scaling it with the lasso carries the spot; a pasted copy keeps the spot beside its words. Editing its words, font or colour keeps everything.
+
+- **No schema change:** a callout is an ordinary text box with `callout`, the spot in source points, absent on every other box, which encodes exactly as before; an older build shows the words alone. Exported and printed as the page draws it (the renderer draws the border, leader and arrowhead); it is not a PDF FreeText annotation.
+- The text box's drawn bounds reach the arrow (`Callout.drawnBounds`), so the lasso finds the whole callout and keeps it on the page.
+- **A bug the tests caught before it shipped:** saving the inline editor's box rebuilt it from its fields (`placeText`, `updateText`), which would have dropped the spot on every save; both now carry it (`updateText` keeps the old spot unless given a new one).
+
+**Files:** new `Sources/PaperNestCore/Callout.swift`, `Sources/PaperNestUI/CalloutStrings.swift`, `Tests/PaperNestCoreTests/CalloutTests.swift`, `Tests/PaperNestExportTests/CalloutRenderTests.swift`, `Tests/PaperNestUITests/CalloutWorkflowTests.swift`, `Apps/iOS/UITests/CalloutUITests.swift`. Edited: `PageObjects.swift` (`TextBox.callout`, drawn bounds), `SelectionEdits.swift` (the spot moves, scales and copies with its box), `PageRenderer.swift` (`drawCallout`), `TextBoxes.swift` (`placeText` and `updateText` carry the spot), `DocumentModel.swift` (`saveInlineText` passes it), `InlineTextSession.swift` (`placesCallout`), `InlineTextOverlay.swift` (the lines while the box is in hand, the spot's handle, the placing prompt), `DocumentView.swift` (the Callout tool), a "Callouts" strings block.
+
+| Check (git-free copy of `a141ce9` plus this slice) | Result |
+|---|---|
+| `CalloutTests` (Core, 7): a box that is not a callout encodes as before, a callout round-trips, an old box reads with none; the leader from the border's nearest point to the spot and the arrowhead's tip on it; no line for a spot inside the box; drawn bounds reach the spot and the lasso's bounds with them; a new callout's words above-right of the spot, left near the right edge, below near the top, always on the page; the lasso moves and scales the spot with its box (twice the size would carry the arrow off the page, so 1.5); a copy keeps the spot beside its words | **7 passed** |
+| `CalloutRenderTests` (1): a plain box draws no border, leader or arrowhead; the callout draws all three | **Passed** |
+| `CalloutWorkflowTests` (UI module, 2): placed through the session (the tap is the spot, the words beside it, one callout a tap), typed, saved with its spot, edited again with its spot moved and its words changed; an ordinary box has none | **2 passed** |
+| Mutation: the first save without the spot | **Caught**; restored |
+| Existing lasso, text box, inline text, edit text and stamp suites, `LocalizationTests`, `DesignTokenTests` | **Passed** |
+| `./scripts/test.sh`, the whole suite | **2,173 tests, 0 failures, 0 warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `CalloutUITests` (2: the page waits for the spot with the prompt; a tap 30% across and 60% down, "Sign here" typed, a tap elsewhere saves it with its spot within a few points of the tap and outside the words; selected again, its spot dragged to 20% across and 85% down and saved there; Bulle / Globo), and the existing `TextEditUITests`, `FieldFillUITests` (both use the inline text session) | **All 9 passed on each device** (2 new, 7 existing). The first build failed to compile the new UI test (an `await` inside `XCTUnwrap`'s autoclosure); fixed before this run. Screenshot looked at: the iPhone callout selected after its spot was dragged — border round "Sign here", the leader to the new spot, the spot's handle over the arrowhead, the move and resize handles |
+
+**Not run / limits:** the Mac app by hand; VoiceOver (the spot's handle has a label and hint). The leader is straight, from the border's nearest point; Acrobat's knee (a bent leader) and line styles are not offered. A callout exported to PDF is drawn content, not an annotation Acrobat can edit as a callout. A callout can't be turned with the lasso, as no text box can.
+
 ## 2026-11-25 — Save a web page as PDF (Claude, F8's first piece; iPhone and iPad)
 
 Owner: "go ahead" (after picture in picture: the next roadmap item; I picked F8's web-to-PDF over the Mac's picture in picture, which could only be built here, not tried). Inventory row 46 was Planned; nothing web existed apart from the hidden web view the Office renderer uses.

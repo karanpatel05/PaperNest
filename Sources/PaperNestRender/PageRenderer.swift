@@ -427,12 +427,38 @@ public struct PageRenderer: Sendable {
             ctx.fill(cover.rect)
         }
         if textBox.stamp != nil { drawStampBackground(textBox, in: ctx) }
+        if textBox.callout != nil { drawCallout(textBox, in: ctx) }
         guard let frame = textLayout(textBox)?.frame else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
         ctx.translateBy(x: textBox.frame.minX, y: textBox.frame.maxY)
         ctx.scaleBy(x: 1, y: -1)
         CTFrameDraw(frame, ctx)
+    }
+
+    /// A callout's border, leader and arrowhead, in its words' colour, under
+    /// its words (`Callout`).
+    static func drawCallout(_ textBox: TextBox, in ctx: CGContext) {
+        let c = textBox.color
+        let color = CGColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha)
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.setStrokeColor(color)
+        ctx.setFillColor(color)
+        ctx.setLineWidth(Callout.lineWidth(of: textBox))
+        ctx.setLineJoin(.miter)
+        ctx.stroke(Callout.border(of: textBox))
+        if let line = Callout.leader(of: textBox), let head = Callout.arrowhead(of: textBox) {
+            ctx.move(to: line.start)
+            // The line stops where the arrowhead starts, so its end is sharp.
+            ctx.addLine(to: CGPoint(x: (head[1].x + head[2].x) / 2, y: (head[1].y + head[2].y) / 2))
+            ctx.strokePath()
+            ctx.move(to: head[0])
+            ctx.addLine(to: head[1])
+            ctx.addLine(to: head[2])
+            ctx.closePath()
+            ctx.fillPath()
+        }
     }
 
     /// Tape: an opaque band in the stroke's colour, square-ended, with faint

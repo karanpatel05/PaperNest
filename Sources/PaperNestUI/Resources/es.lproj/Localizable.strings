@@ -1732,3 +1732,9 @@
 "webPage.stop" = "Detener la carga";
 "webPage.clear" = "Borrar la dirección";
 "webPage.untitled" = "Página web";
+
+/* Callouts */
+"callout.title" = "Globo";
+"callout.place" = "Toca el punto al que señala el globo.";
+"callout.point" = "Punta del globo";
+"callout.pointHint" = "Arrastra para cambiar a dónde señala el globo.";

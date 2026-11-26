@@ -184,11 +184,15 @@ public struct TextBox: Hashable, Codable, Sendable {
     /// (`TextEdit`). Nil for every ordinary box, which encodes exactly as it
     /// did; an older build shows the words without the patches.
     public var covers: [TextCover]?
+    /// A callout's point: where on the page its leader line and arrowhead
+    /// aim, in source points (`Callout`). Nil for every other box, which
+    /// encodes exactly as it did; an older build shows the words alone.
+    public var callout: CGPoint?
 
     public init(frame: CGRect, text: String, fontSize: Double = 14, color: RGBAColor = .black,
                 alignment: Alignment = .leading, fontFamily: FontFamily = .sans,
                 isBold: Bool = false, isItalic: Bool = false, stamp: StampStyle? = nil,
-                covers: [TextCover]? = nil) {
+                covers: [TextCover]? = nil, callout: CGPoint? = nil) {
         self.frame = frame
         self.text = text
         self.fontSize = fontSize
@@ -199,6 +203,7 @@ public struct TextBox: Hashable, Codable, Sendable {
         self.isItalic = isItalic
         self.stamp = stamp
         self.covers = covers
+        self.callout = callout
     }
 
     /// Shared by the native editor and CoreText rendering/export.
@@ -220,7 +225,7 @@ public struct TextBox: Hashable, Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case frame, text, fontSize, color, alignment, fontFamily, isBold, isItalic, stamp, covers
+        case frame, text, fontSize, color, alignment, fontFamily, isBold, isItalic, stamp, covers, callout
     }
 
     /// Old libraries have no font keys; their Helvetica appearance is retained.
@@ -238,6 +243,7 @@ public struct TextBox: Hashable, Codable, Sendable {
         // failing the whole page.
         stamp = (try? values.decodeIfPresent(StampStyle.self, forKey: .stamp)) ?? nil
         covers = (try? values.decodeIfPresent([TextCover].self, forKey: .covers)) ?? nil
+        callout = (try? values.decodeIfPresent(CGPoint.self, forKey: .callout)) ?? nil
     }
 }
 
@@ -368,7 +374,7 @@ extension PageObject {
             guard [minX, maxX, minY, maxY, widest].allSatisfy(\.isFinite) else { return nil }
             return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
                 .insetBy(dx: -widest / 2, dy: -widest / 2)
-        case .text(let box): return box.frame
+        case .text(let box): return Callout.drawnBounds(of: box)
         case .image(let image): return image.frame
         case .comment: return nil
         }

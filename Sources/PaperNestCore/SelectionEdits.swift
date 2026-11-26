@@ -73,7 +73,10 @@ public enum SelectionEdits {
                 guard !turnsOrStretches else { throw Failure.cannotRotate }
                 box.frame = box.frame.applying(source)
                 box.fontSize *= factor
-                guard isUsable(box.frame), box.fontSize.isFinite, box.fontSize > 0 else { throw Failure.invalid }
+                // A callout's point goes where its box goes.
+                box.callout = box.callout?.applying(source)
+                guard isUsable(box.frame), box.fontSize.isFinite, box.fontSize > 0,
+                      box.callout.map({ $0.x.isFinite && $0.y.isFinite }) ?? true else { throw Failure.invalid }
                 result.payload = .text(box)
             case .image(var image):
                 guard !turnsOrStretches else { throw Failure.cannotRotate }
@@ -188,10 +191,15 @@ public enum SelectionEdits {
                       stroke.points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw Failure.invalid }
                 payload = .ink(stroke)
             case .text(var box):
+                let before = box.frame
                 box.frame = recentred(box.frame, by: carry)
                 // An edit's patches hide words on the page it was made on;
                 // a copy carries the new words only.
                 box.covers = nil
+                // A callout's point keeps its place beside the box.
+                box.callout = box.callout.map {
+                    CGPoint(x: $0.x + box.frame.midX - before.midX, y: $0.y + box.frame.midY - before.midY)
+                }
                 guard isUsable(box.frame) else { throw Failure.invalid }
                 payload = .text(box)
             case .image(var image):

@@ -1218,6 +1218,7 @@ struct DocumentView: View {
             Button { armText() } label: { Label(L10n.toolText, systemImage: "character.textbox") }
                 .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
                 .accessibilityIdentifier("utilities-insert-text")
+            calloutButton
             Menu { insertImageItems } label: { Label(L10n.toolImage, systemImage: "photo") }
                 .menuIndicator(.hidden)
                 .disabled(model.selectedPage == nil || model.isChangingNotebookPage || isLoadingPhoto)
@@ -1613,6 +1614,7 @@ struct DocumentView: View {
             stampButton
             textStampButton
             textBoxButton
+            calloutButton
             imageButton
             commentsButton
             Divider()
@@ -1781,8 +1783,28 @@ struct DocumentView: View {
         Task {
             guard await finishForAction() else { return }
             isMarkingUp = false
+            textSession.placesCallout = false
             textSession.isPlacing = true
         }
+    }
+
+    /// The next tap on the page is the spot a callout points at; its words
+    /// open beside it.
+    private func armCallout() {
+        Task {
+            guard await finishForAction() else { return }
+            isMarkingUp = false
+            // On a phone the tools are a drawer over the page; get it out of the way.
+            if !usesPDFToolsSidebar { isShowingPDFTools = false }
+            textSession.placesCallout = true
+            textSession.isPlacing = true
+        }
+    }
+
+    private var calloutButton: some View {
+        Button { armCallout() } label: { Label(L10n.calloutTitle, systemImage: "text.bubble") }
+            .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
+            .accessibilityIdentifier("utilities-insert-callout")
     }
 
     private var attachmentsButton: some View {
@@ -1879,6 +1901,7 @@ struct DocumentView: View {
             stampButton
             textStampButton
             textBoxButton
+            calloutButton
             imageButton
             commentsButton
             Divider()

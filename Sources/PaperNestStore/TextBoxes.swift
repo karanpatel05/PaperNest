@@ -29,7 +29,7 @@ extension LibraryStore {
                           fontSize: Double, color: RGBAColor,
                           alignment: TextBox.Alignment, fontFamily: TextBox.FontFamily = .sans,
                           isBold: Bool = false, isItalic: Bool = false, stamp: StampStyle? = nil,
-                          preserveWhitespace: Bool = false) throws -> (page: Page, object: PageObject) {
+                          preserveWhitespace: Bool = false, callout: CGPoint? = nil) throws -> (page: Page, object: PageObject) {
         // Inline typing retains indentation and trailing newlines; older callers
         // retain the established trimmed behavior. Invisible boxes are refused.
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -38,7 +38,8 @@ extension LibraryStore {
         guard fontSize > 0, fontSize.isFinite else { throw StoreError.invalidPlacement }
         guard frame.width > 0, frame.height > 0,
               frame.minX.isFinite, frame.minY.isFinite,
-              frame.width.isFinite, frame.height.isFinite
+              frame.width.isFinite, frame.height.isFinite,
+              callout.map({ $0.x.isFinite && $0.y.isFinite }) ?? true
         else { throw StoreError.invalidPlacement }
 
         let timestamp = Date()
@@ -51,7 +52,7 @@ extension LibraryStore {
                 pageID: pageID, zKey: key,
                 payload: .text(TextBox(frame: frame, text: words, fontSize: fontSize,
                                        color: color, alignment: alignment, fontFamily: fontFamily,
-                                       isBold: isBold, isItalic: isItalic, stamp: stamp)),
+                                       isBold: isBold, isItalic: isItalic, stamp: stamp, callout: callout)),
                 modifiedAt: timestamp)
             return (try applyObjectChanges(on: pageID, saving: [object], deleting: []), object)
         }
@@ -82,7 +83,8 @@ extension LibraryStore {
     public func updateText(_ object: PageObject, text: String, frame: CGRect, fontSize: Double,
                            color: RGBAColor, alignment: TextBox.Alignment,
                            fontFamily: TextBox.FontFamily? = nil, isBold: Bool? = nil, isItalic: Bool? = nil,
-                           preserveWhitespace: Bool = false) throws -> (page: Page, object: PageObject) {
+                           preserveWhitespace: Bool = false,
+                           callout: CGPoint?? = nil) throws -> (page: Page, object: PageObject) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw StoreError.invalidPlacement }
         let words = preserveWhitespace ? text : trimmed
@@ -102,7 +104,9 @@ extension LibraryStore {
                                         isBold: isBold ?? previous.isBold, isItalic: isItalic ?? previous.isItalic,
                                         // An edit of a PDF's own words keeps hiding the
                                         // old ones however often its text is retyped.
-                                        stamp: previous.stamp, covers: previous.covers))
+                                        stamp: previous.stamp, covers: previous.covers,
+                                        // A callout keeps its point unless given a new one.
+                                        callout: callout ?? previous.callout))
         updated.modifiedAt = Date()
         return (try applyInkChanges(on: object.pageID, saving: [updated],
                                     replacing: [object], deleting: []), updated)

@@ -1732,3 +1732,9 @@
 "webPage.stop" = "Arrêter le chargement";
 "webPage.clear" = "Effacer l’adresse";
 "webPage.untitled" = "Page web";
+
+/* Callouts */
+"callout.title" = "Bulle";
+"callout.place" = "Touchez l’endroit que la bulle désigne.";
+"callout.point" = "Pointe de la bulle";
+"callout.pointHint" = "Faites glisser pour changer ce que la bulle désigne.";

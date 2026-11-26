@@ -645,12 +645,12 @@ final class DocumentModel {
             result = try await store.updateText(original, text: box.text, frame: box.frame,
                 fontSize: box.fontSize, color: box.color, alignment: box.alignment,
                 fontFamily: box.fontFamily, isBold: box.isBold, isItalic: box.isItalic,
-                preserveWhitespace: true)
+                preserveWhitespace: true, callout: .some(box.callout))
         } else {
             result = try await store.placeText(box.text, on: page.id, frame: box.frame,
                 fontSize: box.fontSize, color: box.color, alignment: box.alignment,
                 fontFamily: box.fontFamily, isBold: box.isBold, isItalic: box.isItalic,
-                preserveWhitespace: true)
+                preserveWhitespace: true, callout: box.callout)
         }
         replace(result.page)
         let change = InkChange(pageID: page.id, saved: [result.object],

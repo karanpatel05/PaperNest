@@ -36,7 +36,7 @@ struct InlineTextOverlay: View {
                         } else { Task { await session.finish(undoManager: undoManager) } }
                     }
                     .accessibilityIdentifier("inline-text-placement")
-                    .accessibilityLabel(session.isPlacing ? L10n.inlinePlace : L10n.done)
+                    .accessibilityLabel(session.isPlacing ? (session.placesCallout ? L10n.calloutPlace : L10n.inlinePlace) : L10n.done)
                     .accessibilityAction {
                         if session.isPlacing {
                             session.beginNew(on: page, at: CGPoint(x: visible.midX, y: visible.midY), sourceToView: sourceToView, zoom: zoom)
@@ -60,6 +60,9 @@ struct InlineTextOverlay: View {
                 }
             }
             if let box = selectedBox {
+                if box.callout != nil {
+                    calloutLines(box)
+                }
                 selectedText(box)
                 let rect = box.frame.applying(sourceToView)
                 Rectangle().stroke(Theme.accent, lineWidth: 1.5)
@@ -73,6 +76,9 @@ struct InlineTextOverlay: View {
                 handle(symbol: "arrow.up.left.and.arrow.down.right", name: L10n.resizeObject,
                        id: "inline-text-resize", box: box, resizing: true)
                     .position(x: min(visible.maxX - 22, rect.maxX + 16), y: min(visible.maxY - 22, rect.maxY + 16))
+                if let spot = box.callout {
+                    calloutPointHandle(spot)
+                }
                 let bar = InlineTextLayout.toolbarFrame(box: rect, visible: visible,
                     size: CGSize(width: 420, height: session.hasFailure ? 100 : 52))
                 InlineTextToolbar(session: session, sourceToView: sourceToView, undoManager: undoManager)
@@ -114,6 +120,52 @@ struct InlineTextOverlay: View {
         .position(x: box.frame.midX, y: box.frame.midY)
         .transformEffect(sourceToView)
         .id("inline-text-anchor")
+    }
+
+    /// A callout's border, leader and arrowhead while its words are being
+    /// edited: the page draws them otherwise, but not for the box in hand.
+    private func calloutLines(_ box: TextBox) -> some View {
+        let width = Callout.lineWidth(of: box)
+        let color = box.color.swiftUIColor
+        return Canvas { context, _ in
+            context.concatenate(sourceToView)
+            context.stroke(Path(Callout.border(of: box)), with: .color(color), lineWidth: width)
+            if let line = Callout.leader(of: box), let head = Callout.arrowhead(of: box) {
+                var leader = Path()
+                leader.move(to: line.start)
+                leader.addLine(to: CGPoint(x: (head[1].x + head[2].x) / 2, y: (head[1].y + head[2].y) / 2))
+                context.stroke(leader, with: .color(color), lineWidth: width)
+                var arrow = Path()
+                arrow.addLines(head)
+                arrow.closeSubpath()
+                context.fill(arrow, with: .color(color))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Moves where a callout points, its words staying where they are.
+    private func calloutPointHandle(_ spot: CGPoint) -> some View {
+        let shown = spot.applying(sourceToView)
+        return Circle()
+            .fill(Theme.surface)
+            .overlay { Circle().strokeBorder(Theme.accent, lineWidth: 2) }
+            .frame(width: 18, height: 18)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+            .position(x: shown.x, y: shown.y)
+            .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .local)
+                .onChanged { value in
+                    let point = value.location.applying(sourceToView.inverted())
+                    session.change {
+                        $0.callout = CGPoint(x: min(max(point.x, 0), page.sourceSize.width),
+                                             y: min(max(point.y, 0), page.sourceSize.height))
+                    }
+                }
+                .onEnded { _ in Task { await session.flush(undoManager: undoManager) } })
+            .accessibilityLabel(L10n.calloutPoint)
+            .accessibilityHint(L10n.calloutPointHint)
+            .accessibilityIdentifier("inline-text-callout-point")
     }
 
     private func handle(symbol: String, name: String, id: String, box: TextBox, resizing: Bool) -> some View {
