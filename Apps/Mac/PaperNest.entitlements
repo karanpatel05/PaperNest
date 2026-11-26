@@ -11,6 +11,13 @@
 	<key>com.apple.security.print</key>
 	<true/>
 	<!--
+	Outgoing connections: Import → Web Page… opens web pages and downloads
+	files the person asks for (2026-11-26). A sandboxed WebKit cannot load a
+	page without it. The iCloud variant already has it.
+	-->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!--
 	iCloud sync needs a provisioning profile, so its entitlements live in
 	PaperNest.iCloud.entitlements and are used only when
 	Config/Signing.local.xcconfig turns iCloud on (see Config/Base.xcconfig).

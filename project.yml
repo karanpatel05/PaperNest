@@ -66,6 +66,7 @@ targets:
       - path: Tests/Support/SyntheticHandwriting.swift
       - path: Tests/Support/SyntheticMedia.swift
       - path: Tests/Support/SyntheticSignatures.swift
+      - path: Tests/Support/LocalWebServer.swift
     dependencies:
       - target: PaperNest-iOS
       - package: PaperNestKit

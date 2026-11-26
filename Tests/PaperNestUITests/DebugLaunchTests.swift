@@ -24,7 +24,9 @@ import PaperNestCore
             try await Task.sleep(for: .milliseconds(300))
             return try await library.createNotebook(named: "Journal", template: .blank)
         }
-        let found = await DebugLaunch.item(named: "Journal", in: store, attempts: 20, delay: .milliseconds(100))
+        // Ten seconds of asking, as the app gives it: two seconds failed in
+        // full runs once other suites kept the main actor busy (2026-11-26).
+        let found = await DebugLaunch.item(named: "Journal", in: store, attempts: 100, delay: .milliseconds(100))
         let made = try await maker.value
         #expect(found != nil && found == made)
     }

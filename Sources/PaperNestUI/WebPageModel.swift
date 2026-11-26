@@ -1,10 +1,13 @@
-#if os(iOS)
 import Foundation
 import Observation
 import PaperNestCore
 import PDFKit
-import UIKit
 import WebKit
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// A web page opened to be saved as a PDF: the page, where it is going and
 /// coming from, and its printed pages.
@@ -66,6 +69,10 @@ import WebKit
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        #if os(macOS)
+        // Shown at its printed width; taller than the sheet, it scrolls.
+        webView.frame = CGRect(x: 0, y: 0, width: Self.columnWidth, height: 800)
+        #endif
         observations = Self.observe(webView, for: self)
     }
 
@@ -99,11 +106,19 @@ import WebKit
         Locale.current.measurementSystem == .us ? CGSize(width: 612, height: 792) : CGSize(width: 595, height: 842)
     }
 
+    /// How wide the page is shown on the Mac: the width between the margins,
+    /// in CSS pixels at print's 0.75 point a pixel, so what is seen is what
+    /// is saved.
+    static var columnWidth: CGFloat { (paper.width - 2 * margin) / 0.75 }
+
     /// The page printed to PDF pages, with the page's own print styles, or
     /// nil when it comes out as no pages. Images that load only when scrolled
     /// to are loaded first, so they are on the pages too.
     func printedPages() async -> Data? {
         await loadLazyImages()
+        #if os(macOS)
+        return await WebPagePrinter.pdf(of: webView, paper: Self.paper, margin: Self.margin, title: documentName)
+        #else
         let paper = CGRect(origin: .zero, size: Self.paper)
         let renderer = UIPrintPageRenderer()
         renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
@@ -120,6 +135,7 @@ import WebKit
         UIGraphicsEndPDFContext()
         guard let document = PDFDocument(data: data as Data), document.pageCount > 0 else { return nil }
         return data as Data
+        #endif
     }
 
     /// Images marked to load only when scrolled to are asked for now, and
@@ -248,4 +264,3 @@ import WebKit
         return .other(error.localizedDescription)
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(iOS)
 import Foundation
 import Observation
 import PaperNestCore
@@ -276,4 +275,3 @@ struct WebDownloadTray: View {
         }
     }
 }
-#endif

@@ -5,8 +5,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Where Import brings things in from (owner, 2026-11-24): the Files picker,
-/// or the photo library; and on iPhone and iPad a web page, saved as a PDF.
-/// Home's Import File card and the library's Import button both offer these.
+/// or the photo library, or a web page, saved as a PDF. Home's Import File
+/// card and the library's Import button both offer these.
 enum ImportSource {
     @MainActor static func choices(for model: LibraryModel) -> [HomeQuickAction.Choice] {
         var choices = [
@@ -17,11 +17,9 @@ enum ImportSource {
                 model.isShowingPhotoImport = true
             },
         ]
-        #if os(iOS)
         choices.append(HomeQuickAction.Choice(id: "import-web", title: L10n.importWebPage, systemImage: "globe") {
             model.isShowingWebPage = true
         })
-        #endif
         return choices
     }
 }
@@ -62,6 +60,12 @@ struct PhotoImportPresentation: ViewModifier {
             }
             #if os(iOS)
             .fullScreenCover(isPresented: $model.isShowingWebPage, onDismiss: {
+                Task { await model.finishWebPage() }
+            }) {
+                WebPageSheet(library: model)
+            }
+            #else
+            .sheet(isPresented: $model.isShowingWebPage, onDismiss: {
                 Task { await model.finishWebPage() }
             }) {
                 WebPageSheet(library: model)

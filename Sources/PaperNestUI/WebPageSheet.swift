@@ -1,8 +1,11 @@
-#if os(iOS)
 import PaperNestCore
 import SwiftUI
-import UIKit
 import WebKit
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// Import → Web Page…: a web page opened privately and saved to the library
 /// as a PDF, its pages laid out by the print system with the page's own print
@@ -30,6 +33,10 @@ struct WebPageSheet: View {
                     .accessibilityIdentifier("web-progress")
                 ZStack {
                     WebPageView(webView: page.webView)
+                        #if os(macOS)
+                        // At its printed width: what is seen is what is saved.
+                        .frame(width: WebPageModel.columnWidth)
+                        #endif
                         .opacity(page.url == nil ? 0 : 1)
                         .accessibilityIdentifier("web-page")
                     if page.url == nil, page.failure == nil { start }
@@ -46,7 +53,9 @@ struct WebPageSheet: View {
             }
             .background(Theme.libraryBackground)
             .navigationTitle(page.title ?? L10n.webPageTitle)
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar { toolbar }
             .alert(L10n.webPageSaveFailed, isPresented: $saveFailed) {
                 Button(L10n.ok, role: .cancel) {}
@@ -60,6 +69,10 @@ struct WebPageSheet: View {
         }
         // Downloads still arriving stop; files being added carry on.
         .onDisappear { page.close() }
+        #if os(macOS)
+        .frame(minWidth: WebPageModel.columnWidth + 80, idealWidth: WebPageModel.columnWidth + 140,
+               minHeight: 560, idealHeight: 760)
+        #endif
     }
 
     private var addressBar: some View {
@@ -68,10 +81,14 @@ struct WebPageSheet: View {
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityHidden(true)
             TextField(L10n.webPageAddress, text: $page.address)
+                #if os(iOS)
                 .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .submitLabel(.go)
+                #else
+                .textFieldStyle(.plain)
+                #endif
+                .autocorrectionDisabled()
                 .focused($addressFocused)
                 .onSubmit {
                     page.go()
@@ -159,17 +176,34 @@ struct WebPageSheet: View {
             .disabled(!page.hasPage || page.isLoading || isSaving || page.failure != nil)
             .accessibilityIdentifier("web-save")
         }
+        #if os(iOS)
         ToolbarItemGroup(placement: .bottomBar) {
-            Button { page.goBack() } label: { Image(systemName: "chevron.backward") }
-                .disabled(!page.canGoBack)
-                .accessibilityLabel(L10n.webPageBack)
-                .accessibilityIdentifier("web-back")
+            backButton
             Spacer()
-            Button { page.goForward() } label: { Image(systemName: "chevron.forward") }
-                .disabled(!page.canGoForward)
-                .accessibilityLabel(L10n.webPageForward)
-                .accessibilityIdentifier("web-forward")
+            forwardButton
         }
+        #else
+        ToolbarItemGroup(placement: .navigation) {
+            backButton
+            forwardButton
+        }
+        #endif
+    }
+
+    private var backButton: some View {
+        Button { page.goBack() } label: { Image(systemName: "chevron.backward") }
+            .disabled(!page.canGoBack)
+            .accessibilityLabel(L10n.webPageBack)
+            .help(L10n.webPageBack)
+            .accessibilityIdentifier("web-back")
+    }
+
+    private var forwardButton: some View {
+        Button { page.goForward() } label: { Image(systemName: "chevron.forward") }
+            .disabled(!page.canGoForward)
+            .accessibilityLabel(L10n.webPageForward)
+            .help(L10n.webPageForward)
+            .accessibilityIdentifier("web-forward")
     }
 
     /// Prints the page while it is on screen, then closes; the library takes
@@ -204,10 +238,18 @@ private struct DownloadQuestionAlert: ViewModifier {
 }
 
 /// The page itself.
+#if os(iOS)
 private struct WebPageView: UIViewRepresentable {
     let webView: WKWebView
 
     func makeUIView(context: Context) -> WKWebView { webView }
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+#else
+private struct WebPageView: NSViewRepresentable {
+    let webView: WKWebView
+
+    func makeNSView(context: Context) -> WKWebView { webView }
+    func updateNSView(_ view: WKWebView, context: Context) {}
 }
 #endif

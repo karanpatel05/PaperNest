@@ -1,20 +1,28 @@
 import Foundation
 import Network
 
-/// A web server on the loopback interface, for UI tests that open web pages
-/// without the internet: fixed pages over plain HTTP, on a port the system
+/// A web server on the loopback interface, for tests that open web pages
+/// without the internet (the iOS UI tests and the Mac's web page tests): fixed pages over plain HTTP, on a port the system
 /// picks (every simulator shares the Mac's network, so a fixed port would
 /// collide with another session's run).
-final class LocalWebServer: @unchecked Sendable {
-    struct Page {
-        let type: String
-        let body: Data
+public final class LocalWebServer: @unchecked Sendable {
+    public struct Page {
+        public let type: String
+        public let body: Data
         /// More response headers, such as `Content-Disposition`.
-        var headers: [String: String] = [:]
+        public var headers: [String: String]
         /// Sent in this many pieces, `pause` apart, after a `Content-Length`
         /// that gives the whole size: a download that takes its time.
-        var pieces = 1
-        var pause: TimeInterval = 0
+        public var pieces: Int
+        public var pause: TimeInterval
+
+        public init(type: String, body: Data, headers: [String: String] = [:], pieces: Int = 1, pause: TimeInterval = 0) {
+            self.type = type
+            self.body = body
+            self.headers = headers
+            self.pieces = pieces
+            self.pause = pause
+        }
     }
 
     private let listener: NWListener
@@ -24,17 +32,17 @@ final class LocalWebServer: @unchecked Sendable {
     private let lock = NSLock()
     private var served: [String] = []
 
-    init(pages: [String: Page]) throws {
+    public init(pages: [String: Page]) throws {
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback
         listener = try NWListener(using: parameters, on: .any)
         self.pages = pages
     }
 
-    var requests: [String] { lock.withLock { served } }
+    public var requests: [String] { lock.withLock { served } }
 
     /// Starts listening; the port it got.
-    func start() async throws -> UInt16 {
+    public func start() async throws -> UInt16 {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UInt16, Error>) in
             let once = Once(continuation)
             listener.stateUpdateHandler = { [listener] state in
@@ -49,7 +57,7 @@ final class LocalWebServer: @unchecked Sendable {
         }
     }
 
-    func stop() { listener.cancel() }
+    public func stop() { listener.cancel() }
 
     private func serve(_ connection: NWConnection) {
         connection.start(queue: queue)

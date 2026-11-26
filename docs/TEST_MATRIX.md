@@ -1,3 +1,45 @@
+## 2026-11-26 — The web page sheet on the Mac (Claude, F8)
+
+Owner: "Yes go ahead" (to bringing the web page sheet to the Mac). Import → Web Page… was iPhone and iPad only, because the iOS version paginates with UIKit's print renderer.
+
+**What it does**
+- **Import → Web Page… on the Mac:** the same sheet as a sheet (address, back and forward in the toolbar, downloads asked about and added to the folder on show). The page is shown in a column at its printed width: A4 697 px, Letter 720 px, at print's 0.75 point a CSS pixel. What is seen is what is saved.
+- **Save as PDF on the Mac** (`WebPagePrinter`):
+  - The page is switched to its print styles (`mediaType = "print"`, put back after), then every text line and picture or table row is measured.
+  - `PageBreaks` (Core) picks where pages end: in the last four fifths of a page, where the fewest text lines are cut, then the fewest pictures, latest among equals. Text pages end between lines; a picture that fits moves whole to the next page; only something taller than a page, or staggered columns, is cut.
+  - Each page's part is captured on its own (`WKPDFConfiguration.rect`), so a page carries only its own words, and drawn onto Letter or A4 between 36 pt margins.
+- **Security-relevant:** `Apps/Mac/PaperNest.entitlements` gains `com.apple.security.network.client`, without which the sandboxed app's WebKit cannot load a page. The iCloud variant already had it.
+- iOS keeps its print-system path. The loopback test server moved to `Tests/Support/LocalWebServer.swift` (public), listed in `project.yml` for the iOS UI tests.
+
+**Probed first** (throwaway Mac tests, real WebKit in the test process):
+- A page loads in an offscreen window.
+- `createPDF` gives one page at 1 CSS px = 1 pt (697 × 2048).
+- Line rectangles can be read.
+- Drawing a tall page clipped into two pages did not leak text across them (11.5 KB against 10 KB).
+- `WKPDFConfiguration.rect` captures a region below the visible part (only lines 44 on).
+- `mediaType = "print"` hides a print-hidden paragraph.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `4511314` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `PageBreaksTests` (6, Core) | **Pass.** Short content is one page. 200 lines of text: every cut falls between lines, and every page holds at least 1000 − one line (pages are full). A 600-unit picture across the cut moves whole to the next page, and the page after carries on. A picture taller than a page is cut, but the page ends before it and no text line is cut. Staggered columns: each cut goes through at most one line per column. A line taller than the page still moves forward page by page. |
+| New `WebPageMacTests` (4, UI module on the Mac, real WebKit, offscreen window at the printed width, loopback server) | **Pass.** *Laid out:* 3 or more pages, each the paper's size. Lines 1–80 each appear exactly once, in order, each page's run unbroken. The file is under 3× the page captured in one piece (each page carries only its own words). The print-hidden paragraph is not in it; the page is put back to screen styles; the late picture was fetched. *Tall picture:* 2 or more pages; the six lines around a 1,600 px picture each appear once. *Download:* asked about as "report.zip", answered yes, saved: the real library holds "report" (2,048 bytes), the temporary copy is gone, the page is still savable. *Once the sheet is gone:* the pending page goes through the place-to-keep request and the import queue to a "Harbour Report" document of 3 or more pages. A saved download's Open sets the file preview. |
+| **Mutations** (each restored) | Breaks ignoring the lines: `aPageIsLaidOut…` fails (lines missing, on two pages, out of order). Saving in screen styles: it fails ("SCREEN ONLY" printed). |
+| `WebAddressTests` (8), `WebPageUITests` (7) and `ApprovedLibraryUITests.testDocumentFavoritesFilterAndImportRemainReachable`, iPhone 17 Pro and iPad Pro 13 (M5) `046CA563` | **All passed**, apart from one run of the Import-menu test on the iPhone ("Files… did not open the file picker"), which passed when run again alone. The iPhone's Import menu is unchanged by this slice. |
+| `./scripts/test.sh`, whole suite | **First two runs: 2,186 tests, 1 failure**, `DebugLaunchTests.aDocumentThatTurnsUpLateIsFound`, after 7.4 and 7.8 s; passed alone 3 of 3. It gave the library 2 s to find a notebook made after 300 ms; the new WebKit tests keep the main actor busy while suites run in parallel. **Widened to the app's own 10 s (100 tries); then 2,186 tests, 0 failures, 0 warnings**, twice. |
+| `./scripts/build-mac-app.sh`, and `--sandbox` | **Built, 0 warnings, both.** The sandboxed app's signature carries `app-sandbox`, `files.user-selected.read-write`, `network.client`, `print`. |
+| Offscreen render of the Mac sheet | Its start screen (address field, globe, privacy note) laid out at the sheet's width. WebKit's page and the window toolbar do not paint offscreen, so neither is seen. |
+
+**Not verified:**
+- the Mac sheet's clicks (no Mac UI tests);
+- a page loading inside the sandbox (tests run unsandboxed);
+- real websites;
+- how complex pages paginate (fixed headers repeat on no page, as they are captured once);
+- VoiceOver on the Mac.
+
 ## 2026-11-26 — Downloads in the web page sheet (Claude, F8; iPhone and iPad)
 
 Owner: "Go ahead" (the next piece after saving a web page as PDF). A download link only said that PaperNest could not download yet.
