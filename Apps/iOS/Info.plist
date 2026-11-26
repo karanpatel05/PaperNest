@@ -62,8 +62,16 @@
 			</array>
 		</dict>
 	</array>
+	<!-- PaperNest's folder in the Files app and in Finder over a cable
+	     (2026-11-26): the app's Documents folder, which holds only what the
+	     person puts there and the system's Inbox copies; the library itself
+	     is in Application Support. Files put there are added to the library
+	     (ReceivedFiles). With documents opened in place, "Open in PaperNest"
+	     hands over the original, which is imported and left where it is. -->
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<!-- iCloud sync: the container this build uses (empty = sync not set up),
 	     and permission to be woken by iCloud's silent "something changed" push. -->
 	<key>PaperNestICloudContainer</key>

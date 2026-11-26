@@ -1773,3 +1773,8 @@
 "layers.cannotChange" = "Ce PDF est protégé ou ne peut pas être lu en entier, ses calques ne peuvent donc pas être affichés ou masqués ici.";
 "layers.failed" = "Ce changement n’a pas pu être fait.";
 "layers.note" = "Les calques sont affichés ou masqués à l’écran seulement, tant que ce document est ouvert. Les exports et impressions les montrent comme dans le fichier.";
+
+/* Files folder */
+"filesFolder.title" = "App Fichiers";
+"filesFolder.explain" = "Les fichiers que vous placez dans le dossier PaperNest de l’app Fichiers, ou que vous y copiez depuis un ordinateur avec un câble, sont ajoutés à la boîte de réception de la bibliothèque. Un fichier que la bibliothèque conserve tel quel quitte ensuite ce dossier ; un fichier mis en pages, comme un document Word, y reste.";
+"filesFolder.show" = "Afficher dans Fichiers";

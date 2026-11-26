@@ -1773,3 +1773,8 @@
 "layers.cannotChange" = "This PDF is protected or can’t be read whole, so its layers can’t be shown or hidden here.";
 "layers.failed" = "That change couldn’t be made.";
 "layers.note" = "Layers are shown or hidden on screen only, while this document is open. Exports and prints show them as the file has them.";
+
+/* Files folder */
+"filesFolder.title" = "Files App";
+"filesFolder.explain" = "Files you put in PaperNest’s folder in the Files app, or copy there from a computer over a cable, are added to the library’s Inbox. A file the library keeps exactly as it is then leaves that folder; one laid out as pages, such as a Word file, stays there.";
+"filesFolder.show" = "Show in Files";

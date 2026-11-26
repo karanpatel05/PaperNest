@@ -1773,3 +1773,8 @@
 "layers.cannotChange" = "Este PDF está protegido o no se puede leer entero, así que sus capas no se pueden mostrar ni ocultar aquí.";
 "layers.failed" = "No se pudo hacer ese cambio.";
 "layers.note" = "Las capas se muestran u ocultan solo en pantalla, mientras este documento está abierto. Las exportaciones e impresiones las muestran como en el archivo.";
+
+/* Files folder */
+"filesFolder.title" = "App Archivos";
+"filesFolder.explain" = "Los archivos que pones en la carpeta de PaperNest de la app Archivos, o que copias ahí desde un ordenador con un cable, se añaden a la bandeja de entrada de la biblioteca. Un archivo que la biblioteca guarda tal cual sale después de esa carpeta; uno convertido en páginas, como un archivo de Word, se queda ahí.";
+"filesFolder.show" = "Mostrar en Archivos";

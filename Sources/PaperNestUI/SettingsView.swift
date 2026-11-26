@@ -176,6 +176,24 @@ public struct SettingsView: View {
         }
     }
 
+    #if os(iOS)
+    /// PaperNest's folder in the Files app, and the way to it.
+    private var filesFolderSection: some View {
+        Section {
+            Text(L10n.filesFolderExplain)
+                .font(.app(.footnote))
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityIdentifier("settings-files-folder-explain")
+            if let folder = ReceivedFiles.filesFolder, let url = URL(string: "shareddocuments://" + folder.path) {
+                Button(L10n.filesFolderShow) { openURL(url) }
+                    .accessibilityIdentifier("settings-files-folder-show")
+            }
+        } header: {
+            Text(L10n.filesFolderTitle)
+        }
+    }
+    #endif
+
     private var form: some View {
         Form {
             Section {
@@ -197,6 +215,7 @@ public struct SettingsView: View {
 
             #if os(iOS)
             if let appLock { AppLockSettingsSection(lock: appLock) }
+            filesFolderSection
             #endif
 
             CloudSyncSettingsSections(session: model.session)

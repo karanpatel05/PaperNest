@@ -1,3 +1,39 @@
+## 2026-11-26 — PaperNest's folder in the Files app and Finder (Claude, inventory #40 cable/Files access; iPhone and iPad)
+
+Owner: "go ahead" (the next unblocked inventory item). There was no way to add to the library from the Files app or a computer except Import → Files… one pick at a time.
+
+**What it does**
+- **`Apps/iOS/Info.plist`: `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` on.** The app's Documents folder shows as "On My iPhone › PaperNest" in the Files app and in Finder over a cable. It holds only what the person puts there and the system's Inbox copies; the library stays in Application Support. "Open in PaperNest" now hands over originals, which the existing code already imports and leaves where they are.
+- **A drop box:** what is put there (Save to Files from another app, a Finder copy) arrives in the library's Inbox, quietly: nothing opens. A dropped folder becomes a folder inside the Inbox, with every file at any depth.
+- **A file leaves the folder only once an item someone can open holds its exact bytes** (`LibraryStore.isAssetHeldByLiveItem`: a current page or file item not in Recently Deleted, by SHA-256).
+  - PDFs and files kept as files leave.
+  - A Word or text file laid out as pages, a locked PDF, or a failed file stays, and is not tried again until it changes.
+  - Bytes already held when a drain starts are removed without being imported twice.
+  - **The same rule now covers the system `Documents/Inbox`** (it shows in Files too): a converted "Open in" copy now stays there rather than being deleted, and is not imported again.
+- **Arriving files:** a file still arriving waits until it has not changed for 10 s, or until it holds still across two looks 2 s apart. A watcher drains the folder while the app is open; it also drains on library open and on coming to the front. Reads and removals are coordinated.
+- **Settings → Files App** explains this and has **Show in Files**, which opens the Files app at the folder (`shareddocuments://`).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD (`b83d1d9`, then `5cf947d`) plus this slice.
+
+| Check | Result |
+|---|---|
+| New `DropBoxSupportTests` (3, Store) | **Pass.** A file item holds its bytes until it is moved to Recently Deleted (which `isAssetReferenced` still counts, and this does not). The id worked out for a file equals the one the store keeps it under. Other bytes are not held. A child folder is found again by name, a deleted one is not brought back, and a new one is made instead. |
+| New `DropBoxWorkflowTests` (7, UI module, a stand-in folder and a real library) | **Pass.** *PDF:* arrives in the Inbox and leaves the folder; no navigation, no preview. *Text file:* laid out as "minutes", stays, and is not added again on the next look; changed, it is tried again. *Still arriving* (dated now): not taken; the booked look takes it within 10 s. *Dropped folder:* "Taxes 2026" inside the Inbox holds both receipts (one from a subfolder), and the emptied folder is gone. *Same bytes again:* not added twice; the file goes. *Left alone:* the system Inbox directory, a hidden file, a link. *A sent copy laid out as pages:* stays in the Inbox directory and is not imported again. |
+| Existing `ReceivedFilesWorkflowTests` (8) | **Pass** with the new rule: their PDFs are held byte for byte, so the copies are still removed. |
+| **Mutations** (each restored) | Removing after any import: `aFileLaidOutAsPagesStays…` fails. Without the left-in-place record: it fails (added twice). Every file counted as settled: `aFileStillArrivingWaits…` fails. |
+| New iOS UI tests `FilesFolderUITests` (3), iPhone 17 Pro and iPad Pro 13 (M5) `046CA563`, using the app's **real** Documents folder (found from the runner by the container metadata) | **All passed on both.** *Arrives:* with the app open on Home, a PDF, a text file and a folder "Taxes 2026" with a PDF put in Documents. Within seconds the Inbox holds "Harbour report" and "minutes", and its "Taxes 2026" holds "Receipt"; Documents holds only `minutes.txt`; Home still shows. After going to the home screen and back, nothing is added twice. *Show in Files:* Settings' Files App section, then Show in Files: the Files app comes to the front showing the folder "PaperNest" with "minutes" (screenshot looked at). *French and Spanish:* « Afficher dans Fichiers » and "Mostrar en Archivos", with the explanation. The first Show in Files runs failed on the test's side (Settings' rows are made only when scrolled to; Home swallowed a tap while redrawing; the Files app's first launch was slow); fixed in the test. |
+| `ReceivedFilesUITests` (1), both devices | **Passed** (a sent PDF opens and is kept in the Inbox) with open-in-place on. |
+| `./scripts/test.sh`, whole suite | **2,210 tests (six runs), 0 failures, 0 warnings** on HEAD `b83d1d9`; again after `5cf947d` (PDF layers) landed: **2,222 tests, 0 failures, 0 warnings**, and `FilesFolderUITests` (3) passed again on iPhone 17 Pro. |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings**, on both HEADs. Nothing changes on the Mac (`filesFolder` is nil there). |
+
+**Not verified:**
+- a real device (on device, Finder over a cable, Save to Files from other apps, and Show in Files);
+- a large copy over a real cable (the settling rule is tested with dates, not a slow writer);
+- what Files lets a person do inside the system's Inbox folder (the deletion rule is safe either way);
+- VoiceOver on the Settings section.
+
 ## 2026-11-26 — PDF layers: show and hide on screen (Claude)
 
 Owner's Acrobat list, "Attempt both" (2026-11-26, after the archival PDF): Acrobat's Layers panel. Document Tools → **Layers** (also in both tools menus) lists the layers (optional content groups) of the document's original PDFs as the file arranges them (`/Order`, nested layers indented, labels skipped), each with a switch starting as the file has it. Switching one redraws the document's pages at once; a layer the author locked shows a lock and can't be switched; **Show as the File Has Them** puts the file's own choice back. The choice lasts while the document is open and is put back when it closes. **On screen only:** exports, prints, OCR, redaction, the library's thumbnails and the export sheet's preview all read the original, and the sheet says so. Free (reading). An encrypted PDF, or one whose objects can't be read whole, lists its layers with the switches off and says why; a PDF with none says so.
