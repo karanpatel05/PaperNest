@@ -1,3 +1,50 @@
+## 2026-11-26 — Wi-Fi transfer (Claude, inventory #40; iPhone and iPad)
+
+Owner: "go ahead" (to the design proposed: a one-time code, open only while its screen is, plain HTTP on the local network). A computer could reach the library only through Files, Finder or a share.
+
+**What it does**
+- **Import → Wi-Fi Transfer…** shows this device's address on the network and a six-digit code.
+  - A computer's browser on the same network opens the address and types the code.
+  - It can then send files, which arrive in the library's Inbox through the import queue.
+  - It can download the library's items: documents as PDF through the exporter (authors' limits kept), files as their own bytes.
+- **The screen** lists what came and went, says when wrong codes were typed, and says to join Wi-Fi when there is no local address. It stays awake. Closing it, leaving the app or the app locking stops the transfer and ends every session.
+- **Who gets in** (`TransferAccess`, Core):
+  - a code from a cryptographic source;
+  - wrong codes counted per address: five lock that address out for 30 s, and twenty in all change the code;
+  - 256-bit session tokens in an `HttpOnly; SameSite=Strict` cookie;
+  - constant-time comparison.
+- **What is read** (`HTTPRequestHead`, Core; `TransferServer`):
+  - only from the loopback and private or link-local addresses, never over cellular, and only when `Host` names this device; 16 connections at most;
+  - a head of 16 KB within 10 s, and bodies by `Content-Length` only, with no 30-second gaps;
+  - uploads of at most 4 GB, and only with room for twice that;
+  - routes take item ids, never paths.
+- **What is sent:**
+  - the page loads only its own script and style under `script-src 'self'`, and every name is set as text;
+  - downloads are attachments, `nosniff` and sandboxed, with the name made safe.
+- **Plain HTTP:** anyone able to listen on the same network could read a transfer. The screen and the page say so.
+- **Config:**
+  - `NSLocalNetworkUsageDescription` added in `Info.plist` and its three `InfoPlist.strings`;
+  - `PrivacyInfo.xcprivacy` gains `NSPrivacyAccessedAPICategoryDiskSpace`, reason E174.1 (room checked before writing). `PrivacyManifestTests` caught the new call.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD (`c31993f`, then `78a8ef0`) plus this slice.
+
+| Check | Result |
+|---|---|
+| New `TransferAccessTests` (8, Core) | **Pass.** The right code, spaced or not, gives a 64-hex-digit token that is valid; nil, empty and made-up tokens are not. Four wrong codes from one address say 4…1 left, the fifth locks it for 30 s, and even the right code is then refused; another address gets in; after 31 s the first may try again. Twenty wrong codes from twenty addresses change the code. Constant-time equality is exact. Local: 127/8, 10/8, 172.16–31, 192.168, 169.254, `::1`, `fe80::1%en0`, `fd12::`, `::ffff:192.168.0.2`; not 8.8.8.8, 172.32/172.15, 192.169, a public IPv6, a name, or a half address. Reading: method, path, decoded query, length, host (IPv6 too), cookies, body offset. Refused: incomplete (waits), chunked (501), two lengths (400), negative or non-numeric lengths, an absolute URL, a lower-case method, HTTP/2, a header without a colon, more than 16 KB (431). Downloads: `attachment` with a safe name (quotes, CR and LF become `_`) and the exact name in `filename*` (ASCII only: `R%C3%A9sum%C3%A9.pdf`); a header value carrying "\r\n" does not start a header (**this failed first**: a Character filter missed "\r\n", which is one Character; now filtered by scalar). |
+| New `TransferServerTests` (7, UI module on the Mac, real HTTP on the loopback) | **Pass.** *Signing in:* the page has `script-src 'self'` and no `unsafe-inline`, and `nosniff`. Items without a cookie: 401. A wrong code: 403 `{"left":4}`, counted on the device. A made-up token: 401. The right code: an `HttpOnly; SameSite=Strict` cookie, and the items listed. *Lockout:* 403 ×4 then 429 from 127.0.0.1, and the right code refused there; `[::1]` signs in. *Refused before anything is kept:* `Host: evil.example` 421, chunked 501, 5 GB 413, no length 411, no cookie 401; no upload folder made, nothing in the Inbox. *Upload:* "Minutes été.pdf" arrives as "Minutes été" in the Inbox. *Downloads:* the file's 2,048 bytes as `application/octet-stream`, `attachment; filename="report.zip"`, `nosniff`, `CSP: sandbox`; the document as a PDF named `Harbour.pdf`; an unknown id and `../../etc/passwd` 404. *Stop:* nothing answers; after a new start the old cookie is 401. *The page in WebKit:* signed in through its form, the three items listed with `<img src=x onerror="window.hacked=1">` shown as text (no `img`, nothing ran), a File sent from the page arrives in the Inbox, and a download fetched from the page is an attachment with `nosniff` and 2,048 bytes. |
+| **Mutations** (each restored) | Names set with `innerHTML`: the page test fails. No Host check: the refusals test fails. Downloads as `text/html` without attachment or sandbox: the download and page tests fail. |
+| New iOS UI tests `WiFiTransferUITests` (4), iPhone 17 Pro and iPad Pro 13 (M5) `046CA563` | **3 passed and 1 skipped on both.** *Send and take:* the address shown is the Mac's own on its network (192.168.2.121, not the loopback) and the encryption notice shows. The page loads. A wrong code shows "Wrong codes entered: 1" on the device (at first its accessibility label was the icon's name, "exclamationmark.shield"; fixed for it and the activity rows). The right code signs in. "From computer.pdf" arrives in the Inbox. The items list gives report.zip's 4,096 bytes with `nosniff`. The activity shows "Sent “report.zip”" and "Added “From computer.pdf”". Done closes it, and nothing answers after. *Leaving the app:* nothing answers while away; back in the app, a new port, and the old session gets 401. *French and Spanish:* « Transfert Wi-Fi… » / "Transferencia por Wi-Fi…", the screen's title and address. *The network address itself:* **skipped**. The traffic in the other tests goes to 127.0.0.1, because with the Mac's firewall on, a connection to the Mac's own network address completes its handshake and never reaches the Simulator's app (the app logged no connection at all). Screenshots looked at: the screen with its address, code, warning and activity; French. |
+| `ApprovedLibraryUITests.testDocumentFavoritesFilterAndImportRemainReachable`, both devices | **Passed** with four choices in the Import menu. |
+| `./scripts/test.sh`, whole suite | On HEAD `c31993f`: 2,237 tests, **1 failure**, `PrivacyManifestTests.everyRequiredReasonAPITheAppCallsIsDeclared` (the upload room check's disk-space API was undeclared); declared (E174.1). Then on HEAD `78a8ef0`: **2,244 tests (six runs), 0 failures, 0 warnings**, and `WiFiTransferUITests` passed again on iPhone 17 Pro. |
+| `./scripts/build-mac-app.sh` | **Built, 0 warnings.** There is no Wi-Fi Transfer on the Mac; its server builds there for the tests. |
+
+**Not verified:**
+- a real device and a real computer on Wi-Fi: the network address answering, whether listening triggers the local-network prompt, and download/upload of large files over a real network;
+- a real browser other than WebKit;
+- VoiceOver on the screen.
+
 ## 2026-11-26 — Document Tools panel: large text, look-alike tools, quieter colour (Claude)
 
 Owner: "Yes, fix them", for the five fixes of the Document Tools review (the panel beside a note or document; a drawer on a phone). What changed is in `docs/CLEAN_NATIVE_DESIGN.md`, "Document Tools panel".

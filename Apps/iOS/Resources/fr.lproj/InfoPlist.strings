@@ -4,3 +4,4 @@
 "NSFaceIDUsageDescription" = "PaperNest utilise Face ID pour déverrouiller votre bibliothèque lorsque vous activez le verrouillage dans les réglages.";
 "Documents and files" = "Documents et fichiers";
 "NSPhotoLibraryAddUsageDescription" = "PaperNest ajoute à Photos les pages, images et vidéos que vous choisissez d’y enregistrer.";
+"NSLocalNetworkUsageDescription" = "PaperNest utilise le réseau local pour le transfert Wi-Fi, afin qu’un ordinateur du même réseau puisse ajouter des fichiers à votre bibliothèque et en télécharger tant que l’écran de transfert est ouvert.";

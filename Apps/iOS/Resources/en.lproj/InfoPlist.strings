@@ -4,3 +4,4 @@
 "NSFaceIDUsageDescription" = "PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.";
 "Documents and files" = "Documents and files";
 "NSPhotoLibraryAddUsageDescription" = "PaperNest adds the pages, pictures and videos you choose to save to Photos.";
+"NSLocalNetworkUsageDescription" = "PaperNest uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.";

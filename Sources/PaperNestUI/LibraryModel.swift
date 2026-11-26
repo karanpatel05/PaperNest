@@ -91,6 +91,8 @@ public final class LibraryModel {
     var isShowingPhotoImport = false
     /// Import → Web Page… (iOS): a page saved as a PDF.
     var isShowingWebPage = false
+    /// Import → Wi-Fi Transfer… (iOS).
+    var isShowingTransfer = false
     /// A web page's printed pages, made while it was on screen, waiting for
     /// its sheet to close before the library asks where to keep them.
     struct PendingWebPage {

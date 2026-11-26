@@ -72,6 +72,10 @@
 	<true/>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<!-- Import → Wi-Fi Transfer…: a computer on the same network opens a page
+	     served by the app while its screen is open (2026-11-26). -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PaperNest uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.</string>
 	<!-- iCloud sync: the container this build uses (empty = sync not set up),
 	     and permission to be woken by iCloud's silent "something changed" push. -->
 	<key>PaperNestICloudContainer</key>
