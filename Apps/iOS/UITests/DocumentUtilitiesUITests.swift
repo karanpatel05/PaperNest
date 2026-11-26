@@ -336,4 +336,29 @@ import PaperNestStore
         snap(app, "37-crop-from-tools")
         XCTAssertTrue(opened, "Crop in Document Tools did not open the crop screen")
     }
+
+    /// After the 2026-11-26 review. A note's Edit card is named for pages (a
+    /// note is not a PDF), the panel has one Rotate, and a dimmed tool says
+    /// why when it is touched.
+    func testANoteNamesItsToolsAndADimmedToolSaysWhy() async throws {
+        let (app, _, _) = try await open(pages: 1)
+        defer { app.terminate() }
+        let panel = app.scrollViews["pdf-tools-list"]
+        if !panel.exists { app.buttons["editor-panels"].tap() }
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        let edit = app.buttons["utilities-section-edit"]
+        reveal(edit, in: app)
+        XCTAssertTrue(edit.label.contains("Edit Pages"), "the card is called \(edit.label)")
+        XCTAssertFalse(app.buttons["utilities-rotate-page"].exists, "the Pages row has a second Rotate again")
+        XCTAssertTrue(app.buttons["utilities-rotate"].exists)
+        let split = app.buttons["utilities-split"]
+        reveal(split, in: app)
+        XCTAssertFalse(split.isEnabled, "Split needs two pages")
+        // Touched where it is drawn: `tap()` on a disabled button is refused.
+        split.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let reason = app.staticTexts["utilities-disabled-reason"]
+        XCTAssertTrue(reason.waitForExistence(timeout: 5), "a dimmed Split gave no reason")
+        XCTAssertEqual(reason.label, "Needs at least two pages.")
+        snap(app, "38-disabled-reason")
+    }
 }

@@ -54,51 +54,68 @@ struct PageGalleryActions {
 struct DocumentUtilitiesSidebar<PagesRow: View, Sections: View, Footer: View>: View {
     @Bindable var model: DocumentModel
     let canClose: Bool
+    /// A phone's drawer: the title and the way out on one row, so the tools
+    /// get the room the logo and the second line took.
+    var compactHeader = false
+    /// Under the title on iPad and Mac. Nil where it would be wrong: a note
+    /// is not a PDF.
+    var subtitle: String?
     let close: () -> Void
     let pageActions: PageGalleryActions
     @ViewBuilder let pagesRow: () -> PagesRow
     @ViewBuilder let sections: () -> Sections
     @ViewBuilder let footer: () -> Footer
     @AppStorage(DocumentUtilitiesStorage.pagesExpanded) private var pagesExpanded = true
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// Side by side while the names fit; the tools' own grid once text is at
+    /// an accessibility size.
+    private var pagesRowLayout: AnyLayout {
+        textSize.isAccessibilitySize
+            ? AnyLayout(ToolGridLayout.forTextSize(textSize))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.xs))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                BrandMark.image(size: 22)
-                    .foregroundStyle(Color.white)
-                    .frame(width: 38, height: 38)
-                    .background(EditorChrome.selection, in: Circle())
+            HStack(spacing: Theme.Space.sm) {
+                if !compactHeader {
+                    BrandMark.image(size: 22)
+                        .foregroundStyle(Color.white)
+                        .frame(width: 38, height: 38)
+                        .background(EditorChrome.selection, in: Circle())
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.documentUtilities).font(.app(.headline)).accessibilityAddTraits(.isHeader)
-                    Text(L10n.documentUtilitiesSubtitle).font(.app(.caption)).foregroundStyle(EditorChrome.purple)
+                    if !compactHeader, let subtitle {
+                        Text(verbatim: subtitle).font(.app(.caption)).foregroundStyle(EditorChrome.secondaryText)
+                    }
                 }
                 Spacer(minLength: 4)
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .semibold))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!canClose)
-                .accessibilityLabel(L10n.documentUtilitiesClose)
-                .accessibilityIdentifier("pdf-tools-close")
+                EditorCloseButton(label: L10n.documentUtilitiesClose, id: "pdf-tools-close", action: close)
+                    .disabled(!canClose)
             }
-            .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 6)
+            .padding(.leading, compactHeader ? Theme.Space.md : Theme.Space.sm).padding(.trailing, 4)
+            // On a phone the row is 36 points tall; the close button keeps its
+            // 44-point target by reaching 4 points past the row either way.
+            .padding(.vertical, compactHeader ? -4 : 6)
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: Theme.Space.sm) {
                     UtilitiesSection(title: L10n.documentUtilitiesPages(model.pages.count), systemImage: "doc.on.doc",
                                      isExpanded: $pagesExpanded, id: "utilities-section-pages") {
                         PageThumbnailGallery(model: model, actions: pageActions)
-                        HStack(spacing: 6) { pagesRow() }
+                        pagesRowLayout { pagesRow() }
                             .buttonStyle(UtilityTileStyle(compact: true))
                             .labelStyle(UtilityTileLabelStyle())
                     }
                     sections()
                 }
-                .padding(12)
+                .padding([.horizontal, .bottom], Theme.Space.sm)
+                .padding(.top, compactHeader ? Theme.Space.xxs : Theme.Space.sm)
             }
             .accessibilityIdentifier("pdf-tools-list")
             footer()
-                .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
+                .padding(.horizontal, Theme.Space.sm).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.sm)
         }
         .foregroundStyle(EditorChrome.navy)
         .tint(EditorChrome.purple)
@@ -114,6 +131,7 @@ struct ToolGridSection<Content: View>: View {
     let id: String
     @ViewBuilder let content: () -> Content
     @AppStorage private var isExpanded: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
 
     init(title: String, systemImage: String, storageKey: String, id: String, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
@@ -125,7 +143,8 @@ struct ToolGridSection<Content: View>: View {
 
     var body: some View {
         UtilitiesSection(title: title, systemImage: systemImage, isExpanded: $isExpanded, id: id) {
-            ToolGridLayout { content() }
+            let grid = ToolGridLayout.forTextSize(textSize)
+            grid { content() }
                 .buttonStyle(UtilityTileStyle())
                 .labelStyle(UtilityTileLabelStyle())
         }
@@ -142,7 +161,7 @@ struct UtilitiesExportButton: View {
                 .font(.app(.subheadline).weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .foregroundStyle(Color.white)
-                .background(EditorChrome.selection, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(EditorChrome.selection, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -158,33 +177,39 @@ struct UtilitiesSection<Content: View>: View {
     let id: String
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Grows with the text, so a larger symbol does not spill over the card's
+    /// edge or into the title as it did in a fixed 22 points.
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isExpanded.toggle() }
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: systemImage).frame(width: 22).foregroundStyle(EditorChrome.purple)
+                HStack(spacing: Theme.Space.xs) {
+                    // Slate: violet is for what is selected or switched on.
+                    Image(systemName: systemImage).frame(width: min(iconWidth, 44))
+                        .foregroundStyle(EditorChrome.secondaryText)
                     Text(verbatim: title).font(.app(.subheadline).weight(.semibold))
+                        .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.up").font(.caption.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded ? 0 : 180))
                 }
-                .padding(.horizontal, 12).frame(minHeight: 44).contentShape(Rectangle())
-                .hoverWash(radius: 16)
+                .padding(.horizontal, Theme.Space.sm).frame(minHeight: 44).contentShape(Rectangle())
+                .hoverWash(radius: Theme.Radius.card)
             }
             .buttonStyle(.plain)
             .accessibilityValue(isExpanded ? L10n.sectionExpanded : L10n.sectionCollapsed)
             .accessibilityIdentifier(id)
             if isExpanded {
-                VStack(alignment: .leading, spacing: 10) { content() }
-                    .padding(.horizontal, 10).padding(.bottom, 12)
+                VStack(alignment: .leading, spacing: Theme.Space.xs) { content() }
+                    .padding(.horizontal, Theme.Space.sm).padding(.bottom, Theme.Space.sm)
             }
         }
-        .background(EditorChrome.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(EditorChrome.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(EditorChrome.border, lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(EditorChrome.border, lineWidth: 0.75)
         }
     }
 }
@@ -249,11 +274,11 @@ struct PageThumbnailGallery: View {
         let face = VStack(spacing: 4) {
             PageImageView(page: page, pixelSize: 220, accessibilityLabel: L10n.pageLabel(index + 1, of: count))
                 .frame(width: 62, height: 82)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
                 .padding(4)
-                .background(EditorChrome.secondaryBackground, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .strokeBorder(selected ? EditorChrome.purple : EditorChrome.border, lineWidth: selected ? 2 : 0.75)
                 }
             Text(verbatim: "\(index + 1)")
@@ -262,7 +287,7 @@ struct PageThumbnailGallery: View {
         }
         .contentShape(Rectangle())
         return pickable(face, page: page, index: index)
-        .hoverWash(radius: 9)
+        .hoverWash(radius: Theme.Radius.control)
         .contextMenu {
             Button { actions.move(page.id, -1) } label: {
                 Label { Text(L10n.scannerMoveEarlier) } icon: { Image(systemName: "arrow.left") }
@@ -316,6 +341,29 @@ struct ToolGridLayout: Layout {
         96
         #endif
     }()
+    /// The fewest tiles a row may hold. One only at accessibility text sizes,
+    /// where two tiles side by side cannot hold a word.
+    var minimumColumns = 2
+
+    /// The grid for a text size. Three across on a phone cut names off and
+    /// broke words once text reached an accessibility size (review,
+    /// 2026-11-26): there tiles get wide enough for two across, and at the
+    /// largest three sizes one. `touch` is false on a Mac, which has no
+    /// text-size setting and keeps its denser grid.
+    static func forTextSize(_ size: DynamicTypeSize, touch: Bool = usesTouchMetrics) -> ToolGridLayout {
+        guard touch else { return ToolGridLayout(minimumWidth: 58) }
+        if size >= .accessibility3 { return ToolGridLayout(minimumWidth: 260, minimumColumns: 1) }
+        if size.isAccessibilitySize { return ToolGridLayout(minimumWidth: 150, minimumColumns: 1) }
+        return ToolGridLayout(minimumWidth: 96)
+    }
+
+    static var usesTouchMetrics: Bool {
+        #if os(macOS)
+        false
+        #else
+        true
+        #endif
+    }
 
     /// The width the grid lays out in. SwiftUI may ask for an ideal size
     /// with no width at all, or with an infinite one — a Mac inspector
@@ -329,7 +377,7 @@ struct ToolGridLayout: Layout {
 
     func columns(for width: CGFloat) -> Int {
         let width = Self.usableWidth(width)
-        return max(2, Int((width + spacing) / (minimumWidth + spacing)))
+        return max(minimumColumns, Int((width + spacing) / (minimumWidth + spacing)))
     }
 
     private func rows(_ subviews: Subviews, width: CGFloat) -> (column: CGFloat, rows: [(height: CGFloat, items: [LayoutSubview])]) {
@@ -365,20 +413,68 @@ struct ToolGridLayout: Layout {
 
 /// A compact tool: symbol above its name.
 struct UtilityTileLabelStyle: LabelStyle {
+    /// The symbol's own colour, where it differs from the name's (a tool that
+    /// is switched on).
+    var iconTint: Color?
+
     func makeBody(configuration: Configuration) -> some View {
-        #if os(macOS)
-        // Denser on a Mac: a pointer does not need a finger-sized target, and
-        // the mockup fits four or five tools across the panel.
-        VStack(spacing: 4) {
-            configuration.icon.font(.system(size: 15)).frame(height: 18)
-            configuration.title.font(.app(.caption2)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+        UtilityTileFace(icon: configuration.icon, title: configuration.title, iconTint: iconTint)
+    }
+}
+
+/// What is drawn on a tool tile. A view of its own so the symbol can grow
+/// with the text: it stayed 19 points while the name beside it doubled.
+private struct UtilityTileFace<Icon: View, Title: View>: View {
+    let icon: Icon
+    let title: Title
+    var iconTint: Color?
+    @Environment(\.dynamicTypeSize) private var textSize
+    #if os(macOS)
+    // Denser on a Mac: a pointer does not need a finger-sized target, and
+    // the mockup fits four or five tools across the panel.
+    private let iconSize: CGFloat = 15
+    private let gap: CGFloat = 4
+    private var titleFont: Font { .app(.caption2) }
+    private let smallestScale: CGFloat = 0.85
+    // Three lines: in the Mac's narrow tiles two cut "Text or Image Stamp" off.
+    private let nameLines = 3
+    #else
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 19
+    private let gap: CGFloat = 6
+    private var titleFont: Font { .app(.caption) }
+    private let smallestScale: CGFloat = 0.8
+    private let nameLines = 2
+    #endif
+
+    /// Large enough to match the text, not so large it crowds the name out.
+    private var symbolSize: CGFloat { min(iconSize, 34) }
+
+    /// The tile's own colour (Delete Page's red, say) unless it is given one.
+    @ViewBuilder private var symbol: some View {
+        if let iconTint {
+            icon.font(.system(size: symbolSize)).foregroundStyle(iconTint)
+        } else {
+            icon.font(.system(size: symbolSize))
         }
-        #else
-        VStack(spacing: 6) {
-            configuration.icon.font(.system(size: 19)).frame(height: 24)
-            configuration.title.font(.app(.caption)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+    }
+
+    var body: some View {
+        if textSize >= .accessibility3 {
+            // One tile to a row at the largest sizes: the name beside the
+            // symbol, reading like a list.
+            HStack(spacing: Theme.Space.sm) {
+                symbol.frame(width: symbolSize + 8)
+                title.font(titleFont).multilineTextAlignment(.leading).lineLimit(3)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.Space.xs)
+        } else {
+            VStack(spacing: gap) {
+                symbol.frame(height: symbolSize + 4)
+                title.font(titleFont).multilineTextAlignment(.center)
+                    .lineLimit(textSize.isAccessibilitySize ? 3 : nameLines).minimumScaleFactor(smallestScale)
+            }
         }
-        #endif
     }
 }
 
@@ -409,9 +505,17 @@ extension View {
 }
 
 struct UtilityTileStyle: ButtonStyle {
-    /// The Pages row's four actions, a little shorter than a tool tile.
+    /// The Pages row's actions, a little shorter than a tool tile.
     var compact = false
+    /// A tool that is a mode and is switched on.
+    var isOn = false
     @Environment(\.isEnabled) private var isEnabled
+
+    /// What a tile is filled with. A tool that is on is marked the way a
+    /// selection is; the solid violet fill is Export / Save's alone.
+    static func fill(isOn: Bool, pressed: Bool) -> Color {
+        isOn || pressed ? EditorChrome.lavender : Theme.raised
+    }
 
     private var height: CGFloat {
         #if os(macOS)
@@ -421,23 +525,22 @@ struct UtilityTileStyle: ButtonStyle {
         #endif
     }
 
-    private var radius: CGFloat {
-        #if os(macOS)
-        9
-        #else
-        12
-        #endif
-    }
+    private let radius = Theme.Radius.control
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 4).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: height)
-            .foregroundStyle(EditorChrome.navy)
-            .background(configuration.isPressed ? EditorChrome.lavender : EditorChrome.secondaryBackground,
+            // Fills the row it is laid out in, so a row of one-line and
+            // two-line names is one height.
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: .infinity)
+            .foregroundStyle(configuration.role == .destructive ? Theme.danger : EditorChrome.navy)
+            // A fill and no outline: the card around the tiles is the box.
+            .background(Self.fill(isOn: isOn, pressed: configuration.isPressed),
                         in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(EditorChrome.border, lineWidth: 0.75)
+                if isOn {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(EditorChrome.purple, lineWidth: 1.5)
+                }
             }
             .hoverWash(radius: radius)
             .opacity(isEnabled ? 1 : 0.45)
@@ -457,56 +560,102 @@ struct UtilityRowStyle: ButtonStyle {
             .padding(.horizontal, 12).padding(.vertical, 2)
             .foregroundStyle(configuration.role == .destructive ? Theme.danger : EditorChrome.navy)
             .background(configuration.isPressed ? EditorChrome.lavender : EditorChrome.secondaryBackground,
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(EditorChrome.border, lineWidth: 0.75)
+                RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(EditorChrome.border, lineWidth: 0.75)
             }
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Rectangle())
     }
 }
 
-/// A tool that is a mode — on or off — shown purple while it is on.
+/// A tool that is a mode — on or off. While it is on it is marked like a
+/// selection: a lavender tile with a violet edge and symbol.
 struct UtilityToggleTile: View {
-    #if os(macOS)
-    private static let spacing: CGFloat = 4, iconSize: CGFloat = 15, height: CGFloat = 50
-    private static var titleFont: Font { .app(.caption2) }
-    #else
-    private static let spacing: CGFloat = 6, iconSize: CGFloat = 19, height: CGFloat = 68
-    private static var titleFont: Font { .app(.caption) }
-    #endif
     let title: String
     let systemImage: String
     @Binding var isOn: Bool
     let id: String
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button { isOn.toggle() } label: {
-            VStack(spacing: Self.spacing) {
-                Image(systemName: systemImage).font(.system(size: Self.iconSize)).frame(height: Self.iconSize + 4)
-                Text(verbatim: title).font(Self.titleFont).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            .padding(.horizontal, 4).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: Self.height)
-            .foregroundStyle(isOn ? Color.white : EditorChrome.navy)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                if isOn { shape.fill(EditorChrome.selection) } else { shape.fill(EditorChrome.secondaryBackground) }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(isOn ? Color.clear : EditorChrome.border, lineWidth: 0.75)
-            }
-            .hoverWash()
-            .opacity(isEnabled ? 1 : 0.45)
-            .contentShape(Rectangle())
+            Label { Text(verbatim: title) } icon: { Image(systemName: systemImage) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(UtilityTileStyle(isOn: isOn))
+        .labelStyle(UtilityTileLabelStyle(iconTint: isOn ? EditorChrome.purple : nil))
         .accessibilityLabel(title)
         .accessibilityValue(isOn ? L10n.selectionOn : L10n.selectionOff)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+}
+
+/// A small "Pro" on a tool whose tile itself asks for a subscription. Compress
+/// and Redact open the paywall from the tile; nothing on it said so. The mark
+/// is there only while the subscription is missing.
+private struct ProMark: ViewModifier {
+    let feature: ProFeature
+
+    func body(content: Content) -> some View {
+        let locked = !SubscriptionStore.shared.allows(feature)
+        content
+            .overlay(alignment: .topTrailing) {
+                if locked {
+                    Text(L10n.utilitiesProMark)
+                        .font(.app(.caption2).weight(.semibold))
+                        .foregroundStyle(EditorChrome.purple)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(EditorChrome.lavender, in: Capsule())
+                        .padding(4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(locked ? L10n.utilitiesProMark : "")
+    }
+}
+
+/// Switches a tool off and says why. A dimmed tile gave no reason: touching
+/// it now shows one, VoiceOver reads it as the hint, and a pointer gets it as
+/// the tooltip.
+private struct DisabledReason: ViewModifier {
+    let reason: String
+    let isDisabled: Bool
+    @State private var isShowing = false
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(isDisabled)
+            .accessibilityHint(isDisabled ? reason : "")
+            .help(isDisabled ? reason : "")
+            .overlay {
+                if isDisabled {
+                    // A disabled button takes no touches; this takes the one
+                    // that asks why.
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { isShowing = true }
+                        .accessibilityHidden(true)
+                }
+            }
+            .popover(isPresented: $isShowing) {
+                Text(verbatim: reason)
+                    .font(.app(.footnote))
+                    .foregroundStyle(EditorChrome.navy)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(Theme.Space.sm)
+                    .frame(maxWidth: 260)
+                    .presentationCompactAdaptation(.popover)
+                    .accessibilityIdentifier("utilities-disabled-reason")
+            }
+    }
+}
+
+extension View {
+    func proMark(_ feature: ProFeature) -> some View { modifier(ProMark(feature: feature)) }
+
+    /// `disabled(_:)`, with the reason shown to someone who touches the tile.
+    func disabled(_ isDisabled: Bool, because reason: String) -> some View {
+        modifier(DisabledReason(reason: reason, isDisabled: isDisabled))
     }
 }
 
@@ -569,8 +718,10 @@ struct UtilitiesDrawer<Content: View>: View {
                 VStack(spacing: 0) {
                     // The handle is the drag target, so a drag never fights
                     // the scrolling list of tools below it.
-                    Capsule().fill(EditorChrome.border).frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 22)
+                    // Slate, not the hairline colour: on the paper background
+                    // that was about 1.2:1 and the handle could not be seen.
+                    Capsule().fill(EditorChrome.secondaryText.opacity(0.45)).frame(width: 36, height: 5)
+                        .frame(maxWidth: .infinity, minHeight: 24)
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 4)
                             .onChanged { drag = $0.translation.height }
@@ -646,15 +797,7 @@ struct DisplaySettingsPopover: View {
             HStack {
                 Text(L10n.displaySettings).font(.app(.headline)).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
-                        .frame(width: 30, height: 30).background(EditorChrome.lavender, in: Circle())
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(L10n.done)
-                .accessibilityIdentifier("studio-settings-done")
+                EditorCloseButton(label: L10n.done, id: "studio-settings-done", isCancelAction: true, action: close)
             }
             PanelSection(title: L10n.displayZoom) {
                 PanelSegmented(options: PageZoom.steps.map {
@@ -686,7 +829,7 @@ struct DisplaySettingsPopover: View {
             Label { Text(verbatim: title) } icon: { Image(systemName: symbol) }
                 .font(.app(.subheadline).weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(EditorChrome.lavender, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

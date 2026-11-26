@@ -1,3 +1,25 @@
+## 2026-11-26 — Document Tools panel: large text, look-alike tools, quieter colour (Claude)
+
+Owner: "Yes, fix them", for the five fixes of the Document Tools review (the panel beside a note or document; a drawer on a phone). What changed is in `docs/CLEAN_NATIVE_DESIGN.md`, "Document Tools panel".
+
+| Check | Result |
+|---|---|
+| `DocumentToolsPanelTests` (new, 7 tests, 9 cases): columns by text size on a phone and in the iPad column; the Mac grid unchanged; tiles in a row the same height (pixel check); Comments/Callout and Signatures/Text or Image Stamp/Signature have different symbols, each a real SF Symbol; no second Rotate; a tool that is on is lavender, not the primary fill, with its name at 7:1 or better; the Pro mark at 4.5:1 or better, light and dark | **7 passed** |
+| The row-height test with `maxHeight: .infinity` taken out of `UtilityTileStyle` | **fails, as it should** |
+| `./scripts/test.sh`, the whole suite, on `c31993f` plus this change | **2,229 tests, 0 failures, 0 warnings** |
+| `./scripts/build-ios-sim-app.sh`, same tree | **built, 0 warnings** |
+| `scripts/ui-test-ios.sh` with `DocumentUtilitiesUITests` (8, one new: a one-page note says "Edit Pages", has no second Rotate, and a dimmed Split shows "Needs at least two pages." when touched) and `ProToolGateUITests` (2, each now also expects "Pro" as the tile's value), iPhone 17 Pro, iOS 26.5 | **9 passed, 1 skipped (iPad only), 0 failed** |
+| Seen on iPhone 17 Pro (iOS 26.5 Simulator), a note, free user: light, dark, accessibility-large (two across) and accessibility-XXL (one to a row); Draw on; Pro on Compress and Redact; the reason on Clean Up Pages | **as designed** |
+| Seen on iPad Pro 13 (iOS 27.0 Simulator), a three-page PDF: the column with the logo header, slate subtitle, two-across tiles, red Delete Page | **as designed** |
+| Seen on the Mac, offscreen (throwaway test, deleted): a Pages row, a card of tiles with one on, one dimmed, light and dark | **as designed** |
+
+- The UI tests ran on `5cf947d` plus this change, before the rebase onto `c31993f` and before one Mac-only tweak (three name lines in the Mac's tiles). The unit suite and iOS build are on the final tree.
+- One earlier whole-suite run on the same code had **1 failure: `DebugLaunchTests.onceShownItIsLeftAlone`**, which waits 50 and 120 ms and ran while the Mac's load was high. It is not part of this change; it passed in the runs before and after.
+- The phone header is 20 points shorter (title and close on one row). That is less than a row of tools: the pinned Export / Save bar is what takes the room.
+- **A mistake while writing this entry:** an unquoted shell heredoc ran its backticked text as commands, so `scripts/ui-test-ios.sh` started by accident at 13:16 and re-seeded the shared `/tmp/papernest-*-library` folders. Stopped at 13:18; the session whose UI run had just ended was told. Nothing in the tree was changed by it.
+
+**Not run:** the iPad UI tests (another session's UI run was in progress, and two runs share the same test libraries); the Mac app by hand; VoiceOver; French and Spanish on screen (`LocalizationTests` passes); the pointer hover states.
+
 ## 2026-11-26 — Archival PDF validated with veraPDF (Claude)
 
 Owner: "Yes, download it" (2026-11-26), after the archival PDF slice (`b83d1d9`) recorded it as not independently validated. **veraPDF 1.30.4** (greenfield, the veraPDF Consortium's open-source PDF/A validator), `verapdf-installer.zip` (32,971,924 bytes, SHA-256 `04415ef3…cc23`) from software.verapdf.org, installed unattended to `~/Library/Caches/PaperNest/verapdf` (outside the checkout; Java 11 already on the Mac). Run as `verapdf --flavour 2b`. No app code changed.

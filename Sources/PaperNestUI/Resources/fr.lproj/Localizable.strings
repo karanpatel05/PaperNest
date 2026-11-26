@@ -783,6 +783,10 @@
 "utilities.expanded" = "Développée";
 "utilities.collapsed" = "Réduite";
 "utilities.addPage" = "Ajouter une page";
+/* Document Tools review (Claude, 2026-11-26) */
+"utilities.editPages" = "Modifier les pages";
+"utilities.needsTwoPages" = "Il faut au moins deux pages.";
+"utilities.proMark" = "Pro";
 "display.title" = "Affichage";
 "display.zoom" = "Zoom";
 "display.fitWidth" = "Ajuster à la largeur";

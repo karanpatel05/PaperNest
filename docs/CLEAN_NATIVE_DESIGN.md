@@ -1,3 +1,18 @@
+## Document Tools panel: large text, look-alike tools, quieter colour — review, owner 2026-11-26
+
+Owner: "Yes, fix them", for the five fixes of the Document Tools review (the panel beside a note or document; a drawer on a phone). These follow the 2026-11-22 direction and the tokens of 2026-11-24.
+
+- **Large text:** tiles are three across on a phone through XXXL, two across at the first two accessibility sizes and one to a row at the largest three, where the name sits beside the symbol like a list row (`ToolGridLayout.forTextSize`). The Pages row uses the same grid at accessibility sizes. Symbols grow with the text, up to 34 points. Every tile in a row is the row's height. Names get three lines at accessibility sizes. The Mac's grid is unchanged.
+- **One of each:** the Pages row is Add Page, Organize, Delete Page. Rotate is the Edit card's, which asks which way; a page's own menu still turns it. Callout is `bubble.middle.bottom` (Comments keeps `text.bubble`); Signatures is `checkmark.shield` (Text or Image Stamp keeps `checkmark.seal`).
+- **Words:** in a note the Edit card is "Edit Pages" and the header has no "Pages & PDF Tools" line.
+- **Pro:** Compress and Redact, the two tools whose tile itself opens the paywall, carry a small "Pro" while there is no subscription. Tools that let you try first and ask on saving are not marked.
+- **Dimmed tools say why:** Split and Clean Up Pages need two pages. Touching the dimmed tile shows "Needs at least two pages."; VoiceOver reads it as the hint and a pointer gets it as the tooltip (`disabled(_:because:)`).
+- **Colour:** a tool that is on (Draw, Draw with Finger) is a lavender tile with a violet edge and symbol, like a selection. The solid violet fill is Export / Save's alone. Section symbols and the subtitle are slate. Delete Page is `Theme.danger`.
+- **Shapes:** tiles are `Theme.raised` with no outline and `Theme.Radius.control` corners; cards are `Theme.Radius.card`; spacing is 8 and 12. Literal corner sizes in the app: 166 (was 177).
+- **Close button:** one for the tool panels, display settings and Document Tools (`EditorCloseButton`): an X on a neutral `Theme.raised` disc. The tool panels' was lavender; Document Tools had a bare X.
+- **Phone drawer:** the header is the title and the close button on one row (no logo disc, no second line). The handle is slate at 45% (it was the hairline colour, about 1.2:1 on the paper background) with a 28-point touch strip.
+- **Not changed:** the five cards and their order, which tools there are, Stamp and Text or Image Stamp's names, the Mac's denser tiles, the iPad and Mac header's logo.
+
 ## Design tokens and the editor's chrome — design-system audit, owner 2026-11-24
 
 Owner: "Yes, fix them", for the three priority actions of the design-system audit. These follow the 2026-11-22 direction below.

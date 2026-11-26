@@ -1164,7 +1164,9 @@ struct DocumentView: View {
 
     // MARK: Document Tools sections
 
-    /// Under the page thumbnails: add, organise, turn, remove.
+    /// Under the page thumbnails: add, organise, remove. Turning a page is the
+    /// Edit card's Rotate, which asks which way; a second Rotate here with the
+    /// same name and picture turned it at once (review, 2026-11-26).
     @ViewBuilder
     private var utilitiesPagesRow: some View {
         addPagesMenu {
@@ -1178,23 +1180,21 @@ struct DocumentView: View {
             Label(L10n.toolsOrganize, systemImage: "square.grid.2x2")
         }
         .accessibilityIdentifier("editor-pages")
-        Button { Task { await model.rotate(clockwise: true, undoManager: undoManager) } } label: {
-            Label(L10n.rotate, systemImage: "rotate.right")
-        }
-        .disabled(model.selectedPage == nil)
-        .accessibilityIdentifier("utilities-rotate-page")
         deleteButton
     }
 
     @ViewBuilder
     private var utilitiesSections: some View {
-        ToolGridSection(title: L10n.toolsEditPDF, systemImage: "slider.horizontal.below.square.filled.and.square",
+        // A note is not a PDF: its card is named for what it edits.
+        ToolGridSection(title: isNotebook ? L10n.utilitiesEditPages : L10n.toolsEditPDF,
+                        systemImage: "slider.horizontal.below.square.filled.and.square",
                         storageKey: DocumentUtilitiesStorage.editExpanded, id: "utilities-section-edit") {
             cropButton
             rotateMenu
             filterMenu
             Button { runSplit() } label: { Label(L10n.toolsSplit, systemImage: "square.split.2x1") }
-                .disabled(model.pages.count < 2 || isToolBusy)
+                .disabled(isToolBusy)
+                .disabled(model.pages.count < 2, because: L10n.utilitiesNeedsTwoPages)
                 .accessibilityIdentifier("utilities-split")
             Menu { replacePageItems } label: {
                 Label(L10n.toolsReplacePage, systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard")
@@ -1246,6 +1246,7 @@ struct DocumentView: View {
                 Label(L10n.toolsCompress, systemImage: "arrow.down.right.and.arrow.up.left")
             }
             .disabled(model.pages.isEmpty)
+            .proMark(.compress)
             .accessibilityIdentifier("utilities-compress")
             Button { finishThen { exportFormat = .docx; isShowingExport = true } } label: {
                 Label(L10n.toolsConvert, systemImage: "doc.text")
@@ -1268,12 +1269,13 @@ struct DocumentView: View {
             Button { finishThen { isShowingCleanup = true } } label: {
                 Label(L10n.cleanupButton, systemImage: "sparkles.rectangle.stack")
             }
-            .disabled(model.pages.count < 2)
+            .disabled(model.pages.count < 2, because: L10n.utilitiesNeedsTwoPages)
             .accessibilityIdentifier("utilities-cleanup")
             Button { finishThen { openProTool(.redact) { isShowingRedact = true } } } label: {
                 Label(L10n.redactTitle, systemImage: "eye.slash")
             }
             .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
+            .proMark(.redact)
             .accessibilityIdentifier("utilities-redact")
         }
     }
@@ -1420,6 +1422,8 @@ struct DocumentView: View {
 
         private var toolList: some View {
             DocumentUtilitiesSidebar(model: editor.model, canClose: !editor.isToolBusy,
+                                     compactHeader: !editor.usesPDFToolsSidebar,
+                                     subtitle: editor.isNotebook ? nil : L10n.documentUtilitiesSubtitle,
                                      close: { editor.closeUtilities() },
                                      pageActions: editor.pageGalleryActions) {
                 editor.utilitiesPagesRow
@@ -1810,7 +1814,7 @@ struct DocumentView: View {
     }
 
     private var calloutButton: some View {
-        Button { armCallout() } label: { Label(L10n.calloutTitle, systemImage: "text.bubble") }
+        Button { armCallout() } label: { Label(L10n.calloutTitle, systemImage: "bubble.middle.bottom") }
             .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
             .accessibilityIdentifier("utilities-insert-callout")
     }
@@ -1833,7 +1837,7 @@ struct DocumentView: View {
 
     private var signaturesButton: some View {
         Button { finishThen { isShowingSignatures = true } } label: {
-            Label(L10n.signaturesTitle, systemImage: "checkmark.seal")
+            Label(L10n.signaturesTitle, systemImage: "checkmark.shield")
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("utilities-signatures")

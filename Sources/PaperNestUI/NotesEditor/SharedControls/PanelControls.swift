@@ -42,18 +42,7 @@ struct ToolPanelContainer<Content: View>: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .frame(width: 30, height: 30)
-                        .background(EditorChrome.lavender, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(L10n.done)
-                .accessibilityIdentifier("studio-settings-done")
+                EditorCloseButton(label: L10n.done, id: "studio-settings-done", isCancelAction: true, action: close)
             }
             .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 8)
             .background(EditorChrome.surface)
@@ -83,6 +72,35 @@ struct ToolPanelContainer<Content: View>: View {
         // device is, and the panel fills it rather than sitting to one side.
         .frame(minWidth: 300, idealWidth: 384, maxWidth: .infinity, minHeight: 300, idealHeight: 580)
         .toolPanelAppearance()
+    }
+}
+
+/// The way out of a panel in the editor: one look for the tool panels, the
+/// display settings and Document Tools, which had a bare X of its own. A
+/// neutral disc — lavender is for what is selected.
+struct EditorCloseButton: View {
+    let label: String
+    let id: String
+    /// Also answers Escape (a panel that floats over the page).
+    var isCancelAction = false
+    let action: () -> Void
+
+    var body: some View {
+        if isCancelAction { button.keyboardShortcut(.cancelAction) } else { button }
+    }
+
+    private var button: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .frame(width: 30, height: 30)
+                .background(Theme.raised, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 }
 

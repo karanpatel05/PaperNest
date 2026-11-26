@@ -38,6 +38,8 @@ import PaperNestStore
                                file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[tool]
         app.revealInDocumentTools(button, file: file, line: line)
+        // The tile says so before it is touched (review, 2026-11-26).
+        XCTAssertEqual(button.value as? String, "Pro", "\(tool) carries no Pro mark", file: file, line: line)
         button.tap()
         let locked = app.descendants(matching: .any)["pro-locked-feature"]
         guard locked.waitForExistence(timeout: 15) else {

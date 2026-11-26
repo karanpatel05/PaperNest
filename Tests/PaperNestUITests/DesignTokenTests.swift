@@ -14,7 +14,7 @@ import UIKit
 @Suite struct DesignTokenTests {
     /// Literal corner sizes left in the views. New code uses `Theme.Radius`;
     /// when you replace some literals, lower this number to the new count.
-    static let cornerRadiusCeiling = 177
+    static let cornerRadiusCeiling = 166
 
     /// Paddings and stack spacing sit on a 2-point grid (`Theme.Space` for new
     /// code). A line that needs an odd value says why with "odd on purpose".
