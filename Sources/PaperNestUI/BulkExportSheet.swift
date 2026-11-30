@@ -106,6 +106,9 @@ struct BulkExportSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: BulkExportModel?
     @State private var isShowingSaver = false
+    /// Saved through the dialog. The share button is a ShareLink, which does
+    /// not say whether anything was shared, so only saving counts.
+    @State private var handedOver = false
 
     var body: some View {
         NavigationStack {
@@ -152,7 +155,12 @@ struct BulkExportSheet: View {
                         .accessibilityIdentifier("bulk-export-done")
                 }
             }
-            .modifier(SaveExportedFiles(isPresented: $isShowingSaver, output: model?.output, format: .pdf) { close() })
+            .modifier(SaveExportedFiles(isPresented: $isShowingSaver, output: model?.output, format: .pdf) {
+                handedOver = true
+                close()
+            })
+            // Free version: a full-screen ad may follow, after the sheet (`Ads`).
+            .onDisappear { if handedOver { Ads.exportFinished() } }
             .task {
                 guard model == nil else { return }
                 let model = BulkExportModel(session: session)

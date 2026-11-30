@@ -19,7 +19,9 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] Storage-full, low-memory and interrupted-import recovery tested on device
 - [ ] Privacy manifest and App Privacy answers confirmed. No document text or identifiers in logs.
 - [ ] String Catalog migration done (or `.strings` kept deliberately)
-- [ ] Third-party dependency and license list. Currently none (Apple frameworks and system SQLite only).
+- [ ] AdMob (free version on iPhone and iPad; docs/PRO_SUBSCRIPTIONS.md): create the AdMob app and a banner and an interstitial ad unit, then put the three IDs in `Config/Signing.local.xcconfig` or `Config/Base.xcconfig`. Publish `app-ads.txt` on the developer website named in App Store Connect. In AdMob's Privacy & messaging, publish a GDPR consent message (and optionally an IDFA explainer). Check a TestFlight build shows real ads only to a free user, and none to Pro.
+- [ ] App Privacy answers updated for the ads. Google's SDK collects data for third-party advertising and, when tracking is allowed, tracks: declare what Google's current "data disclosure" guidance for the Google Mobile Ads SDK lists (device ID, advertising data, product interaction, diagnostics, coarse location) and answer "Data Used to Track You" for the iOS app. The Mac app has no ad SDK. The shared `PrivacyInfo.xcprivacy` stays `NSPrivacyTracking` false because the Mac does not track; Google's SDK carries its own manifest. Confirm the aggregate privacy report in Xcode's archive.
+- [ ] Third-party dependency and license list: Google Mobile Ads SDK 13.13.0 and Google User Messaging Platform 3.1.0 (iOS app only; Google's terms). Otherwise Apple frameworks and system SQLite only.
 
 ## Known limitations to disclose or fix
 

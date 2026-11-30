@@ -143,6 +143,14 @@ struct ProfileView: View {
                     Button { showSettings = true } label: {
                         Label(L10n.settingsTitle, systemImage: "gearshape").frame(maxWidth: .infinity, alignment: .leading).padding(18)
                     }.buttonStyle(.plain).modifier(PremiumCard()).accessibilityIdentifier("profile-settings")
+                    // Google's consent rules: where they apply (EU, UK,
+                    // Switzerland) the ad choices made once can be changed.
+                    if let ads = Ads.service, ads.privacyChoicesRequired {
+                        Button { ads.showPrivacyChoices() } label: {
+                            Label(L10n.adsPrivacyChoices, systemImage: "hand.raised")
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(18)
+                        }.buttonStyle(.plain).modifier(PremiumCard()).accessibilityIdentifier("profile-ad-privacy")
+                    }
                     SubscriptionLinks(store: store, showsManagement: [.free, .expired].contains(store.state.displayKind(at: .now)))
                 }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
             }.background(Theme.libraryBackground)

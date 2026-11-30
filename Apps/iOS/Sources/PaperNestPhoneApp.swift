@@ -8,8 +8,16 @@ struct PaperNestPhoneApp: App {
     @State private var session = LibrarySession()
     /// Settings → Privacy. Read before the first frame, so a locked library
     /// never shows, even for a moment.
-    @State private var appLock = AppLock()
+    @State private var appLock: AppLock
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let lock = AppLock()
+        _appLock = State(initialValue: lock)
+        // Ads in the free version, when this build has AdMob ad units
+        // (GoogleAds.swift); nothing is ever shown over the lock.
+        GoogleAds.install(isLocked: { lock.hidesLibrary })
+    }
 
     var body: some Scene {
         WindowGroup {

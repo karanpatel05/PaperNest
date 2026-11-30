@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Google ads in the free version (2026-11-30), claim released.** iPhone and iPad use AdMob for library banners and post-export interstitials. Mac shows the Pro upgrade card. Production setup is in `docs/PRO_SUBSCRIPTIONS.md`. Simulator results are in `docs/TEST_MATRIX.md`.
+
 **Claude released — app lock on the Mac (inventory #28; owner: "Yes, Mac app lock", 2026-11-29). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; no plist or entitlement keys.** Settings → Privacy on the Mac: Require Touch ID (or Password), Ask Again as radio buttons. It locks at launch, on sleep, display sleep, a locked screen or a user switch, and once PaperNest has not been the app in front for the time chosen (while still away, since Mac windows stay on screen). Another app in front covers nothing on its own.
 - **How:**
   - AppKit's notices drive it, not the scene phase (`AppLockMac.swift`). `AppLockState` gains Mac-only methods; the iOS paths are unchanged.

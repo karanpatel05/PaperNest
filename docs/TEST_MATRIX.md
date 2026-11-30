@@ -1,3 +1,10 @@
+## 2026-11-30 — Free-tier ads
+
+- `./scripts/test.sh` in the ads verification worktree at base `3f50daf` passed all 2,263 tests with zero warnings. The Mac development app also built during verification.
+- The six AdsUITests passed on iPhone 18 Pro. The final small-banner test passed separately on that simulator after Xcode recovered the destination.
+- On iPad Pro 11, five AdsUITests passed together. The library banner check timed out during the tracking prompt and passed in a separate run with the longer consent wait.
+- Google test units exercised the library banner, post-export interstitial and regional privacy options. Production ad delivery, European consent messaging and physical devices remain unverified.
+
 ## 2026-11-29 — App lock on the Mac (Claude, inventory #28)
 
 Owner: "Yes, Mac app lock".

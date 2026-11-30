@@ -30,4 +30,18 @@ PAPERNEST_MAC_ENTITLEMENTS = Apps/Mac/PaperNest.entitlements
 // for distribution.
 PAPERNEST_APS_ENVIRONMENT = development
 
+// Google ads (iPhone and iPad, free version only; docs/PRO_SUBSCRIPTIONS.md).
+// The app ID goes into Info.plist as GADApplicationIdentifier, which Google's
+// SDK requires. Until your AdMob app exists it is Google's published sample
+// app ID; a release build refuses to show ads with it. The two ad units are
+// empty, and with either one empty no ad is requested and the SDK is never
+// started. Put your own in Config/Signing.local.xcconfig (or here):
+//
+//   PAPERNEST_ADMOB_APP_ID = ca-app-pub-XXXXXXXXXXXXXXXX~NNNNNNNNNN
+//   PAPERNEST_ADMOB_BANNER_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
+//   PAPERNEST_ADMOB_INTERSTITIAL_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
+PAPERNEST_ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+PAPERNEST_ADMOB_BANNER_UNIT =
+PAPERNEST_ADMOB_INTERSTITIAL_UNIT =
+
 #include? "Signing.local.xcconfig"

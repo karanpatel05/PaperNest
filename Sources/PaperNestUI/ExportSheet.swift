@@ -74,6 +74,9 @@ struct ExportSheet: View {
     @State private var rangeEnd = 1
     /// The files being handed to the system's share UI, while it is up.
     @State private var shareRequest: ShareRequest?
+    /// The files reached a share target or the save dialog: a finished
+    /// export, which a full-screen ad may follow once the sheet has closed.
+    @State private var handedOver = false
     @State private var phase: Phase = .configuring
     /// Adding to Photos: every destination waits until it is done.
     @State private var isSavingToPhotos = false
@@ -137,6 +140,14 @@ struct ExportSheet: View {
         /// Added to the photo library, one photo per page.
         case savedToPhotos(Int)
         case failed(String)
+
+        /// Copied or added to Photos: the export reached its destination.
+        var handedOver: Bool {
+            switch self {
+            case .copied, .savedToPhotos: true
+            default: false
+            }
+        }
     }
 
     var body: some View {
@@ -230,7 +241,11 @@ struct ExportSheet: View {
         }, onDisappear: {
             exportTask?.cancel()
             if case .ready(let output) = phase { output.removeTemporaryFiles() }
+            // Free version: after the sheet, never over it, the share sheet
+            // or the save dialog (`Ads`).
+            if handedOver || phase.handedOver { Ads.exportFinished() }
         }, saver: SaveExportedFiles(isPresented: $isShowingSaver, output: readyOutput, format: options.format) {
+            handedOver = true
             close()
         })
     }
@@ -1116,7 +1131,7 @@ struct ExportSheet: View {
     /// A share target has the files: the sheet's work is done. Closed without
     /// one, the export stays ready for another try.
     private func shareFinished(_ shared: Bool) {
-        if shared { close() }
+        if shared { handedOver = true; close() }
     }
 
     private var isBusyOrDone: Bool {

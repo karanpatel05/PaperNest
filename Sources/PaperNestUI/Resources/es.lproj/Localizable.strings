@@ -136,7 +136,11 @@
 "settings.language.mac" = "Para usar otro idioma en %@, elígelo en Configuración del Sistema > General > Idioma y región > Apps.";
 "settings.about" = "Acerca de";
 "settings.version" = "Versión";
-"settings.privacy" = "%@ procesa tus documentos en este dispositivo. Sin anuncios ni seguimiento.";
+"settings.privacy" = "%@ procesa tus documentos en este dispositivo. Su contenido nunca se usa para anuncios ni seguimiento.";
+
+/* Ads */
+"ads.proCard.message" = "Reconocimiento de texto, firma, herramientas de páginas y cuadernos ilimitados.";
+"ads.privacyChoices" = "Opciones de privacidad de anuncios";
 
 /* Errors */
 "error.import.title" = "No se pudo importar “%@”";

@@ -26,6 +26,12 @@ settings:
 packages:
   PaperNestKit:
     path: .
+  # Google's ad SDK, iPhone and iPad only (ads in the free version, owner
+  # 2026-11-29). Never added to Package.swift: it is an iOS-only binary, and
+  # the Mac app and `swift test` must not depend on it.
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    exactVersion: "13.13.0"
 targets:
   PaperNest-iOS:
     type: application
@@ -54,9 +60,15 @@ targets:
         # takes a stack size for a main executable, hence no debug dylib here.
         "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -Wl,-stack_size,0xFC000"
         "ENABLE_DEBUG_DYLIB[sdk=iphonesimulator*]": NO
+        # -ObjC: Google's ad SDK needs every Objective-C category it ships
+        # linked. The Simulator line above inherits it (checked with
+        # `xcodebuild -showBuildSettings -sdk iphonesimulator`).
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
     dependencies:
       - package: PaperNestKit
         product: PaperNestUI
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
   PaperNest-iOSUITests:
     type: bundle.ui-testing
     platform: iOS

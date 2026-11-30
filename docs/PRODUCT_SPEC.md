@@ -63,7 +63,7 @@ iPhone and iPad open Settings from the library's ⋯ menu; the Mac uses the stan
 - **Storage:** live documents and pages, space used on this device, and the Recently Deleted retention period.
 - **Export All Documents…:** a ZIP with every document (not Recently Deleted) as a PDF, as shown with edits applied, to save or share as a backup. Empty documents are skipped. Shows progress and can be cancelled.
 - **Language:** the current app language. iPhone/iPad: "Change Language…" opens the app's page in iOS Settings (per-app language). Mac: a note pointing to System Settings > General > Language & Region > Applications.
-- **About:** version and build, and the statement that documents are processed on the device with no ads or tracking. Update it when sync ships.
+- **About:** version and build, and the statement that documents are processed on the device and their contents are never used for ads or tracking. (It said "no ads and no tracking" until the free version got ads on 2026-11-29.) Update it when sync ships.
 - Not shown until real: iCloud sync status (M2), Pro plan / Restore Purchases / Manage Subscription (M5), and support/privacy/terms links (release-blocked until the pages exist).
 
 ## Free and Pro (to be built in M5)
@@ -92,7 +92,9 @@ Sync is optional, uses the user's private iCloud database, and needs no separate
 
 ## Privacy
 
-Documents are processed on the device. There are no ads, no tracking and no analytics SDK. Document content, images, handwriting and account identifiers are never logged. Tests and screenshots use synthetic documents. Encryption beyond the platform's file protection is not claimed.
+Documents are processed on the device. Their contents are never sent to an ad network, used for ads or tracked. There is no analytics SDK. Document content, images, handwriting and account identifiers are never logged.
+
+**Ads (owner, 2026-11-13; built 2026-11-29).** The free version on iPhone and iPad shows Google ads, and Pro shows none. The ads are a banner under Home and the library lists, plus a full-screen ad after a finished export, at most once every five minutes. They are personalised only if the person allows tracking in Apple's prompt, which comes after Google's consent form where the law requires one (EU, UK, Switzerland). The Mac has no ad network, because Google's ad SDK does not run there. A free user on the Mac sees a PaperNest Pro card in the same place instead. Nobody sees ads while Pro cannot be bought. This supersedes the brief's "No advertising SDK or behavioral tracking in the first implementation" (`CLAUDE_CODE_PROMPT.md`, left unchanged). Details: `docs/PRO_SUBSCRIPTIONS.md`. Tests and screenshots use synthetic documents. Encryption beyond the platform's file protection is not claimed.
 
 ## Reviews and feedback
 

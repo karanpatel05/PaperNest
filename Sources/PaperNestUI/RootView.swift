@@ -241,6 +241,12 @@ public struct RootView: View {
                         LibraryView(model: model)
                     }
                 }
+                    // iPad and Mac: under Home, Folders and the lists, where a
+                    // document opened on top covers it. Not while selecting,
+                    // so the selection bar keeps the bottom edge.
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if !showsHome && !model.isSelectingItems { LibraryAdSlot() }
+                    }
                     .navigationDestination(for: ItemID.self) { id in
                         DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs)
                     }
@@ -249,7 +255,13 @@ public struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Hidden while the library is selecting, so its own selection bar
             // has the bottom edge to itself.
-            if showsHome && model.homeDocument == nil && model.path.isEmpty && !model.isSelectingItems { compactNavigation }
+            // The phone's ad slot sits above the bar, under the same rule.
+            if showsHome && model.homeDocument == nil && model.path.isEmpty && !model.isSelectingItems {
+                VStack(spacing: 0) {
+                    LibraryAdSlot()
+                    compactNavigation
+                }
+            }
         }
         .modifier(LibraryPresentations(model: model, showHome: showHomeAfterScan))
         .focusedSceneValue(\.libraryModel, model)

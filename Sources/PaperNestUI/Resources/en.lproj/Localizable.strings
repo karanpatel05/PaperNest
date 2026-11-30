@@ -136,7 +136,11 @@
 "settings.language.mac" = "To use a different language in %@, choose it in System Settings > General > Language & Region > Applications.";
 "settings.about" = "About";
 "settings.version" = "Version";
-"settings.privacy" = "%@ processes your documents on this device. It has no ads and no tracking.";
+"settings.privacy" = "%@ processes your documents on this device. Their contents are never used for ads or tracking.";
+
+/* Ads */
+"ads.proCard.message" = "Text recognition, signing, page tools and unlimited notebooks.";
+"ads.privacyChoices" = "Ad Privacy Choices";
 
 /* Errors */
 "error.import.title" = "Couldn’t Import “%@”";
