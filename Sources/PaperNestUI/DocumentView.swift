@@ -56,6 +56,11 @@ struct DocumentView: View {
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
     @State private var isShowingLayers = false
+    /// The tool in hand before the one in hand now, for Apple Pencil's
+    /// "switch to the last tool" and back from the eraser.
+    @State private var previousTool: EditorTool?
+    /// The palette a squeeze of Apple Pencil Pro brings up, while it is up.
+    @State private var pencilPalette: PencilPaletteRequest?
     /// The digital signatures in this document's PDFs, checked.
     @State private var isShowingSignatures = false
     /// The blanks of a form printed flat, outlined to be filled in.
@@ -231,7 +236,7 @@ struct DocumentView: View {
     /// was put down.) Put a new modifier in the function it belongs with,
     /// and start another function rather than let one grow past a dozen.
     var body: some View {
-        readingView(readerServices(pageSources(templateDialogs(documentSheets(toolSheets(exportAndPictures(lifecycle(toolsPanel(bars(pages))))))))))
+        readingView(readerServices(pageSources(templateDialogs(documentSheets(toolSheets(exportAndPictures(lifecycle(toolsPanel(pencilShortcuts(bars(pages)))))))))))
     }
 
     /// The pages themselves, or what stands in for them while there are none.
@@ -563,6 +568,133 @@ struct DocumentView: View {
                 Button(L10n.cancel, role: .cancel) {}
             } message: { Text(L10n.templatesDeleteDetail) }
     }
+
+    /// The tool in hand: Select, or the drawing tool armed.
+    private var inHandTool: EditorTool { PencilShortcuts.inHand(isMarkingUp: isMarkingUp, tool: inkTool) }
+
+    /// Whether Apple Pencil's double-tap and squeeze act here: on a document
+    /// with pages, with nothing covering it.
+    private var pencilShortcutsEnabled: Bool {
+        var covered = isPresentingOverUtilities || readingViewRequest != nil
+        #if os(iOS)
+        covered = covered || presentation != nil
+        #endif
+        return model.hasLoaded && !model.pages.isEmpty && !covered
+    }
+
+    /// Apple Pencil's double-tap and squeeze (iPad): the reader's choice in
+    /// Settings acted on, the tool in hand before tracked for switching
+    /// back, and the squeeze's palette. Inside the tools panel, so the
+    /// palette is placed over the page and never over Document Tools. In
+    /// debug builds four keys stand in for the pencil, for UI tests, through
+    /// the same way in.
+    @inline(never)
+    private func pencilShortcuts<Content: View>(_ content: Content) -> some View {
+        content
+            .onChange(of: inHandTool) { old, _ in previousTool = old }
+            #if os(iOS)
+            .background {
+                PencilInteractionHost(isEnabled: pencilShortcutsEnabled) { action, location in
+                    handlePencil(action, at: location)
+                }
+            }
+            .overlay { pencilPaletteOverlay }
+            #if DEBUG
+            .background { debugPencilKeys }
+            #endif
+            #endif
+    }
+
+    /// One double-tap or squeeze, as the rules in `PencilShortcuts` say.
+    private func handlePencil(_ action: PencilAction, at location: CGPoint?) {
+        guard pencilShortcutsEnabled else { return }
+        switch PencilShortcuts.outcome(of: action, inHand: inHandTool, previous: previousTool, openPanel: openToolPanel) {
+        case .take(let tool):
+            pencilPalette = nil
+            Task { await pickUp(tool) }
+        case .openSettings(let tool):
+            pencilPalette = nil
+            Task { if await pickUp(tool) { openToolPanel = tool } }
+        case .closeSettings:
+            openToolPanel = nil
+        case .togglePalette:
+            pencilPalette = pencilPalette == nil ? PencilPaletteRequest(location: location) : nil
+        case .nothing:
+            break
+        }
+    }
+
+    /// Puts `tool` in hand as the toolbar does: a box being typed in is
+    /// saved first (false when it could not be), any panel closes, and
+    /// Select puts the drawing tool down.
+    @discardableResult
+    private func pickUp(_ tool: EditorTool) async -> Bool {
+        guard await textSession.finish(undoManager: undoManager) else { return false }
+        openToolPanel = nil
+        if let mode = tool.markupTool {
+            inkTool = mode
+            isMarkingUp = true
+        } else {
+            textSession.isPlacing = false
+            textSession.placesCallout = false
+            isMarkingUp = false
+        }
+        return true
+    }
+
+    #if os(iOS)
+    /// The squeeze's palette beside the tip; a tap anywhere else puts it away.
+    @ViewBuilder private var pencilPaletteOverlay: some View {
+        if let request = pencilPalette {
+            GeometryReader { proxy in
+                ZStack {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { pencilPalette = nil }
+                        .accessibilityHidden(true)
+                    PencilToolPalette(inHand: inHandTool, pick: { tool in
+                        pencilPalette = nil
+                        Task { await pickUp(tool) }
+                    }, settings: inHandTool == .select ? nil : {
+                        pencilPalette = nil
+                        openToolPanel = inHandTool
+                    })
+                    .fixedSize()
+                    .position(PencilShortcuts.palettePosition(near: request.location, in: proxy.size))
+                }
+            }
+        }
+    }
+    #endif
+
+    #if os(iOS) && DEBUG
+    /// ⌃⌥⌘E, P, C and S stand for a double-tap set to switch to the eraser,
+    /// switch to the last tool, or show the colour palette, and a squeeze —
+    /// through `PencilInteractionHost.deliver`, as UIKit's events go. UI
+    /// tests cannot touch an Apple Pencil; this is the rest of the way.
+    private var debugPencilKeys: some View {
+        let keys: [(KeyEquivalent, UIPencilPreferredAction)] = {
+            var keys: [(KeyEquivalent, UIPencilPreferredAction)] = [("e", .switchEraser), ("p", .switchPrevious),
+                                                                    ("c", .showColorPalette)]
+            if #available(iOS 17.5, *) { keys.append(("s", .showContextualPalette)) }
+            return keys
+        }()
+        return ZStack {
+            ForEach(keys.indices, id: \.self) { index in
+                Button {
+                    PencilInteractionHost.deliver(keys[index].1, at: nil) { action, location in
+                        handlePencil(action, at: location)
+                    }
+                } label: { Text(verbatim: "") }
+                .keyboardShortcut(keys[index].0, modifiers: [.control, .option, .command])
+            }
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+    #endif
 
     /// Sheets about the document as a whole, beside `toolSheets`, which is
     /// already past a dozen.

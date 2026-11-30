@@ -1847,3 +1847,7 @@
 
 /* Select tool */
 "editorTools.select" = "Sélection";
+
+/* Pencil shortcuts */
+"pencil.palette" = "Outils Apple Pencil";
+"pencil.palette.settings" = "Réglages de l’outil";

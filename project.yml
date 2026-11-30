@@ -118,6 +118,7 @@ targets:
       - path: Tests/PaperNestUITests/ScannerPageTests.swift
       - path: Tests/PaperNestUITests/ScanQualityMemoTests.swift
       - path: Tests/PaperNestUITests/WatermarkLogoTests.swift
+      - path: Tests/PaperNestUITests/PencilActionMappingTests.swift
       - path: Tests/PaperNestImportTests/HandwritingRecognitionTests.swift
       - path: Tests/Support/SyntheticHandwriting.swift
     dependencies:
