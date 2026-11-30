@@ -262,11 +262,13 @@ import PaperNestStore
         setNightMode(app, true)
         waitForPaper(app, dark: true, at: Self.plainPaper, pageSize: CGSize(width: 600, height: 800))
 
-        // A notebook opens with the lasso in hand; its panel selects everything.
+        // A notebook opens with Select in hand: the lasso's first tap picks
+        // it up, the second opens its panel, which selects everything.
         let lasso = app.buttons["studio-tool-lasso"]
         XCTAssertTrue(lasso.waitForExistence(timeout: 10))
         lasso.tap()
         let selectAll = app.buttons["studio-lasso-select-all"]
+        if !selectAll.waitForExistence(timeout: 3) { lasso.tap() }
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5))
         selectAll.tap()
         let toolbar = app.descendants(matching: .any).matching(identifier: "selection-toolbar").firstMatch

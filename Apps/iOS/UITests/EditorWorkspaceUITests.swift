@@ -294,11 +294,12 @@ import PaperNestStore
         app.launchArguments = ["-PaperNestLibraryPath", root.path, "-PaperNestDebugSkipWelcome", "YES",
                                "-PaperNestDebugOpenItem", "Touch routing", "-AppleLanguages", "(en)"]
         app.launch(); defer { app.terminate() }
-        let lasso = app.buttons["studio-tool-lasso"]
-        XCTAssertTrue(lasso.waitForExistence(timeout: 20))
+        // A notebook opens with Select in hand; a two-finger contact leaves it there.
+        let select = app.buttons["studio-tool-select"]
+        XCTAssertTrue(select.waitForExistence(timeout: 20))
         let page = app.images["document-page-image"]
         page.twoFingerTap()
-        XCTAssertEqual(lasso.value as? String, "Selected")
+        XCTAssertEqual(select.value as? String, "Selected")
         let pen = app.buttons["studio-tool-pen"]
         pen.tap(); pen.tap()
         let settings = app.scrollViews["tool-panel-scroll"]

@@ -3,13 +3,18 @@ import Observation
 import PaperNestCore
 
 /// The tools on the notes editor's main toolbar, in the order it shows them.
+///
+/// Select comes first and is in hand when a notebook opens (owner,
+/// 2026-11-29): nothing is armed, so a finger scrolls and turns the pages,
+/// and text boxes and pictures can be picked up and moved.
 enum EditorTool: String, CaseIterable, Identifiable, Sendable {
-    case pen, highlighter, eraser, lasso, shape, text, image, sticker, insert
+    case select, pen, highlighter, eraser, lasso, shape, text, image, sticker, insert
 
     var id: String { rawValue }
 
-    /// The drawing mode this tool arms on the page. Text, Image, Sticker and
-    /// Insert place things rather than draw them, so they arm nothing.
+    /// The drawing mode this tool arms on the page. Select puts every one
+    /// down; Text, Image, Sticker and Insert place things rather than draw
+    /// them, so they arm nothing either.
     var markupTool: MacMarkupTool? {
         switch self {
         case .pen: .pen
@@ -17,12 +22,13 @@ enum EditorTool: String, CaseIterable, Identifiable, Sendable {
         case .eraser: .eraser
         case .lasso: .lasso
         case .shape: .shape
-        case .text, .image, .sticker, .insert: nil
+        case .select, .text, .image, .sticker, .insert: nil
         }
     }
 
     var title: String {
         switch self {
+        case .select: L10n.toolSelect
         case .pen: L10n.inkPen
         case .highlighter: L10n.inkHighlighter
         case .eraser: L10n.inkEraser
@@ -372,7 +378,7 @@ struct EditorToolSettings: Codable, Equatable, Sendable {
             shapeLocksAspect = fresh.shapeLocksAspect
         case .text:
             text = fresh.text
-        case .image, .sticker, .insert:
+        case .select, .image, .sticker, .insert:
             break
         }
     }

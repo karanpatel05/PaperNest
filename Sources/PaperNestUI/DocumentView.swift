@@ -429,7 +429,11 @@ struct DocumentView: View {
             .onChange(of: model.hasLoaded, initial: true) { _, loaded in
                 guard loaded, !didChooseInitialTool else { return }
                 didChooseInitialTool = true
-                if isNotebook { inkTool = .lasso; isMarkingUp = true }
+                // A notebook opens with Select in hand (owner, 2026-11-29):
+                // nothing armed, so a finger scrolls and turns the pages and
+                // text boxes and pictures can be moved. The pen is what the
+                // drawing toggle picks up.
+                if isNotebook { inkTool = .pen; isMarkingUp = false }
             }
             .task(id: model.session.changeToken) { await model.load() }
             // A search hit asking for a page of this document while it is open.

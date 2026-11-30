@@ -1835,3 +1835,6 @@
 "applock.reason.unlock.mac" = "desbloquear tu biblioteca";
 "applock.reason.on.mac" = "activar el bloqueo";
 "applock.reason.off.mac" = "desactivar el bloqueo";
+
+/* Select tool */
+"editorTools.select" = "Seleccionar";

@@ -1835,3 +1835,6 @@
 "applock.reason.unlock.mac" = "unlock your library";
 "applock.reason.on.mac" = "turn on the lock";
 "applock.reason.off.mac" = "turn off the lock";
+
+/* Select tool */
+"editorTools.select" = "Select";

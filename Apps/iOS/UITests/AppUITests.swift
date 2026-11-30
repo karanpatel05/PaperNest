@@ -2739,7 +2739,10 @@ extension AppUITests {
         defer { app.terminate() }
         let lasso = app.buttons["studio-tool-lasso"]
         XCTAssertTrue(lasso.waitForExistence(timeout: 20))
-        XCTAssertEqual(lasso.value as? String, "Selected", "Notebooks open in selection mode")
+        XCTAssertEqual(app.buttons["studio-tool-select"].value as? String, "Selected", "Notebooks open with Select in hand")
+        // The first tap picks the lasso up, the second opens its settings.
+        lasso.tap()
+        XCTAssertEqual(lasso.value as? String, "Selected")
         lasso.tap()
         XCTAssertTrue(app.buttons["studio-lasso-rectangle"].waitForExistence(timeout: 5))
         app.buttons["studio-lasso-rectangle"].tap()
@@ -2795,7 +2798,7 @@ extension AppUITests {
         await assertMixedSelection(canvas, count: 3)
         app.terminate(); app.launch()
         XCTAssertTrue(lasso.waitForExistence(timeout: 20))
-        XCTAssertEqual(lasso.value as? String, "Selected")
+        XCTAssertEqual(app.buttons["studio-tool-select"].value as? String, "Selected", "reopened with Select in hand")
         let reopened = try await store.objects(on: page.id)
         XCTAssertEqual(reopened, moved)
     }

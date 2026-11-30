@@ -52,8 +52,9 @@ import PaperNestStore
         try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
-    /// Lasso → Select All → ⋯ → `convert`. A notebook opens with the lasso in
-    /// hand, and its panel selects everything on the page.
+    /// Lasso → Select All → ⋯ → `convert`. A notebook opens with Select in
+    /// hand, so the lasso's first tap picks it up and the second opens its
+    /// panel, which selects everything on the page.
     private func openConversion(_ app: XCUIApplication, convert: String, file: StaticString = #filePath, line: UInt = #line) {
         let lasso = app.buttons["studio-tool-lasso"]
         XCTAssertTrue(lasso.waitForExistence(timeout: 30), "the notebook did not open", file: file, line: line)

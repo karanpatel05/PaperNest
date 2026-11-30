@@ -3,7 +3,7 @@ import SwiftUI
 /// Original notebook glyphs on one optical grid, with a shared stroke weight.
 /// Labels and accessibility belong to the containing controls.
 struct NotebookToolIcon: View {
-    enum Kind { case pen, eraser, highlighter, lasso, image, text, more, shapes, sticker, insert }
+    enum Kind { case select, pen, eraser, highlighter, lasso, image, text, more, shapes, sticker, insert }
     let kind: Kind
     /// Drawn on a filled purple button: the small colour accents inside the
     /// glyphs become white washes, since purple on purple would vanish.
@@ -17,6 +17,15 @@ struct NotebookToolIcon: View {
             }
             var path = Path()
             switch kind {
+            case .select:
+                // A pointer, tilted as on a screen, with a light wash inside.
+                var arrow = Path()
+                arrow.addLines([CGPoint(x: 6, y: 3), CGPoint(x: 6, y: 19), CGPoint(x: 10.2, y: 15.2),
+                                CGPoint(x: 13, y: 21.2), CGPoint(x: 15.8, y: 19.9), CGPoint(x: 13, y: 14),
+                                CGPoint(x: 18.6, y: 13.6)])
+                arrow.closeSubpath()
+                context.fill(arrow, with: accent(Theme.accent.opacity(0.3)))
+                path.addPath(arrow)
             case .shapes:
                 path.addRoundedRect(in: CGRect(x: 3, y: 3, width: 12, height: 12), cornerSize: CGSize(width: 2.5, height: 2.5))
                 let circle = Path(ellipseIn: CGRect(x: 10, y: 10, width: 11, height: 11))

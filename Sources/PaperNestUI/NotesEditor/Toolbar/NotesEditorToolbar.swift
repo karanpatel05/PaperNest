@@ -27,10 +27,12 @@ struct NotesToolbarContext {
     var insert: InsertToolActions
 }
 
-/// The notes editor's main toolbar: nine tools, undo and redo, and whatever
+/// The notes editor's main toolbar: ten tools, undo and redo, and whatever
 /// the editor puts at either end.
 ///
-/// Tapping a drawing tool arms it; tapping the armed tool again opens its
+/// Select, first, puts every tool down: a finger then scrolls and turns the
+/// pages, and text boxes and pictures can be picked up and moved. Tapping a
+/// drawing tool arms it; tapping the armed tool again opens its
 /// settings, anchored to the button as a popover where there is room and as a
 /// bottom sheet on a phone. The sheet leaves the page above it live, so a
 /// width or colour can be tried while the panel is still open.
@@ -44,7 +46,7 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
     let context: NotesToolbarContext
     @ViewBuilder let leading: () -> Leading
     @ViewBuilder let trailing: () -> Trailing
-    /// How wide the nine tools are with their names under them, measured in
+    /// How wide the ten tools are with their names under them, measured in
     /// the language on screen, and how wide the toolbar has to be.
     @State private var namedToolsWidth: CGFloat = 0
     @State private var availableWidth: CGFloat = 0
@@ -55,7 +57,7 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
 
     /// Tools are named only when every one of them still fits. A named row
     /// that pushed Sticker, Insert, Undo and More off the edge would trade
-    /// four tools for nine labels; icons that all fit are the better bar.
+    /// four tools for ten labels; icons that all fit are the better bar.
     private var showsLabels: Bool {
         guard context.showsLabels else { return false }
         guard namedToolsWidth > 0, availableWidth > 0 else { return true }
@@ -118,10 +120,11 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
         }
     }
 
-    /// The nine tools in their two groups, with whatever leads them.
+    /// The ten tools in their two groups, with whatever leads them: Select
+    /// first, before the pen.
     @ViewBuilder private var tools: some View {
         leading()
-        ForEach([EditorTool.pen, .highlighter, .eraser, .lasso], id: \.self) { toolButton($0) }
+        ForEach([EditorTool.select, .pen, .highlighter, .eraser, .lasso], id: \.self) { toolButton($0) }
         EditorToolbarDivider()
         ForEach([EditorTool.shape, .text, .image, .sticker, .insert], id: \.self) { toolButton($0) }
     }
@@ -129,6 +132,9 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
     // MARK: Buttons
 
     private func isSelected(_ tool: EditorTool) -> Bool {
+        // In hand whenever nothing is: no drawing tool armed, no panel of a
+        // placing tool open, no text box waiting for its spot.
+        if tool == .select { return !isMarkingUp && openPanel == nil && !session.isPlacing }
         if let mode = tool.markupTool { return isMarkingUp && markupTool == mode }
         if tool == .text { return session.isPlacing || session.isSelected || openPanel == .text }
         return openPanel == tool
@@ -137,7 +143,7 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
     private func isEnabled(_ tool: EditorTool) -> Bool {
         guard context.hasPage else { return false }
         switch tool {
-        case .pen, .highlighter, .eraser, .lasso: return true
+        case .select, .pen, .highlighter, .eraser, .lasso: return true
         case .shape, .text, .sticker, .insert: return !context.isChangingPage
         case .image: return !context.isChangingPage && !context.isLoadingPhoto
         }
@@ -161,8 +167,11 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
         }
     }
 
-    private func shortcut(_ tool: EditorTool) -> KeyEquivalent {
-        let index = EditorTool.allCases.firstIndex(of: tool) ?? 0
+    /// ⌥⌘0 for Select, then ⌥⌘1…9 for the rest in toolbar order, as they
+    /// were before Select led the row.
+    nonisolated static func shortcut(_ tool: EditorTool) -> KeyEquivalent {
+        let others = EditorTool.allCases.filter { $0 != .select }
+        guard let index = others.firstIndex(of: tool) else { return KeyEquivalent("0") }
         return KeyEquivalent(Character(String(index + 1)))
     }
 
@@ -172,10 +181,10 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
             EditorToolButtonFace(kind: tool.icon, title: showsLabels ? tool.title : nil, selected: selected)
         }
         .disabled(!isEnabled(tool))
-        // ⌥⌘1…9, in toolbar order. ⌘ and ⌃ with a digit are both spoken for
+        // ⌥⌘0…9, in toolbar order. ⌘ and ⌃ with a digit are both spoken for
         // (tabs and Mission Control), and a bare letter would fire while
         // typing in a text box.
-        .keyboardShortcut(shortcut(tool), modifiers: [.command, .option])
+        .keyboardShortcut(Self.shortcut(tool), modifiers: [.command, .option])
         .accessibilityIdentifier(identifier(tool))
         .accessibilityLabel(label(tool))
         .accessibilityValue(selected ? L10n.selectionOn : L10n.selectionOff)
@@ -194,7 +203,15 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
 
     private func tap(_ tool: EditorTool) {
         Task {
-            if let mode = tool.markupTool {
+            if tool == .select {
+                // Put down whatever is in hand. A box being typed in is
+                // saved first; one waiting for its spot is not placed.
+                guard await context.finishText() else { return }
+                openPanel = nil
+                session.isPlacing = false
+                session.placesCallout = false
+                isMarkingUp = false
+            } else if let mode = tool.markupTool {
                 guard await context.finishText() else { return }
                 // The second tap on the tool already in hand is the way into
                 // its settings; the first only picks it up.
@@ -241,6 +258,9 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
     @ViewBuilder
     private func panel(_ tool: EditorTool) -> some View {
         switch tool {
+        case .select:
+            // Select has no settings; its panel never opens.
+            EmptyView()
         case .pen:
             PenSettingsPanel(store: store, fingerDrawing: $fingerDrawing, close: close)
         case .highlighter:

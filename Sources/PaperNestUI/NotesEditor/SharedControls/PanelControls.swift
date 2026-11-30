@@ -4,6 +4,7 @@ import SwiftUI
 extension EditorTool {
     var icon: NotebookToolIcon.Kind {
         switch self {
+        case .select: .select
         case .pen: .pen
         case .highlighter: .highlighter
         case .eraser: .eraser

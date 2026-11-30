@@ -168,8 +168,8 @@ import PaperNestStore
         let page = app.images["document-page-image"]
         XCTAssertTrue(page.waitForExistence(timeout: 10))
 
-        // The nine tools, in the order of the design.
-        let order = ["studio-tool-pen", "studio-tool-highlighter", "studio-tool-eraser", "studio-tool-lasso",
+        // The ten tools, in the order of the design: Select first, before the pen.
+        let order = ["studio-tool-select", "studio-tool-pen", "studio-tool-highlighter", "studio-tool-eraser", "studio-tool-lasso",
                      "studio-tool-shape", "editor-text-box", "editor-insert-image", "studio-tool-sticker",
                      "studio-tool-insert"]
         for identifier in order { XCTAssertTrue(app.buttons[identifier].exists, "\(identifier) is missing") }

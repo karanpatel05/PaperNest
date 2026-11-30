@@ -200,13 +200,13 @@ import PaperNestStore
         let percent = app.buttons["editor-zoom-percent"]
         XCTAssertTrue(percent.waitForExistence(timeout: 10))
         XCTAssertEqual(percent.value as? String, "100%")
-        // The Lasso tool is armed when a notebook opens. It appears once, in
-        // the toolbar, and not again in the lower bar.
-        XCTAssertEqual(app.buttons["studio-tool-lasso"].value as? String, "Selected")
+        // Select is in hand when a notebook opens, so drawing mode is off.
+        // The Lasso appears once, in the toolbar, and not again in the lower bar.
+        XCTAssertEqual(app.buttons["studio-tool-select"].value as? String, "Selected")
         XCTAssertEqual(app.buttons.matching(identifier: "studio-tool-lasso").count, 1)
         let drawing = app.buttons["studio-drawing-toggle"]
         XCTAssertEqual(drawing.label, "Drawing Mode")
-        XCTAssertEqual(drawing.value as? String, "Selected")
+        XCTAssertEqual(drawing.value as? String, "Not selected")
 
         app.buttons["editor-zoom-in"].tap()
         for _ in 0..<20 where (percent.value as? String) == "100%" { usleep(100_000) }

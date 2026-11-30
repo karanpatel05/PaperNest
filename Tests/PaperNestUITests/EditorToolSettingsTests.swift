@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 import PaperNestCore
 @testable import PaperNestUI
@@ -239,7 +240,22 @@ import PaperNestCore
 
     @Test func everyToolbarToolHasItsDrawingModeOrNone() {
         #expect(EditorTool.allCases.compactMap(\.markupTool) == [.pen, .highlighter, .eraser, .lasso, .shape])
-        #expect(EditorTool.allCases.count == 9)
+        #expect(EditorTool.allCases.count == 10)
+    }
+
+    /// Select leads the row, before the pen, and arms nothing.
+    @Test func selectComesFirstAndArmsNothing() {
+        #expect(EditorTool.allCases.first == .select)
+        #expect(EditorTool.allCases.dropFirst().first == .pen)
+        #expect(EditorTool.select.markupTool == nil)
+        #expect(EditorTool.select.title == L10n.toolSelect && !L10n.toolSelect.isEmpty)
+    }
+
+    /// ⌥⌘0 for Select; the other nine keep ⌥⌘1…9 as before it came, and no
+    /// tool is given a key of two digits.
+    @Test func eachToolKeepsItsDigit() {
+        let keys = EditorTool.allCases.map { NotesEditorToolbar<EmptyView, EmptyView>.shortcut($0).character }
+        #expect(keys == ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])
     }
 }
 
