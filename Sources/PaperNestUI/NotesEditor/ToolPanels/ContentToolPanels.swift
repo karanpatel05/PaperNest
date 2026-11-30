@@ -176,18 +176,23 @@ enum StickerThumbnails {
 struct StickerSettingsPanel: View {
     let store: EditorToolSettingsStore
     let insert: (Sticker) -> Void
+    /// Your own stickers (a lasso selection saved as one), and how one is
+    /// placed; nil where there is no library to keep them in.
+    var shelf: StickerShelf? = nil
+    var placeSaved: (SavedPictureStamp) -> Void = { _ in }
     let close: () -> Void
     @State private var query = ""
     @State private var filter: Filter = .all
 
     enum Filter: Hashable {
-        case all, favorites
+        case all, favorites, mine
         case category(StickerCategory)
 
         var title: String {
             switch self {
             case .all: L10n.stickerAll
             case .favorites: L10n.colorFavorites
+            case .mine: L10n.stickerMine
             case .category(let category): category.title
             }
         }
@@ -196,12 +201,17 @@ struct StickerSettingsPanel: View {
             switch self {
             case .all: "all"
             case .favorites: "favorites"
+            case .mine: "mine"
             case .category(let category): category.rawValue
             }
         }
     }
 
-    private var filters: [Filter] { [.all, .favorites] + StickerCategory.allCases.map(Filter.category) }
+    private var filters: [Filter] {
+        [.all, .favorites] + (shelf == nil ? [] : [.mine]) + StickerCategory.allCases.map(Filter.category)
+    }
+
+    private var saved: [SavedPictureStamp] { shelf?.stickers ?? [] }
 
     private var shown: [Sticker] {
         let favorites = store.settings.favoriteStickers
@@ -209,6 +219,7 @@ struct StickerSettingsPanel: View {
         switch filter {
         case .all: pool = StickerLibrary.all
         case .favorites: pool = StickerLibrary.all.filter { favorites.contains($0.id) }
+        case .mine: pool = []
         case .category(let category): pool = StickerLibrary.all.filter { $0.category == category }
         }
         return StickerLibrary.search(query, in: pool)
@@ -254,14 +265,56 @@ struct StickerSettingsPanel: View {
             if filter == .all, query.isEmpty, !recents.isEmpty {
                 PanelSection(title: L10n.colorRecent) { grid(recents, prefix: "sticker-recent") }
             }
-            PanelSection(title: filter.title) {
-                if shown.isEmpty {
-                    PanelNote(text: filter == .favorites && query.isEmpty ? L10n.stickerNoFavorites : L10n.stickerNoMatches)
-                } else {
-                    grid(shown, prefix: "sticker")
+            if filter == .all, query.isEmpty, !saved.isEmpty {
+                PanelSection(title: L10n.stickerMine) { savedGrid }
+            }
+            if filter == .mine {
+                PanelSection(title: L10n.stickerMine) {
+                    if saved.isEmpty { PanelNote(text: L10n.stickerMineEmpty) } else { savedGrid }
+                }
+            } else {
+                PanelSection(title: filter.title) {
+                    if shown.isEmpty {
+                        PanelNote(text: filter == .favorites && query.isEmpty ? L10n.stickerNoFavorites : L10n.stickerNoMatches)
+                    } else {
+                        grid(shown, prefix: "sticker")
+                    }
                 }
             }
             PanelNote(text: L10n.stickerHint)
+        }
+        .task { await shelf?.load() }
+    }
+
+    /// Your own stickers: a tap places one, Delete forgets it (copies on
+    /// pages stay).
+    private var savedGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 60), spacing: 6)], spacing: 6) {
+            ForEach(Array(saved.enumerated()), id: \.element.id) { index, sticker in
+                Button { placeSaved(sticker) } label: {
+                    Group {
+                        if let image = shelf?.thumbnails[sticker.id] {
+                            Image(decorative: image, scale: 1).resizable().scaledToFit()
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 60, minHeight: 60)
+                    .background(EditorChrome.secondaryBackground,
+                                in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(role: .destructive) { Task { await shelf?.delete(sticker) } } label: {
+                        Label { Text(L10n.stickerMineDelete) } icon: { Image(systemName: "trash") }
+                    }
+                }
+                .accessibilityLabel(L10n.stickerMineItem(index + 1))
+                .accessibilityAction(named: Text(L10n.stickerMineDelete)) { Task { await shelf?.delete(sticker) } }
+                .accessibilityIdentifier("sticker-mine-\(index)")
+            }
         }
     }
 
@@ -280,7 +333,8 @@ struct StickerSettingsPanel: View {
                     }
                     .frame(width: 44, height: 44)
                     .frame(minWidth: 60, minHeight: 60)
-                    .background(EditorChrome.secondaryBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(EditorChrome.secondaryBackground,
+                                in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         if favorite {
                             Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(EditorChrome.purple)

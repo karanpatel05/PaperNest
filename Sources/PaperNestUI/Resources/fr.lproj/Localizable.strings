@@ -1851,3 +1851,11 @@
 /* Pencil shortcuts */
 "pencil.palette" = "Outils Apple Pencil";
 "pencil.palette.settings" = "Réglages de l’outil";
+
+/* My stickers */
+"myStickers.save" = "Enregistrer comme autocollant";
+"myStickers.saved" = "Enregistré dans Mes autocollants";
+"myStickers.title" = "Mes autocollants";
+"myStickers.empty" = "Entourez un élément au lasso sur une page, puis choisissez Enregistrer comme autocollant dans son menu ⋯.";
+"myStickers.item" = "Mon autocollant %d";
+"myStickers.delete" = "Supprimer l’autocollant";

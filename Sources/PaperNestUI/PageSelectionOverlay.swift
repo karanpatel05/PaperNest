@@ -42,6 +42,8 @@ struct PageSelectionOverlay: View {
     @State private var handleDrag: SelectionHandleDrag?
     @State private var handleObjects: [PageObject] = []
     @State private var handlePage: Page?
+    /// Shown for a moment after the selection is kept as a sticker.
+    @State private var stickerSaved = false
 
     private var objects: [PageObject] {
         model.selectedPageObjects.filter { object in
@@ -115,6 +117,17 @@ struct PageSelectionOverlay: View {
                 .allowsHitTesting(false)
                 if !selected.isEmpty, moving.isEmpty, !isSaving, let bounds = PageSelectionGeometry.bounds(of: selected) {
                     handles(around: bounds.applying(sourceToView))
+                }
+                if stickerSaved, !visible.isNull, !visible.isEmpty {
+                    Label(L10n.stickerSaved, systemImage: "checkmark.circle.fill")
+                        .font(.app(.subheadline).weight(.medium))
+                        .padding(.horizontal, Theme.Space.md).padding(.vertical, Theme.Space.xs)
+                        .background(Theme.surface, in: Capsule())
+                        .overlay { Capsule().strokeBorder(Theme.separator) }
+                        .shadow(color: Theme.paperShadow, radius: 5, y: 3)
+                        .nightFilter(isNight)
+                        .position(x: visible.midX, y: visible.minY + 34)
+                        .accessibilityIdentifier("selection-sticker-saved")
                 }
                 if selected.isEmpty, points.isEmpty, MarkupClipboard.shared.hasContent, !visible.isNull, !visible.isEmpty {
                     pasteButton.nightFilter(isNight)
@@ -349,6 +362,8 @@ struct PageSelectionOverlay: View {
             .accessibilityIdentifier("selection-copy")
         Button { duplicateSelection() } label: { Label(L10n.selectionDuplicate, systemImage: "plus.square.on.square") }
             .accessibilityIdentifier("selection-duplicate")
+        Button { saveAsSticker() } label: { Label(L10n.stickerSave, systemImage: "star.square.on.square") }
+            .accessibilityIdentifier("selection-save-sticker")
         if MarkupClipboard.shared.hasContent {
             Button { paste() } label: { Label(L10n.selectionPaste, systemImage: "doc.on.clipboard") }
                 .accessibilityIdentifier("selection-paste")
@@ -529,6 +544,28 @@ struct PageSelectionOverlay: View {
         perform {
             let copies = try await model.duplicateSelection(expected, on: snapshot, undoManager: undoManager)
             selectedIDs = Set(copies.map(\.id)); selectionContour = nil
+        }
+    }
+
+    /// Keeps the selection as one of your own stickers, for the Stickers
+    /// panel; the selection stays as it is.
+    private func saveAsSticker() {
+        let ids = selectedIDs, snapshot = page
+        guard !ids.isEmpty, !isSaving else { return }
+        isSaving = true
+        Task {
+            do {
+                let kept = try await model.saveSelectionAsSticker(ids, on: snapshot)
+                isSaving = false
+                guard kept != nil else { return }
+                stickerSaved = true
+                AccessibilityNotification.Announcement(L10n.stickerSaved).post()
+                try? await Task.sleep(for: .seconds(2.5))
+                stickerSaved = false
+            } catch {
+                isSaving = false
+                model.presentedError = .saveFailed()
+            }
         }
     }
 

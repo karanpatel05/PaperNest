@@ -1851,3 +1851,11 @@
 /* Pencil shortcuts */
 "pencil.palette" = "Herramientas del Apple Pencil";
 "pencil.palette.settings" = "Ajustes de la herramienta";
+
+/* My stickers */
+"myStickers.save" = "Guardar como pegatina";
+"myStickers.saved" = "Guardada en Mis pegatinas";
+"myStickers.title" = "Mis pegatinas";
+"myStickers.empty" = "Rodea algo con el lazo en una página y elige Guardar como pegatina en su menú ⋯.";
+"myStickers.item" = "Mi pegatina %d";
+"myStickers.delete" = "Eliminar pegatina";

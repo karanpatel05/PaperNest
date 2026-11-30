@@ -1851,3 +1851,11 @@
 /* Pencil shortcuts */
 "pencil.palette" = "Pencil Tools";
 "pencil.palette.settings" = "Tool Settings";
+
+/* My stickers */
+"myStickers.save" = "Save as Sticker";
+"myStickers.saved" = "Saved to My Stickers";
+"myStickers.title" = "My Stickers";
+"myStickers.empty" = "Lasso something on a page, then choose Save as Sticker in its ⋯ menu.";
+"myStickers.item" = "My sticker %d";
+"myStickers.delete" = "Delete Sticker";

@@ -25,6 +25,9 @@ struct NotesToolbarContext {
     var image: ImageToolActions
     var insertSticker: (Sticker) -> Void
     var insert: InsertToolActions
+    /// Your own stickers, and how one is placed.
+    var stickerShelf: StickerShelf? = nil
+    var placeSavedSticker: (SavedPictureStamp) -> Void = { _ in }
 }
 
 /// The notes editor's main toolbar: ten tools, undo and redo, and whatever
@@ -282,6 +285,8 @@ struct NotesEditorToolbar<Leading: View, Trailing: View>: View {
                                close: close)
         case .sticker:
             StickerSettingsPanel(store: store, insert: { sticker in close(); context.insertSticker(sticker) },
+                                 shelf: context.stickerShelf,
+                                 placeSaved: { sticker in close(); context.placeSavedSticker(sticker) },
                                  close: close)
         case .insert:
             let actions = context.insert

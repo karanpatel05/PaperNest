@@ -61,6 +61,8 @@ struct DocumentView: View {
     @State private var previousTool: EditorTool?
     /// The palette a squeeze of Apple Pencil Pro brings up, while it is up.
     @State private var pencilPalette: PencilPaletteRequest?
+    /// Your own stickers, for the Stickers panel.
+    @State private var stickerShelf: StickerShelf
     /// The digital signatures in this document's PDFs, checked.
     @State private var isShowingSignatures = false
     /// The blanks of a form printed flat, outlined to be filled in.
@@ -172,6 +174,7 @@ struct DocumentView: View {
         #endif
         _textSession = State(initialValue: retainedState?.textSession ?? InlineTextSession(model: document))
         _importModel = State(initialValue: LibraryModel(session: session))
+        _stickerShelf = State(initialValue: StickerShelf(document: document))
     }
 
     private var isCompact: Bool {
@@ -1137,7 +1140,9 @@ struct DocumentView: View {
             highlightText: model.selectedPage == nil || model.isRecognizing ? nil : { annotationStyle = .highlight; annotationPage = model.selectedPage },
             image: imageToolActions,
             insertSticker: { insertSticker($0) },
-            insert: insertToolActions)
+            insert: insertToolActions,
+            stickerShelf: stickerShelf,
+            placeSavedSticker: { placeSavedSticker($0) })
     }
 
     private var imageToolActions: ImageToolActions {
@@ -1218,6 +1223,13 @@ struct DocumentView: View {
                 toolSettings.update { $0.noteStickerUsed(sticker.id) }
             } catch { model.presentedError = .saveFailed() }
         }
+    }
+
+    /// Places one of your own stickers on the selected page, as an image.
+    private func placeSavedSticker(_ sticker: SavedPictureStamp) {
+        guard let page = model.selectedPage else { return }
+        isMarkingUp = false
+        Task { await stickerShelf.place(sticker, on: page, undoManager: undoManager) }
     }
 
     /// Today's date and the time, as a text box in the Text tool's current

@@ -568,6 +568,97 @@ final class DocumentModel {
         placement.frame(size: stamp.frameSize(size, onPageOfSize: page.geometry.pageSize), on: page.geometry)
     }
 
+    // MARK: Your own stickers
+
+    /// How finely a selection is drawn to keep as a sticker: four pixels to a
+    /// point, so it stays sharp placed at twice its size.
+    nonisolated static let stickerPixelsPerPoint: CGFloat = 4
+
+    /// The part of the page, as it is shown, that `objects` cover, with room
+    /// for the width of their strokes; nil when they cover none of it.
+    nonisolated static func stickerBounds(of objects: [PageObject], on page: Page) -> CGRect? {
+        let covered = objects.compactMap(\.drawnSourceBounds).map { $0.applying(page.geometry.sourceToPage) }
+        guard let first = covered.first else { return nil }
+        let bounds = covered.dropFirst().reduce(first) { $0.union($1) }
+            .insetBy(dx: -4, dy: -4)
+            .intersection(CGRect(origin: .zero, size: page.geometry.pageSize))
+        return bounds.isNull || bounds.isEmpty ? nil : bounds
+    }
+
+    /// Keeps the objects in `ids` on `page` as a sticker of your own (GoodNotes
+    /// calls these elements): drawn on a clear ground, cut to what they
+    /// cover, and kept as a saved picture stamp — so it is in the Stamp sheet
+    /// too, keeps its picture alive like one, and is Pro like one (markup).
+    /// Nil when Pro is needed, after the paywall is shown.
+    @discardableResult
+    func saveSelectionAsSticker(_ ids: Set<PageObjectID>, on page: Page) async throws -> SavedPictureStamp? {
+        guard SubscriptionStore.shared.allows(.markup) else {
+            proPaywall = .markup
+            return nil
+        }
+        guard let store, let renderer = session.environment?.renderer, page.itemID == itemID else {
+            throw StoreError.pageNotFound
+        }
+        let objects = try await store.objects(on: page.id).filter { ids.contains($0.id) }
+        guard let bounds = Self.stickerBounds(of: objects, on: page) else { throw StoreError.invalidPlacement }
+        // As fine as the renderer allows for the whole page it draws on.
+        let shown = page.geometry.pageSize
+        let scale = min(Self.stickerPixelsPerPoint,
+                        (CGFloat(PageRenderer.maxPixelCount) / max(shown.width * shown.height, 1)).squareRoot())
+        let picture = try await renderer.renderSelection(page, objectIDs: ids, pixelsPerPoint: scale)
+        let cut = CGRect(x: bounds.minX * scale, y: bounds.minY * scale, width: bounds.width * scale,
+                         height: bounds.height * scale).integral
+            .intersection(CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        guard let sticker = picture.cropping(to: cut), let png = Self.stickerPNG(sticker) else {
+            throw StoreError.invalidPlacement
+        }
+        let staged = try store.assets.store(png, kind: .png, originalFilename: nil)
+        return try await store.savePictureStamp(staged, pixelSize: CGSize(width: sticker.width, height: sticker.height))
+    }
+
+    /// Where a kept sticker goes on `page`, in source points: its own size
+    /// (four pixels to a point), held to 60% of the page across and 40% down
+    /// and to at least 48 points, centred a fifth of the way down like the
+    /// app's own stickers.
+    nonisolated static func savedStickerFrame(_ stamp: SavedPictureStamp, on page: Page) -> CGRect {
+        let source = page.sourceSize
+        var size = CGSize(width: max(stamp.pixelSize.width, 1) / stickerPixelsPerPoint,
+                          height: max(stamp.pixelSize.height, 1) / stickerPixelsPerPoint)
+        let fit = min(1, source.width * 0.6 / size.width, source.height * 0.4 / size.height)
+        size = CGSize(width: size.width * fit, height: size.height * fit)
+        let grow = max(1, 48 / max(size.width, size.height))
+        size = CGSize(width: min(size.width * grow, source.width), height: min(size.height * grow, source.height))
+        return CGRect(x: (source.width - size.width) / 2, y: min(source.height * 0.2, source.height - size.height),
+                      width: size.width, height: size.height)
+    }
+
+    /// Places a kept sticker on `page` as an ordinary placed image: moved,
+    /// resized, undone and exported like one. False when Pro is needed,
+    /// after the paywall is shown.
+    @discardableResult
+    func placeSavedSticker(_ stamp: SavedPictureStamp, on page: Page, undoManager: UndoManager?) async throws -> Bool {
+        guard SubscriptionStore.shared.allows(.markup) else {
+            proPaywall = .markup
+            return false
+        }
+        await finishPendingHistory()
+        guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
+        let result = try await store.placePictureStamp(stamp.id, on: page.id, frame: Self.savedStickerFrame(stamp, on: page))
+        replace(result.page)
+        let change = InkChange(pageID: page.id, saved: [result.object], replaced: [], deleted: [])
+        registerInkUndo(change.inverse, undoManager: undoManager, actionName: L10n.toolSticker)
+        await loadSelectedPageObjects()
+        session.didChange()
+        return true
+    }
+
+    nonisolated static func stickerPNG(_ image: CGImage) -> Data? {
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
+    }
+
     /// The text box a stamp is on `page`: its words and date line, its type
     /// size for the page, measured, and placed. The stamp sheet previews
     /// exactly this. A stamp wider than the page as shown (less its margins)

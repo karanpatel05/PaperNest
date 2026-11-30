@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — your own stickers from a lasso selection (GoodNotes' Elements; owner's GoodNotes list, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: kept as saved picture stamps.** Lasso → ⋯ → Save as Sticker; the Stickers panel's My Stickers places it on any page. Pro (markup), like picture stamps. Details: TEST_MATRIX "Your own stickers".
+
 **Claude released — Wi-Fi Transfer downloads carry the PaperNest mark for free users (owner, 2026-11-30: "Yes, fix it"). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Documents downloaded over Wi-Fi are exported as the Export sheet would for that user: the free mark, and recognised words only for Pro. Takes effect with the Free/Pro boundary (product IDs in `Subscriptions.plist`). Details: TEST_MATRIX "Wi-Fi Transfer downloads and the PaperNest mark".
 
 **Claude released — Apple Pencil double-tap and squeeze in the editor (owner, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** A double-tap follows Settings → Apple Pencil (eraser and back, last tool and back, colour palette); a squeeze brings up a tool palette at the tip. iPad, notebooks and PDFs. Details: TEST_MATRIX "Apple Pencil double-tap and squeeze".
