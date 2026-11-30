@@ -8,7 +8,9 @@ import UIKit
 /// trusted network. The transfer runs only while this is open and the app is
 /// unlocked; on iPhone and iPad also only while the app is in front, with the
 /// screen kept awake. On the Mac it carries on while other apps are in front
-/// (another device is doing the sending), and the Mac is kept from idle sleep.
+/// (another device is doing the sending), and the Mac is kept from idle sleep;
+/// with the app lock on, it stops when the lock closes, which there can be
+/// after the time chosen away from PaperNest (Settings → Privacy).
 struct TransferSheet: View {
     let library: LibraryModel
     @Environment(\.dismiss) private var dismiss

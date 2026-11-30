@@ -118,6 +118,12 @@ final class ScriptedAppLockAuthenticator: AppLockAuthenticating, @unchecked Send
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let authenticator: any AppLockAuthenticating
     @ObservationIgnored private let now: @Sendable () -> ContinuousClock.Instant
+    /// The Mac: closes the lock once the time chosen has passed while away.
+    @ObservationIgnored private var awayCheck: Task<Void, Never>?
+    #if os(macOS)
+    /// AppKit's notices and the covers over every window (`AppLockMac.swift`).
+    @ObservationIgnored var macSupport: AppLockMacSupport?
+    #endif
 
     /// Reads the setting at once, so the very first frame is already hidden.
     public convenience init() {
@@ -193,6 +199,50 @@ final class ScriptedAppLockAuthenticator: AppLockAuthenticating, @unchecked Send
         next.isEnabled = enabled
         apply(next)
         return true
+    }
+
+    // MARK: The Mac
+    //
+    // Driven by AppKit's notices (`AppLockMac.swift`) rather than the scene
+    // phase: on a Mac another app in front is ordinary use, not the
+    // background, and nothing is covered then (`AppLockState`, "The Mac").
+
+    /// PaperNest is no longer the app in front. The system's own prompt can
+    /// do that while it asks for Touch ID or the password; a prompt of the
+    /// lock's own is not time away, or turning the lock on with "Immediately"
+    /// would lock the library the moment the prompt closed.
+    func appResignedActive() {
+        guard !isAuthenticating else { return }
+        state.resignedActive(at: now(), policy: policy)
+        awayCheck?.cancel()
+        awayCheck = nil
+        guard policy.isEnabled, !state.isLocked else { return }
+        let seconds = policy.grace.seconds
+        awayCheck = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.awayTimePassed()
+        }
+    }
+
+    /// The time chosen has passed since PaperNest stopped being in front.
+    func awayTimePassed() {
+        state.lockIfAwayLongEnough(at: now(), policy: policy)
+    }
+
+    /// PaperNest is the app in front again: as on iPhone and iPad, a library
+    /// left long enough is locked and asks.
+    func appBecameActive() {
+        awayCheck?.cancel()
+        awayCheck = nil
+        scenePhaseChanged(.active)
+    }
+
+    /// The Mac slept, locked its screen, or another user took over.
+    func macLocked() {
+        awayCheck?.cancel()
+        awayCheck = nil
+        state.macLocked(policy: policy)
     }
 
     public func setGrace(_ grace: AppLockPolicy.Grace) {

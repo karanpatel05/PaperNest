@@ -94,10 +94,11 @@ public struct SettingsView: View {
     @State private var isShowingSaver = false
     @AppStorage(RecognitionLanguagePreference.key) private var recognitionLanguageCodes = ""
     @Environment(\.dismiss) private var dismiss
+    /// Present wherever the library is behind the app lock (iPhone, iPad,
+    /// and the Mac's Settings window).
+    @Environment(AppLock.self) private var appLock: AppLock?
     #if os(iOS)
     @Environment(\.openURL) private var openURL
-    /// Present wherever the library is behind the app lock (iPhone, iPad).
-    @Environment(AppLock.self) private var appLock: AppLock?
     #endif
 
     public init(session: LibrarySession) {
@@ -213,8 +214,8 @@ public struct SettingsView: View {
                 Text(L10n.settingsExportAllFooter)
             }
 
-            #if os(iOS)
             if let appLock { AppLockSettingsSection(lock: appLock) }
+            #if os(iOS)
             filesFolderSection
             #endif
 

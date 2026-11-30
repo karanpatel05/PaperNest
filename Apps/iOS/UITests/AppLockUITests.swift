@@ -57,6 +57,16 @@ import PaperNestStore
         return toggle
     }
 
+    /// Brings a row just below the fold into being: a Form's rows exist only
+    /// once on screen, and on the 13-inch iPad's sheet the lock's switch sits
+    /// near the bottom. A short drag, so the switch stays in view.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<3 where !element.waitForExistence(timeout: 2) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
+    }
+
     /// On the switch itself: a tap on the middle of a SwiftUI toggle's row
     /// lands on its label, which does not flip it.
     private func flip(_ toggle: XCUIElement) {
@@ -82,6 +92,7 @@ import PaperNestStore
         flip(toggle)
         XCTAssertTrue(waitFor(toggle, value: "1"), "the lock did not turn on")
         let immediately = app.buttons["settings-app-lock-grace-0"]
+        reveal(immediately, in: app)
         XCTAssertTrue(immediately.waitForExistence(timeout: 5))
         XCTAssertEqual(immediately.value as? String, "Selected")
         snap(app, "settings-on")

@@ -1,6 +1,6 @@
-#if os(iOS)
 import PaperNestCore
 import SwiftUI
+#if os(iOS)
 import UIKit
 
 extension View {
@@ -118,6 +118,7 @@ private struct AppLockSceneWindow: UIViewRepresentable {
         }
     }
 }
+#endif
 
 /// What shows while the library is hidden: the lock with its Unlock button,
 /// or only the mark while PaperNest is not in front.
@@ -167,6 +168,10 @@ struct AppLockScreen: View {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    #if os(macOS)
+                    // The cover window is key, so Return asks without a click.
+                    .keyboardShortcut(.defaultAction)
+                    #endif
                     .disabled(lock.isAuthenticating)
                     .accessibilityIdentifier("app-lock-unlock")
                 }
@@ -187,8 +192,9 @@ struct AppLockScreen: View {
     }
 }
 
-/// Settings → Privacy: the lock's switch and how soon it asks again. Inline
-/// option rows rather than a pop-up, which cuts French and Spanish short.
+/// Settings → Privacy: the lock's switch and how soon it asks again. On
+/// iPhone and iPad inline option rows rather than a pop-up, which cuts French
+/// and Spanish short; on the Mac radio buttons, its own control for this.
 struct AppLockSettingsSection: View {
     let lock: AppLock
     /// The last attempt to turn the lock on or off was not confirmed.
@@ -211,10 +217,23 @@ struct AppLockSettingsSection: View {
         } header: {
             Text(L10n.appLockSection)
         } footer: {
-            Text(lock.availability == .cannotAsk ? L10n.appLockUnavailable : L10n.appLockFooter)
+            Text(lock.availability == .cannotAsk ? Self.unavailable : Self.footer)
                 .accessibilityIdentifier("settings-app-lock-footer")
         }
         if lock.policy.isEnabled {
+            #if os(macOS)
+            Section {
+                Picker(L10n.appLockGraceHeader, selection: Binding(
+                    get: { lock.policy.grace },
+                    set: { lock.setGrace($0) })) {
+                        ForEach(AppLockPolicy.Grace.allCases, id: \.self) { grace in
+                            Text(Self.title(grace)).tag(grace)
+                        }
+                    }
+                    .pickerStyle(.radioGroup)
+                    .accessibilityIdentifier("settings-app-lock-grace")
+            }
+            #else
             Section(L10n.appLockGraceHeader) {
                 ForEach(AppLockPolicy.Grace.allCases, id: \.self) { grace in
                     let chosen = lock.policy.grace == grace
@@ -235,15 +254,26 @@ struct AppLockSettingsSection: View {
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
+            #endif
         }
     }
+
+    #if os(macOS)
+    private static var footer: String { L10n.appLockFooterMac }
+    private static var unavailable: String { L10n.appLockUnavailableMac }
+    private static var passcodeTitle: String { L10n.appLockRequirePassword }
+    #else
+    private static var footer: String { L10n.appLockFooter }
+    private static var unavailable: String { L10n.appLockUnavailable }
+    private static var passcodeTitle: String { L10n.appLockRequirePasscode }
+    #endif
 
     private var title: String {
         switch lock.availability.biometry {
         case .faceID: L10n.appLockRequireFaceID
         case .touchID: L10n.appLockRequireTouchID
         case .opticID: L10n.appLockRequireOpticID
-        case .passcode, nil: L10n.appLockRequirePasscode
+        case .passcode, nil: Self.passcodeTitle
         }
     }
 
@@ -256,4 +286,3 @@ struct AppLockSettingsSection: View {
         }
     }
 }
-#endif

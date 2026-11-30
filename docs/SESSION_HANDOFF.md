@@ -58,6 +58,22 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — app lock on the Mac (inventory #28; owner: "Yes, Mac app lock", 2026-11-29). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; no plist or entitlement keys.** Settings → Privacy on the Mac: Require Touch ID (or Password), Ask Again as radio buttons. It locks at launch, on sleep, display sleep, a locked screen or a user switch, and once PaperNest has not been the app in front for the time chosen (while still away, since Mac windows stay on screen). Another app in front covers nothing on its own.
+- **How:**
+  - AppKit's notices drive it, not the scene phase (`AppLockMac.swift`). `AppLockState` gains Mac-only methods; the iOS paths are unchanged.
+  - A resign during the lock's own prompt is not time away (mutation-checked).
+  - While locked, every app window gets a child cover window (`AppLockCovers`); the one over the key window is key, and Return presses Unlock.
+  - The lock screen and the Settings section are now shared with iOS (`AppLockCover.swift`).
+- **For anyone adding a window or scene on the Mac:** put `.appLocked(appLock)` on its root, as `PaperNestMacApp` does for the library windows and Settings. Windows are covered anyway, but the backdrop is what hides the first frame.
+- **Wi-Fi Transfer** stops while locked, on the Mac too; with Immediately that is on leaving PaperNest.
+- **Fixed in passing:** `AppLockUITests.testTurningItOnThenComingBackLocksOverTheSheet` failed on iPad on HEAD (the grace rows below the fold were never built); it now drags the form until the row exists.
+- **Not verified:** the real prompt, real sleep or lock signals, clicks and the keyboard in a running Mac app, full screen, VoiceOver.
+- **Files:**
+  - edited: `AppLockPolicy.swift`, `AppLock.swift`, `AppLockCover.swift`, `AppLockStrings.swift`, `SettingsView.swift`, `TransferSheet.swift` (comment), `PaperNestMacApp.swift`, an "App lock (Mac)" strings block;
+  - new: `AppLockMac.swift`;
+  - tests: `AppLockPolicyTests`, `AppLockWorkflowTests`, new `AppLockMacTests`, `AppLockUITests`.
+- Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — inventory reconciled with the code (owner: "Yes, check inventory", 2026-11-29). COMMITTED in the commit that carries this line, not pushed; file free. Docs only.** `docs/REFERENCE_FEATURE_INVENTORY.md`: every Partial and Planned row except 22, and Done rows 11, 19, 24 and 28, checked against the code and the commits; the other Done rows were not re-verified (the first commit's message says "every row"; the follow-up corrects the file). 24 rows corrected (8, 10, 19–21, 23–27, 29, 30, 32, 34–37, 40–44, 46, 48), each with its current status first and the old text kept after "Earlier:". Sections 4–6 rewritten: where PaperNest stands, what is left and what it waits on, and the owner's open decisions. **Not checked:** `docs/FEATURE_EXPANSION.md`, which may be out of date the same way. **Seen in passing, not touched:** the 2026-11-24 reading-position claim in Current claims never landed (v21 and v22 are used by playback places and transcripts); it is left for the session that made it.
 
 **Claude released — Wi-Fi transfer on the Mac (inventory #40; owner: "Yes go ahead", 2026-11-26). COMMITTED in the commit that carries this line, not pushed; files free. No schema change. Adds `com.apple.security.network.server` to both Mac entitlements files (a sandboxed app cannot accept connections without it) and `NSLocalNetworkUsageDescription` to `Apps/Mac/Info.plist` and its three `InfoPlist.strings`, and the same text to the Info.plist `scripts/build-mac-app.sh` writes for the dev app. The owner may veto either.** Import → **Wi-Fi Transfer…** on the Mac opens the same window and server as on iPhone and iPad, worded for the Mac ("On another computer, a phone or a tablet…", "Keep this window open…"). It carries on while other apps are in front, since another device is doing the sending, and holds off idle sleep (`ProcessInfo.beginActivity`) while open. It stops when the window closes or the app locks. The sheet takes a server for tests (`TransferSheet(library:server:)`).

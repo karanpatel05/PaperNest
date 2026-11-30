@@ -152,4 +152,72 @@ import Testing
         state.cannotAuthenticate()
         #expect(!state.isLocked && !state.asksOnActive)
     }
+
+    // MARK: The Mac
+
+    /// An unlocked Mac library.
+    private func openOnMac(_ grace: AppLockPolicy.Grace) -> (AppLockState, AppLockPolicy) {
+        let policy = AppLockPolicy(isEnabled: true, grace: grace)
+        var state = AppLockState(policy: policy)
+        state.attemptStarted()
+        state.unlocked()
+        return (state, policy)
+    }
+
+    @Test func onTheMacImmediatelyLocksOnLeavingAndAsksOnReturn() {
+        var (state, policy) = openOnMac(.immediately)
+        state.resignedActive(at: at(0), policy: policy)
+        #expect(state.isLocked && state.asksOnActive)
+        #expect(!state.isCovered, "another app in front is ordinary use on a Mac; only the lock hides the windows")
+        state.attemptStarted()
+        state.becameActive(at: at(5), policy: policy)
+        #expect(state.isLocked && state.asksOnActive, "coming back to a locked library asks")
+    }
+
+    @Test func onTheMacTheLockClosesWhileAwayOnceTheTimeHasPassed() {
+        var (state, policy) = openOnMac(.oneMinute)
+        state.resignedActive(at: at(0), policy: policy)
+        #expect(!state.hidesLibrary)
+        state.lockIfAwayLongEnough(at: at(59), policy: policy)
+        #expect(!state.hidesLibrary)
+        state.lockIfAwayLongEnough(at: at(60), policy: policy)
+        #expect(state.isLocked && state.asksOnActive && !state.isCovered)
+    }
+
+    @Test func onTheMacComingBackInTimeStaysOpenAndRestartsTheClock() {
+        var (state, policy) = openOnMac(.oneMinute)
+        state.resignedActive(at: at(0), policy: policy)
+        state.becameActive(at: at(30), policy: policy)
+        #expect(!state.hidesLibrary)
+        state.lockIfAwayLongEnough(at: at(90), policy: policy)
+        #expect(!state.hidesLibrary, "not away any more: no clock runs")
+        state.resignedActive(at: at(100), policy: policy)
+        state.lockIfAwayLongEnough(at: at(130), policy: policy)
+        #expect(!state.hidesLibrary, "the clock starts again from the second time away")
+        state.lockIfAwayLongEnough(at: at(160), policy: policy)
+        #expect(state.isLocked)
+    }
+
+    @Test func onTheMacComingBackLateLocksEvenIfNoTimerFired() {
+        var (state, policy) = openOnMac(.fiveMinutes)
+        state.resignedActive(at: at(0), policy: policy)
+        state.becameActive(at: at(301), policy: policy)
+        #expect(state.isLocked && state.asksOnActive)
+    }
+
+    @Test func onTheMacSleepOrALockedScreenLocksAtOnce() {
+        var (state, policy) = openOnMac(.fifteenMinutes)
+        state.macLocked(policy: policy)
+        #expect(state.isLocked && state.asksOnActive && !state.isCovered)
+    }
+
+    @Test func onTheMacOffNeverLocks() {
+        let off = AppLockPolicy(isEnabled: false, grace: .immediately)
+        var state = AppLockState(policy: off)
+        state.resignedActive(at: at(0), policy: off)
+        state.lockIfAwayLongEnough(at: at(10_000), policy: off)
+        state.macLocked(policy: off)
+        state.becameActive(at: at(10_001), policy: off)
+        #expect(!state.hidesLibrary && !state.asksOnActive)
+    }
 }

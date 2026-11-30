@@ -115,4 +115,38 @@ public struct AppLockState: Hashable, Sendable {
         isLocked = false
         asksOnActive = false
     }
+
+    // MARK: The Mac
+    //
+    // A Mac's windows stay on screen while another app is in front, and that
+    // is ordinary use, so nothing is covered then. Away means PaperNest is not
+    // the app in front: the clock starts when it stops being, and the lock
+    // closes once the time chosen has passed — while still away, since the
+    // windows are still there to be read, or on coming back (`becameActive`).
+    // Sleep, a locked screen or another user taking over closes it at once.
+
+    /// The Mac: PaperNest is no longer the app in front.
+    public mutating func resignedActive(at now: ContinuousClock.Instant, policy: AppLockPolicy) {
+        guard policy.isEnabled else { return }
+        if backgroundedAt == nil { backgroundedAt = now }
+        lockIfAwayLongEnough(at: now, policy: policy)
+    }
+
+    /// The Mac, still away at `now`: closes once the time chosen has passed.
+    public mutating func lockIfAwayLongEnough(at now: ContinuousClock.Instant, policy: AppLockPolicy) {
+        guard policy.isEnabled, !isLocked, let since = backgroundedAt else { return }
+        let away = since.duration(to: now)
+        let seconds = Double(away.components.seconds) + Double(away.components.attoseconds) / 1e18
+        if policy.locksOnReturn(after: seconds) {
+            isLocked = true
+            asksOnActive = true
+        }
+    }
+
+    /// The Mac slept, its screen locked, or another user took over.
+    public mutating func macLocked(policy: AppLockPolicy) {
+        guard policy.isEnabled else { return }
+        isLocked = true
+        asksOnActive = true
+    }
 }

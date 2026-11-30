@@ -1823,3 +1823,11 @@
 /* Wi-Fi transfer (Mac) */
 "wifi.open.mac" = "Sur un autre ordinateur, un téléphone ou une tablette du même réseau, ouvrez cette adresse dans un navigateur web :";
 "wifi.notice.mac" = "Gardez cette fenêtre ouverte pendant le transfert. Utilisez un réseau de confiance : les transferts ne sont pas chiffrés, d’autres personnes du réseau pourraient les lire.";
+
+/* App lock (Mac) */
+"applock.require.password" = "Exiger le mot de passe";
+"applock.footer.mac" = "PaperNest le demande avant d’afficher votre bibliothèque : à l’ouverture, quand ce Mac se met en veille ou verrouille son écran, et quand PaperNest n’a pas été l’app au premier plan pendant le délai choisi ci-dessous. Votre bibliothèque est masquée à l’écran, pas chiffrée. Le transfert Wi-Fi s’arrête tant qu’elle est verrouillée.";
+"applock.unavailable.mac" = "Pour l’utiliser, définissez un mot de passe de session pour ce Mac dans Réglages Système.";
+"applock.reason.unlock.mac" = "déverrouiller votre bibliothèque";
+"applock.reason.on.mac" = "activer le verrouillage";
+"applock.reason.off.mac" = "désactiver le verrouillage";

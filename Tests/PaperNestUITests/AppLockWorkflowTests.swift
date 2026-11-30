@@ -172,4 +172,89 @@ import Testing
         lock.setGrace(.fifteenMinutes)
         #expect(make(store, Device()).policy == AppLockPolicy(isEnabled: true, grace: .fifteenMinutes))
     }
+
+    // MARK: The Mac (AppKit's notices, called directly)
+
+    /// A stand-in whose prompt takes PaperNest out of the front while it
+    /// asks, as the system's password window may on a Mac.
+    final class PromptingDevice: AppLockAuthenticating, @unchecked Sendable {
+        private let lock = NSLock()
+        private var outcomes: [AppLockOutcome]
+        private var _asked = 0
+        var duringPrompt: (@MainActor () -> Void)?
+        init(_ outcomes: [AppLockOutcome]) { self.outcomes = outcomes }
+        var asked: Int { lock.withLock { _asked } }
+        func availability() -> AppLockAvailability { .available(.touchID) }
+        func authenticate(reason: String) async -> AppLockOutcome {
+            let outcome = lock.withLock {
+                _asked += 1
+                return outcomes.count > 1 ? outcomes.removeFirst() : (outcomes.first ?? .failed)
+            }
+            if let duringPrompt { await MainActor.run { duringPrompt() } }
+            return outcome
+        }
+    }
+
+    /// With "Immediately", the prompt's own trip out of the front and back
+    /// must not count as time away: unlocking would otherwise lock again at
+    /// once and ask a second time (refused here, so it would stay locked).
+    @Test func onTheMacThePromptLeavingTheFrontDoesNotLockAgain() async {
+        let device = PromptingDevice([.success, .cancelled])
+        let lock = AppLock(defaults: defaults(enabled: true, grace: .immediately), authenticator: device, now: { .now })
+        device.duringPrompt = { lock.appResignedActive() }
+        lock.appBecameActive()
+        await settle(lock)
+        // The prompt's window closing gives PaperNest the front back.
+        lock.appBecameActive()
+        await settle(lock)
+        #expect(!lock.isLocked, "the prompt's own trip out of the front locked it again")
+        #expect(device.asked == 1)
+
+        // Turning the lock off makes the same trip and ends open.
+        let other = PromptingDevice([.success])
+        let open = AppLock(defaults: defaults(enabled: true, grace: .immediately), authenticator: other, now: { .now })
+        await open.unlock()
+        other.duringPrompt = { open.appResignedActive() }
+        #expect(await open.setEnabled(false))
+        open.appBecameActive()
+        await settle(open)
+        #expect(!open.hidesLibrary && other.asked == 2)
+    }
+
+    @Test func onTheMacImmediatelyLocksOnLeavingAndComingBackAsks() async {
+        let device = Device([.success])
+        let lock = make(defaults(enabled: true, grace: .immediately), device)
+        await lock.unlock()
+        lock.appResignedActive()
+        #expect(lock.isLocked)
+        lock.appBecameActive()
+        await settle(lock)
+        #expect(!lock.isLocked && device.reasons.count == 2, "asked on coming back, and opened")
+    }
+
+    @Test func onTheMacTheLockClosesWhileAwayAfterTheTimeChosen() async {
+        let clock = Clock()
+        let device = Device([.success])
+        let lock = make(defaults(enabled: true, grace: .oneMinute), device, clock)
+        await lock.unlock()
+        lock.appResignedActive()
+        #expect(!lock.hidesLibrary, "another app in front: the windows stay as they are")
+        clock.advance(59)
+        lock.awayTimePassed()
+        #expect(!lock.hidesLibrary)
+        clock.advance(1)
+        lock.awayTimePassed()
+        #expect(lock.isLocked, "away for the time chosen, still away: locked where it stands")
+    }
+
+    @Test func onTheMacSleepLocksAtOnce() async {
+        let lock = make(defaults(enabled: true, grace: .fifteenMinutes), Device([.success]))
+        await lock.unlock()
+        lock.macLocked()
+        #expect(lock.isLocked)
+        let off = make(defaults(), Device())
+        off.macLocked()
+        off.appResignedActive()
+        #expect(!off.hidesLibrary)
+    }
 }

@@ -1,3 +1,53 @@
+## 2026-11-29 — App lock on the Mac (Claude, inventory #28)
+
+Owner: "Yes, Mac app lock".
+
+**What it does**
+- **Settings → Privacy on the Mac:** Require Touch ID, or Require Password on a Mac without Touch ID, with Ask Again as radio buttons. It uses the Mac's own owner check (`.deviceOwnerAuthentication`: Touch ID, an Apple Watch or the login password); PaperNest keeps no password of its own. Turning it on or off asks first.
+- **When it locks:**
+  - at launch;
+  - when the Mac sleeps, its display sleeps, its screen locks, or another user takes over;
+  - once PaperNest has not been the app in front for the time chosen. With Immediately that is on leaving; otherwise, while still away once the time has passed, because a Mac's windows stay on screen.
+- **What it does not do:** cover anything just because another app is in front; that is ordinary use on a Mac. Coming back to a locked library asks on its own, as on iPhone.
+- **How it hides:**
+  - each scene's root gets a backdrop, so the first frame is already hidden;
+  - every window the app has (library windows, sheets, alerts, panels, Settings) gets a borderless cover window as a child, kept to its frame;
+  - the cover over the key window is made key, so the keyboard cannot reach a field below, and Return presses Unlock;
+  - menu shortcuts are off;
+  - on unlocking the covers go, and the window that was key is key again.
+- **Driven by AppKit, not the scene phase:**
+  - notices used: `NSApplication.didResignActive` / `didBecomeActive`; `NSWorkspace.willSleep`, `screensDidSleep` and `sessionDidResignActive`; and the distributed `com.apple.screenIsLocked`, which is undocumented.
+  - `AppLockState` gains Mac-only methods; the iOS paths are unchanged.
+  - A resign that arrives while the lock's own prompt is up is not time away.
+- **Shared with iOS:** the lock screen and the Settings section; on iOS they behave exactly as before.
+- **The prompt's reason** is worded to finish the Mac's "PaperNest is trying to …".
+- **Wi-Fi Transfer** stops while the library is locked, as on iOS. With Immediately, that is as soon as another app comes to the front; Settings says the transfer stops.
+- **No plist or entitlement keys added.**
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD (`0cfc5e9`, then `3f50daf` after another session's commit) plus this slice.
+
+| Check | Result |
+|---|---|
+| `AppLockPolicyTests` (Core), 6 new | **Pass.** Immediately locks on leaving and asks on return, with nothing covered. With 1 minute: open at 59 s away, locked at 60 s while still away. Coming back at 30 s stays open and restarts the clock, so the second time away is counted from its own start. Coming back at 301 s with 5 minutes locks although no timer fired. Sleep locks at once. Off never locks. The existing tests pass unchanged. |
+| `AppLockWorkflowTests` (UI module), 4 new | **Pass.** With Immediately, a launch unlock whose prompt takes PaperNest out of the front and back stays open after one prompt; turning the lock off the same way ends open. Immediately locks on leaving, and coming back asks and opens. With 1 minute, still away: open at 59 s, locked at 60 s. Sleep locks; with the lock off nothing does. |
+| **Mutation** (restored) | Without the "not while asking" guard, the launch test fails: locked again, and asked twice. The first version of the test passed this mutant: turning the lock on cannot show it (the lock is still off while that prompt is up), and a second prompt answered yes also ended open. The test now refuses the second prompt. |
+| New `AppLockMacTests` (3) | **Pass.** Two windows locked: each gets a cover with its exact frame, as its child window, able to be key. No cover was put on this Mac's screen (the windows are never shown). A resized window's cover follows. A window appearing while locked is covered, one that goes loses its cover, and unlocking removes every cover. A cover is never itself covered, and a window off screen is left alone. **Renders looked at:** the lock screen (mark, "PaperNest Is Locked", Unlock with the Touch ID symbol); text hosted with `.appLocked` showing only the backdrop, no text; the Mac Privacy section off (Require Touch ID and the Mac footer) and on (Ask Again as four radio buttons). |
+| `./scripts/test.sh`, whole suite | On `0cfc5e9`: 2,258 tests, **1 failure**, `LocalizationTests.frenchUsesFrenchTypography`: the French Mac footer had a plain space before ":" (now U+202F, as the other French strings). On `3f50daf`: **2,259 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built**, no compiler warnings (Xcode Mac: the usual `appintentsmetadataprocessor` notice). |
+| iOS `AppLockUITests` (4), iPad Pro 13 (M5) `046CA563` | **`testTurningItOnThenComingBackLocksOverTheSheet` failed at line 85 on HEAD `3f50daf` without this slice too**, and twice with it: "Immediately" did not exist after the lock was turned on. Form rows exist only once on screen, and on that sheet the switch sits near the bottom (it passed there on 2026-11-23, before the app-wide font change and the Files App section). The test now drags the form up a little until the row exists: **4 passed.** |
+| iOS `AppLockUITests` (4), iPhone 17 Pro `63992C10` | **4 passed on `0cfc5e9` plus this slice, before the iPad fix to the test.** On the final code it was not settled. One run's runner crashed before any test ("crashed with signal abrt while preparing to run tests"). In the next, `testADeviceWithoutAPasscodeCannotTurnItOn` found no Settings button after 811 s and the run stopped. Both ran with the load average near 480 and three other sessions' UI runs going. The only change since the passing run is the test's `reveal`, which returns at once when the row is there. |
+
+**Not verified:**
+- the real Touch ID, Apple Watch or password prompt, and whether it takes PaperNest out of the front (the guard covers both cases);
+- real sleep, display sleep, a locked screen and a user switch reaching the app;
+- the covers in a running app: clicks, the keyboard reaching the cover, Return, full screen and Spaces, and a sheet or alert opened while locked;
+- VoiceOver; the library windows' content is hidden from it, but other windows are not marked;
+- a dev run's lock: a DEBUG build started with `-PaperNestLibraryPath` (as `run-mac-app.sh` does) keeps the lock off unless `-PaperNestDebugAppLock <answers>` is passed, and that stand-in replaces the real prompt.
+
+**Known limits:** document titles still show in the Window menu and the Dock's menu while locked. The cover's corners are rounded to 10 points, which may not match every window's corners.
+
 ## 2026-11-29 — Document Tools follow-up: menu marks, Symbol Stamp, an audit, and the checks left over (Claude)
 
 Owner: "Go ahead" (2026-11-26), after the Document Tools panel entry below listed two things left as they were and four checks not run. Started that day, finished on 2026-11-29.
