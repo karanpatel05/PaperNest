@@ -13,7 +13,8 @@ import Darwin
 /// library and take documents and files from it.
 ///
 /// **Who may use it** (`TransferAccess`): whoever types the code shown on the
-/// device; a session cookie (`HttpOnly`, `SameSite=Strict`) then carries the
+/// device, or scans the QR code beside it, whose link hands the page the
+/// same code to send (`TransferLink`); a session cookie (`HttpOnly`, `SameSite=Strict`) then carries the
 /// token on every request. Connections are answered only from this device
 /// and the local network's private and link-local addresses, never over
 /// cellular, and only when `Host` names this device (against a web page
@@ -70,6 +71,11 @@ import Darwin
         guard case .running(let port) = state, let address = addresses.first else { return nil }
         return "http://\(address):\(port)"
     }
+
+    /// What the QR code carries, while there is an address to show: that
+    /// address with the code as its fragment (`TransferLink`). A scanned
+    /// link signs in through `/login` like a typed code.
+    var link: String? { shownAddress.flatMap { TransferLink.link(address: $0, code: code) } }
 
     @ObservationIgnored private var access = TransferAccess()
     @ObservationIgnored private var listener: NWListener?

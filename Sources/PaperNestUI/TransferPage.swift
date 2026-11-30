@@ -1,7 +1,10 @@
 import Foundation
 
-/// The page a computer's browser shows for a Wi-Fi transfer: the code, then
-/// files to send and the library to take from. Its words are the app's own,
+/// The page a browser shows for a Wi-Fi transfer: the code, then files to
+/// send and the library to take from. A link scanned from the device's QR
+/// code carries the code after "#": the script takes it out of the address
+/// bar and sends it to `/login` once, as if typed, so a phone that scanned
+/// goes straight on and one with an old code is asked to type. Its words are the app's own,
 /// in the device's language, handed to the script as JSON data (not script).
 /// Every name from the library is set as text, never as HTML, so a document
 /// called `<img onerror=…>` is only ever a name. The script and style are
@@ -15,7 +18,7 @@ enum TransferPage {
             "sending": L10n.wifiWebSending, "added": L10n.wifiWebAdded, "failed": L10n.wifiWebFailed,
             "library": L10n.wifiWebLibrary, "download": L10n.wifiWebDownload, "empty": L10n.wifiWebEmpty,
             "notice": L10n.wifiWebNotice, "ended": L10n.wifiWebEnded, "document": L10n.wifiWebDocument,
-            "file": L10n.wifiWebFile,
+            "file": L10n.wifiWebFile, "stale": L10n.wifiWebStale,
         ]
         let json = (try? JSONSerialization.data(withJSONObject: words, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -85,15 +88,29 @@ enum TransferPage {
 
     function signedOut() { $("transfer").hidden = true; $("signin").hidden = false; }
 
-    async function signIn(event) {
-      event.preventDefault();
+    // Sends a code, typed or scanned; `refused` is what to say when it is wrong.
+    async function enter(code, refused) {
       say("signinmessage", "");
       let answer;
       try {
-        answer = await fetch("/login", { method: "POST", body: $("code").value, credentials: "same-origin" });
+        answer = await fetch("/login", { method: "POST", body: code, credentials: "same-origin" });
       } catch (error) { return ended(); }
       if (answer.ok) { $("code").value = ""; return showTransfer(); }
-      say("signinmessage", answer.status === 429 ? words.locked : words.wrong);
+      say("signinmessage", answer.status === 429 ? words.locked : refused);
+    }
+
+    function signIn(event) {
+      event.preventDefault();
+      enter($("code").value, words.wrong);
+    }
+
+    // The code a scanned link carries after "#", taken out of the address
+    // bar and the history so it is not kept or shared with the address.
+    function scannedCode() {
+      const code = location.hash.slice(1);
+      if (!/^[0-9]{1,12}$/.test(code)) return "";
+      history.replaceState(null, "", location.pathname);
+      return code;
     }
 
     function size(bytes) {
@@ -181,8 +198,13 @@ enum TransferPage {
         event.preventDefault(); zone.classList.remove("over");
         sendAll(Array.from(event.dataTransfer.files));
       });
-      // Already signed in (a reload): go straight on.
-      fetch("/items", { credentials: "same-origin" }).then((answer) => { if (answer.ok) showTransfer(); }).catch(() => {});
+      // Already signed in (a reload): go straight on. Otherwise a scanned
+      // link's code is sent once; a wrong one leaves the form to type in.
+      const scanned = scannedCode();
+      fetch("/items", { credentials: "same-origin" }).then((answer) => {
+        if (answer.ok) return showTransfer();
+        if (scanned) return enter(scanned, words.stale);
+      }).catch(() => {});
     });
     """#
 

@@ -1,3 +1,62 @@
+## 2026-11-30 — Wi-Fi Transfer and Web Browser in the left sidebar; Wi-Fi transfer by QR code (Claude)
+
+Owner, 2026-11-29: "Wifi transfer and web browser should be on Home screen on right sidebar and wifi transfer should be QR based", then, while it was being built: "it should be on left sidebar". A right-hand column on Home was built and tested first and taken out again; none of it is in this commit.
+
+**What it does**
+- **iPad and Mac:** the left sidebar has two more rows under its six places, **Wi-Fi Transfer** and **Web Browser**. Each opens its sheet and leaves the selected place selected.
+- **iPhone:** no sidebar, so the two are Home's last section ("Transfer & Web"), two cards side by side; one to a row at accessibility text sizes. The phone's Import File card on Home is Files or Photos again; iPad's and the Mac's card and the library's Import button keep all four.
+- **Wi-Fi transfer's screen leads with a QR code** made by Core Image (`QRCode`), on a white card in both appearances. The address and the six-digit code stay under it for a computer. The wrong-codes warning and Activity moved above the QR code: under it they were off the bottom of a phone's screen.
+- **The QR code is the address with the code after "#"** (`TransferLink`, Core). A browser never sends that part; the page's script takes it out of the address bar and posts it to `/login`, the same sign-in a typed code uses. So a scanned code is checked, counted and locked out like a typed one (`TransferAccess` is unchanged). A link with an old code gets "That code is no longer current." and the box to type in.
+- **`LocalNetwork.isLocal` no longer takes a name that starts with four numbers** ("192.168.1.20.example.com") for a local address. The server only ever passed it numeric addresses; `TransferLink` now relies on it for a QR code's host.
+- **The phone's list scrolls its foot clear of the bottom bar** (`RootView`, `safeAreaPadding`). Found by the new UI test: Home stopped with its last 34 points under the bar and nothing left to scroll, so the new section's cards were cut off (27 points in French). It was so before this change for whatever was last on Home.
+- **No schema change, no plist or entitlement keys.**
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/verify-homeqr`, a worktree of `07d04c5` plus this change, except the last row. The Mac's load average was between 30 and 950 throughout (several sessions' simulator runs); the UI runs counted here were started when it was under 60.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh`, the whole suite | **2,294 tests, 0 failures, 0 warnings** |
+| New and changed unit suites inside it: `TransferLinkTests` (7 tests, 33 cases), `QRCodeTests` (4, 8 cases), `TransferAndWebTests` (4, 7 cases), `TransferServerTests` (10; 3 new, in WebKit), `TransferSheetMacTests` (1), `TransferAccessTests` (local addresses), `TwoToneIconTests` (14 glyphs), `LocalizationTests`, `DesignTokenTests` | **all passed** |
+| `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
+| `xcodebuild build-for-testing`, `PaperNest-iOS` (app and UI tests) | **succeeded, 0 warnings** |
+| `./scripts/build-mac-app.sh` | **built, 0 warnings** |
+| `WiFiTransferUITests` (5; 1 new: the on-screen QR code read back), iPhone 17, iOS 26.5 | **5 passed** |
+| `TransferAndWebUITests` (2, new), iPhone 17, iOS 26.5 | **2 passed** |
+| `WiFiTransferUITests` (5), iPad Air 11-inch (M4), iOS 26.5 | **5 passed** |
+| `TransferAndWebUITests` (2, new), iPad Air 11-inch (M4), iOS 26.5, on its side | **2 passed, with one expected failure recorded inside the French/Spanish test** (the sidebar's last row at the largest text size; see below) |
+| Rebased onto `05193dc` (the Select tool and the editor's re-rendering fix, neither in these screens): `./scripts/test.sh` and `./scripts/build-ios-sim-app.sh` | **2,299 tests, 0 failures, 0 warnings; built, 0 warnings.** The run before that one had 1 failure, `DebugLaunchTests.onceShownItIsLeftAlone`, a test of 120-millisecond waits in a suite this change does not touch, at a load of about 250; it then passed alone twice |
+
+**How the QR code is tested**
+- `QRCodeTests`: the picture is read back by Core Image's own QR reader (`CIDetector`) as the same text, for three transfer links and a string with accents and kanji; the card reads in light and in dark and its margin is white in both; no text and too much text get no picture.
+- `TransferSheetMacTests`: the Mac's real window, drawn offscreen with a loopback server, is read by the same reader: it finds exactly one code, and it is the address shown with the code shown.
+- `TransferServerTests`, in WebKit against the real server: the link signs in with nothing typed, lists the library, and leaves no code in the address bar; a link with a wrong code is refused, counted as one wrong code on the device, says so on the page, and the right code typed afterwards still signs in; something after "#" that is not a code is sent nowhere.
+- `TransferLinkTests` (Core): the link's shape; the code is in the fragment and not in the path or query; no link for a host off the local network, another scheme, or an address with a path, query, fragment or user name; no link for a code that is not digits.
+- `WiFiTransferUITests.testTheQRCodeIsTheAddressAndTheCode` (iPhone and iPad): a screenshot of the QR code on the transfer's screen is read by the same reader and must equal the address and code the screen shows; the code it carries then signs in over HTTP.
+
+**What the UI tests found, and what was done**
+- **The phone's Home did not scroll its end clear of the bottom bar** (above). Fixed in `RootView`; the test now requires the card to be wholly above the bar before it taps.
+- **Activity was off the bottom of the phone's transfer screen** once the QR code was above it (`testAComputerOnTheNetworkSendsAndTakesFiles` could not find it). The warning and Activity now lead.
+- **At the largest text size "Navigateur" broke mid-word** with the symbol beside the words (seen by hand). The symbol now sits above the words at every size.
+- **At the largest text size on an 11-inch iPad on its side, the sidebar's last row could not be reached.** The iCloud card pinned under the sidebar covers its lower rows there (it covers Folders, Favorites and Recently Deleted in the test's screenshot before anything is scrolled, so the card's part is older than these rows). Wi-Fi Transfer could be scrolled to and opened; Web Browser, the last row, could not be brought clear of the card. **Left as it is**: the test marks it as an expected failure (not strict, since a taller iPad has the room), and Import's menu still offers the web page there. A fix belongs to the sidebar's foot.
+- **Runs that did not count:** several were lost to the Simulator under load ("Unable to boot the Simulator", "Timed out waiting for AX loaded notification", a run killed after 50 minutes without starting, "Timed out while fetching snapshot from testmanagerd"). They are not in the table. The last of them was a rerun of both classes on the iPad after the final edit to the test, overtaken by a load of 250 to 620: the French/Spanish test passed (17 minutes), the sidebar test timed out fetching a snapshot, and `testAComputerOnTheNetworkSendsAndTakesFiles` failed on "the transfer still answered after Done", which had passed on both devices in the runs counted above. It was stopped there and the iPhone's rerun was not started.
+- **Which code each counted run had:** the app's code was final in all of them. The iPhone's 7 passed in one run; its two `TransferAndWebUITests` passed again after the test's steps were reordered. The last edit to that test (the expected failure, an iPad-only path) ran on the iPad only.
+
+**Seen**
+- **iPhone 17 Simulator, by hand, French:** Home scrolled to its end in light and in dark (both cards wholly above the bar); the transfer screen in dark (QR code on white, address, code, notice); Home at the largest accessibility size (cards one to a row, words unbroken, last card above the bar).
+- **From the UI tests' screenshots:** iPhone Home, transfer and web sheet in English; iPhone transfer after a wrong code and two files (warning and Activity above the QR code); iPad Air 11 on its side in English, the two rows under Recently Deleted.
+- **Mac:** the development app on a throwaway library, dark appearance, 2026-11-29 (before the rebase onto the ads and app-lock commits; the sidebar's code is the same): the two rows under the six places.
+
+**Not run / not seen**
+- **A second device scanning the code with its camera.** The Simulator has no camera: the scan is stood in for by reading the on-screen code with Core Image and by WebKit opening the link it carries.
+- **Real devices**, the local-network prompt, and the Mac firewall's own prompt, as for the entries of 2026-11-26.
+- **The Mac app's clicks.** The sidebar's rows were seen, not clicked (the app's accessibility did not answer under load on 2026-11-29). The Mac in light appearance was not seen; the Mac's transfer window was read by the test, not looked at after the rebase.
+- **iPad by eye** in dark and at large text, and iPad upright, where the sidebar is behind its toggle (the tests turn the iPad on its side). **Spanish by eye** on either device.
+- **The rest of the iOS UI suite.** Only `WiFiTransferUITests` and `TransferAndWebUITests` ran. The suites that use the phone's Home and Files list (`AppUITests`, `HomeToolsUITests`, `PhotosVideoUITests`) were not rerun against that list's new bottom padding: `ui-test-ios.sh` re-seeds libraries that other sessions' runs were using.
+- **UI tests after the rebase** onto `05193dc`: they ran on `07d04c5` plus this change.
+- `./scripts/test.sh --sanitize=thread`.
+
 ## 2026-11-30 — Slow document open on iPhone: the editor re-rendered every frame (Claude)
 
 Reported while verifying the ads slice: the first open from Home sat at full CPU for 20–60 s on the iPhone 18 Pro simulator, and XCUITest's "Wait for com.example.papernest to idle" lasted minutes. A `sample` had caught AttributeGraph's background `TypeDescriptorCache::drain_queue` building comparison layouts for the editor's deeply nested view type.

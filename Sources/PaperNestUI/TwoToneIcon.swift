@@ -7,6 +7,9 @@ import SwiftUI
 enum TwoToneGlyph: CaseIterable {
     case home, notes, scan, folder, newNote, importFile, newFolder
     case profile, allDocuments, favorites, trash, cloudOff
+    /// Wi-Fi Transfer and the web browser (owner, 2026-11-29): the sidebar's
+    /// rows and the phone's Home.
+    case wifi, browser
 
     enum Tone { case soft, mid, strong }
 
@@ -84,6 +87,32 @@ enum TwoToneGlyph: CaseIterable {
             cloud.addRect(CGRect(x: 8.5, y: 12, width: 9, height: 7))
             return [Layer(path: cloud, tone: .soft),
                     Layer(path: Self.polygon([(4, 3.3, 0), (20.7, 20, 0), (19.3, 21.4, 0), (2.6, 4.7, 0)]), tone: .strong)]
+        case .wifi:
+            // A quarter-circle fan from the dot, with the three waves on it.
+            let origin = CGPoint(x: 12, y: 19.5)
+            var fan = Path()
+            fan.move(to: origin)
+            fan.addArc(center: origin, radius: 14.6, startAngle: .degrees(225), endAngle: .degrees(315), clockwise: false)
+            fan.closeSubpath()
+            var waves = Path()
+            for radius in [4.5, 9, 13.5] as [CGFloat] {
+                var wave = Path()
+                wave.addArc(center: origin, radius: radius, startAngle: .degrees(228), endAngle: .degrees(312), clockwise: false)
+                waves.addPath(wave.strokedPath(StrokeStyle(lineWidth: 2, lineCap: .round)))
+            }
+            waves.addEllipse(in: CGRect(x: origin.x - 1.8, y: origin.y - 1.8, width: 3.6, height: 3.6))
+            return [Layer(path: fan, tone: .mid), Layer(path: waves, tone: .strong)]
+        case .browser:
+            // A globe: the disc, then its rim, one meridian and the equator.
+            let disc = CGRect(x: 2.5, y: 2.5, width: 19, height: 19)
+            let line = StrokeStyle(lineWidth: 1.8)
+            var lines = Path(ellipseIn: disc.insetBy(dx: 0.9, dy: 0.9)).strokedPath(line)
+            lines.addPath(Path(ellipseIn: CGRect(x: 8, y: 3.4, width: 8, height: 17.2)).strokedPath(line))
+            var equator = Path()
+            equator.move(to: CGPoint(x: 3.4, y: 12))
+            equator.addLine(to: CGPoint(x: 20.6, y: 12))
+            lines.addPath(equator.strokedPath(line))
+            return [Layer(path: Path(ellipseIn: disc), tone: .mid), Layer(path: lines, tone: .strong)]
         }
     }
 

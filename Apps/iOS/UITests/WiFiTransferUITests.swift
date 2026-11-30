@@ -1,3 +1,4 @@
+import CoreImage
 import Network
 import XCTest
 import PaperNestCore
@@ -252,5 +253,45 @@ import PaperNestStore
             snap(app, "screen-\(language)")
             app.terminate()
         }
+    }
+
+    // MARK: The QR code
+
+    /// Every QR code a reader finds in `image`.
+    static func readQR(_ image: UIImage) -> [String] {
+        guard let picture = CIImage(image: image) else { return [] }
+        let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil,
+                                  options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+        return (detector?.features(in: picture) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+    }
+
+    /// The QR code on the screen, read as a camera would read it: it is the
+    /// address shown with the code shown, and the code it carries signs in
+    /// through the same `/login` a typed one does. The Simulator's own
+    /// appearance decides light or dark, so one run covers each (after
+    /// `simctl ui … appearance dark`); the screenshot's name says which.
+    func testTheQRCodeIsTheAddressAndTheCode() async throws {
+        continueAfterFailure = false
+        let library = try await seed()
+        let app = launch(library)
+        defer { app.terminate() }
+        let appearance = UIScreen.main.traitCollection.userInterfaceStyle == .dark ? "dark" : "light"
+        openTransfer(in: app)
+        let (shownHost, port, code) = try shown(in: app)
+        let picture = any("wifi-qr", in: app)
+        XCTAssertTrue(picture.waitForExistence(timeout: 10), "no QR code on the transfer's screen")
+        XCTAssertFalse(picture.label.isEmpty, "the QR code has no name for VoiceOver")
+        let expected = "http://\(shownHost):\(port)/#\(code)"
+        XCTAssertEqual(Self.readQR(picture.screenshot().image), [expected], "the QR code does not read (\(appearance))")
+        snap(app, "qr-\(appearance)")
+
+        // What the page does with a scanned link: the code after "#", sent to /login.
+        let scanned = try XCTUnwrap(TransferLink.code(in: expected))
+        let token = try await signIn(scanned, host: "127.0.0.1", port: port)
+        let items = await send("GET", "/items", host: "127.0.0.1", port: port, cookie: token)
+        XCTAssertEqual(items.status, 200, "the code the QR carries did not open the library")
+        // The page a camera lands on is the bare one: no code in what is asked for.
+        let page = await send("GET", "/", host: "127.0.0.1", port: port)
+        XCTAssertEqual(page.status, 200)
     }
 }

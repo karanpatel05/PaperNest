@@ -8,8 +8,8 @@ import PaperNestStore
 @testable import PaperNestUI
 
 /// Wi-Fi transfer's window on the Mac: open, the transfer runs and answers
-/// (real HTTP, on the loopback), and the window shows its address and code;
-/// closed, the transfer stops. The window's clicks are not driven here.
+/// (real HTTP, on the loopback), and the window shows its address and code,
+/// and a QR code that reads as the two together; closed, the transfer stops. The window's clicks are not driven here.
 @MainActor @Suite(.serialized) struct TransferSheetMacTests {
     private func answer(_ url: URL) async -> Int? {
         let configuration = URLSessionConfiguration.ephemeral
@@ -40,6 +40,8 @@ import PaperNestStore
         let url = try #require(URL(string: "http://127.0.0.1:\(port)/"))
         #expect(await answer(url) == 200, "the open transfer did not answer")
         #expect(server.shownAddress == "http://127.0.0.1:\(port)")
+        let link = try #require(server.link, "a running transfer has no link for its QR code")
+        #expect(link == "http://127.0.0.1:\(port)/#\(server.code)")
 
         // For a look: the window as drawn.
         try await Task.sleep(for: .milliseconds(500))
@@ -49,6 +51,9 @@ import PaperNestStore
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pn-transfer-mac")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? picture.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("window.png"))
+            // The window's QR code, read as a camera would read it.
+            let read = picture.cgImage.map(QRCodeTests.read) ?? []
+            #expect(read == [link], "the window's QR code read as \(read)")
         }
 
         window.contentView = nil

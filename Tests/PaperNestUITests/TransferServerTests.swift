@@ -13,7 +13,8 @@ import PaperNestTestSupport
 /// Wi-Fi transfer's server on this Mac's loopback, with real HTTP: who gets
 /// in, what is refused before a byte is kept, uploads into the Inbox,
 /// downloads that are saved and never shown, and the page itself in WebKit
-/// (sign in, list, upload, download), with a hostile name kept as text.
+/// (sign in, list, upload, download), with a hostile name kept as text;
+/// and the link a QR code carries, opened the way a camera opens it.
 @MainActor @Suite(.serialized) struct TransferServerTests {
     static let hostile = "<img src=x onerror=\"window.hacked=1\">.zip"
 
@@ -305,6 +306,90 @@ import PaperNestTestSupport
         #expect((download?[1] as? String)?.hasPrefix("attachment;") == true)
         #expect((download?[2] as? String) == "nosniff")
         #expect((download?[3] as? Int) == 2048)
+    }
+
+    // MARK: A scanned link (the QR code)
+
+    /// The page in WebKit, opened at `address`, with its window kept.
+    private func open(_ address: String) async throws -> (web: WKWebView, window: NSWindow) {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 900, height: 900), configuration: configuration)
+        let window = NSWindow(contentRect: web.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = web
+        web.load(URLRequest(url: try #require(URL(string: address))))
+        #expect(await waitFor(timeout: .seconds(15)) { !web.isLoading && web.title != nil })
+        return (web, window)
+    }
+
+    /// Asks the page `script` until it answers true, for 15 seconds.
+    private func becomesTrue(_ script: String, in web: WKWebView) async throws -> Bool {
+        for _ in 0..<60 {
+            if (try await web.callAsyncJavaScript(script, contentWorld: .page) as? Bool) == true { return true }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        return false
+    }
+
+    /// What the QR code carries, opened as a phone's camera would open it:
+    /// the page sends the code itself and goes straight on, and the code is
+    /// gone from the address bar.
+    @Test func aScannedLinkSignsInWithoutTyping() async throws {
+        let fixture = try await fixture()
+        defer { fixture.server.stop(); try? FileManager.default.removeItem(at: fixture.root) }
+        let link = try #require(fixture.server.link)
+        #expect(link == "http://127.0.0.1:\(fixture.port)/#\(fixture.server.code)")
+        let (web, window) = try await open(link)
+        defer { window.contentView = nil }
+        #expect(try await becomesTrue(
+            "return !document.getElementById('transfer').hidden && document.getElementById('signin').hidden;", in: web),
+            "the scanned link did not sign in")
+        #expect(try await becomesTrue("return document.querySelectorAll('#items .name').length === 3;", in: web),
+                "the library was not listed after scanning")
+        #expect(try await web.callAsyncJavaScript("return location.hash;", contentWorld: .page) as? String == "")
+        #expect(web.url?.fragment == nil, "the code stayed in the address bar: \(String(describing: web.url))")
+        #expect(fixture.server.wrongCodes == 0)
+    }
+
+    /// A link from an earlier transfer carries a code that is no longer the
+    /// one shown. It is refused and counted like any wrong code, the page
+    /// says to scan again, and typing the right code still gets in.
+    @Test func aScannedLinkWithAnOldCodeIsOneWrongCode() async throws {
+        let fixture = try await fixture()
+        defer { fixture.server.stop(); try? FileManager.default.removeItem(at: fixture.root) }
+        let old = String(fixture.server.code.map { $0 == "9" ? "0" : "9" })
+        let (web, window) = try await open("http://127.0.0.1:\(fixture.port)/#\(old)")
+        defer { window.contentView = nil }
+        #expect(try await becomesTrue("return document.getElementById('signinmessage').textContent !== '';", in: web),
+                "the page said nothing about the old code")
+        let said = try await web.callAsyncJavaScript("return document.getElementById('signinmessage').textContent;",
+                                                     contentWorld: .page) as? String
+        #expect(said == L10n.wifiWebStale)
+        #expect(try await becomesTrue(
+            "return document.getElementById('transfer').hidden && !document.getElementById('signin').hidden;", in: web),
+            "an old code got in")
+        #expect(fixture.server.wrongCodes == 1, "the old code was not counted as a wrong one")
+        #expect(web.url?.fragment == nil)
+        let refused = try await raw(request("GET", "/items", port: fixture.port), port: fixture.port)
+        #expect(refused.status == 401)
+
+        _ = try await web.callAsyncJavaScript(
+            "document.getElementById('code').value = code; document.getElementById('codeform').requestSubmit();",
+            arguments: ["code": fixture.server.code], contentWorld: .page)
+        #expect(try await becomesTrue("return !document.getElementById('transfer').hidden;", in: web),
+                "the right code, typed after an old link, did not sign in")
+    }
+
+    /// A fragment that is not a code is left alone and sent nowhere.
+    @Test func aLinkWithSomethingElseAfterTheHashAsksForTheCode() async throws {
+        let fixture = try await fixture()
+        defer { fixture.server.stop(); try? FileManager.default.removeItem(at: fixture.root) }
+        let (web, window) = try await open("http://127.0.0.1:\(fixture.port)/#section-2")
+        defer { window.contentView = nil }
+        #expect(try await becomesTrue("return !document.getElementById('signin').hidden;", in: web))
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(fixture.server.wrongCodes == 0, "something that is not a code was sent as one")
+        #expect(try await web.callAsyncJavaScript("return location.hash;", contentWorld: .page) as? String == "#section-2")
     }
 }
 #endif

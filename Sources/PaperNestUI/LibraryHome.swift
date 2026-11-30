@@ -46,6 +46,8 @@ struct DashboardView: View {
             HomeQuickActionsRow(actions: quickActions, tinted: compact)
             recentSection
             if !model.folders.isEmpty { foldersSection }
+            // The phone has no sidebar to keep these in (owner, 2026-11-29).
+            if compact { HomeTransferAndWebSection(model: model) }
         }
         .foregroundStyle(Theme.navy)
         // A search submitted from Home belongs to that library visit. Returning
@@ -217,9 +219,12 @@ struct DashboardView: View {
         actions.append(HomeQuickAction(id: "home-new-note", title: L10n.homeNewNote, glyph: .newNote) {
             creatingNotebook = true
         })
-        // Files or Photos (owner, 2026-11-24): one card, a two-item menu.
+        // Files or Photos (owner, 2026-11-24): one card, a menu. The phone's
+        // Home has the web page and Wi-Fi transfer in a section of their own,
+        // so its card does not repeat them.
         actions.append(HomeQuickAction(id: "home-import", title: L10n.homeImportFile, glyph: .importFile,
-                                       choices: ImportSource.choices(for: model)) {
+                                       choices: compact ? ImportSource.homeChoices(for: model)
+                                                        : ImportSource.choices(for: model)) {
             model.isShowingFileImporter = true
         })
         actions.append(HomeQuickAction(id: "home-new-folder", title: L10n.newFolder, glyph: .newFolder,

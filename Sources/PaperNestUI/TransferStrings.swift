@@ -44,4 +44,12 @@ extension L10n {
     static var wifiWebEnded: String { tr("wifi.web.ended") }
     static var wifiWebDocument: String { tr("wifi.web.document") }
     static var wifiWebFile: String { tr("wifi.web.file") }
+
+    // By QR code: the block marked "Transfer and web, QR transfer".
+    /// Over the QR code, on the device that shares.
+    static var wifiScan: String { tr("wifi.scan") }
+    /// The QR code, read out.
+    static var wifiQRLabel: String { tr("wifi.qrLabel") }
+    /// The page's answer to a scanned link whose code is no longer the one shown.
+    static var wifiWebStale: String { tr("wifi.web.stale") }
 }

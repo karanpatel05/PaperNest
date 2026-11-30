@@ -31,7 +31,10 @@ struct TransferSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { connection }
+                // Wrong codes, then what has come and gone, lead once there
+                // are any: on a phone the QR code and the address fill the
+                // screen, and neither a warning nor an arriving file should
+                // wait under them to be scrolled to.
                 if let server, server.wrongCodes > 0 {
                     Section {
                         Label(L10n.wifiWrongCodes(server.wrongCodes), systemImage: "exclamationmark.shield")
@@ -42,19 +45,16 @@ struct TransferSheet: View {
                             .accessibilityIdentifier("wifi-wrong")
                     }
                 }
+                activitySection
+                if let link = server?.link {
+                    Section { scan(link) }
+                }
+                Section { connection }
                 Section {
                     Text(Self.notice)
                         .font(.app(.footnote))
                         .foregroundStyle(Theme.secondaryText)
                         .accessibilityIdentifier("wifi-notice")
-                }
-                if let server, !server.events.isEmpty {
-                    Section(L10n.wifiActivity) {
-                        ForEach(Array(server.events.reversed().enumerated()), id: \.element.id) { index, event in
-                            activity(event)
-                                .accessibilityIdentifier("wifi-event-\(index)")
-                        }
-                    }
                 }
             }
             .navigationTitle(L10n.wifiTitle)
@@ -86,6 +86,43 @@ struct TransferSheet: View {
     private static var open: String { L10n.wifiOpenMac }
     private static var notice: String { L10n.wifiNoticeMac }
     #endif
+
+    /// The newest first.
+    @ViewBuilder private var activitySection: some View {
+        if let server, !server.events.isEmpty {
+            Section(L10n.wifiActivity) {
+                ForEach(Array(server.events.reversed().enumerated()), id: \.element.id) { index, event in
+                    activity(event)
+                        .accessibilityIdentifier("wifi-event-\(index)")
+                }
+            }
+        }
+    }
+
+    /// The QR code's side, kept to a size a camera reads from arm's length
+    /// and a phone's sheet has room for.
+    private static let codeWidth: CGFloat = 240
+
+    /// The first way in (owner, 2026-11-29: "wifi transfer should be QR
+    /// based"): a QR code of the address with the code (`TransferLink`), for
+    /// a phone's or a tablet's camera. The address and code under it stay,
+    /// for a computer with no camera to point.
+    private func scan(_ link: String) -> some View {
+        VStack(spacing: Theme.Space.md) {
+            Text(L10n.wifiScan)
+                .font(.app(.subheadline))
+                .foregroundStyle(Theme.secondaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            QRCodeView(message: link)
+                .frame(maxWidth: Self.codeWidth)
+                // One element, read as what it is; the picture's modules are not.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L10n.wifiQRLabel)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier("wifi-qr")
+        }
+        .padding(.vertical, Theme.Space.xs)
+    }
 
     @ViewBuilder private var connection: some View {
         switch server?.state ?? .starting {

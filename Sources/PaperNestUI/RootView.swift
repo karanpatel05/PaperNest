@@ -30,6 +30,9 @@ public struct RootView: View {
     /// The phone's Files tab: the same root column as Home, showing the
     /// library's scopes and folders instead of the dashboard.
     @State private var compactFiles = false
+    /// The bottom strip the system keeps clear (the home indicator's), read
+    /// outside the phone's bottom bar. See the list's bottom margin.
+    @State private var systemBottomInset: CGFloat = 0
     @State private var homeFilePreview: FilePreviewRequest?
     @State private var showFirstProOffer = false
     @AppStorage("PaperNestFirstProOfferHandled") private var proOfferHandled = false
@@ -178,6 +181,12 @@ public struct RootView: View {
                 }
             }
             .listStyle(.sidebar)
+            // On a phone the list stopped with its last points under the
+            // bottom bar: its bottom inset counted the bar and not the home
+            // indicator's strip beneath it (measured on iPhone 17, 2026-11-30:
+            // the foot of Home rested 34 points under the bar's edge, with
+            // nothing left to scroll). This adds the strip's height back.
+            .safeAreaPadding(.bottom, showsHome ? systemBottomInset : 0)
             // The system tints the selected row's label rather than filling the
             // row, so this has to read on the sidebar in both appearances.
             .tint(Theme.accent)
@@ -265,6 +274,9 @@ public struct RootView: View {
                 }
             }
         }
+        // Outside the bar's inset, so this is the system's own (the home
+        // indicator's strip), for the list's foot above.
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { systemBottomInset = $0 }
         .modifier(LibraryPresentations(model: model, showHome: showHomeAfterScan))
         .focusedSceneValue(\.libraryModel, model)
         .receivesFiles(model)
@@ -275,7 +287,8 @@ public struct RootView: View {
 
     // MARK: - Sidebar rows
 
-    /// iPad and Mac: the brand, then the six places the library has.
+    /// iPad and Mac: the brand, the six places the library has, then Wi-Fi
+    /// Transfer and the web browser.
     @ViewBuilder private var wideSidebarRows: some View {
         Section {
             sidebarDestination(L10n.homeTitle, glyph: .home, destination: .home)
@@ -311,6 +324,13 @@ public struct RootView: View {
             }
             .textCase(nil)
             .padding(.bottom, 8)
+        }
+        // Wi-Fi Transfer and the web browser (owner, 2026-11-29): things to
+        // do, not places, so each opens its sheet and the selection stays.
+        Section {
+            ForEach(TransferAndWebEntry.entries(for: model)) { entry in
+                SidebarActionRow(entry: entry, glyphSize: sidebarGlyphSize, wordsOnly: usesLargeSidebar)
+            }
         }
     }
 

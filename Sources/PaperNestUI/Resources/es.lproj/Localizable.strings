@@ -1824,6 +1824,15 @@
 "wifi.web.document" = "Documento";
 "wifi.web.file" = "Archivo";
 
+/* Transfer and web, QR transfer */
+"transferWeb.title" = "Transferencia y web";
+"transferWeb.wifi.detail" = "Envía y recibe archivos escaneando un código QR.";
+"transferWeb.browser" = "Navegador web";
+"transferWeb.browser.detail" = "Abre una página web y guárdala como PDF.";
+"wifi.scan" = "Para conectarte, escanea este código con la cámara de un teléfono o una tableta en la misma red.";
+"wifi.qrLabel" = "Código QR para conectarse";
+"wifi.web.stale" = "Ese código ya no es válido. Vuelve a escanear el código o introduce el que aparece en tu dispositivo.";
+
 /* Wi-Fi transfer (Mac) */
 "wifi.open.mac" = "En otro ordenador, un teléfono o una tableta de la misma red, abre esta dirección en un navegador web:";
 "wifi.notice.mac" = "Mantén esta ventana abierta mientras transfieres. Usa una red de confianza: las transferencias no están cifradas y otras personas de la red podrían leerlas.";

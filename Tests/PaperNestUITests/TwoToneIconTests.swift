@@ -29,7 +29,7 @@ import Testing
     /// The home's door, the pencil's band and the folder's front are the
     /// strong tone; the body behind them is lighter.
     @Test func theFrontLayerIsTheStrongTone() {
-        for glyph in [TwoToneGlyph.home, .notes, .folder, .newNote, .importFile] {
+        for glyph in [TwoToneGlyph.home, .notes, .folder, .newNote, .importFile, .wifi, .browser] {
             #expect(glyph.layers.last?.tone == .strong, "\(glyph)")
         }
     }

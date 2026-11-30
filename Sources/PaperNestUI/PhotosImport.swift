@@ -5,11 +5,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Where Import brings things in from (owner, 2026-11-24): the Files picker,
-/// or the photo library, or a web page, saved as a PDF. Home's Import File
-/// card and the library's Import button both offer these.
+/// or the photo library, or a web page, saved as a PDF, or a Wi-Fi transfer.
 enum ImportSource {
-    @MainActor static func choices(for model: LibraryModel) -> [HomeQuickAction.Choice] {
-        var choices = [
+    /// The phone's Import File card on Home: Files or Photos. The web page
+    /// and Wi-Fi transfer have a section of their own on that Home (owner,
+    /// 2026-11-29), and nothing on Home appears twice.
+    @MainActor static func homeChoices(for model: LibraryModel) -> [HomeQuickAction.Choice] {
+        [
             HomeQuickAction.Choice(id: "import-files", title: L10n.importFromFiles, systemImage: "folder") {
                 model.isShowingFileImporter = true
             },
@@ -17,6 +19,11 @@ enum ImportSource {
                 model.isShowingPhotoImport = true
             },
         ]
+    }
+
+    /// The library's Import button, and Home's card on iPad and the Mac: all four.
+    @MainActor static func choices(for model: LibraryModel) -> [HomeQuickAction.Choice] {
+        var choices = homeChoices(for: model)
         choices.append(HomeQuickAction.Choice(id: "import-web", title: L10n.importWebPage, systemImage: "globe") {
             model.isShowingWebPage = true
         })

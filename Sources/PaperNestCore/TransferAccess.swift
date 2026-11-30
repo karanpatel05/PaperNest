@@ -103,8 +103,10 @@ public enum LocalNetwork {
         var text = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
         if let percent = text.firstIndex(of: "%") { text = String(text[..<percent]) }   // fe80::1%en0
         if text.hasPrefix("::ffff:") { text = String(text.dropFirst(7)) }                // IPv4 mapped
-        let parts = text.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt8($0) }
-        if parts.count == 4, !text.contains(":") {
+        let pieces = text.split(separator: ".", omittingEmptySubsequences: false)
+        let parts = pieces.compactMap { UInt8($0) }
+        // Four numbers and nothing else: "192.168.1.20.example.com" is a name, not an address.
+        if parts.count == 4, pieces.count == 4, !text.contains(":") {
             switch (parts[0], parts[1]) {
             case (127, _), (10, _), (192, 168), (169, 254): return true
             case (172, let second): return (16...31).contains(second)

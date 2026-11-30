@@ -72,7 +72,8 @@ import Testing
                      "::1", "[::1]", "fe80::1%en0", "fd12:3456::1", "::ffff:192.168.0.2"] {
             #expect(LocalNetwork.isLocal(host), "\(host) refused")
         }
-        for host in ["8.8.8.8", "172.32.0.1", "172.15.0.1", "192.169.0.1", "2001:4860::8888", "example.com", "", "1.2.3"] {
+        for host in ["8.8.8.8", "172.32.0.1", "172.15.0.1", "192.169.0.1", "2001:4860::8888", "example.com", "", "1.2.3",
+                     "192.168.1.20.example.com", "10.0.0.1.example"] {
             #expect(!LocalNetwork.isLocal(host), "\(host) answered")
         }
     }
