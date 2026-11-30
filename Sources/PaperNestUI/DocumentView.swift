@@ -64,7 +64,8 @@ struct DocumentView: View {
     @State private var editingOwner = UUID()
     @State private var textSession: InlineTextSession
     @Environment(DocumentEditingGuard.self) private var editingGuard
-    @Environment(\.dismiss) private var dismiss
+    /// Back. Not SwiftUI's `dismiss`: see `CloseDocumentAction`.
+    private let closeEditor: CloseDocumentAction
     @Environment(\.scenePhase) private var scenePhase
     @State private var inkTool: MacMarkupTool = .pen
     @State private var lassoSelectAllRequest = 0
@@ -140,8 +141,9 @@ struct DocumentView: View {
     /// The reader's bookmarks in this document.
     @State private var bookmarks = ReaderBookmarks()
 
-    init(itemID: ItemID, session: LibrarySession, retainedState: DocumentEditorState? = nil,
-         workspaceHeader: AnyView? = nil) {
+    init(itemID: ItemID, session: LibrarySession, closeEditor: CloseDocumentAction,
+         retainedState: DocumentEditorState? = nil, workspaceHeader: AnyView? = nil) {
+        self.closeEditor = closeEditor
         self.workspaceHeader = workspaceHeader
         self.retainedState = retainedState
         _ = DocumentUtilitiesStorage.freshStartForThrowawayLibrary
@@ -837,7 +839,7 @@ struct DocumentView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button {
-                Task { if await finishEditing() { dismiss() } }
+                Task { if await finishEditing() { closeEditor() } }
             } label: { Label(L10n.inlineBack, systemImage: "chevron.left") }
             .accessibilityIdentifier("editor-back")
         }

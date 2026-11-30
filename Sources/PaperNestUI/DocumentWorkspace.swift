@@ -70,13 +70,40 @@ import PaperNestCore
     }
 }
 
+/// Takes the editor off the screen: Back, and closing the last tab.
+///
+/// The editor does not read SwiftUI's `dismiss` for this. When it did, the
+/// pushed editor's `dismiss` changed dozens of times a second for seconds at
+/// a time, and each change re-ran the editor's whole body. On 2026-11-30 a
+/// single open on an iPhone simulator re-ran it 67 to 1,199 times over 3 to
+/// 20 seconds at full CPU, and the document did not load until that stopped.
+/// This action compares equal from one update to the next.
+struct CloseDocumentAction {
+    enum Presentation {
+        /// iPhone: pushed over Home (`LibraryModel.homeDocument`).
+        case overHome
+        /// On the library's navigation path.
+        case onPath
+    }
+
+    let model: LibraryModel
+    let presentation: Presentation
+
+    @MainActor func callAsFunction() {
+        switch presentation {
+        case .overHome: model.homeDocument = nil
+        case .onPath: if !model.path.isEmpty { model.path.removeLast() }
+        }
+    }
+}
+
 struct DocumentWorkspace: View {
     let initialID: ItemID
     let session: LibrarySession
     @Bindable var tabs: DocumentTabs
+    let closeEditor: CloseDocumentAction
     @State private var closingDraft: ItemID?
     @Environment(DocumentEditingGuard.self) private var editingGuard
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -93,7 +120,7 @@ struct DocumentWorkspace: View {
     var body: some View {
         Group {
             if let entry = tabs.selected {
-                DocumentView(itemID: entry.id, session: session, retainedState: entry,
+                DocumentView(itemID: entry.id, session: session, closeEditor: closeEditor, retainedState: entry,
                              workspaceHeader: AnyView(tabStrip))
                     .id(entry.id)
                     // A link on a mark that leads into another document opens
@@ -129,11 +156,11 @@ struct DocumentWorkspace: View {
             return
         }
         Task {
-            if await tabs.close(id, discardDrafts: discardDrafts, finish: finishEditing), tabs.entries.isEmpty { dismiss() }
+            if await tabs.close(id, discardDrafts: discardDrafts, finish: finishEditing), tabs.entries.isEmpty { closeEditor() }
         }
     }
     private func openAnother() {
-        Task { if await finishEditing() { dismiss() } }
+        Task { if await finishEditing() { closeEditor() } }
     }
 
     private var tabStrip: some View {

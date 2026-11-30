@@ -1,3 +1,42 @@
+## 2026-11-30 — Slow document open on iPhone: the editor re-rendered every frame (Claude)
+
+Reported while verifying the ads slice: the first open from Home sat at full CPU for 20–60 s on the iPhone 18 Pro simulator, and XCUITest's "Wait for com.example.papernest to idle" lasted minutes. A `sample` had caught AttributeGraph's background `TypeDescriptorCache::drain_queue` building comparison layouts for the editor's deeply nested view type.
+
+**Cause: an update loop, not the layout work.**
+- After the editor is pushed over Home on iPhone (`navigationDestination(item: $model.homeDocument)`), its `dismiss` environment value changed dozens of times a second, for seconds at a time.
+- `DocumentWorkspace` and `DocumentView` both read `@Environment(\.dismiss)`, so each new value re-ran the whole editor body, its toolbar and its text layout.
+- `_printChanges()` probes (throwaway build), each a single open from launch: `DocumentWorkspace: _dismiss changed` and `DocumentView: @self, _dismiss changed` **1,199 times over 8.0 → 27.5 s** (60–75 a second), and **67 times over 8.2 → 10.9 s** in another run. `RootView` re-ran 5 times in all, so it does not drive it.
+- In the 1,199 run, the document's own load (`DocumentModel.item`, `hasLoaded`) landed only at 30.7 and 32.0 s, after the loop ended: the editor showed its spinner for about 20 s.
+- Time Profiler (`xctrace`, debug, launch straight into the document): 20.7 s on CPU in 31 s; the main thread at 100% from 15 s to the end, in `_UIHostingView.layoutSubviews → render → DocumentView.body`. AttributeGraph layout building came to **0.63 s** in total.
+- Experiment: the editor not reading `dismiss` (throwaway build), 3 runs: no loop; each editor view's body ran a handful of times.
+- iPad, which pushes the editor onto the library's path (`navigationDestination(for: ItemID.self)`), showed **no loop at HEAD**: the same probes on an iPad Pro 13 (M5) simulator, 2 opens with Document Tools open beside the page, gave 3 `DocumentWorkspace` and 5–6 `DocumentView` body runs (load 36–153). The fix changes both routes; the Mac uses the path route.
+
+**The layout work the brief suspected is small.** In a fresh process, forcing the layouts synchronously (`AGPrefetchCompareValues`) and timing the thread's CPU on this Mac: `DocumentView.Body` alone **40–42 ms**; in one process, in this order, `RootView.Body` 75–78 ms (the first, so it also pays for SwiftUI's shared types), `LibraryView.Body` 21–24 ms, `DashboardView.Body` 10 ms, `DocumentWorkspace.Body` 10–12 ms, `DocumentView.Body` 19–20 ms; asked again, under 0.001 ms (cached). Two runs each. The longest type names in an `AG_PRINT_LAYOUTS` dump are `RootView`'s (the sidebar `List` chain, 25,823 characters; the Welcome/split-view `Group`, 17,201), not the editor's (about 17,000). Under a load average of 300–600 that utility-QoS thread mostly waits for a core, which is how a `sample` sees it busy for many seconds.
+
+**Fix.** `DocumentWorkspace` and `DocumentView` no longer read `dismiss`. `RootView` hands the editor a `CloseDocumentAction` (Back, and closing the last tab): it clears `homeDocument` for a document pushed over Home, and pops the path otherwise. It holds the library model and an enum, so it compares equal from one update to the next. No visible change.
+
+**Results.** iPhone 18 Pro simulator, iOS 27.0, a dedicated simulator (`73F5465E`); the iPad rows on a dedicated iPad Pro 13 (M5), iOS 27.0 (`8238E726`). The Mac's load average is beside each run: other sessions' simulators kept it between 12 and 680, and every wall-clock number stretches with it. Built from git-free copies in `~/Library/Caches/PaperNest`: `verify-firstopen` (HEAD `07d04c5`) and `verify-firstopen-fix` (HEAD plus this change).
+
+| Check | HEAD `07d04c5` | With the fix |
+|---|---|---|
+| Debug: editor body runs during one open (`_printChanges`, from launch) | 1,199 and 67 runs, from `_dismiss` alone | 3 runs (load 70–158): `DocumentWorkspace` 3, 2 and 3 body runs, `DocumentView` 7, 6 and 6; `_dismiss` never appears |
+| Debug XCUITest `FirstOpenTimingUITests`, tap → `editor-export` | first 4.5 s, second 2.2 s, first after 25 s on Home 15.2 s (load 15–40); one earlier first open 8.1 s (load 220–260) | first 5.0 s, second 2.4 s, after 25 s 7.8 s (load 158–334) |
+| Same, XCUITest's wait for idle after the tap | 3.9 s, 1.7 s, 14.0 s | 3.4 s, 1.6 s, 5.7 s |
+| Release (`-configuration Release`), first / second open, app CPU | 6.2 s / 1.9 s (load 170–315); **668 s** / 2.8 s, 5 min 52 s of app CPU, "App event loop idle notification not received" (load 120–680); 48.2 s / 4.3 s, app at ~100% of a core for 40 s after the tap, 51.9 s of CPU in all (load 200–256) | 14.6 s / 2.9 s, **13.1 s of CPU in all, 1.3 s of it after the first tap** (load 195–288) |
+| `EditorNavigationTests` (3 new, Mac) | `theEditorDoesNotReadDismiss` fails at HEAD: both views hold `_dismiss` | **3 pass** |
+| Every way out of the editor, in the app (`DocumentTabsUITests`: the tab strip's +; new `EditorCloseUITests`: closing the only tab; `FolderNoteUITests`: Back to a folder; `SearchHitsUITests/testAHitTakesAnAlreadyOpenDocumentToThePage`: Back after an open) | — | iPhone 18 Pro (Home and path routes): **4 passed**. iPad Pro 13 (M5) (path route): **3 passed**; `FolderNoteUITests` failed before any document opened (no "Biology" navigation bar after making the folder), and **fails the same way at HEAD** (load 38–200) |
+| `./scripts/test.sh`, whole suite | — | 2,279 tests: 2,278 passed, **1 failed**: `PDFAnnotationRenderTests.manyPicturesOfAFormDrawnAtOnceAllComeBack` exceeded its 60 s limit at load 400–680; alone it passed in 0.65 s. No compiler warnings |
+| **Rebased onto `669e359` (Select tool) before landing**, from a fresh copy (`verify-firstopen-land`) | — | `./scripts/test.sh`: **2,281 tests, 0 failures, 0 warnings** (load 36–637). iPhone 18 Pro: `DocumentTabsUITests`, `EditorCloseUITests`, `FirstOpenTimingUITests/testFirstThenSecondOpenFromHome` (first 3.2 s, second 2.3 s) and the 4 `SelectToolUITests`: **7 passed** (load 194–628) |
+| iOS Simulator builds (Debug and Release), `./scripts/build-mac-app.sh` | — | All built, no compiler warnings |
+
+**Release builds** ignore the debug launch switches, so a throwaway probe (not committed) made the library in the app's Application Support through `TEST_RUNNER_PN_RELEASE_LIBRARY`, with `PaperNestWelcomeCompleted` set by `simctl spawn … defaults write`. Release apps cannot be sampled (no `get-task-allow`), so the app's CPU time was read with `ps` every 2 s.
+
+**Not verified:**
+- a real device. The owner's iPhone and iPad are paired, but launching needs them unlocked and on-device XCUITest has no provisioning profile. The loop is SwiftUI's own behaviour and showed in Release, so an iPhone is expected to show it too, more briefly on a faster, unloaded CPU;
+- a quiet Mac: the load never stayed under 20 long enough for a full set of runs;
+- the Mac app's ways out of the editor in a running app (the path route, as on iPad): covered by `closingADocumentOnThePathPopsOnlyIt` and the Mac builds only;
+- what in UIKit or SwiftUI renews `dismiss` every frame. The likeliest link is the editor's toolbar items (their closures never compare equal) being adopted by the navigation bar on each render, but that was not isolated.
+
 ## 2026-11-29 — Select tool, first on the notes toolbar (Claude)
 
 Owner (2026-11-29): "in notes section in tool bar, selection tool should be add and should be selected default and should be visible first in row before pencil, so that user can move page / add page more freely." **Select** is now the first tool on the notes editor's toolbar, before the pen, and is in hand whenever a notebook opens (it used to open with the lasso, which took a one-finger drag for lasso selection). Select arms nothing: a finger scrolls and turns the pages, down to the button that adds one, and text boxes and pictures can be picked up and moved — the page's existing behaviour with no tool armed (`PageScrollTouchPolicy`, `MovableMarksOverlay`). Tapping it saves a box being typed in, closes any tool panel, stops a text box waiting for its spot and puts the drawing tool down; it has no settings, so a second tap opens nothing. It is highlighted whenever nothing else is in hand. The icon is a pointer drawn in the toolbar's own two-tone style. Keyboard: ⌥⌘0 for Select; the other nine keep ⌥⌘1…9 (counting from Select would have given Insert "10", which a key equivalent cannot be). The lower bar's Drawing Mode toggle still picks up the pen.

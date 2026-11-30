@@ -194,7 +194,8 @@ public struct RootView: View {
             }
             .task(id: model.session.changeToken) { await model.reloadSidebar() }
             .navigationDestination(item: $model.homeDocument) { id in
-                DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs)
+                DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs,
+                                  closeEditor: CloseDocumentAction(model: model, presentation: .overHome))
             }
             .alert(folderPromptTitle, isPresented: folderPromptBinding, presenting: folderPrompt) { prompt in
                 TextField(L10n.renamePlaceholder, text: $folderName)
@@ -248,7 +249,8 @@ public struct RootView: View {
                         if !showsHome && !model.isSelectingItems { LibraryAdSlot() }
                     }
                     .navigationDestination(for: ItemID.self) { id in
-                        DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs)
+                        DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs,
+                                          closeEditor: CloseDocumentAction(model: model, presentation: .onPath))
                     }
             }
         }

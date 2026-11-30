@@ -58,6 +58,11 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — slow document open on iPhone: the editor re-rendered every frame (asked for by the session verifying the ads slice, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; no strings.** `DocumentWorkspace` and `DocumentView` read `@Environment(\.dismiss)`, and on iPhone (pushed over Home) that re-ran the whole editor dozens of times a second for 3 s to minutes after an open; XCUITest's wait for idle lasted as long. `RootView` now hands the editor a `CloseDocumentAction` (in `DocumentWorkspace.swift`) for Back, closing the last tab and the tab strip's +. Numbers are in `docs/TEST_MATRIX.md`.
+- **For anyone building the editor:** `DocumentWorkspace(initialID:session:tabs:closeEditor:)` and `DocumentView(itemID:session:closeEditor:…)` now need `closeEditor:`, so a copy with code that builds either the old way will not compile against this. Do not read `dismiss` in the editor's views again (`EditorNavigationTests` fails if they do).
+- **Files:** edited `DocumentView.swift` (the `dismiss` property, `init`, the Back button), `DocumentWorkspace.swift`, `RootView.swift` (the two `DocumentWorkspace(…)` destinations only); new `Tests/PaperNestUITests/EditorNavigationTests.swift`, `Apps/iOS/UITests/FirstOpenTimingUITests.swift`, `Apps/iOS/UITests/EditorCloseUITests.swift`.
+- **Seen in passing, not fixed:** `FolderNoteUITests` fails on iPad Pro 13 (M5), iOS 27.0, at `07d04c5` too (no "Biology" navigation bar after making the folder from Home).
+
 **Claude released — a Select tool first on the notes toolbar, in hand when a notebook opens (owner, 2026-11-29). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Select, before the pen, arms nothing: a finger scrolls and turns pages down to the add-page button, and text boxes and pictures can be moved. Notebooks no longer open with the lasso. ⌥⌘0. Details: TEST_MATRIX "Select tool".
 
 **Google ads in the free version (2026-11-30), claim released.** iPhone and iPad use AdMob for library banners and post-export interstitials. Mac shows the Pro upgrade card. Production setup is in `docs/PRO_SUBSCRIPTIONS.md`. Simulator results are in `docs/TEST_MATRIX.md`.
