@@ -1,3 +1,26 @@
+## 2026-11-29 — Document Tools follow-up: menu marks, Symbol Stamp, an audit, and the checks left over (Claude)
+
+Owner: "Go ahead" (2026-11-26), after the Document Tools panel entry below listed two things left as they were and four checks not run. Started that day, finished on 2026-11-29.
+
+- **Menus are marked:** Add Page, Rotate, Filter, Replace Page and Image carry a small chevron (`menuTile()`).
+- **Symbol Stamp:** the checkmark/cross/star stamp is "Symbol Stamp" (Tampon symbole, Sello de símbolo) with `checkmark.circle`; Text or Image Stamp keeps its name and seal.
+- **A new UI test audits the panel** for contrast and clipped text at the top and the end of its list.
+
+| Check (on `29d911e` plus this change) | Result |
+|---|---|
+| `DocumentToolsPanelTests` (8 tests, 10 cases; new: the five menu tiles carry the mark and none hides its indicator without it; Symbol Stamp and Text or Image Stamp differ in name and symbol) | **8 passed** |
+| `./scripts/test.sh`, the whole suite | **2,246 tests, 0 failures, 0 warnings** |
+| `./scripts/build-ios-sim-app.sh` | **built, 0 warnings** |
+| `scripts/ui-test-ios.sh` with `DocumentUtilitiesUITests` (9) and `ProToolGateUITests` (2), iPhone 17 Pro, iOS 26.5 | **10 passed, 1 skipped (iPad only), 0 failed** |
+| The same two classes, iPad Pro 13, iOS 27.0 | **10 passed, 1 skipped (phone only), 0 failed** |
+| Seen on iPhone 17 Pro in French and in Spanish, a note, free user: every card, the chevrons, "Tampon symbole" / "Sello de símbolo", Pro marks | **every name fits; nothing cut off** |
+
+**What the audit found on its first runs, and what was done:**
+- **Contrast, false alarms:** "Redact" on the phone and "Annotate", "Image" and "Measure" on the iPad failed for contrast. Each was a name cut off by the edge of the scrolling list, judged on the part that showed. The test now judges only controls that are wholly on screen. No other contrast or clipped-text issue was reported.
+- **Dynamic Type, not part of the test:** the audit calls the section titles and the page numbers "partially unsupported" (9 on the iPad, 5 on the phone). Those are set in the app font with a weight added, as text is across the app; they do grow on screen (seen at accessibility-large and XXL on 2026-11-26). The check was left out of this test and the reason is written in it. **Not looked into:** whether the system audit flags every weighted app-font text in the app, and why.
+
+**Not run:** the Mac app by hand (the panel's pieces were rendered offscreen on 2026-11-26, before the chevrons and the rename); VoiceOver itself — the audit is not a substitute for listening.
+
 ## 2026-11-26 — Wi-Fi transfer on the Mac (Claude, inventory #40)
 
 Owner: "Yes go ahead" (to bringing Wi-Fi transfer to the Mac; the server already built there for its tests).

@@ -11,7 +11,10 @@ Owner: "Yes, fix them", for the five fixes of the Document Tools review (the pan
 - **Shapes:** tiles are `Theme.raised` with no outline and `Theme.Radius.control` corners; cards are `Theme.Radius.card`; spacing is 8 and 12. Literal corner sizes in the app: 166 (was 177).
 - **Close button:** one for the tool panels, display settings and Document Tools (`EditorCloseButton`): an X on a neutral `Theme.raised` disc. The tool panels' was lavender; Document Tools had a bare X.
 - **Phone drawer:** the header is the title and the close button on one row (no logo disc, no second line). The handle is slate at 45% (it was the hairline colour, about 1.2:1 on the paper background) with a 28-point touch strip.
-- **Not changed:** the five cards and their order, which tools there are, Stamp and Text or Image Stamp's names, the Mac's denser tiles, the iPad and Mac header's logo.
+- **Follow-up, same day (owner: "Go ahead"):**
+  - **Menus are marked.** The five tiles that open a menu (Add Page, Rotate, Filter, Replace Page, Image) carry a small slate chevron in the corner (`menuTile()`), so they no longer look like the tiles beside them that act at once. It replaces the system's own indicator, which some of these menus showed and others hid.
+  - **Symbol Stamp.** The checkmark, cross and star stamp is "Symbol Stamp" (Tampon symbole, Sello de símbolo) with `checkmark.circle`; it was "Stamp" with a seal, beside "Text or Image Stamp" with another seal. The sheet's title and the undo name follow, since they are the same string.
+- **Not changed:** the five cards and their order, which tools there are, the Mac's denser tiles, the iPad and Mac header's logo.
 
 ## Design tokens and the editor's chrome — design-system audit, owner 2026-11-24
 

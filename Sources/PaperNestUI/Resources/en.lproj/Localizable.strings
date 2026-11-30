@@ -355,7 +355,7 @@
 "shape.coordinates" = "Start: %d%%, %d%%. End: %d%%, %d%%.";
 
 // Symbol stamps
-"stamp.title" = "Stamp";
+"stamp.title" = "Symbol Stamp";
 "stamp.checkmark" = "Checkmark";
 "stamp.cross" = "Cross";
 "stamp.star" = "Star";

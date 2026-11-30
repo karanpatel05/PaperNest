@@ -1172,7 +1172,7 @@ struct DocumentView: View {
         addPagesMenu {
             Label(L10n.documentUtilitiesAddPage, systemImage: "plus")
         }
-        .menuIndicator(.hidden)
+        .menuTile()
         .disabled(textSession.isSelected)
         .accessibilityLabel(L10n.addOrReplacePages)
         .accessibilityIdentifier("strip-add-pages")
@@ -1190,8 +1190,10 @@ struct DocumentView: View {
                         systemImage: "slider.horizontal.below.square.filled.and.square",
                         storageKey: DocumentUtilitiesStorage.editExpanded, id: "utilities-section-edit") {
             cropButton
-            rotateMenu
-            filterMenu
+            // Each is switched off inside its own definition (it is used
+            // elsewhere too), so the mark is told when to dim.
+            rotateMenu.menuTile(dimmed: model.selectedPage == nil)
+            filterMenu.menuTile(dimmed: model.selectedPage == nil)
             Button { runSplit() } label: { Label(L10n.toolsSplit, systemImage: "square.split.2x1") }
                 .disabled(isToolBusy)
                 .disabled(model.pages.count < 2, because: L10n.utilitiesNeedsTwoPages)
@@ -1199,7 +1201,7 @@ struct DocumentView: View {
             Menu { replacePageItems } label: {
                 Label(L10n.toolsReplacePage, systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard")
             }
-            .menuIndicator(.hidden)
+            .menuTile()
             .disabled(model.selectedPage == nil)
             .accessibilityIdentifier("utilities-replace-page")
         }
@@ -1226,7 +1228,7 @@ struct DocumentView: View {
                 .accessibilityIdentifier("utilities-insert-text")
             calloutButton
             Menu { insertImageItems } label: { Label(L10n.toolImage, systemImage: "photo") }
-                .menuIndicator(.hidden)
+                .menuTile()
                 .disabled(model.selectedPage == nil || model.isChangingNotebookPage || isLoadingPhoto)
                 .accessibilityIdentifier("utilities-insert-image")
             shapeButton
@@ -1665,7 +1667,7 @@ struct DocumentView: View {
 
     private var stampButton: some View {
         Button { stampPage = model.selectedPage } label: {
-            Label(L10n.stampTitle, systemImage: "seal")
+            Label(L10n.stampTitle, systemImage: "checkmark.circle")
         }
         .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
         .accessibilityIdentifier("editor-stamps")

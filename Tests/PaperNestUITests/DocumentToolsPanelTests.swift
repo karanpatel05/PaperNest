@@ -90,6 +90,10 @@ import AppKit
         #expect(try symbol(of: "comments") != symbol(of: "calloutTitle"))
         #expect(try symbol(of: "signaturesTitle") != symbol(of: "textStampTitle"))
         #expect(try symbol(of: "signaturesTitle") != symbol(of: "signatureTitle"))
+        // Symbol Stamp (checkmark, cross, star) and Text or Image Stamp were
+        // "Stamp" and a second stamp, with two seals for pictures.
+        #expect(try symbol(of: "stampTitle") != symbol(of: "textStampTitle"))
+        #expect(L10n.stampTitle != L10n.textStampTitle)
         #if os(macOS)
         for title in ["comments", "calloutTitle", "signaturesTitle", "textStampTitle", "stampTitle"] {
             let name = try symbol(of: title)
@@ -105,6 +109,17 @@ import AppKit
         let source = try String(contentsOf: Self.sources.appendingPathComponent("DocumentView.swift"), encoding: .utf8)
         #expect(!source.contains("utilities-rotate-page"))
         #expect(source.contains("\"utilities-rotate\""))
+    }
+
+    /// A tile that opens a menu carries the menu mark, and none keeps the
+    /// system's own indicator hidden without it: Add Page, Rotate, Filter,
+    /// Replace Page and Image looked like the tiles that act at once.
+    @Test func tilesThatOpenAMenuAreMarked() throws {
+        let source = try String(contentsOf: Self.sources.appendingPathComponent("DocumentView.swift"), encoding: .utf8)
+        #expect(!source.contains(".menuIndicator(.hidden)"), "a menu tile hides its indicator without the menu mark")
+        #expect(source.contains("rotateMenu.menuTile("))
+        #expect(source.contains("filterMenu.menuTile("))
+        #expect(source.components(separatedBy: ".menuTile(").count - 1 == 5)
     }
 
     /// A tool that is switched on is marked the way a selection is — lavender,

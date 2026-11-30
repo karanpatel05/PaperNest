@@ -650,8 +650,36 @@ private struct DisabledReason: ViewModifier {
     }
 }
 
+/// A small chevron on a tile that opens a menu, so it does not look like the
+/// tiles beside it that act at once. It replaces the system's own indicator,
+/// which showed on some of these menus and not on others.
+private struct MenuMark: ViewModifier {
+    /// For a menu that is switched off inside its own definition, where the
+    /// environment out here cannot see it.
+    var dimmed = false
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .caption2) private var size: CGFloat = 9
+
+    func body(content: Content) -> some View {
+        content
+            .menuIndicator(.hidden)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: min(size, 16), weight: .bold))
+                    .foregroundStyle(EditorChrome.secondaryText)
+                    .opacity(isEnabled && !dimmed ? 1 : 0.45)
+                    .padding(6)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
 extension View {
     func proMark(_ feature: ProFeature) -> some View { modifier(ProMark(feature: feature)) }
+
+    /// Marks a Document Tools tile that opens a menu.
+    func menuTile(dimmed: Bool = false) -> some View { modifier(MenuMark(dimmed: dimmed)) }
 
     /// `disabled(_:)`, with the reason shown to someone who touches the tile.
     func disabled(_ isDisabled: Bool, because reason: String) -> some View {

@@ -361,4 +361,42 @@ import PaperNestStore
         XCTAssertEqual(reason.label, "Needs at least two pages.")
         snap(app, "38-disabled-reason")
     }
+
+    /// The panel's own controls pass the system's audit for contrast and
+    /// clipped text, at the top of the list and at the bottom. What is behind
+    /// or beside the panel is other tests' to audit. An automated audit is not
+    /// a substitute for listening with VoiceOver.
+    ///
+    /// Not `.dynamicType`: that check calls the section titles and page
+    /// numbers "partially unsupported", as it does any text set in the app
+    /// font with a weight added. They do grow (seen at accessibility-large and
+    /// XXL, 2026-11-26); the grid tests cover what the panel does about it.
+    func testThePanelPassesAnAccessibilityAudit() async throws {
+        let (app, _, _) = try await open(pages: 2)
+        defer { app.terminate() }
+        let panel = app.scrollViews["pdf-tools-list"]
+        if !panel.exists { app.buttons["editor-panels"].tap() }
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        func audit(_ name: String) throws {
+            let area = panel.frame.insetBy(dx: -2, dy: -2)
+            snap(app, name)
+            try app.performAccessibilityAudit(for: [.contrast, .textClipped]) { issue in
+                guard let element = issue.element else { return true }
+                // Ignored unless the whole of it shows in the panel's list. A
+                // name cut off by the list's edge is judged on the part that
+                // shows and fails for contrast: "Redact" at the bottom edge on
+                // a phone, "Annotate", "Image" and "Measure" at the top edge on
+                // an iPad (2026-11-26).
+                guard area.contains(element.frame) else { return true }
+                // Named, so a failure says which control it is.
+                XCTContext.runActivity(named: "audit issue: \(issue.compactDescription) — \(element.identifier) “\(element.label)”") { _ in }
+                print("AUDIT-ISSUE \(name) | \(issue.compactDescription) | \(element.elementType.rawValue) | \(element.identifier) | \(element.label)")
+                return false
+            }
+        }
+        try audit("39-audit-top")
+        reveal(app.buttons["utilities-redact"], in: app)
+        panel.swipeUp()  // to the end of the list
+        try audit("40-audit-bottom")
+    }
 }
