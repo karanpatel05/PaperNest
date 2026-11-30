@@ -1,3 +1,19 @@
+## 2026-11-30 — Wi-Fi Transfer downloads and the PaperNest mark (Claude)
+
+Owner (2026-11-30): "also free version has mandatory watermark of PaperNest" — then, on being told one way out was unmarked, "Yes, fix it". The mark is built (Export sheet, bulk export, Print, Compress all add it for a free user, who cannot switch it off) but is enforced only once `Subscriptions.plist` has product IDs, which it does not yet: until then everyone counts as Pro (`SubscriptionStore.enforcesProBoundary`), as for ads and every other Pro limit. Checked every way pages leave the app: Save to Photos and the clipboard use the Export sheet's marked output; a file kept as it was imported is sent as it is. **The one gap: a document or notebook downloaded over Wi-Fi Transfer** was exported with default options — no mark, and the recognised words included (searchable PDF, a Pro feature). It is now exported as the Export sheet would make it for that user (`TransferServer.downloadOptions`): the free mark for a free user, recognised words only for Pro, asked as each document goes so a subscription lapsing mid-session counts.
+
+**Files:** `Sources/PaperNestUI/TransferServer.swift`, `Tests/PaperNestUITests/TransferServerTests.swift`.
+
+| Check (git-free copy of `b62e7ef` plus this change) | Result |
+|---|---|
+| `TransferServerTests.aFreeUsersDownloadCarriesThePaperNestMarkAndProsDoesNot` (Mac, real HTTP on the loopback): the free options carry the mark and no recognised words, Pro's neither; the same document downloaded through the server as a free user and as Pro gives two different files, the free one with the mark drawn in the page's bottom-left corner and Pro's with nothing there | **Passed** |
+| Mutation: the mark left off the download options | **Caught**: three expectations failed (the options, the two downloads the same file, no mark drawn); restored and compared |
+| `TransferServerTests` (the rest), `DocumentPrintTests`, `WatermarkExportTests`, `WatermarkDraftTests`, `LocalizationTests`, `DesignTokenTests` | **Passed** |
+| `./scripts/test.sh`, the whole suite | **2,307 tests, 0 failures, 0 warnings** |
+| iOS build; `WiFiTransferUITests` on iPhone 17 (iOS 27.0) | **Built, no warnings; `WiFiTransferUITests` 5 passed** (a computer on the network sends and takes files, leaving the app stops it, the address answers, the QR code, French and Spanish) |
+
+**Not run / limits:** with no product IDs the boundary is off, so in today's builds nobody sees the mark unless they choose it; the free path was tested by standing in for a free user, not through a real StoreKit purchase state. Wi-Fi downloads from a real browser on another device were not tried by hand.
+
 ## 2026-11-30 — Apple Pencil double-tap and squeeze (Claude)
 
 Owner, after the GoodNotes comparison (2026-11-30): "Pencil double-tap". On iPad, in notebooks and PDFs, a **double-tap** of Apple Pencil does what the reader chose in Settings → Apple Pencil (`UIPencilInteraction.preferredTapAction`): **switch to the eraser** and back to what was in hand before it (the pen if nothing was); **switch to the last tool** and back (with nothing before it, Select and the pen take turns); or **show the colour palette** / ink attributes — the settings of the tool in hand, the pen's (picked up) with Select in hand, and a second double-tap closes them. A **squeeze** of Apple Pencil Pro (`preferredSqueezeAction`, "show contextual palette" as it ships) brings up a small tool palette just above the tip — Select, pen, highlighter, eraser, lasso, and the tool in hand's settings — and a second squeeze puts it away; a pick or a tap elsewhere does too. "Ignore" and a system shortcut do nothing here. With Select in hand, as every notebook opens, a double-tap always does something.

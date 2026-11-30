@@ -5,6 +5,7 @@ import Network
 import Testing
 import WebKit
 import PaperNestCore
+import PaperNestExport
 import PaperNestImport
 import PaperNestStore
 import PaperNestTestSupport
@@ -238,6 +239,54 @@ import PaperNestTestSupport
         let path = try await raw(request("GET", "/download/../../etc/passwd", port: fixture.port, cookie: token), port: fixture.port)
         #expect(path.status == 404)
         #expect(Set(fixture.server.events.map(\.kind)) == [.sent("report.zip"), .sent("Harbour.pdf")])
+    }
+
+    /// A document downloaded over Wi-Fi is exported as the Export sheet would
+    /// make it for this user: a free user's carries the PaperNest mark and no
+    /// recognised words, Pro's neither the mark nor the limit.
+    @Test func aFreeUsersDownloadCarriesThePaperNestMarkAndProsDoesNot() async throws {
+        let free = TransferServer.downloadOptions((Watermark.freeExportMark(allowsRemoval: false), false))
+        #expect(free.format == .pdf && free.attribution != nil && !free.includesRecognizedText)
+        let pro = TransferServer.downloadOptions((Watermark.freeExportMark(allowsRemoval: true), true))
+        #expect(pro.format == .pdf && pro.attribution == nil && pro.includesRecognizedText)
+
+        let fixture = try await fixture()
+        defer { fixture.server.stop(); try? FileManager.default.removeItem(at: fixture.root) }
+        let token = try await signIn(fixture)
+        func download(free: Bool) async throws -> Data {
+            fixture.server.entitlements = { (Watermark.freeExportMark(allowsRemoval: !free), !free) }
+            let answer = try await raw(request("GET", "/download/\(fixture.document.rawValue)", port: fixture.port, cookie: token),
+                                       port: fixture.port)
+            #expect(answer.status == 200 && answer.body.starts(with: Data("%PDF".utf8)))
+            return answer.body
+        }
+        /// Drawn pixels in the page's bottom-left corner, where the mark goes.
+        func markPixels(_ data: Data) throws -> Int {
+            let provider = try #require(CGDataProvider(data: data as CFData))
+            let page = try #require(CGPDFDocument(provider)?.page(at: 1))
+            let box = page.getBoxRect(.mediaBox)
+            let width = Int(box.width), height = Int(box.height)
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let ctx = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                             bytesPerRow: width * 4, space: space,
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            ctx.drawPDFPage(page)
+            let pixels = try #require(ctx.data).assumingMemoryBound(to: UInt8.self)
+            var drawn = 0
+            for row in (height * 85 / 100)..<height {
+                for column in 0..<(width * 45 / 100) {
+                    let at = (row * width + column) * 4
+                    if Int(pixels[at]) + Int(pixels[at + 1]) + Int(pixels[at + 2]) < 600 { drawn += 1 }
+                }
+            }
+            return drawn
+        }
+        let marked = try await download(free: true), plain = try await download(free: false)
+        #expect(marked != plain, "the free download is the same file as Pro's")
+        let markedPixels = try markPixels(marked), plainPixels = try markPixels(plain)
+        #expect(markedPixels > 50 && plainPixels == 0, "mark pixels: free \(markedPixels), Pro \(plainPixels)")
     }
 
     /// Stopping ends every session; a new start has a new code.

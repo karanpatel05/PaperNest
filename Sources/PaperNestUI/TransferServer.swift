@@ -85,6 +85,13 @@ import Darwin
     @ObservationIgnored private let queue = DispatchQueue(label: "PaperNest.transfer")
     /// Tests: answer on the loopback only, and show it.
     @ObservationIgnored private let loopbackOnly: Bool
+    /// What this user's downloads may carry: the PaperNest mark a free user's
+    /// export has, and whether the words are searchable (Pro). Asked as each
+    /// document goes, so a subscription that lapsed mid-session counts.
+    /// Replaced in tests, which have no subscription to ask.
+    @ObservationIgnored var entitlements: @MainActor () -> (freeMark: Watermark?, searchable: Bool) = {
+        (Watermark.freeExportMark, SubscriptionStore.shared.allows(.textExport))
+    }
 
     init(library: LibraryModel, loopbackOnly: Bool = false) {
         self.library = library
@@ -341,11 +348,21 @@ import Darwin
         }
         guard let pages = try? await env.store.pages(of: id), !pages.isEmpty,
               let output = try? await env.exporter.export(itemName: summary.item.name, pages: pages,
-                                                          options: ExportOptions()),
+                                                          options: Self.downloadOptions(entitlements())),
               let file = output.files.first else { return peer.respond(status: 500) }
         let name = summary.item.name + ".pdf"
         events.append(Event(kind: .sent(name)))
         peer.sendFile(file, headers: Self.downloadHeaders(name: name), cleanup: { output.removeTemporaryFiles() })
+    }
+
+    /// A document downloaded over Wi-Fi is exported as the Export sheet
+    /// would make it for this user: a PDF, with the PaperNest mark for a free
+    /// user and the recognised words only for Pro. Without this a free user
+    /// could take unmarked, searchable copies off the device this way.
+    nonisolated static func downloadOptions(_ entitlements: (freeMark: Watermark?, searchable: Bool)) -> ExportOptions {
+        var options = ExportOptions(format: .pdf, includesRecognizedText: entitlements.searchable)
+        options.attribution = entitlements.freeMark
+        return options
     }
 
     // MARK: Headers
