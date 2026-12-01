@@ -1865,3 +1865,19 @@
 "shapeFill.none" = "None";
 "shapeFill.light" = "Light";
 "shapeFill.solid" = "Solid";
+
+/* Automatic backup */
+"autoBackup.title" = "Automatic Backup";
+"autoBackup.off" = "Off";
+"autoBackup.daily" = "Daily";
+"autoBackup.weekly" = "Weekly";
+"autoBackup.folder" = "Folder";
+"autoBackup.noFolder" = "None chosen";
+"autoBackup.chooseFolder" = "Choose Folder…";
+"autoBackup.now" = "Back Up Now";
+"autoBackup.running" = "Backing up…";
+"autoBackup.last" = "Last backup: %@";
+"autoBackup.never" = "No backup yet";
+"autoBackup.failed" = "The last backup could not be saved. PaperNest will try again later.";
+"autoBackup.folderMissing" = "The backup folder can’t be reached. Choose it again.";
+"autoBackup.footer" = "While PaperNest is open, it saves the same ZIP as Export All Documents into this folder on the schedule you choose, and keeps the five most recent backups it made there.";

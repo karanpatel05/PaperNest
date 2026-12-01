@@ -1865,3 +1865,19 @@
 "shapeFill.none" = "Aucun";
 "shapeFill.light" = "Léger";
 "shapeFill.solid" = "Plein";
+
+/* Automatic backup */
+"autoBackup.title" = "Sauvegarde automatique";
+"autoBackup.off" = "Désactivée";
+"autoBackup.daily" = "Chaque jour";
+"autoBackup.weekly" = "Chaque semaine";
+"autoBackup.folder" = "Dossier";
+"autoBackup.noFolder" = "Aucun";
+"autoBackup.chooseFolder" = "Choisir un dossier…";
+"autoBackup.now" = "Sauvegarder maintenant";
+"autoBackup.running" = "Sauvegarde en cours…";
+"autoBackup.last" = "Dernière sauvegarde : %@";
+"autoBackup.never" = "Aucune sauvegarde pour l’instant";
+"autoBackup.failed" = "La dernière sauvegarde n’a pas pu être enregistrée. PaperNest réessaiera plus tard.";
+"autoBackup.folderMissing" = "Le dossier de sauvegarde est inaccessible. Choisissez-le à nouveau.";
+"autoBackup.footer" = "Tant que PaperNest est ouvert, il enregistre dans ce dossier le même fichier ZIP qu’Exporter tous les documents, au rythme choisi, et garde les cinq sauvegardes les plus récentes qu’il y a faites.";

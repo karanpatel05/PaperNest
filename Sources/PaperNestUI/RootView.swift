@@ -134,9 +134,17 @@ public struct RootView: View {
         .onAppear { editingGuard.finishWindow = { [documentTabs] in await documentTabs.confirmWindowClose() } }
         #endif
         .tint(Theme.accent)
-        .task { await model.session.bootstrap(); await SubscriptionStore.shared.start(); await presentFirstProOfferIfEligible() }
+        .task {
+            await model.session.bootstrap()
+            // An automatic backup that is due starts once the library is open.
+            AutoBackup.shared.runIfDue(model.session)
+            await SubscriptionStore.shared.start()
+            await presentFirstProOfferIfEligible()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await SubscriptionStore.shared.refresh(); await presentFirstProOfferIfEligible() } }
+            guard phase == .active else { return }
+            AutoBackup.shared.runIfDue(model.session)
+            Task { await SubscriptionStore.shared.refresh(); await presentFirstProOfferIfEligible() }
         }
         .onChange(of: SubscriptionStore.shared.hasProAccess) { _, hasAccess in
             if hasAccess { model.session.resumeTextRecognition() }

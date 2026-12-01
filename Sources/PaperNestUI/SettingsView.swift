@@ -5,6 +5,7 @@ import PaperNestExport
 import PaperNestRender
 import PaperNestStore
 import SwiftUI
+import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
 #endif
@@ -40,21 +41,7 @@ final class SettingsModel {
         backup = .exporting(ExportProgress(completedPages: 0, totalPages: usage?.pages ?? 0))
         backupTask = Task {
             do {
-                var entries: [LibraryExportEntry] = []
-                for summary in try await env.store.items(in: .all) {
-                    if let payload = summary.file {
-                        // A backup that quietly dropped the user's files
-                        // would not be a backup. The original is resolved
-                        // through the record's own kind, because an assumed
-                        // kind names a file that was never written and fails
-                        // the entire backup over one shared original.
-                        entries.append(.file(name: summary.item.name, originalFilename: payload.originalFilename,
-                                             url: try await env.store.originalURL(for: payload.assetID)))
-                    } else {
-                        entries.append(.document(LibraryExportItem(name: summary.item.name,
-                                                                   pages: try await env.store.pages(of: summary.id))))
-                    }
-                }
+                let entries = try await LibraryBackupEntries.entries(in: env)
                 let output = try await env.exporter.exportArchive(entries, archiveName: archiveName) { progress in
                     Task { @MainActor in
                         if case .exporting = self.backup { self.backup = .exporting(progress) }
@@ -92,6 +79,7 @@ final class SettingsModel {
 public struct SettingsView: View {
     @State private var model: SettingsModel
     @State private var isShowingSaver = false
+    @State private var isChoosingBackupFolder = false
     @AppStorage(RecognitionLanguagePreference.key) private var recognitionLanguageCodes = ""
     @Environment(\.dismiss) private var dismiss
     /// Present wherever the library is behind the app lock (iPhone, iPad,
@@ -219,6 +207,9 @@ public struct SettingsView: View {
             filesFolderSection
             #endif
 
+            // After the rows above, so they keep their place on screen.
+            autoBackupSection
+
             CloudSyncSettingsSections(session: model.session)
 
             Section {
@@ -250,6 +241,64 @@ public struct SettingsView: View {
         .modifier(SaveExportedFiles(isPresented: $isShowingSaver, output: readyOutput, format: .pdf) {
             model.finishBackup()
         })
+        .fileImporter(isPresented: $isChoosingBackupFolder, allowedContentTypes: [.folder]) { result in
+            guard case .success(let url) = result else { return }
+            try? AutoBackup.shared.chooseFolder(url)
+            AutoBackup.shared.runIfDue(model.session)
+        }
+    }
+
+    /// Automatic backup: how often, into which folder, and how the last went.
+    private var autoBackupSection: some View {
+        let auto = AutoBackup.shared
+        let frequency = Binding(get: { auto.frequency }, set: { frequency in
+            auto.frequency = frequency
+            auto.runIfDue(model.session)
+        })
+        return Section {
+            // Inline rows, not a pop-up menu: menus truncate French and Spanish.
+            Picker(L10n.autoBackupTitle, selection: frequency) {
+                ForEach(AutoBackupFrequency.allCases) { option in
+                    Text(option.title).tag(option).accessibilityIdentifier("auto-backup-\(option.rawValue)")
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            LabeledContent(L10n.autoBackupFolder, value: auto.folderName ?? L10n.autoBackupNoFolder)
+                .accessibilityIdentifier("auto-backup-folder")
+            Button(L10n.autoBackupChooseFolder) { isChoosingBackupFolder = true }
+                .accessibilityIdentifier("auto-backup-choose-folder")
+            Button(L10n.autoBackupNow) { auto.runNow(model.session) }
+                .disabled(!auto.hasFolder || auto.state == .running || (model.usage?.documents ?? 0) == 0)
+                .accessibilityIdentifier("auto-backup-now")
+            autoBackupStatus(auto)
+        } header: {
+            Text(L10n.autoBackupTitle)
+        } footer: {
+            Text(L10n.autoBackupFooter)
+        }
+    }
+
+    @ViewBuilder
+    private func autoBackupStatus(_ auto: AutoBackup) -> some View {
+        Group {
+            switch auto.state {
+            case .running:
+                HStack(spacing: Theme.Space.xs) {
+                    ProgressView()
+                    Text(L10n.autoBackupRunning)
+                }
+            case .failed(let message):
+                Text(message).foregroundStyle(Theme.danger)
+            case .idle:
+                Text(auto.lastSuccess.map { L10n.autoBackupLast($0.formatted(date: .abbreviated, time: .shortened)) }
+                     ?? L10n.autoBackupNever)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .font(.app(.footnote))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("auto-backup-status")
     }
 
     @ViewBuilder
