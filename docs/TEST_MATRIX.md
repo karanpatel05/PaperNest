@@ -1,3 +1,31 @@
+## 2026-12-01 — Find & Redact (Claude)
+
+Acrobat's Find Text & Redact, and inventory #26's open item ("redacting search results or across pages"); owner: "Go-ahead". Document Tools → **Find & Redact** (Pro, like Redact). It searches every page for a word or phrase (Match Case, Whole Words, as in find), and optionally email addresses and phone numbers (`NSDataDetector`). It lists the pages with matches: "Matches: 3 · Pages: 3", then each page's number, its first matches and their count, each chosen by default with a switch.
+- **Preview** shows a page exactly as it will be written: the engine's own drawing (`PageRedaction.redactedPNG`), shown through the page's geometry.
+- **Redact Chosen Pages (n)…** asks once more ("This can't be undone"), then redacts page by page with the one-page engine (`PageRedactor`): each page flattened to a picture with the matches painted black, its recognized words and undo history gone, and the marks over the matches removed unless the person says otherwise. The document's undo history is cleared afterwards, also if it stops partway. Pages already redacted stay so, and the error says redacting stopped.
+- **Where:** each match's areas come from the page's text layout (`PageTextLayout.boxes`) — the PDF's own text and recognized text alike — one area per line, 1.5 pt past the letters on every side. A word inside a pattern's match is one match, not two.
+- **Said before applying, as the one-page review says it:** the page becomes a picture; its words go everywhere on it; marks kept show over the black; iCloud copies are not reached; no undo.
+  - **A chosen page sharing its original with a page not chosen.** Every page of a PDF shares one file, so the original, words and all, stays in the library. The review now warns of this before applying. Afterwards the engine's answer (`originalStillInLibrary`), which also counts other documents and saved templates, is what the finished screen reports ("Redact or delete that page… too").
+- A document with no text to look in (a scan nobody has run recognition on) says so. A restricted PDF cannot be redacted, as on one page.
+- No schema change.
+
+**Files:** new `Sources/PaperNestUI/FindRedact.swift` (`RedactionPattern`, `RedactionFinder`, `FindRedactModel`), new `FindRedactSheet.swift`, new `FindRedactStrings.swift`, `DocumentModel.swift` (`redactPages`), `DocumentView.swift` (the Document Tools entry, one sheet in `documentSheets`), a "Find and redact" strings block (en/fr/es). Tests: new `Tests/PaperNestUITests/FindRedactTests.swift`, `Apps/iOS/UITests/FindRedactUITests.swift`.
+
+| Check (git-free copy of `a5b8bfd` plus this slice) | Result |
+|---|---|
+| `FindRedactTests` (UI module, 7):<br>- a word with Match Case and Whole Words, its area the word plus 1.5 pt; email addresses and phone numbers found, an overlap one match;<br>- ranges merged, areas kept on the page;<br>- a real three-page PDF with "budget" on pages 1 and 3: found there; the warning that page 2 keeps the shared original; applied, both pages are the redacted picture and their text no longer holds the word, page 2 untouched, the pages in their places, no undo; the engine reports both originals still in the library;<br>- a page switched off is left as it was;<br>- pages each their own original: no warning, nothing left behind;<br>- a document with no text says so | **7 passed** (the first run's expectation of no shared original was wrong: a PDF's pages share one file; the warning before applying was added for it) |
+| `RedactionWorkflowTests`, `LocalizationTests`, `DesignTokenTests` | **Passed** |
+| Mutation 1: the pages left out are redacted too | **Caught**: `aPageLeftOutIsNotRedacted` failed (the page switched off was redacted; 2 issues); restored |
+| Mutation 2: no margin around the letters | **Caught**: `wordsArePaintedWhereTheyAreWithTheFindOptions` failed (the area no wider than the letters; 2 issues); restored |
+| `./scripts/test.sh`, the whole suite (before the page rows were split in two; after it, `FindRedactTests`, `LocalizationTests`, `DesignTokenTests` and the iOS build again) | **2,361 tests, 0 failures**, no warnings; **18 passed; built, no warnings** |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0), new `FindRedactUITests` (2):<br>- "budget" on 2 pages of 3, with the shared-original warning; email addresses added, 3 of 3, and the warning gone; page 1 previewed; Redact asked about, then all three pages are the redacted picture in the library;<br>- the sheet in French and Spanish.<br>With `RedactUITests` and `ProToolGateUITests` | **Both `FindRedactUITests` passed on each device**, after one fix: the first run could not reach a page's switch or Preview, because a Form row holding both a switch and a link becomes one link. They are now two rows, and the test searches on Return (which also puts the keyboard away). On iPhone 17, `ProToolGateUITests` (2) and 9 of 10 `RedactUITests` passed. `RedactUITests.testKeepingOverlappingMarksShowsWarningInFrenchAndSpanish` failed twice (the marks warning did not appear after the switch); it opens the Redact screen directly, untouched here — and it fails the same way on iPhone 17 with this slice taken out (`a5b8bfd` alone): older than this change |
+
+**Not run / limits:**
+- Matching on handwriting: ink is not text here, and a mark over a match is removed with it. Other patterns (dates, card numbers, identity numbers) are not offered.
+- A match over a text box: a typed box is one fragment, so its whole box is painted.
+- iCloud copies already synced are not reached. A real device. The Mac app by hand.
+
 ## 2026-12-01 — Document Properties (Claude)
 
 Acrobat Reader's File → Properties; owner: "Work with adobe reader Features". The title menu's **Properties…** opens **Document Properties**, read-only.

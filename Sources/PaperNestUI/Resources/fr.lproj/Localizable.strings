@@ -1938,3 +1938,25 @@
 "properties.notOnDevice" = "Ce PDF n’est pas encore sur cet appareil, ses propriétés ne peuvent donc pas être lues.";
 "properties.unreadable" = "Les propriétés de ce PDF ne peuvent pas être lues.";
 "properties.locked" = "Ce PDF demande un mot de passe pour s’ouvrir. Seule sa version est indiquée.";
+
+/* Find and redact */
+"findRedact.title" = "Rechercher et caviarder";
+"findRedact.query" = "Mot ou expression";
+"findRedact.patterns" = "Rechercher aussi";
+"findRedact.emails" = "Adresses e-mail";
+"findRedact.phones" = "Numéros de téléphone";
+"findRedact.search" = "Rechercher";
+"findRedact.searching" = "Lecture de la page %1$lld sur %2$lld…";
+"findRedact.summary" = "Résultats : %1$lld · Pages : %2$lld";
+"findRedact.page" = "Page %lld";
+"findRedact.pageMatches" = "Résultats : %lld";
+"findRedact.preview" = "Aperçu";
+"findRedact.none" = "Aucun résultat.";
+"findRedact.noText" = "Ce document n’a pas de texte où chercher. Lancez d’abord la reconnaissance du texte sur les pages numérisées.";
+"findRedact.marks" = "Retirer aussi les marques sur les résultats";
+"findRedact.apply" = "Caviarder les pages choisies (%lld)…";
+"findRedact.confirm.title" = "Caviarder les pages choisies (%lld) ?";
+"findRedact.confirm" = "Caviarder";
+"findRedact.applying" = "Caviardage de la page %1$lld sur %2$lld…";
+"findRedact.done" = "Pages caviardées : %lld";
+"findRedact.failed" = "Le caviardage s’est arrêté. Les pages déjà caviardées le restent.";

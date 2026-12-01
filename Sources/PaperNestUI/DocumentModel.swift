@@ -2125,6 +2125,44 @@ final class DocumentModel {
         return outcome
     }
 
+    /// Redacts each page given with its areas, as Find & Redact applies them:
+    /// the one-page engine, page by page, the marks over each page's areas
+    /// removed when asked. Stops at the first page that fails; the pages
+    /// before it stay redacted (there is no undo). The document's whole undo
+    /// history is cleared afterwards, as for one page, and also when it stops.
+    func redactPages(_ targets: [(Page, [NormalizedRect])], removingMarks: Bool, undoManager: UndoManager?,
+                     progress: (Int) -> Void) async throws -> [RedactionOutcome] {
+        try SubscriptionStore.shared.require(.redact)
+        await finishPendingHistory()
+        guard let store, let renderer = session.environment?.renderer else { throw StoreError.pageNotFound }
+        var outcomes: [RedactionOutcome] = []
+        do {
+            for (page, areas) in targets {
+                guard let current = try await store.page(page.id), current.itemID == itemID else { throw StoreError.pageNotFound }
+                let marks = removingMarks
+                    ? PageRedactionReview.marksOverlapping(areas, in: try await store.objects(on: current.id),
+                                                           sourceSize: current.sourceSize)
+                    : []
+                outcomes.append(try await PageRedactor(store: store, renderer: renderer)
+                    .redact(current, rectangles: areas, removingMarks: marks))
+                progress(outcomes.count)
+            }
+        } catch {
+            if !outcomes.isEmpty { await settleAfterRedaction(undoManager: undoManager) }
+            throw error
+        }
+        await settleAfterRedaction(undoManager: undoManager)
+        return outcomes
+    }
+
+    private func settleAfterRedaction(undoManager: UndoManager?) async {
+        undoManager?.removeAllActions()
+        historyDidChange()
+        await load()
+        await loadSelectedPageObjects()
+        session.didChange()
+    }
+
     private func replace(_ page: Page) {
         if let index = pages.firstIndex(where: { $0.id == page.id }) {
             pages[index] = page

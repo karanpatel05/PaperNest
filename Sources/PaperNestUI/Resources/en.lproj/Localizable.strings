@@ -1938,3 +1938,25 @@
 "properties.notOnDevice" = "This PDF isn’t on this device yet, so its properties can’t be read.";
 "properties.unreadable" = "This PDF’s properties can’t be read.";
 "properties.locked" = "This PDF needs a password to open, so only its version is shown.";
+
+/* Find and redact */
+"findRedact.title" = "Find & Redact";
+"findRedact.query" = "Word or phrase";
+"findRedact.patterns" = "Also Find";
+"findRedact.emails" = "Email Addresses";
+"findRedact.phones" = "Phone Numbers";
+"findRedact.search" = "Find";
+"findRedact.searching" = "Looking through page %1$lld of %2$lld…";
+"findRedact.summary" = "Matches: %1$lld · Pages: %2$lld";
+"findRedact.page" = "Page %lld";
+"findRedact.pageMatches" = "Matches: %lld";
+"findRedact.preview" = "Preview";
+"findRedact.none" = "Nothing found.";
+"findRedact.noText" = "This document has no text to look in. Run text recognition on scanned pages first.";
+"findRedact.marks" = "Also remove marks over the matches";
+"findRedact.apply" = "Redact Chosen Pages (%lld)…";
+"findRedact.confirm.title" = "Redact the chosen pages (%lld)?";
+"findRedact.confirm" = "Redact";
+"findRedact.applying" = "Redacting page %1$lld of %2$lld…";
+"findRedact.done" = "Pages redacted: %lld";
+"findRedact.failed" = "Redacting stopped. Pages already redacted stay redacted.";

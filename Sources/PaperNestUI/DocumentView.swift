@@ -92,6 +92,7 @@ struct DocumentView: View {
     @State private var isShowingCrop = false
     /// The Redact screen, for the page on screen.
     @State private var isShowingRedact = false
+    @State private var isShowingFindRedact = false
     /// Comparing this document with another.
     @State private var isShowingCompare = false
     #if os(iOS)
@@ -711,6 +712,7 @@ struct DocumentView: View {
             .sheet(isPresented: $isShowingLayers) { PDFLayersSheet(model: model) }
             .sheet(isPresented: $isShowingSignatures) { PDFSignaturesSheet(model: model) }
             .sheet(isPresented: $isShowingProperties) { DocumentPropertiesSheet(model: model) }
+            .sheet(isPresented: $isShowingFindRedact) { FindRedactSheet(document: model, undoManager: undoManager) }
     }
 
     /// The sheet each page tool opens where there is no tools panel to hold it.
@@ -1311,7 +1313,7 @@ struct DocumentView: View {
             || managedMarkupPage != nil || signaturePage != nil || notebookPageRequest != nil
             || isShowingCrop || isShowingFilePicker || isShowingPDFForm || isShowingPageOrganizer
             || isShowingExport || isShowingAdjustments || isShowingOutline || isShowingImagePicker
-            || isShowingPhotoPicker || isShowingCompress || isShowingOCR || isShowingRedact || isShowingCompare || isShowingDetails || isShowingCleanup
+            || isShowingPhotoPicker || isShowingCompress || isShowingOCR || isShowingRedact || isShowingFindRedact || isShowingCompare || isShowingDetails || isShowingCleanup
             || isShowingAttachments || isShowingSignatures || isShowingLayers
         #if os(iOS)
         presenting = presenting || cameraPurpose != nil || photoCameraPage != nil
@@ -1454,6 +1456,12 @@ struct DocumentView: View {
             .disabled(model.selectedPage == nil || model.isChangingNotebookPage)
             .proMark(.redact)
             .accessibilityIdentifier("utilities-redact")
+            Button { finishThen { openProTool(.redact) { isShowingFindRedact = true } } } label: {
+                Label(L10n.findRedactTitle, systemImage: "text.magnifyingglass")
+            }
+            .disabled(model.pages.isEmpty || model.isChangingNotebookPage)
+            .proMark(.redact)
+            .accessibilityIdentifier("utilities-find-redact")
         }
     }
 

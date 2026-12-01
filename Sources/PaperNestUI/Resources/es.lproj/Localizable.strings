@@ -1938,3 +1938,25 @@
 "properties.notOnDevice" = "Este PDF aún no está en este dispositivo, así que no se pueden leer sus propiedades.";
 "properties.unreadable" = "No se pueden leer las propiedades de este PDF.";
 "properties.locked" = "Este PDF pide una contraseña para abrirse. Solo se muestra su versión.";
+
+/* Find and redact */
+"findRedact.title" = "Buscar y censurar";
+"findRedact.query" = "Palabra o frase";
+"findRedact.patterns" = "Buscar también";
+"findRedact.emails" = "Direcciones de correo";
+"findRedact.phones" = "Números de teléfono";
+"findRedact.search" = "Buscar";
+"findRedact.searching" = "Revisando la página %1$lld de %2$lld…";
+"findRedact.summary" = "Coincidencias: %1$lld · Páginas: %2$lld";
+"findRedact.page" = "Página %lld";
+"findRedact.pageMatches" = "Coincidencias: %lld";
+"findRedact.preview" = "Vista previa";
+"findRedact.none" = "No se encontró nada.";
+"findRedact.noText" = "Este documento no tiene texto en el que buscar. Primero ejecuta el reconocimiento de texto en las páginas escaneadas.";
+"findRedact.marks" = "Quitar también las marcas sobre las coincidencias";
+"findRedact.apply" = "Censurar las páginas elegidas (%lld)…";
+"findRedact.confirm.title" = "¿Censurar las páginas elegidas (%lld)?";
+"findRedact.confirm" = "Censurar";
+"findRedact.applying" = "Censurando la página %1$lld de %2$lld…";
+"findRedact.done" = "Páginas censuradas: %lld";
+"findRedact.failed" = "La censura se detuvo. Las páginas ya censuradas siguen censuradas.";
