@@ -98,6 +98,83 @@ import PaperNestTestSupport
         if case .idle = model.phase {} else { Issue.record("the sheet should return to idle after finishing") }
     }
 
+    /// A selection with a scanned page, made again at Smallest: the archive is
+    /// smaller than the original-size one the sheet made first, measured with
+    /// the same writer, and holds the same entries. Back to the original size,
+    /// there is nothing to compare.
+    @Test func aSmallerSizeRemakesTheArchiveAndMeasuresItAgainstTheOriginal() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scan = root.appendingPathComponent("Scan.pdf")
+        let raster = SyntheticDocuments.textImage(lines: Array(repeating: "Invoice total 1234 EUR", count: 20),
+                                                  width: 1600, height: 2000)
+        try SyntheticDocuments.scannedPDF(raster: raster).write(to: scan)
+        let letter = root.appendingPathComponent("Letter.pdf")
+        try SyntheticDocuments.textPDF(pages: ["Alpha"]).write(to: letter)
+        let session = try await readySession()
+        let library = LibraryModel(session: session)
+        await library.importFiles([scan, letter])
+        await library.reload()
+        let ids = library.items.map(\.id)
+        #expect(ids.count == 2)
+
+        let model = BulkExportModel(session: session)
+        model.start(ids, archiveName: "Selected")
+        try await settle { model.output != nil }
+        let original = try #require(model.output, "the original-size archive never became ready")
+        #expect(model.preset == nil && model.comparison == nil)
+        #expect(model.originalArchiveBytes == original.totalByteCount)
+        let names = try entries(of: original.files[0])
+        // Measured now: an output's size is read from its files, and the
+        // remake removes them.
+        let originalBytes = original.totalByteCount
+
+        model.remake(at: .smallest)
+        #expect(!FileManager.default.fileExists(atPath: original.files[0].path), "the last archive was left behind")
+        try await settle(upTo: 400) { model.output != nil }
+        let smaller = try #require(model.output, "the smaller archive never became ready")
+        #expect(model.preset == .smallest)
+        let comparison = try #require(model.comparison)
+        #expect(comparison.original == originalBytes && comparison.now == smaller.totalByteCount)
+        #expect(comparison.now < comparison.original, "Smallest made no smaller archive of a scan: \(comparison)")
+        #expect(try entries(of: smaller.files[0]) == names, "an entry was dropped or renamed")
+
+        model.remake(at: nil)
+        try await settle(upTo: 400) { model.output != nil }
+        #expect(model.preset == nil && model.comparison == nil)
+        model.finish()
+    }
+
+    /// Changing the size while an archive is being made: the one being made
+    /// is dropped, and only the last asked for is ready, with nothing left of
+    /// the others.
+    @Test func changingTheSizeMidwayKeepsOnlyTheLastArchive() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let scan = root.appendingPathComponent("Scan.pdf")
+        try SyntheticDocuments.scannedPDF(pages: 3).write(to: scan)
+        let session = try await readySession()
+        let library = LibraryModel(session: session)
+        await library.importFiles([scan])
+        await library.reload()
+        let ids = library.items.map(\.id)
+        let model = BulkExportModel(session: session)
+        model.start(ids, archiveName: "Quick")
+        model.remake(at: .light)
+        model.remake(at: .strong)
+        try await settle(upTo: 400) { model.output != nil }
+        let output = try #require(model.output)
+        #expect(model.preset == .strong)
+        // Wait for the dropped runs to finish and clean up after themselves.
+        try await Task.sleep(for: .seconds(2))
+        if case .ready(let still) = model.phase {
+            #expect(still.files == output.files, "an older run replaced the last one")
+        } else {
+            Issue.record("no longer ready: an older run changed the phase")
+        }
+        #expect(FileManager.default.fileExists(atPath: output.files[0].path), "an older run removed the last archive")
+        model.finish()
+        #expect(!FileManager.default.fileExists(atPath: output.directory.path))
+    }
+
     @Test func filesGoInAsThemselvesAndDocumentsAsPDFs() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let letter = root.appendingPathComponent("Letter.pdf")

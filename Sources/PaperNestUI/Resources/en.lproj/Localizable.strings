@@ -1965,3 +1965,9 @@
 "replay.withNotes" = "Play with Notes";
 "replay.ink" = "Ink";
 "replay.written" = "Written so far: %1$lld of %2$lld";
+
+/* Archive size */
+"archive.size.title" = "Size";
+"archive.size.original" = "Original";
+"archive.size.rule" = "A smaller size re-encodes scanned pages without text, and pictures, where that makes them smaller; pages with text keep it, and other files go in as they are. Nothing in your library is changed.";
+"archive.size.nogain" = "This selection cannot be made smaller at this size. The archive is no smaller than the original.";

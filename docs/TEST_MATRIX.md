@@ -1,3 +1,36 @@
+## 2026-12-01 — A smaller ZIP from Export as ZIP (Claude, inventory #35)
+
+Owner: "Yes please" (to building the compression screens).
+
+**What it does**
+- **A Size choice:** Export as ZIP (the selection bar's ⋯) has Original, Light, Strong or Smallest.
+- **Original** is the default and is made as soon as the sheet opens, as before.
+- **A smaller size** makes the archive again with the writer's own presets:
+  - scanned pages without text, and pictures, are re-encoded where that is smaller;
+  - pages with text keep it;
+  - other files go in as they are.
+- **The comparison:** the new archive is measured against the original-size one the sheet made first, with the same writer both times. The sheet says "X → Y (Z% smaller)", or that the selection cannot be made smaller at that size.
+- **Pro:** the smaller sizes are Pro, as Compress is; refused, the paywall names Compress.
+- **Remakes:** a remake drops the archive made or being made; runs are counted, so a cancelled one neither changes the sheet nor keeps its file.
+- **Not built, on purpose:** compressing a single PDF or image file item, the other engine-only path. PDFs and images the importer can read become pages, so such file items are rare. HEIC output stays engine-only too.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD (`53d302a`; last `3e26657`, after another session's commit, which touches none of this slice's files) plus this slice.
+
+| Check | Result |
+|---|---|
+| `BulkExportTests`, 2 new (Mac) | **Pass.** A scanned PDF and a text PDF selected: the original-size archive is made first, kept as the size to compare with, and nothing is compared. At Smallest the last archive is removed, the new one is smaller than the original-size one, and its entries are the same. Back to Original, nothing is compared. Changing the size twice while the first is being made: only the last size's archive is ready, and it is still there after the dropped runs end. Passed again on `3e26657`. |
+| **Mutations** (each restored) | The original size never kept: the comparison test fails. A remake that neither cancels the run under way nor checks whose run finished: the midway test fails, because an older run replaced the last archive or removed it. |
+| `./scripts/test.sh`, whole suite | **2,373 tests (six runs), 0 failures, 0 warnings** on `53d302a`. |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings.** |
+| New iOS `ZipSizeUITests` (2), iPad Pro 13 (M5) `046CA563` and iPhone 17 Pro `63992C10` | **4 passed** (load average 30 to 350). In English and in French: select both documents, Export as ZIP; the original-size archive is ready with no comparison; Smallest gives a line with "→" (screenshots: 199 KB → 63 KB, 68% smaller; « 199 ko → 63 ko (68 % de moins) »); Save is there; and back to Original the comparison goes. The four sizes fit one row on the iPhone in French. |
+
+**Not verified:**
+- the Mac sheet in a running app (it uses the native segmented control, as Compress does);
+- the paywall on a refused smaller size: products are not configured, so Pro allows everything in these builds;
+- large selections.
+
 ## 2026-12-01 — Recordings played with the notes (Claude)
 
 The recordings' second slice; owner: "Finish what's half built". GoodNotes ties a recording to the notes written while it ran, and now so does PaperNest.

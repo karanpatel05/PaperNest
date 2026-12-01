@@ -1965,3 +1965,9 @@
 "replay.withNotes" = "Reproducir con las notas";
 "replay.ink" = "Tinta";
 "replay.written" = "Escrito hasta ahora: %1$lld de %2$lld";
+
+/* Archive size */
+"archive.size.title" = "Tamaño";
+"archive.size.original" = "Original";
+"archive.size.rule" = "Un tamaño más pequeño vuelve a codificar las páginas escaneadas sin texto y las imágenes cuando así se reducen; las páginas con texto lo conservan y los demás archivos se añaden tal cual. No se cambia nada de tu biblioteca.";
+"archive.size.nogain" = "Esta selección no se puede reducir a este tamaño. El archivo no es más pequeño que el original.";

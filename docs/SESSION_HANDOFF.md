@@ -58,6 +58,15 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — a smaller ZIP from Export as ZIP (inventory #35; owner: "Yes please", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema, plist or entitlement change.** Export as ZIP has a Size choice: Original (the default; made as the sheet opens, as before), Light, Strong or Smallest. A smaller size remakes the archive with `exportArchive(…preset:)` and says what it saved against the original-size archive (same writer, so like for like), or that the selection cannot be made smaller there. The smaller sizes are Pro (`ProFeature.compress`).
+- `BulkExportModel` gains `remake(at:)`, `preset`, `originalArchiveBytes` and `comparison`. Runs are counted, so a run cancelled for a remake neither touches the phase nor keeps its archive.
+- **Left without a screen, on purpose:** compressing a single PDF or image *file item*. PDFs and images the importer can read become pages; only kinds it refuses stay files.
+- **Files:**
+  - `BulkExportSheet.swift`;
+  - new `ArchiveSizeStrings.swift` and an "Archive size" strings block;
+  - tests in `BulkExportTests`, new `ZipSizeUITests`.
+- Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — recordings played with the notes (recordings' second slice; owner: "Finish what's half built", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Recordings… → Play with Notes: a bar over the page; ink written after the moment playing is faint until it is reached; a tap on a line plays from when it was written. A recording now keeps when it began. Details: TEST_MATRIX "Recordings played with the notes".
 - **For anyone writing UI tests:** `for _ in 0..<n where condition { usleep(…) }` does not stop when the condition holds; `where` only skips the body, so it makes all `n` looks and the code after it runs late. That broke this slice's replay test (the clip had ended by then). It is used for waits in many UI test files; most only run longer. `RecordingReplayUITests.wait(_:until:)` stops as soon as the condition holds.
 - **For whoever owns `FilePicturesUITests.swift` (`53d302a`, not changed here):** the iOS `build-for-testing` now has 8 warnings from it: `QLThumbnailGenerator.Request` is not `Sendable` and is captured in a `@Sendable` closure (line 71); Swift suggests `@preconcurrency import QuickLookThumbnailing`.
