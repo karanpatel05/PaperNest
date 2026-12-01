@@ -125,6 +125,25 @@ import PaperNestStore
         #expect(backup.written.count == 5)
     }
 
+    /// A recording made in a notebook goes into the backup as its audio,
+    /// named after the notebook and the recording.
+    @Test func aNotebooksRecordingsAreInTheBackup() async throws {
+        defer { cleanUp() }
+        let session = try await session()
+        let env = try #require(session.environment)
+        let notebook = try #require(try await env.store.items(in: .all).first { $0.item.kind == .notebook })
+        let bytes = Data("audio of the lecture".utf8)
+        let recording = try await env.store.addRecording(bytes, duration: 3, named: "Recording 1", to: notebook.id)
+        let entries = try await LibraryBackupEntries.entries(in: env)
+        let files = entries.compactMap { entry -> (String, URL)? in
+            if case .file(_, let filename, let url) = entry { return (filename, url) }
+            return nil
+        }
+        #expect(files.map(\.0) == ["Lecture Notes - Recording 1.m4a"])
+        #expect(try Data(contentsOf: try #require(files.first).1) == bytes)
+        #expect(try await env.store.audioURL(of: recording) == files.first?.1)
+    }
+
     @Test func anEmptyLibraryWritesNothingAndIsNoFailure() async throws {
         defer { cleanUp() }
         let session = try await session(withNotebook: false)

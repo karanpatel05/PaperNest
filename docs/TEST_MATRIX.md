@@ -1,3 +1,23 @@
+## 2026-12-01 — Backups include recordings; recording checks tightened (Claude)
+
+A review of the two slices above found a loss path between them. **Export All Documents and Automatic Backup left out the audio recorded in documents**: `LibraryBackupEntries` gave each document as its pages and each file item as its original, and a recording is neither. Restoring a backup would have lost every recording. It now adds each document's recordings, oldest first, as their audio, named after the document and the recording ("Lecture Notes - Recording 1.m4a"), so both Export All and the automatic backup hold them.
+
+Two checks were also tightened:
+- `RecordingTests.recordingsAreNotSentToICloudYet` now also looks at the outbox straight after a recording is kept, not only after keeping and deleting one. A merged insert-then-delete could otherwise have hidden a queued asset. Nothing is queued.
+- `AudioRecordingUITests` now opens Reading View while recording and closes it. Reading View is a full-screen cover on the iPhone, and the recording's stop-on-close runs when the document view goes away; the recording carries on.
+
+**Files:** `Sources/PaperNestUI/AutoBackup.swift` (`LibraryBackupEntries`); tests `Tests/PaperNestUITests/AutoBackupTests.swift` (1 new), `Tests/PaperNestStoreTests/RecordingTests.swift`, `Apps/iOS/UITests/AudioRecordingUITests.swift`.
+
+| Check | Result |
+|---|---|
+| `AutoBackupTests.aNotebooksRecordingsAreInTheBackup` (new): a notebook's recording is in the backup's entries as "Lecture Notes - Recording 1.m4a", its file the recording's audio (git-free copy of `9f1cedb` plus this change) | **Passed** |
+| Mutation: recordings left out of the backup | **Caught**: `aNotebooksRecordingsAreInTheBackup` failed (no file entry; 2 issues); restored |
+| `RecordingTests` (8), the sync check tightened | **8 passed** (on `fe07ba7` plus this change) |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): `AudioRecordingUITests` with the Reading View step | **Both passed on each device** (on `fe07ba7` plus this change) |
+| `./scripts/test.sh`, the whole suite; iOS `build-for-testing` (on `9f1cedb` plus this change) | **2,346 tests, 0 failures**, no warnings; **built, no warnings** |
+
+**Not run / limits:** a backup restored: no restore is offered; a ZIP is opened by hand. Recordings are not synced yet.
+
 ## 2026-12-01 — Audio recordings in notebooks and documents (Claude)
 
 GoodNotes records audio into a notebook; owner: "Add microphone" (2026-12-01), after being told it adds microphone access on iPhone, iPad and Mac. **First slice: record, list, play, delete.** Tying playback to the ink written at the time is the next slice.

@@ -113,6 +113,7 @@ import PaperNestCore
         let item = try await notebook(store)
         let queued = try await store.testQueuedForSync()
         let recording = try await store.addRecording(audio(), duration: 2, named: "Recording 1", to: item.id)
+        #expect(try await store.testQueuedForSync() == queued, "keeping a recording queued something")
         try await store.deleteRecording(recording.id, of: item.id)
         #expect(try await store.testQueuedForSync() == queued)
     }

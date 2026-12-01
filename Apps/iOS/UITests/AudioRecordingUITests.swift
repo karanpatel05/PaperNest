@@ -89,6 +89,13 @@ import PaperNestStore
         XCTAssertTrue(stop.exists && stop.isHittable, "no Stop on the capsule")
         sleep(2)
         snap(app, "recording")
+        // Recording while reading: Reading View, a full-screen cover on the
+        // iPhone, does not stop it.
+        chooseFromTitleMenu(app, "Reading View")
+        let doneReading = app.buttons["reading-view-done"]
+        XCTAssertTrue(doneReading.waitForExistence(timeout: 10), "Reading View did not open")
+        doneReading.tap()
+        XCTAssertTrue(capsule.waitForExistence(timeout: 5), "Reading View stopped the recording")
         stop.tap()
         XCTAssertTrue(capsule.waitForNonExistence(timeout: 10), "the capsule stayed after Stop")
         let saved = try await waitForRecordings(store, item, count: 1)

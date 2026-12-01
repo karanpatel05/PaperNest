@@ -64,8 +64,9 @@ enum AutoBackupSchedule {
 }
 
 /// What a backup holds: every document (not Recently Deleted) as its pages,
-/// every other file as its original. Shared by Export All and the automatic
-/// backup, so both hold the same things.
+/// every other file as its original, and every recording made in a document
+/// as its audio, named after the document and the recording. Shared by
+/// Export All and the automatic backup, so both hold the same things.
 enum LibraryBackupEntries {
     static func entries(in env: AppEnvironment) async throws -> [LibraryExportEntry] {
         var entries: [LibraryExportEntry] = []
@@ -80,6 +81,13 @@ enum LibraryBackupEntries {
             } else {
                 entries.append(.document(LibraryExportItem(name: summary.item.name,
                                                            pages: try await env.store.pages(of: summary.id))))
+                // Its recordings too: a backup that dropped them would lose
+                // what was said in a lecture for good.
+                for recording in try await env.store.recordings(of: summary.id) {
+                    let name = "\(summary.item.name) - \(recording.name)"
+                    entries.append(.file(name: name, originalFilename: "\(name).m4a",
+                                         url: try await env.store.audioURL(of: recording)))
+                }
             }
         }
         return entries
