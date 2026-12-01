@@ -447,5 +447,19 @@ enum Schema {
             modified_at REAL NOT NULL
         ) WITHOUT ROWID;
         """),
+        // The page a document or notebook was last read at
+        // (`ReadingPositions.swift`), so it opens there again. A new table and
+        // nothing rebuilt, so v10's sync triggers stay where they were; not
+        // synced, like playback positions. Gone with its item when the item is
+        // deleted for good; a page id that no longer names one of the item's
+        // pages is ignored when read. WITHOUT ROWID, so the library's indexes
+        // are exactly what they were.
+        Migration(version: 23, sql: """
+        CREATE TABLE reading_positions (
+            item_id TEXT PRIMARY KEY NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            page_id TEXT NOT NULL,
+            modified_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        """),
     ]
 }

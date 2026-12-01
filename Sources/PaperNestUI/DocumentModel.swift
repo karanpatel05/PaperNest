@@ -19,7 +19,11 @@ final class DocumentModel {
     /// originals whenever the pages are; never saved.
     private(set) var permissions = DocumentPermissions.unrestricted
     private(set) var hasLoaded = false
-    var selectedPageID: PageID?
+    var selectedPageID: PageID? {
+        didSet { if selectedPageID != oldValue { keepReadingPosition() } }
+    }
+    /// The pending write of where the document was left.
+    private var readingPositionTask: Task<Void, Never>?
     var presentedError: PresentedError?
     /// A note waiting for a tap on its page, which says where it goes. Set by
     /// Place on Page and Move; nil once placed or cancelled.
@@ -97,6 +101,11 @@ final class DocumentModel {
         do {
             item = try await store.item(itemID)
             pages = try await store.pages(of: itemID)
+            if !hasLoaded, selectedPageID == nil,
+               let left = try? await store.readingPosition(of: itemID), pages.contains(where: { $0.id == left }) {
+                // Opened again where it was left; a search hit's page, below, still wins.
+                selectedPageID = left
+            }
             if selectedPageID == nil || !pages.contains(where: { $0.id == selectedPageID }) {
                 selectedPageID = pages.first?.id
             }
@@ -110,6 +119,21 @@ final class DocumentModel {
             savedTemplates = (try? await store.savedTemplates()) ?? savedTemplates
         } catch {
             presentedError = .saveFailed()
+        }
+    }
+
+    /// Remembers the page shown, a moment after it stops changing, so a fast
+    /// scroll through a long document writes once. Only after the first load:
+    /// choosing the page to open at is not reading it. The write does not
+    /// hold the model, and finishes after the document closes.
+    private func keepReadingPosition() {
+        guard hasLoaded, let pageID = selectedPageID, let store else { return }
+        readingPositionTask?.cancel()
+        let itemID = itemID
+        readingPositionTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            try? await store.setReadingPosition(pageID, of: itemID)
         }
     }
 

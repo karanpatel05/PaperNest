@@ -1,3 +1,27 @@
+## 2026-11-30 — Documents reopen at the page last read (Claude)
+
+Inventory #36's open item, which Adobe Reader and GoodNotes both do; owner: "keep going". A claim of 2026-11-24 for it never landed, and the schema version it named went to playback positions; this takes it over. **A document or notebook opens again at the page it was left at** — across closing it, switching tabs and relaunching the app. A notebook, which scrolls through all its pages, is scrolled to that page, not only told it.
+
+- **Stored** in a new table, `reading_positions` (schema **v23**): one row per item (`item_id` primary key, `ON DELETE CASCADE`, `WITHOUT ROWID`, so the library's indexes are what they were), its page and a date. Read only while the page is still one of the item's and not deleted (a deleted page stays until the next launch); written only for a document's or notebook's own page, never for a file item or one in Recently Deleted. **Not synced**, like playback positions and bookmarks: where a document was left on one device is that device's (`docs/ARCHITECTURE.md`, "Sync"). **Reading is not editing**: the item's dates do not move, so turning a page does not move a document up Recent.
+- **Read** by `DocumentModel` on its first load. A search hit's page request is applied after it and still wins; a page that has gone opens the first.
+- **Written** 0.6 s after the page shown stops changing, so a fast scroll through a long document writes once; never while the document is opening (choosing the page to open at is not reading it). The write holds nothing of the model and finishes after the document closes.
+- One test comment changed (`AppUITests`: "Reopening selects the first page" — now the page last read).
+
+**Files:** Store `Schema.swift` (v23), new `ReadingPositions.swift`; UI `DocumentModel.swift`; `docs/ARCHITECTURE.md` (Schema v23, Sync); one comment in `Apps/iOS/UITests/AppUITests.swift`. Tests: new `Tests/PaperNestStoreTests/ReadingPositionTests.swift`, `Tests/PaperNestUITests/ReadingPositionWorkflowTests.swift`, `Apps/iOS/UITests/ReadingPositionUITests.swift`.
+
+| Check (git-free copy of `a28e40a` plus this slice) | Result |
+|---|---|
+| `ReadingPositionTests` (Store, 8): kept, replaced, forgotten; there after reopening the library; not an edit (the item unchanged); only a document's own live page, never another's, a made-up one, a file item's or a deleted item's; a deleted page is no position; kept through Recently Deleted and restore, gone when deleted for good; with sync on, nothing queued; a new library has the table at v23 | **8 passed** (the first run caught a soft-deleted page still offered; the read and the write now leave deleted pages out) |
+| `ReadingPositionWorkflowTests` (UI module, 3): never read opens the first page and opening writes nothing; leafed through quickly, only where it stopped is written; a new model opens there; a search hit's page still wins; a page that has gone opens the first | **3 passed** |
+| Existing `PlaybackPositionTests`, `BookmarkTests`, `MarkLinkStoreTests`, `PDFNotesStoreTests`, `LibraryStoreTests`, `FileItemMigrationTests` (migration and schema-version checks), `LocalizationTests` | **Passed** |
+| Mutation 1: not opened where it was left | **Caught**: `itOpensWhereItWasLeft` failed (a new model opened at the first page); restored |
+| Mutation 2: opening counts as reading (written during the first load) | **Caught**: `itOpensWhereItWasLeft` failed (opening wrote the first page); restored |
+| `./scripts/test.sh`, the whole suite | **2,337 tests, 0 failures**, no warnings |
+| `./scripts/build-mac-app.sh`; iOS `build-for-testing` | **Both built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `ReadingPositionUITests` (2: a three-page PDF taken to page 3 with Go to Page, the library holding it, the app relaunched — "Page 3 of 3", on screen; the same for a three-page notebook, page 3 scrolled into view), with `BookmarksUITests.testABookmarkIsStillThereAfterRelaunch`, `AppUITests.testNotebookPagesAddCancelUndoRedoAndReopenInAllLanguages` and `testStudioPenSavesAndReopensWithFloatingHistory`, `DocumentTabsUITests`, `SelectToolUITests`, `ReadingViewUITests` | **All 12 passed on each device.** Screenshots looked at: the PDF reopened at page 3, the notebook reopened scrolled to its third and last page |
+
+**Not run / limits:** the Mac app by hand (the model is shared, so the Mac opens at the page too). Where in a page one was (scroll within a zoomed page) is not kept, only the page. Not synced, by decision.
+
 ## 2026-11-30 — Automatic backup (Claude)
 
 The next gap on the GoodNotes comparison (GoodNotes' auto-backup); owner: "keep going". Settings had **Export All Documents** — one ZIP, made when asked. It now also has **Automatic Backup**: Off (as it ships), Daily or Weekly, into a folder the person chooses (iCloud Drive, On My iPhone, another provider in Files, a Mac folder), with **Back Up Now** and the time of the last backup.

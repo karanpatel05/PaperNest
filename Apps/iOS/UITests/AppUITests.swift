@@ -1105,7 +1105,8 @@ final class AppUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)[two].firstMatch.waitForExistence(timeout: 10))
             app.terminate()
             app = launch(["-PaperNestDebugOpenItem", title], libraryPath: library, language: language)
-            // Reopening selects the first page; the second page still exists in the strip.
+            // Reopening opens at the page last read, the second (since 2026-11-30); it
+            // exists either way, in the strip and on the page.
             XCTAssertTrue(app.descendants(matching: .any)[two].firstMatch.waitForExistence(timeout: 15))
             app.terminate()
         }
