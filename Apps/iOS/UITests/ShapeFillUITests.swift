@@ -143,14 +143,7 @@ import PaperNestStore
         }
         for _ in 0..<25 where try !outlined() { usleep(200_000) }
         snap(app, "pen-in-hand")
-        // Known, and older than fills: in the Simulator the canvas at times
-        // shows none of the ink it was loaded with — a plain freehand stroke
-        // goes as well when the pen is picked up (TEST_MATRIX "Filled
-        // shapes"). Recorded, not hidden: it fails here when that happens.
-        let shown = try outlined()
-        XCTExpectFailure("the PencilKit canvas does not show loaded ink", options: .nonStrict()) {
-            XCTAssertTrue(shown, "no outline over the fill with the pen in hand")
-        }
+        XCTAssertTrue(try outlined(), "no outline over the fill with the pen in hand")
     }
 
     func testTheFillChoiceInFrenchAndSpanish() async throws {

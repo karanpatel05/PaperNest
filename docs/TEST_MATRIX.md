@@ -1,3 +1,35 @@
+## 2026-11-30 — Saved ink stays on the page when a pen is picked up (Claude)
+
+Found while testing filled shapes (see "Filled shapes", which recorded it as a known failure) and fixed in the next commit. **On iPhone and iPad, saved ink could vanish the moment a pen, highlighter or eraser was picked up** — handwriting, shapes, everything the PencilKit canvas draws — and come back when the tool was put down. The page leaves ink to the canvas while a drawing tool is in hand, so the page went blank.
+
+**Why.** SwiftUI gives the canvas its strokes in `updateUIView`, before the canvas is in a window or has a size. Logged in the Simulator (iPad Pro 13, iOS 27.0), every pick-up: strokes handed over at 0 × 0 with no window; the canvas joins the window about 0.1 s later at full size; PencilKit's own views (`PKTiledView` and the rest) are still 0 × 0 at that moment and laid out one run-loop turn later. PencilKit then calls `canvasViewDidFinishRendering` with the stroke in its drawing, its views full size and in a window — and draws nothing. Scroll offset and insets were zero throughout, so the line was not drawn somewhere else. A stroke drawn with the pen in hand always shows, which is why this went unnoticed.
+
+**What was measured** (one pick-up per launch, a saved 6-point blue line, read from the page's pixels for 12 s after the pen showed as selected; load average from other sessions noted per pick-up):
+
+| Canvas code | Line drawn with the pen in hand |
+|---|---|
+| Before this change | **0 of 8** (load 38–369); earlier 1 of 4 |
+| Strokes handed over again from `layoutSubviews` | lost in 1 of 3 pick-ups on the iPad |
+| Handed over again on the run loop's next turn | lost in 1 of 6 |
+| Next turn, and again 2 s later | **14 of 14** (load 62–288) |
+| **Next turn, and again after PencilKit's next finished render (this change)** | **8 of 8** (load 85–329); the second hand-over came about 0.4 s after the first |
+
+**Fix.** `InkCanvasView` says once each time it comes on screen (in a window, with a size; not again for a new size; again after leaving its window), on the run loop's next turn. The coordinator then hands the canvas the very strokes it holds, and does it once more when PencilKit next reports a finished render — tied to PencilKit's own render rather than to a time a busy device could outrun. Each hand-over is an empty drawing then the same one, under `isLoading`, never while a stroke is being drawn, so nothing reads it as an edit: no stroke is saved, deleted or reseeded. The first hand-over in `updateUIView` is kept: with an empty canvas and the strokes still known, any stray change notice would read them as erased. The zoom window's strip is the same canvas and gets the same fix. No schema change; nothing stored. iOS and iPadOS only (the Mac draws saved ink on the page).
+
+**Files:** `Sources/PaperNestUI/InkCanvas.swift`; tests `Tests/PaperNestUITests/InkCanvasCoordinatorTests.swift` (2 new), new `Apps/iOS/UITests/LoadedInkUITests.swift`, and `Apps/iOS/UITests/ShapeFillUITests.swift`, whose outline-under-the-pen check is a plain assertion again.
+
+| Check (git-free copy of `324f640` plus this change) | Result |
+|---|---|
+| Re-check on `6f72bbc` plus this change (HEAD gained Mac picture in picture in the media files, and docs; nothing near the canvas): iOS build, `LoadedInkUITests` on iPhone 17 | **Built, no warnings; passed** (the rows below are on `324f640`) |
+| `InkCanvasCoordinatorTests` (`PaperNest-Canvas`, iOS-hosted), 2 new: the canvas says it is on screen once each time, on the next turn — not before it has a size, not for a new size, again after leaving its window, not if it left before the turn came; strokes handed over again on screen and after a finished render are no change (the same drawing, byte for byte; nothing saved or deleted, also when the delegate is told late), and a stroke drawn afterwards is still saved | **15 passed on iPad Pro 13 and on iPhone 17** (iOS 27.0), the 13 existing among them |
+| New `LoadedInkUITests`: a saved blue line, the notebook opened with Select; the pen picked up and put down three times, waiting for each tool to show as in hand, the line read from the page's pixels each time, with the pen and with Select; the saved ink unchanged afterwards | **iPad Pro 13: 3 runs, 9 pick-ups, all passed. iPhone 17: 2 runs, 6 pick-ups, all passed** (iOS 27.0) |
+| Mutation: the hand-overs do nothing (`handOverAgain` returns at once), `LoadedInkUITests` twice on the iPad | **Caught**: the first run lost the line in rounds 1 and 2; the second passed. With the fix off the test lost 2 pick-ups of 6 (the probe above, 8 of 8), so it catches this on chance, not every time; restored |
+| Regressions, same devices: `ShapeFillUITests` (the outline over the fill with the pen in hand, now asserted), `ZoomWindowUITests` (3: the strip is a second canvas; its undo reloads it), the three lasso tests in `HandwritingUITests`, `AppUITests.testStudioPenSavesAndReopensWithFloatingHistory` and `testRoundEraserSizesPartialEraseUndoAndReopen` (partial erase and undo), `NotesToolbarUITests.testEveryToolChangesWhatIsSaved` | **iPhone 17: all 10 passed. iPad Pro 13: 9 of 10.** `testRoundEraserSizesPartialEraseUndoAndReopen` fails on the iPad at its own swipe on the tool panel (`AppUITests.swift:2859`, "visible frame is empty", the popover limit `ShapeFillUITests` works around) 26–31 s in, before any ink is drawn — in the batch, alone at load 13, and the same with the fix switched off: a fault of the test on the iPad, older than this change. `NotesToolbarUITests.testEveryToolChangesWhatIsSaved` failed once in an earlier batch at load about 94 (the highlighter stroke never saved) and passed in this batch, alone, and with the fix off |
+| `./scripts/test.sh`, the whole suite (the change is iOS-only; the Mac suite compiles the canvas tests out) | **2,317 tests, 0 failures**, no warnings |
+| iOS build (`build-for-testing`, app and UI tests, iOS Simulator) | **Succeeded**, no warnings |
+
+**Not run / limits:** a real iPhone or iPad with Apple Pencil — the loss was seen only in the Simulator, and a device may lose it more or less often; the owner was asked to try. The Mac is unaffected. The measurements are Simulator pick-ups on one iPad model under heavy load from other sessions; the iPhone runs above are the UI tests, not the probe.
+
 ## 2026-11-30 — Picture in picture on the Mac (Claude, inventory #42)
 
 Owner: "Yes, Mac PiP".

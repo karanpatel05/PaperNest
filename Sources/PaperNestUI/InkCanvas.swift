@@ -59,7 +59,7 @@ struct InkCanvas: UIViewRepresentable {
         canvas.overrideUserInterfaceStyle = .light
         canvas.delegate = context.coordinator
         canvas.accessibilityIdentifier = accessibilityIdentifier
-        context.coordinator.canvas = canvas
+        context.coordinator.attach(canvas)
         let picker = context.coordinator.toolPicker
         picker.colorUserInterfaceStyle = .light
         if studioTool == nil {
@@ -184,6 +184,57 @@ struct InkCanvas: UIViewRepresentable {
         private var topZKey: String?
         private var isLoading = false
         private var nextSeed: UInt32 = 1
+
+        /// The canvas this coordinator draws into, and the hook that tells it
+        /// when the canvas comes on screen.
+        func attach(_ canvas: InkCanvasView) {
+            self.canvas = canvas
+            canvas.onShown = { [weak self] in self?.canvasDidAppear() }
+        }
+
+        /// Whether the strokes are to be handed over once more when PencilKit
+        /// next finishes a render. Set when the canvas comes on screen.
+        private var handsOverAfterRender = false
+
+        /// SwiftUI gives the canvas its strokes in `updateUIView`, before the
+        /// canvas is in a window or has a size, and PencilKit leaves a drawing
+        /// handed over then undrawn — while still reporting that it finished
+        /// rendering it. Saved ink vanished from the page the moment a pen was
+        /// picked up (8 Simulator pick-ups of 8, measured on the iPad). A
+        /// hand-over once the canvas is on screen was not enough on its own:
+        /// the line still went in about one pick-up in six. One more after the
+        /// render that follows it is drawn: 8 of 8, and 14 of 14 with that
+        /// second hand-over two seconds later instead.
+        func canvasDidAppear() {
+            guard let canvas, !canvas.drawing.strokes.isEmpty else { return }
+            handsOverAfterRender = true
+            handOverAgain()
+        }
+
+        func canvasViewDidFinishRendering(_ canvasView: PKCanvasView) {
+            guard handsOverAfterRender, canvasView.window != nil else { return }
+            handsOverAfterRender = false
+            handOverAgain()
+        }
+
+        /// Gives the canvas the very strokes it holds, under `isLoading`, so
+        /// nothing reads it as a change: no stroke is saved, deleted or given a
+        /// new seed.
+        private func handOverAgain() {
+            guard let canvas, !canvas.drawing.strokes.isEmpty else { return }
+            // Never under a stroke being drawn: a new drawing would end it.
+            switch canvas.drawingGestureRecognizer.state {
+            case .began, .changed: return
+            default: break
+            }
+            let drawing = canvas.drawing
+            isLoading = true
+            // An empty drawing between: handing over an equal one might be
+            // taken as no change at all.
+            canvas.drawing = PKDrawing()
+            canvas.drawing = drawing
+            isLoading = false
+        }
 
         func show(pageID: PageID, objects: [PageObject], sourceToView: CGAffineTransform) {
             let incoming = Dictionary(objects.map { ($0.id, MarkState($0)) }, uniquingKeysWith: { a, _ in a })
@@ -395,6 +446,36 @@ struct InkCanvas: UIViewRepresentable {
 final class InkCanvasView: PKCanvasView {
     let paletteUndoManager = PaletteUndoManager()
     override var undoManager: UndoManager? { paletteUndoManager }
+
+    /// Told once each time the canvas comes on screen: in a window, with a
+    /// size, on the run loop's next turn. A new size while it stays on
+    /// screen is not a new appearance.
+    var onShown: (@MainActor () -> Void)?
+    private var isShown = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { isShown = false }
+        noticeShown()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        noticeShown()
+    }
+
+    private func noticeShown() {
+        guard !isShown, window != nil, !bounds.isEmpty else { return }
+        isShown = true
+        // On the next turn of the run loop: PencilKit lays out its own views
+        // after this one, and a drawing handed over before then is drawn at
+        // their old size, that is not at all (seen in the Simulator when it
+        // was told from here directly).
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isShown else { return }
+            self.onShown?()
+        }
+    }
 }
 
 final class PaletteUndoManager: UndoManager {

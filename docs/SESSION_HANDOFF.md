@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — saved ink stays on the page when a pen is picked up (found while testing filled shapes, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** On iPhone and iPad the PencilKit canvas was handed its strokes before it was on screen and drew none of them (8 Simulator pick-ups of 8), so saved ink vanished while a pen was in hand. The canvas now hands the same strokes over again when it comes on screen and once more after PencilKit's next finished render, as no change (8 of 8). Details: TEST_MATRIX "Saved ink stays on the page when a pen is picked up".
+
 **Claude released — picture in picture on the Mac (inventory #42; owner: "Yes, Mac PiP", 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema, strings, plist or entitlement change.** A video's player on the Mac gets the Picture in Picture button. The video floats in the system's window over every app, the player sheet steps aside so the library can be used, and the floating window's restore button brings PaperNest forward with the player shown again. There is no start on leaving the app (iOS only).
 - **How:**
   - `MediaPlayback.playerLayer`, picture in picture and the kept copy are no longer iOS-only.

@@ -284,5 +284,99 @@ import PaperNestCore
         #expect(abs(location.x - 120) < 0.01)
         #expect(abs(location.y - 80) < 0.01)
     }
+
+    /// The canvas says when it comes on screen — in a window, with a size —
+    /// once each time: not before it has a size, not again for a new size,
+    /// and again after it leaves its window and comes back.
+    @Test func theCanvasSaysOnceEachTimeItComesOnScreen() async {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 800))
+        let canvas = InkCanvasView()
+        var shown = 0
+        canvas.onShown = { shown += 1 }
+        canvas.layoutIfNeeded()
+        await nextTurn()
+        #expect(shown == 0, "not in a window")
+        window.addSubview(canvas)
+        canvas.layoutIfNeeded()
+        await nextTurn()
+        #expect(shown == 0, "in a window, but no size yet")
+        canvas.frame = window.bounds
+        canvas.layoutIfNeeded()
+        #expect(shown == 0, "told on the run loop's next turn, after PencilKit's own layout")
+        await nextTurn()
+        #expect(shown == 1)
+        canvas.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        canvas.layoutIfNeeded()
+        await nextTurn()
+        #expect(shown == 1, "a new size is not a new appearance")
+        canvas.removeFromSuperview()
+        window.addSubview(canvas)
+        canvas.layoutIfNeeded()
+        await nextTurn()
+        #expect(shown == 2, "back on screen")
+        // Gone again before the next turn: nothing to tell.
+        canvas.removeFromSuperview()
+        window.addSubview(canvas)
+        canvas.layoutIfNeeded()
+        canvas.removeFromSuperview()
+        await nextTurn()
+        #expect(shown == 2, "it left before it could be drawn")
+    }
+
+    /// Lets the main queue run what was put on it so far.
+    private func nextTurn() async {
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+    }
+
+    /// Strokes handed to the canvas before it is on screen are handed over
+    /// again when it is, so PencilKit draws them. That must never read as an
+    /// edit: nothing saved or deleted, the same strokes with the same seeds.
+    @Test func strokesHandedOverAgainOnScreenAreNotAChange() async throws {
+        let pageID = PageID.make()
+        let first = object(on: pageID)
+        var second = object(on: pageID)
+        second.zKey = "b"
+        guard case .ink(var ink) = second.payload else { return }
+        ink.points = ink.points.map { InkPoint(x: $0.x, y: $0.y + 200) }
+        second.payload = .ink(ink)
+        let canvas = InkCanvasView()
+        let coordinator = InkCanvas.Coordinator()
+        coordinator.attach(canvas)
+        canvas.delegate = coordinator
+        var changes = 0
+        coordinator.onChange = { _, _ in changes += 1 }
+        coordinator.show(pageID: pageID, objects: [first, second], sourceToView: .identity)
+        let loaded = canvas.drawing.dataRepresentation()
+        #expect(canvas.drawing.strokes.count == 2)
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 800))
+        window.addSubview(canvas)
+        canvas.frame = window.bounds
+        canvas.layoutIfNeeded()
+        await nextTurn()
+        #expect(canvas.drawing.dataRepresentation() == loaded)
+        // PencilKit's next finished render hands them over once more: still
+        // the same drawing.
+        coordinator.canvasViewDidFinishRendering(canvas)
+        coordinator.canvasViewDidFinishRendering(canvas)
+        #expect(canvas.drawing.dataRepresentation() == loaded)
+        // As if PencilKit told the delegate late, after the hand-overs.
+        coordinator.canvasViewDrawingDidChange(canvas)
+        #expect(changes == 0, "handing the strokes over again saved or deleted something")
+
+        // And a stroke drawn afterwards is still seen as new.
+        let conversion = InkConversion(sourceToView: .identity)
+        let drawn = InkStroke(tool: .pen, color: .black, width: 3,
+                              points: [InkPoint(x: 300, y: 500), InkPoint(x: 400, y: 520, time: 0.2)])
+        var saved: [PageObject] = []
+        coordinator.onChange = { saving, _ in saved += saving }
+        var drawing = canvas.drawing
+        drawing.strokes.append(conversion.pkStroke(from: drawn, seed: 9_999))
+        canvas.drawing = drawing
+        // PencilKit may or may not have told the delegate already.
+        if saved.isEmpty { coordinator.canvasViewDrawingDidChange(canvas) }
+        #expect(saved.count == 1)
+        window.isHidden = true
+    }
 }
 #endif
