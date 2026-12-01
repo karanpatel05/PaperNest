@@ -1974,3 +1974,7 @@
 
 /* Recording sync */
 "recording.inICloud" = "Esta grabación aún no se ha descargado de iCloud. Vuelve a intentarlo en un momento.";
+
+/* Web browser window */
+"webPage.savedIn" = "Se guardó «%1$@» en «%2$@».";
+"webPage.savedLibrary" = "Se guardó «%@» en la biblioteca.";

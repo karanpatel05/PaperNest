@@ -89,19 +89,22 @@ public final class LibraryModel {
     var isShowingFileImporter = false
     /// The photo library's picker, for pictures and videos (Import → Photos…).
     var isShowingPhotoImport = false
-    /// Import → Web Page… (iOS): a page saved as a PDF.
+    /// The web browser, asked for (Import → Web Page…, the sidebar, Home):
+    /// a window of its own on the Mac and on an iPad that has windows, full
+    /// screen on a phone (`PhotoImportPresentation`).
     var isShowingWebPage = false
     /// Import → Wi-Fi Transfer… (iOS).
     var isShowingTransfer = false
-    /// A web page's printed pages, made while it was on screen, waiting for
-    /// its sheet to close before the library asks where to keep them.
-    struct PendingWebPage {
-        let pdf: Data
-        let name: String
-    }
-    var pendingWebPage: PendingWebPage?
-    /// A download saved from the web page sheet, to open once it has gone.
+    /// A download saved in the browser shown full screen over this library,
+    /// to open once the browser has closed.
     var pendingOpen: ItemID?
+    /// Where a web page saved from the browser went.
+    struct SavedWebPage: Equatable, Sendable {
+        let id: ItemID
+        let name: String
+        /// The folder; nil for the library's top level.
+        let folderName: String?
+    }
     /// What adding a downloaded file came to.
     enum DownloadOutcome: Equatable, Sendable {
         case saved(ItemID)
@@ -319,15 +322,10 @@ public final class LibraryModel {
         #endif
     }
 
-    /// Called once the web page sheet has gone: keeps the pages it made.
-    /// Not before: the place to keep them is asked in a sheet of its own,
-    /// and one asked for while another is still closing never shows, which
-    /// would leave the import waiting for good.
+    /// Called once the browser shown full screen has closed: opens the
+    /// download chosen in it, if one was.
     func finishWebPage() async {
-        if let page = pendingWebPage {
-            pendingWebPage = nil
-            await queued { await self.importWebPage(page.pdf, name: page.name) }
-        } else if let id = pendingOpen {
+        if let id = pendingOpen {
             pendingOpen = nil
             await openImported(id)
         }
@@ -367,23 +365,31 @@ public final class LibraryModel {
     }
 
     /// A web page's printed pages, kept as a new document where the person
-    /// says, then opened.
-    func importWebPage(_ pdf: Data, name: String) async {
-        guard let env = environment, !isImporting else { return }
-        isImporting = true
-        defer { isImporting = false }
-        guard let choice = await chooseImportLocation() else { return }
-        let folderID: FolderID?
-        do { folderID = try await folderForImport(choice) }
-        catch { presentedError = .saveFailed(); return }
-        do {
-            let item = try await env.importer.importItem(.data(pdf, name: name + ".pdf"), folderID: folderID)
-            session.didChange()
-            await openImported(item.id)
-        } catch let error as ImportError {
-            report([error])
-        } catch {
-            presentedError = .saveFailed()
+    /// says. The browser asks in its own window, with its own model, and
+    /// stays open; nothing is opened. Nil when they cancel, or when it failed
+    /// (`presentedError` says so).
+    func saveWebPage(_ pdf: Data, name: String) async -> SavedWebPage? {
+        await queued {
+            guard let env = self.environment else { return nil }
+            self.isImporting = true
+            defer { self.isImporting = false }
+            guard let choice = await self.chooseImportLocation() else { return nil }
+            let folderID: FolderID?
+            do { folderID = try await self.folderForImport(choice) }
+            catch { self.presentedError = .saveFailed(); return nil }
+            do {
+                let item = try await env.importer.importItem(.data(pdf, name: name + ".pdf"), folderID: folderID)
+                self.session.didChange()
+                var folderName: String?
+                if let folderID { folderName = (try? await env.store.folders())?.first { $0.id == folderID }?.name }
+                return SavedWebPage(id: item.id, name: item.name, folderName: folderName)
+            } catch let error as ImportError {
+                self.report([error])
+                return nil
+            } catch {
+                self.presentedError = .saveFailed()
+                return nil
+            }
         }
     }
 

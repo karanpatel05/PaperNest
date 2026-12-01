@@ -1974,3 +1974,7 @@
 
 /* Recording sync */
 "recording.inICloud" = "This recording hasn’t downloaded from iCloud yet. Try again in a moment.";
+
+/* Web browser window */
+"webPage.savedIn" = "Saved “%1$@” in “%2$@”.";
+"webPage.savedLibrary" = "Saved “%@” in the library.";

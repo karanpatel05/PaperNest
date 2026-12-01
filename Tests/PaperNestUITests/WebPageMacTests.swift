@@ -162,27 +162,37 @@ import PaperNestTestSupport
         #expect(opened.page.hasPage, "the page on show can no longer be saved")
     }
 
-    /// Saved pages and Open wait for the sheet to have gone, then go
-    /// through the library's import queue.
-    @Test func thePageAndOpenGoThroughOnceTheSheetHasGone() async throws {
+    /// Saving asks where, in the browser's own window, keeps the page there
+    /// and says where it went; nothing is opened, and the browser stays.
+    /// Open on a saved download, in the browser shown over a library, waits
+    /// for it to close.
+    @Test func aSavedPageGoesWhereChosenAndOpenWaitsForTheBrowserToClose() async throws {
         let (server, base) = try await serve()
         defer { server.stop() }
         let (root, library) = try await library()
         defer { try? FileManager.default.removeItem(at: root) }
         let opened = try await open("\(base)/article")
         let pdf = try #require(await opened.page.printedPages())
-        library.pendingWebPage = LibraryModel.PendingWebPage(pdf: pdf, name: opened.page.documentName)
-        let saving = Task { await library.finishWebPage() }
+        let saving = Task { await library.saveWebPage(pdf, name: opened.page.documentName) }
         #expect(await waitFor(timeout: .seconds(10)) { library.importLocationRequest != nil }, "no place was asked for")
         library.importLocationChoice = .home
         library.finishImportLocation()
-        await saving.value
+        let kept = await saving.value
+        #expect(kept?.name == "Harbour Report" && kept?.folderName == nil, "not said where it went: \(String(describing: kept))")
         let store = try #require(library.session.environment?.store)
         let saved = try #require(try await store.items(in: .all).first { $0.item.name == "Harbour Report" })
         #expect(saved.item.kind == .document && saved.pageCount >= 3)
-        #expect(library.pendingWebPage == nil)
+        #expect(saved.id == kept?.id)
+        #expect(library.importedFilePreview == nil, "saving opened something")
 
-        // A saved download opened from the tray: shown once the sheet is gone.
+        // Into a new folder: said by the folder's name.
+        let again = Task { await library.saveWebPage(pdf, name: "Second copy") }
+        #expect(await waitFor(timeout: .seconds(10)) { library.importLocationRequest != nil })
+        library.importLocationChoice = .newFolder("Clippings")
+        library.finishImportLocation()
+        #expect(await again.value?.folderName == "Clippings")
+
+        // A saved download opened from the tray: shown once the browser is gone.
         opened.page.library = library
         opened.page.webView.load(URLRequest(url: try #require(URL(string: "\(base)/report.zip"))))
         #expect(await waitFor(timeout: .seconds(10)) { opened.page.question != nil })

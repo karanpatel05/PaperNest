@@ -667,6 +667,8 @@ public struct RootView: View {
         // The capture screen with recorded looks instead of a camera (`ScannerWorkspaceView`).
         if UserDefaults.standard.string(forKey: "PaperNestDebugScannerFrames") != nil { model.isShowingScanner = true }
         if UserDefaults.standard.bool(forKey: "PaperNestDebugShowTools") { model.isShowingTools = true }
+        // The web browser's window, as the sidebar's row opens it.
+        if UserDefaults.standard.bool(forKey: "PaperNestDebugShowWebBrowser") { model.isShowingWebPage = true }
         // Looked up until the library answers, and opened again if the split
         // view took Home back over it just after launch (`DebugLaunch`).
         guard let name = UserDefaults.standard.string(forKey: "PaperNestDebugOpenItem"),

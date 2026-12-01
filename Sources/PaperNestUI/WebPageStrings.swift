@@ -26,6 +26,9 @@ extension L10n {
     static var webPageClear: String { tr("webPage.clear") }
     /// A saved page with no title and no host.
     static var webPageUntitled: String { tr("webPage.untitled") }
+    // The browser in a window of its own: where a saved page went.
+    static func webPageSavedIn(_ name: String, _ folder: String) -> String { tr("webPage.savedIn", name, folder) }
+    static func webPageSavedLibrary(_ name: String) -> String { tr("webPage.savedLibrary", name) }
 
     // Web downloads: the block marked "Web downloads".
     static func webDownloadAsk(_ name: String) -> String { tr("webDownload.ask", name) }

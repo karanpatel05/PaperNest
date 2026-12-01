@@ -102,7 +102,20 @@ public final class LibrarySession {
         return nil
     }
 
+    /// Opens the library once. Callers at the same time wait for the one
+    /// opening (a library window and a web browser window restored together
+    /// at launch both ask), rather than each opening its own.
     public func bootstrap() async {
+        if let opening { return await opening.value }
+        guard case .loading = state else { return }
+        let task = Task { await open() }
+        opening = task
+        await task.value
+    }
+
+    @ObservationIgnored private var opening: Task<Void, Never>?
+
+    private func open() async {
         guard case .loading = state else { return }
         do {
             let url = try libraryURL ?? AppEnvironment.defaultLibraryURL()

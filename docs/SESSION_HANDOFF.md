@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude — the web browser, first of three commits (window): COMMITTED in the commit that carries this line, not pushed; tabs and history in progress, so the claim below stands.** On the Mac the browser is a `Window` scene of its own (`WebBrowserScene`), with `handlesExternalEvents(matching: [])`; on iPhone and iPad it is full screen. An iPad window was tried and dropped: it hid the library in the "hidden windows" shelf and came back in front at every launch. Saving asks where in the browser's own window (`LibraryModel.saveWebPage`) and the browser stays open; Done replaces Cancel. `LibrarySession.bootstrap` is now single-flight. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — receiving files on the Mac (inventory #11; owner: "Yes please do that", 2026-12-01, agreeing to the Info.plist change). COMMITTED in the commit that carries this line, not pushed; files free. Adds `CFBundleDocumentTypes` to `Apps/Mac/Info.plist` and to the Info.plist `scripts/build-mac-app.sh` writes, the same list as iOS's, at Alternate rank. No schema change.** Finder's Open With, a file dropped on the Dock icon, or `open -a` puts the file in the library's Inbox, opening one document or showing the Inbox for several, as on iOS.
 - **How:** the library's `WindowGroup` has an id (`MacFileHandOver.libraryWindowID`) and `.handlesExternalEvents(matching: [])`, so SwiftUI opens no window for a file. The app delegate's `application(_:open:)` hands the files to `MacFileHandOver`. The key library window takes them, any other a moment later, and with none open one is opened (`openWindow`) and takes them when it appears.
 - **Measured with `open -a` on the dev app:**

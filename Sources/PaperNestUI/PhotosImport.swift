@@ -49,10 +49,14 @@ struct ImportSourceMenuItems: View {
 /// The photo library's picker, attached once at the library's root: pictures
 /// and videos, twenty at most, each imported as itself into one place asked
 /// for once. A modifier of its own, so the root's chain stays short; it also
-/// presents Import's web page sheet, for the same reason.
+/// opens the web browser (a window of its own on the Mac, full screen on
+/// iPhone and iPad) and Wi-Fi Transfer, for the same reason.
 struct PhotoImportPresentation: ViewModifier {
     @Bindable var model: LibraryModel
     @State private var picked: [PhotosPickerItem] = []
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -69,19 +73,25 @@ struct PhotoImportPresentation: ViewModifier {
                 }
             }
             #if os(iOS)
+            // Full screen, not a sheet over the library. On an iPad a window
+            // of its own was tried (2026-12-01): it took the whole screen,
+            // put the library in the "hidden windows" shelf, did not hand
+            // the screen back on Done, and came back in front at the next
+            // launch.
             .fullScreenCover(isPresented: $model.isShowingWebPage, onDismiss: {
                 Task { await model.finishWebPage() }
             }) {
-                WebPageSheet(library: model)
+                WebBrowserView(session: model.session, presenter: model, downloadFolder: model.currentFolderID,
+                               isWindow: false)
             }
             .sheet(isPresented: $model.isShowingTransfer) {
                 TransferSheet(library: model)
             }
             #else
-            .sheet(isPresented: $model.isShowingWebPage, onDismiss: {
-                Task { await model.finishWebPage() }
-            }) {
-                WebPageSheet(library: model)
+            .onChange(of: model.isShowingWebPage) { _, asked in
+                guard asked else { return }
+                model.isShowingWebPage = false
+                openWindow(id: WebBrowserScene.id)
             }
             .sheet(isPresented: $model.isShowingTransfer) {
                 TransferSheet(library: model)

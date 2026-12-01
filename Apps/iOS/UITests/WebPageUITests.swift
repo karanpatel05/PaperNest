@@ -184,7 +184,8 @@ import PaperNestStore
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.waitForExistence(timeout: 5)
     }
 
-    /// Saves the page on show and keeps it where the library suggests.
+    /// Saves the page on show, keeps it where the library suggests, and waits
+    /// for the browser (which stays open) to say where it went.
     private func save(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) async {
         let save = app.buttons["web-save"]
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: save)
@@ -193,6 +194,17 @@ import PaperNestStore
         let keep = app.buttons["import-location-save"]
         XCTAssertTrue(keep.waitForExistence(timeout: 30), "no place was asked for", file: file, line: line)
         keep.tap()
+        XCTAssertTrue(any("web-saved", in: app).waitForExistence(timeout: 30), "the browser did not say where the page went",
+                      file: file, line: line)
+        XCTAssertTrue(app.textFields["web-address"].exists, "the browser closed on saving", file: file, line: line)
+    }
+
+    /// Closes the browser (full screen on iPhone and iPad) with Done, back to
+    /// the library.
+    private func close(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        app.buttons["web-done"].tap()
+        XCTAssertTrue(app.buttons["library-import"].waitForExistence(timeout: 10), "Done did not leave the browser",
+                      file: file, line: line)
     }
 
     /// The item named `name` once the library has it.
@@ -310,12 +322,12 @@ import PaperNestStore
         type("\(base)/article", in: app)
         waitForPage("Harbour Report", in: app)
         XCTAssertFalse(any("web-failure", in: app).exists, "a failure stayed over a page that opened")
-        app.buttons["web-cancel"].tap()
-        XCTAssertTrue(app.buttons["library-import"].waitForExistence(timeout: 10), "Cancel did not close the sheet")
+        close(app)
     }
 
-    /// Saving one page and then another: the second is not held up by the
-    /// first (the place to keep each is asked once its sheet has gone).
+    /// Saving one page and then another in the same browser, which stays
+    /// open: the second is not held up by the first, and each says where it
+    /// went.
     func testTwoPagesSavedOneAfterTheOther() async throws {
         continueAfterFailure = false
         let (_, base) = try await serve()
@@ -328,20 +340,16 @@ import PaperNestStore
         await save(in: app)
         let first = try await item(named: "Harbour Report", in: library)
         XCTAssertNotNil(first, "the first page was not kept")
+        XCTAssertTrue(any("web-saved", in: app).label.contains("Harbour Report"))
 
-        // The saved document opens; back to the library, in the same run.
-        for _ in 0..<3 where !app.buttons["library-import"].isHittable {
-            let back = app.navigationBars.buttons.element(boundBy: 0)
-            guard back.exists else { break }
-            back.tap()
-            try await Task.sleep(for: .seconds(1))
-        }
-        openWebPage(in: app)
         type("\(base)/second", in: app)
         waitForPage("Second Page", in: app)
         await save(in: app)
         let second = try await item(named: "Second Page", in: library)
         XCTAssertNotNil(second, "the second page was not kept: an import was left waiting")
+        XCTAssertTrue(any("web-saved", in: app).label.contains("Second Page"), "the saved line still names the first")
+        snap(app, "two-saved")
+        close(app)
     }
 
     // MARK: Downloads
@@ -369,9 +377,11 @@ import PaperNestStore
         try await LibraryStore(directory: library).items(in: folder.map { .folder($0) } ?? .all)
     }
 
-    /// Each kind of file the page offers is asked about first and kept in
-    /// the folder on show: a zip as a file, a PDF as a document, an
-    /// attachment, and a file the page made itself. Cancel keeps nothing.
+    /// Each kind of file the page offers is asked about first and kept: a zip
+    /// as a file, a PDF as a document, an attachment, and a file the page
+    /// made itself. Cancel keeps nothing. The browser fills the screen over
+    /// the folder on show, so they go into that folder, and Open shows one
+    /// once the browser has closed.
     func testFilesAreAskedAboutAndKeptInTheFolderOnShow() async throws {
         continueAfterFailure = false
         let (_, base) = try await serve()
@@ -388,25 +398,26 @@ import PaperNestStore
 
         app.links["Download the report"].tap()
         answer("report.zip", with: "Download", in: app)
-        await waitForStatus(0, "Saved in “Clippings”", in: app)
+        let kept = "Saved in “Clippings”"
+        await waitForStatus(0, kept, in: app)
         snap(app, "downloaded")
         app.links["Download the notes"].tap()
         answer("notes.pdf", with: "Download", in: app)
-        await waitForStatus(1, "Saved in “Clippings”", in: app)
+        await waitForStatus(1, kept, in: app)
         app.links["Get the minutes"].tap()
         answer("minutes.txt", with: "Download", in: app)
-        await waitForStatus(2, "Saved in “Clippings”", in: app)
+        await waitForStatus(2, kept, in: app)
         app.buttons["Export the list"].tap()
         answer("list.csv", with: "Download", in: app)
-        await waitForStatus(3, "Saved in “Clippings”", in: app)
+        await waitForStatus(3, kept, in: app)
 
-        let kept = try await items(in: library, folder: folder)
-        let names = Set(kept.map(\.item.name))
+        let downloaded = try await items(in: library, folder: folder)
+        let names = Set(downloaded.map(\.item.name))
         XCTAssertEqual(names, ["report", "notes", "minutes", "list"], "\(names)")
-        let report = try XCTUnwrap(kept.first { $0.item.name == "report" })
+        let report = try XCTUnwrap(downloaded.first { $0.item.name == "report" })
         XCTAssertEqual(report.item.kind, .file)
         XCTAssertEqual(report.file?.byteCount, 2048)
-        let notes = try XCTUnwrap(kept.first { $0.item.name == "notes" })
+        let notes = try XCTUnwrap(downloaded.first { $0.item.name == "notes" })
         XCTAssertEqual(notes.item.kind, .document, "a downloaded PDF did not become a document")
         XCTAssertEqual(notes.pageCount, 1)
         let everything = try await items(in: library)
@@ -415,7 +426,7 @@ import PaperNestStore
         snap(app, "four-downloads")
 
         app.buttons["web-download-open-0"].tap()
-        XCTAssertTrue(app.textFields["web-address"].waitForNonExistence(timeout: 10), "Open did not close the sheet")
+        XCTAssertTrue(app.textFields["web-address"].waitForNonExistence(timeout: 10), "Open did not close the browser")
         XCTAssertTrue(any("file-preview", in: app).waitForExistence(timeout: 20)
                       || any("file-preview-error", in: app).exists, "Open did not open the file")
     }
@@ -445,8 +456,7 @@ import PaperNestStore
         answer("big.bin", with: "Download", in: app)
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", " of "),
                                                          object: app.staticTexts["web-download-status-1"])], timeout: 10)
-        app.buttons["web-cancel"].tap()
-        XCTAssertTrue(app.buttons["library-import"].waitForExistence(timeout: 10))
+        close(app)
         // Past the end of both transfers.
         try await Task.sleep(for: .seconds(8))
         let kept = try await items(in: library)

@@ -7,24 +7,58 @@ import UIKit
 import AppKit
 #endif
 
-/// Import → Web Page…: a web page opened privately and saved to the library
-/// as a PDF, its pages laid out by the print system with the page's own print
-/// styles. The pages are made while the page is on screen; the sheet then
-/// closes, and the library asks where to keep them once it has gone (two
-/// sheets cannot be asked for at once). Files the page offers are asked about,
-/// downloaded, and added to the folder on show, listed under the page.
-struct WebPageSheet: View {
-    @Bindable var library: LibraryModel
+/// The web browser's window, with what opens it.
+///
+/// The owner, 2026-12-01: "Web browser should be build tab and history
+/// separate window no pop up". On the Mac it is a window of its own, one
+/// for the app (a second request brings it to the front). On iPhone and
+/// iPad it fills the screen over the library (`PhotoImportPresentation`
+/// says why not an iPad window).
+public enum WebBrowserScene {
+    public static let id = "browser"
+    @MainActor public static var title: String { L10n.transferWebBrowser }
+
+    /// The browser as a window of its own.
+    @MainActor public static func window(session: LibrarySession) -> some View {
+        WebBrowserView(session: session, isWindow: true)
+            .environment(session)
+    }
+}
+
+/// A web page opened privately and saved to the library as a PDF, its pages
+/// laid out by the print system with the page's own print styles. Saving
+/// asks where to keep the page, in this window, and the browser stays open,
+/// saying where it went. Files a page offers are asked about, downloaded and
+/// added to the library (into the folder on show when it was opened over
+/// one), listed under the page.
+struct WebBrowserView: View {
+    let session: LibrarySession
+    /// The library window it fills the screen over, on a phone: a saved file
+    /// is opened there once the browser closes. Nil in a window of its own.
+    var presenter: LibraryModel? = nil
+    /// Where downloads go: the folder on show where it was opened over one;
+    /// the library's top level in a window of its own.
+    var downloadFolder: FolderID? = nil
+    /// A window of its own (the Mac), rather than full screen over the
+    /// library.
+    let isWindow: Bool
+
     @Environment(\.dismiss) private var dismiss
+    /// The library the browser keeps pages and files in: a model of its own,
+    /// so the place to keep a page is asked in this window.
+    @State private var library: LibraryModel?
     @State private var page = WebPageModel()
     @State private var isSaving = false
     @State private var saveFailed = false
+    /// The last page saved, until another page is opened.
+    @State private var saved: LibraryModel.SavedWebPage?
     @FocusState private var addressFocused: Bool
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 addressBar
+                if let saved { savedLine(saved) }
                 ProgressView(value: page.isLoading ? max(page.progress, 0.05) : 0)
                     .progressViewStyle(.linear)
                     .tint(Theme.accent)
@@ -45,14 +79,16 @@ struct WebPageSheet: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if !page.downloads.isEmpty {
                     Divider()
-                    WebDownloadTray(page: page) { id in
-                        library.pendingOpen = id
-                        dismiss()
-                    }
+                    WebDownloadTray(page: page, open: presenter.map { presenter in
+                        { id in
+                            presenter.pendingOpen = id
+                            dismiss()
+                        }
+                    })
                 }
             }
             .background(Theme.libraryBackground)
-            .navigationTitle(page.title ?? L10n.webPageTitle)
+            .navigationTitle(page.title ?? WebBrowserScene.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -61,9 +97,19 @@ struct WebPageSheet: View {
                 Button(L10n.ok, role: .cancel) {}
             }
             .modifier(DownloadQuestionAlert(page: page))
+            .modifier(BrowserLibraryPresentations(library: library))
             .onChange(of: addressFocused) { _, focused in page.isEditingAddress = focused }
+            .onChange(of: page.url) { _, _ in saved = nil }
             .task {
-                page.library = library
+                await session.bootstrap()
+                if library == nil {
+                    let model = LibraryModel(session: session)
+                    if let downloadFolder { model.sidebarSelection = .folder(downloadFolder) }
+                    // The folders' names, for "Saved in “Clippings”".
+                    await model.reloadSidebar()
+                    library = model
+                    page.library = model
+                }
                 addressFocused = page.url == nil
             }
         }
@@ -73,6 +119,23 @@ struct WebPageSheet: View {
         .frame(minWidth: WebPageModel.columnWidth + 80, idealWidth: WebPageModel.columnWidth + 140,
                minHeight: 560, idealHeight: 760)
         #endif
+    }
+
+    /// Where the last page went.
+    private func savedLine(_ saved: LibraryModel.SavedWebPage) -> some View {
+        Label {
+            Text(saved.folderName.map { L10n.webPageSavedIn(saved.name, $0) } ?? L10n.webPageSavedLibrary(saved.name))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+        }
+        .font(.app(.footnote))
+        .foregroundStyle(Theme.primaryText)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.bottom, Theme.Space.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("web-saved")
     }
 
     private var addressBar: some View {
@@ -163,17 +226,19 @@ struct WebPageSheet: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        #if os(iOS)
         ToolbarItem(placement: .cancellationAction) {
-            Button(L10n.cancel) { dismiss() }
-                .accessibilityIdentifier("web-cancel")
+            Button(L10n.done) { dismiss() }
+                .accessibilityIdentifier("web-done")
         }
+        #endif
         ToolbarItem(placement: .confirmationAction) {
             Button {
                 Task { await save() }
             } label: {
                 if isSaving { ProgressView() } else { Text(L10n.webPageSave) }
             }
-            .disabled(!page.hasPage || page.isLoading || isSaving || page.failure != nil)
+            .disabled(!page.hasPage || page.isLoading || isSaving || page.failure != nil || library?.environment == nil)
             .accessibilityIdentifier("web-save")
         }
         #if os(iOS)
@@ -206,17 +271,49 @@ struct WebPageSheet: View {
             .accessibilityIdentifier("web-forward")
     }
 
-    /// Prints the page while it is on screen, then closes; the library takes
-    /// the pages once the sheet has gone (`LibraryModel.finishWebPage`).
+    /// Prints the page while it is on screen, then asks where to keep it,
+    /// in this window, and says where it went. The browser stays open.
     private func save() async {
+        guard let library else { return }
         isSaving = true
         defer { isSaving = false }
         guard let pdf = await page.printedPages() else {
             saveFailed = true
             return
         }
-        library.pendingWebPage = LibraryModel.PendingWebPage(pdf: pdf, name: page.documentName)
-        dismiss()
+        if let kept = await library.saveWebPage(pdf, name: page.documentName) { saved = kept }
+    }
+}
+
+/// The browser's own library model asks where to keep a page, and says what
+/// went wrong, in the browser's window.
+private struct BrowserLibraryPresentations: ViewModifier {
+    let library: LibraryModel?
+
+    func body(content: Content) -> some View {
+        if let library {
+            content.modifier(Presented(library: library))
+        } else {
+            content
+        }
+    }
+
+    private struct Presented: ViewModifier {
+        @Bindable var library: LibraryModel
+
+        func body(content: Content) -> some View {
+            content
+                .sheet(item: $library.importLocationRequest, onDismiss: { library.finishImportLocation() }) { _ in
+                    ImportLocationSheet(model: library)
+                }
+                .alert(library.presentedError?.title ?? "",
+                       isPresented: Binding(get: { library.presentedError != nil }, set: { if !$0 { library.presentedError = nil } }),
+                       presenting: library.presentedError) { _ in
+                    Button(L10n.ok, role: .cancel) {}
+                } message: { error in
+                    Text(error.message)
+                }
+        }
     }
 }
 

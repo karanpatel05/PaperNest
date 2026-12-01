@@ -179,7 +179,9 @@ extension WebPageModel: WKDownloadDelegate {
 /// going, Cancel while it arrives, and Open once it is in the library.
 struct WebDownloadTray: View {
     let page: WebPageModel
-    let open: (ItemID) -> Void
+    /// Opens a saved file in the library the browser was shown over; nil in
+    /// a window of its own, which has no library to show it in.
+    let open: ((ItemID) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
@@ -236,8 +238,8 @@ struct WebDownloadTray: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityLabel(L10n.webDownloadCancel)
                 .accessibilityIdentifier("web-download-cancel-\(index)")
-            case .saved(let id):
-                Button(L10n.webDownloadOpen) { open(id) }
+            case .saved(let id) where open != nil:
+                Button(L10n.webDownloadOpen) { open?(id) }
                     .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 44)

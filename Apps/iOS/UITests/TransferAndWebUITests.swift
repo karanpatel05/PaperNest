@@ -149,13 +149,13 @@ import PaperNestStore
         snap(app, "transfer")
         app.buttons["wifi-done"].tap()
 
-        // The web browser is the real one: the web page sheet.
+        // The web browser is the real one, full screen; Done comes back here.
         reveal(web, in: app)
         web.tap()
         XCTAssertTrue(app.textFields["web-address"].waitForExistence(timeout: 20), "the web browser did not open")
         XCTAssertTrue(any("web-privacy", in: app).exists)
         snap(app, "web")
-        app.buttons["web-cancel"].tap()
+        app.buttons["web-done"].tap()
         XCTAssertTrue(web.waitForExistence(timeout: 10))
 
         if isPad {

@@ -1,3 +1,40 @@
+## 2026-12-01 — Web browser in a window of its own (Claude, inventory #46, first of three commits)
+
+Owner: "Web browser should be build tab and history separate window no pop up" (the message was cut off after "and"). This commit is the window; tabs and history follow.
+
+**What it does**
+- **Mac:** the browser is a window of its own: one `Window` scene, 900 × 780 to begin with, opened from Import → Web Page… and the sidebar's Web Browser row; asked for again, it comes to the front. It asks for no window for outside events, like the library's, so a file sent from Finder still goes to the library.
+- **iPhone and iPad:** the browser fills the screen over the library, as before, so it is not a pop-up either.
+- **Saving:** the browser no longer closes. Its own `LibraryModel` asks where to keep the page in the browser's window (`LibraryModel.saveWebPage`); the browser then says where the page went ("Saved “Harbour Report” in the library.") and stays open.
+- **Downloads:** they go into the folder on show where the browser was opened over one, and to the top level in the Mac window. Open on a download is offered only over a library.
+- **Closing:** Cancel is now Done.
+- **Opening the library:** `LibrarySession.bootstrap` is single-flight, because a library window and a browser window restored together at launch both ask, and both used to pass its guard.
+- **Testing:** `-PaperNestDebugShowWebBrowser` (DEBUG) opens the browser at launch.
+
+**An iPad window, tried and dropped**
+
+On the iPad Pro 13 Simulator, an iPad browser window (a second `WindowGroup`, opened with `openWindow`):
+- took the whole screen and put the library in the "1 Hidden Window" shelf;
+- did not hand the screen back on Done;
+- came back in front at the next launch, so every test after the first found no library (7 web tests failed at "no way to the library"; a screenshot of a fresh launch showed the browser with "1 Hidden Window").
+
+The app was uninstalled from that Simulator afterwards, to clear the restored window.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `a74b629` plus this commit.
+
+| Check | Result |
+|---|---|
+| `open -a` on the dev app, launched with the library and the browser (`-PaperNestDebugShowWebBrowser`) | **Plain and sandboxed: two windows (the browser 900 × 780, the library 900 × 572) before and after a file is sent, and the file in the Inbox.** Mutation: without the browser scene's `handlesExternalEvents(matching: [])` the result was the same (a single `Window` scene is not opened for files either way); it is kept as a guard. |
+| `WebPageMacTests` (updated) | **Pass.** Saving asks where and keeps the page there, saying where it went (top level, then a new folder "Clippings"), without opening anything; Open on a saved download waits for the browser to close. |
+| Offscreen render of the Mac browser window | Looked at: the address field and the start page; the library opened from the browser window alone. The toolbar is not drawn offscreen. |
+| `./scripts/test.sh`, whole suite | **2,389 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings.** |
+| iOS `WebPageUITests` (7, updated) and `TransferAndWebUITests` sidebar test | **iPad Pro 13 (M5): 8 passed. iPhone 17 Pro: 8 passed.** Updated for the browser that stays open: saving waits for "Saved …" with the browser still there; two pages are saved one after the other in the same browser; Done replaces Cancel. Before the folder list was loaded, the iPhone download test failed with "Saved in “All Documents”" in place of "Clippings"; fixed. |
+
+**Not verified:** the Mac window in a running app by hand (its toolbar, Save, the location question over it); the browser window restored at launch alone (the library's single-flight opening is in place for it).
+
 ## 2026-12-01 — Receiving files on the Mac (Claude, inventory #11)
 
 Owner: "Yes please do that" (to building it, with the Mac Info.plist change).
