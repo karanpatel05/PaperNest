@@ -142,7 +142,17 @@ final class DocumentAudio {
 
     private func play(_ recording: Recording) async {
         stopPlaying()
-        guard recorderState == .idle, let store, let url = try? await store.audioURL(of: recording) else {
+        guard recorderState == .idle, let store else {
+            problem = L10n.recordingCannotPlay
+            return
+        }
+        if (try? await store.audioIsOnlyInICloud(recording)) == true {
+            // Made on another device and not here yet: say so, and fetch it.
+            problem = L10n.recordingInICloud
+            if let sync = session.sync { Task { await sync.download(itemID) } }
+            return
+        }
+        guard let url = try? await store.audioURL(of: recording) else {
             problem = L10n.recordingCannotPlay
             return
         }

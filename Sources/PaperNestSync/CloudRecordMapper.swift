@@ -6,8 +6,8 @@ import PaperNestCore
 /// the app already installed: once the schema is deployed to production,
 /// none of them can be renamed.
 public enum CloudSchema {
-    /// Records: folders, documents, pages, marks, signatures. Kept in step
-    /// by `CKSyncEngine`.
+    /// Records: folders, documents, pages, marks, signatures, recordings.
+    /// Kept in step by `CKSyncEngine`.
     public static let libraryZone = CKRecordZone.ID(zoneName: "PaperNestLibrary", ownerName: CKCurrentUserDefaultName)
     /// Original files, one record each holding a `CKAsset`. Deliberately a
     /// separate zone that the sync engine never fetches, so learning that a
@@ -25,6 +25,7 @@ public enum CloudSchema {
         case .page: "Page"
         case .object: "PageObject"
         case .signature: "Signature"
+        case .recording: "Recording"
         }
     }
 
@@ -45,11 +46,12 @@ public enum CloudSchema {
         case .object: ["pageID", "zKey", "kind", "payload", "modifiedAt", "assetID", "assetKind", "assetBytes", "assetName",
                        "link"]
         case .signature: ["name", "strokes", "createdAt", "kind"]
+        case .recording: ["itemID", "assetID", "name", "duration", "createdAt", "assetKind", "assetBytes", "assetName"]
         }
         return own + [SyncRecord.layoutVersionField]
     }
 
-    static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height"]
+    static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height", "duration"]
 
     /// What a person wrote or named. Stored through `encryptedValues`, so
     /// CloudKit encrypts it on the device before it leaves. (Original files

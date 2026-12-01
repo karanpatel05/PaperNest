@@ -273,8 +273,10 @@ import PaperNestCore
 
         let store = try LibraryStore(directory: dir.url)
 
-        // Later migrations add only v17's handwriting triggers.
-        #expect(try await store.testAllTriggerNames().subtracting(HandwritingSearchTests.handwritingTriggers) == before)
+        // Later migrations add only v17's handwriting triggers and v25's
+        // recording triggers.
+        #expect(try await store.testAllTriggerNames().subtracting(HandwritingSearchTests.handwritingTriggers)
+            .subtracting(RecordingTests.syncTriggers) == before)
     }
 
     /// The decision, pinned: with sync on, a bookmark queues nothing for

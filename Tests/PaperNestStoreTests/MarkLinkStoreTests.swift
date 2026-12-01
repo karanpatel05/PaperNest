@@ -238,7 +238,9 @@ import PaperNestCore
 
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        #expect(try await store.testAllTriggerNames() == triggers, "nothing rebuilt: sync's and handwriting's triggers stay")
+        // v25 adds the recordings' sync triggers and nothing else.
+        #expect(try await store.testAllTriggerNames().subtracting(RecordingTests.syncTriggers) == triggers,
+                "nothing rebuilt: sync's and handwriting's triggers stay")
         #expect(try await store.testAllIndexNames() == indexes)
         let (_, pages) = try await notebook(store)
         let a = try await stroke(store, on: pages[0].id, x: 10)

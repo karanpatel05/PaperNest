@@ -100,7 +100,7 @@ enum SyncMerge {
             for k in body { merged[k] = source[k] }
             return Resolution(merged: merged, keepLocalCopy: clash)
 
-        case .signature:
+        case .signature, .recording:
             return Resolution(merged: mergeFields(s) { _, _, r in r })
         }
     }

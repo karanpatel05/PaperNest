@@ -28,9 +28,9 @@ private func makeDocument(_ store: LibraryStore, pages: Int = 2) async throws ->
         var expected: Set<String> = [
             "sync_file_items_insert", "sync_file_items_update", "sync_pages_asset_insert", "sync_pages_asset_update",
             "sync_objects_asset_insert", "sync_assets_insert", "sync_assets_delete",
-            "sync_pages_local_delete", "sync_pages_local_restore",
+            "sync_pages_local_delete", "sync_pages_local_restore", "sync_recordings_asset_insert",
         ]
-        for table in ["folders", "items", "pages", "page_objects", "signatures"] {
+        for table in ["folders", "items", "pages", "page_objects", "signatures", "recordings"] {
             for event in ["insert", "update", "delete"] { expected.insert("sync_\(table)_\(event)") }
         }
         #expect(names.isSuperset(of: expected), "missing: \(expected.subtracting(names).sorted())")
@@ -279,6 +279,27 @@ extension LibraryStore {
         #expect(ck.encryptedValues["payload"] as String? == "{\"secret\":1}")
         #expect(ck["pageID"] as? String == "p")
         #expect(ck.recordType == "PageObject")
+    }
+
+    /// A recording: its name and its audio's name are encrypted, its length
+    /// comes back a decimal even when it is a whole number of seconds.
+    @Test func aRecordingSurvivesTheTripWithItsNamesEncrypted() throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let record = SyncRecord(key: SyncRecordKey(.recording, "r"), fields: [
+            "itemID": .string("i"), "assetID": .string(String(repeating: "b", count: 64)), "name": .string("Cours — 3"),
+            "duration": .double(754.5), "createdAt": .double(816273913.25), "assetKind": .string("file"),
+            "assetBytes": .int(1_234_567), "assetName": .string("Recording 3.m4a"), SyncRecord.layoutVersionField: .int(1),
+        ])
+        let ck = try CloudRecordMapper.cloudRecord(for: record, systemFields: nil, temporaryDirectory: scratch)
+        #expect(ck.recordType == "Recording")
+        #expect(ck["name"] == nil && ck.encryptedValues["name"] as String? == "Cours — 3")
+        #expect(ck["assetName"] == nil && ck.encryptedValues["assetName"] as String? == "Recording 3.m4a")
+        #expect(ck["itemID"] as? String == "i")
+        #expect(CloudRecordMapper.incoming(from: ck)?.record == record)
+        var whole = record
+        whole.fields["duration"] = .double(60)
+        #expect(try roundTrip(whole)?.fields["duration"] == .double(60))
     }
 
     /// Where a mark leads is content: a web address says as much as writing.

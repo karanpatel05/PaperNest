@@ -189,6 +189,7 @@ extension LibraryStore {
                OR (record_type = 'page' AND (parent_id = ?1 OR record_id IN (SELECT id FROM pages WHERE item_id = ?1)))
                OR (record_type = 'object' AND (parent_id IN (SELECT id FROM pages WHERE item_id = ?1)
                     OR record_id IN (SELECT o.id FROM page_objects o JOIN pages p ON p.id = o.page_id WHERE p.item_id = ?1)))
+               OR (record_type = 'recording' AND (parent_id = ?1 OR record_id IN (SELECT id FROM recordings WHERE item_id = ?1)))
             LIMIT 1
             """, [.text(itemID)]) { $0.int(0) }.isEmpty
     }
@@ -206,7 +207,8 @@ extension LibraryStore {
                     (SELECT record_id FROM sync_outbox WHERE record_type = 'page' AND change = 'delete' AND parent_id = ?)
                 """, [.text(key.id)])
             try db.run("DELETE FROM sync_outbox WHERE record_type = 'page' AND change = 'delete' AND parent_id = ?", [.text(key.id)])
-        case .folder, .object, .signature:
+            try db.run("DELETE FROM sync_outbox WHERE record_type = 'recording' AND change = 'delete' AND parent_id = ?", [.text(key.id)])
+        case .folder, .object, .signature, .recording:
             break
         }
     }
@@ -252,7 +254,7 @@ extension LibraryStore {
             try syncNoteConflict(.objectVersion, itemID: itemID, pageID: pageID, copyID: copyID, at: timestamp)
             if let itemID { report.affectedItems.insert(ItemID(rawValue: itemID)) }
 
-        case .folder, .item, .signature:
+        case .folder, .item, .signature, .recording:
             return
         }
         report.changed += 1
@@ -310,12 +312,14 @@ extension LibraryStore {
             OR (record_type = 'page' AND record_id IN (SELECT id FROM pages WHERE item_id = ?1))
             OR (record_type = 'object' AND record_id IN
                 (SELECT o.id FROM page_objects o JOIN pages p ON p.id = o.page_id WHERE p.item_id = ?1))
+            OR (record_type = 'recording' AND record_id IN (SELECT id FROM recordings WHERE item_id = ?1))
             """
         try db.run("DELETE FROM sync_records WHERE \(scope)", [.text(itemID)])
         if droppingOutbox {
             try db.run("""
                 DELETE FROM sync_outbox WHERE \(scope) OR (record_type = 'page' AND parent_id = ?1)
                     OR (record_type = 'object' AND parent_id IN (SELECT id FROM pages WHERE item_id = ?1))
+                    OR (record_type = 'recording' AND parent_id = ?1)
                 """, [.text(itemID)])
         }
     }
@@ -340,7 +344,7 @@ extension LibraryStore {
         let timestamp = now()
 
         switch key.type {
-        case .object, .signature:
+        case .object, .signature, .recording:
             if pending?.isSave == true {
                 // Edited here, deleted there: it goes up again as new.
                 try syncForget(key)
@@ -348,10 +352,15 @@ extension LibraryStore {
                            [.text(key.type.rawValue), .text(key.id)])
                 return
             }
-            if key.type == .object {
+            switch key.type {
+            case .object:
                 try db.run("DELETE FROM page_objects WHERE id = ?", [.text(key.id)])
                 if let page = local.string("pageID"), local.string("kind") != "comment" { touchedPages.insert(PageID(rawValue: page)) }
-            } else {
+            case .recording:
+                // Its audio stays until the launch sweep finds nothing using it.
+                try db.run("DELETE FROM recordings WHERE id = ?", [.text(key.id)])
+                if let item = local.string("itemID") { report.affectedItems.insert(ItemID(rawValue: item)) }
+            default:
                 try db.run("DELETE FROM signatures WHERE id = ?", [.text(key.id)])
             }
             try syncForget(key)
@@ -381,6 +390,7 @@ extension LibraryStore {
                 try syncEnqueueRows(.object, select: """
                     SELECT o.id AS id, o.page_id AS parent FROM page_objects o JOIN pages p ON p.id = o.page_id WHERE p.item_id = ?
                     """, [.text(key.id)])
+                try syncEnqueueRows(.recording, select: "SELECT id, item_id AS parent FROM recordings WHERE item_id = ?", [.text(key.id)])
             } else {
                 // Live here, deleted for good elsewhere. It goes to Recently
                 // Deleted on this device, whole, and restoring it sends it

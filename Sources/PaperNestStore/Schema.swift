@@ -480,5 +480,10 @@ enum Schema {
             PRIMARY KEY (item_id, id)
         ) WITHOUT ROWID;
         """),
+        // Recordings join sync (`SyncSchema.recordingTriggerSQL`): their own
+        // record type, the item their parent, the audio uploaded as an
+        // original. Triggers, and the recordings already kept queued if sync
+        // is on; no table is rebuilt.
+        Migration(version: 25, sql: SyncSchema.recordingTriggerSQL + SyncSchema.queueRecordingsKeptBeforeSyncSQL),
     ]
 }

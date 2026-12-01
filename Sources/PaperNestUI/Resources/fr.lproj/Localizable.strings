@@ -1971,3 +1971,6 @@
 "archive.size.original" = "Originale";
 "archive.size.rule" = "Une taille plus petite réencode les pages numérisées sans texte et les images, quand cela les réduit ; les pages avec du texte le gardent, et les autres fichiers sont ajoutés tels quels. Rien n’est modifié dans votre bibliothèque.";
 "archive.size.nogain" = "Cette sélection ne peut pas être réduite à cette taille. L’archive n’est pas plus petite que l’originale.";
+
+/* Recording sync */
+"recording.inICloud" = "Cet enregistrement n’a pas encore été téléchargé depuis iCloud. Réessayez dans un instant.";

@@ -174,10 +174,33 @@ enum SyncSchema {
         \(triggerSQL)
         """
 
+    /// Schema v25: a recording's row is its own record, its item its parent,
+    /// and its audio an original like any other (`Recordings.swift`).
+    static let recordingTriggerSQL = """
+
+        \(triggers("recording", table: "recordings", parent: "ROW.item_id"))
+        CREATE TRIGGER sync_recordings_asset_insert AFTER INSERT ON recordings WHEN \(active) BEGIN
+        \(recheck(asset: "NEW.asset_id"))
+        END;
+        """
+
+    /// Schema v25, once: recordings kept under v24 in a library already
+    /// syncing were seen by no trigger, and the full reconcile runs only when
+    /// sync is turned on or reset, so they are queued here. With sync off
+    /// nothing is queued; turning it on reconciles them like everything else.
+    /// (Their audio went up under v24 with every other original.)
+    static let queueRecordingsKeptBeforeSyncSQL = """
+        UPDATE sync_control SET seq = seq + 1 WHERE enabled = 1;
+        INSERT OR REPLACE INTO sync_outbox (record_type, record_id, change, parent_id, seq, queued_at)
+            SELECT 'recording', id, 'save', item_id, (SELECT seq FROM sync_control), \(now)
+            FROM recordings WHERE (SELECT enabled = 1 FROM sync_control);
+        """
+
     /// Every trigger, on its own. SQLite drops a table's triggers with the
     /// table, so **a later migration that rebuilds `folders`, `items`,
     /// `pages`, `page_objects`, `signatures`, `file_items` or `assets` must
-    /// run this again** (after `DROP TRIGGER IF EXISTS` for each name).
+    /// run this again** (after `DROP TRIGGER IF EXISTS` for each name), and
+    /// one that rebuilds `recordings` must run `recordingTriggerSQL` again.
     /// `SyncSchemaTests` fails if any is missing from the latest schema.
     static let triggerSQL = """
 

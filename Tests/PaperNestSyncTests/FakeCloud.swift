@@ -447,7 +447,8 @@ extension LibraryStore {
     func testSyncDump() throws -> [String] {
         var lines: [String] = []
         let tables: [(SyncRecordType, String)] = [(.folder, "folders"), (.item, "items"), (.page, "pages"),
-                                                  (.object, "page_objects"), (.signature, "signatures")]
+                                                  (.object, "page_objects"), (.signature, "signatures"),
+                                                  (.recording, "recordings")]
         for (type, table) in tables {
             for id in try db.query("SELECT id FROM \(table) ORDER BY id", map: { $0.text(0) }) {
                 guard let record = try syncSnapshot(SyncRecordKey(type, id)) else { continue }

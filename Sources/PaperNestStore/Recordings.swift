@@ -32,9 +32,11 @@ public struct Recording: Identifiable, Hashable, Sendable {
 /// (`assetsKeptAside`). Deleting a recording, or its item for good, lets the
 /// file go with the rows.
 ///
-/// **Not synced yet:** no trigger queues a row, so a recording made on the
-/// iPad is not on the Mac (`docs/ARCHITECTURE.md`, "Sync"). **Recording is not
-/// editing a page:** the item's dates do not move.
+/// **Synced** (schema v25): a recording is a record of its item and its audio
+/// goes up with the other originals first (`docs/ARCHITECTURE.md`, "Sync").
+/// On another device it is listed at once and its audio downloads with the
+/// document (`audioIsOnlyInICloud` until then). **Recording is not editing a
+/// page:** the item's dates do not move.
 extension LibraryStore {
     /// The item's recordings, oldest first.
     public func recordings(of itemID: ItemID) throws -> [Recording] {
@@ -86,6 +88,12 @@ extension LibraryStore {
     /// Where the recording's audio is on disk, to play.
     public func audioURL(of recording: Recording) throws -> URL {
         try originalURL(for: recording.assetID)
+    }
+
+    /// Whether the recording was made on another device and its audio has not
+    /// downloaded here yet.
+    public func audioIsOnlyInICloud(_ recording: Recording) throws -> Bool {
+        try assetRecord(recording.assetID)?.availability == .remoteOnly
     }
 
     /// The audio every recording names: never swept.

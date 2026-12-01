@@ -128,6 +128,23 @@ extension LibraryStore {
                 Self.put(&f, "link", text: s, 9)
                 return f
             }.first
+        case .recording:
+            fields = try db.query("""
+                SELECT r.item_id, r.asset_id, r.name, r.duration, r.created_at, a.kind, a.byte_count, a.original_filename
+                FROM recordings r LEFT JOIN assets a ON a.id = r.asset_id
+                WHERE r.id = ?
+                """, [.text(key.id)]) { s in
+                var f: SyncFields = [:]
+                Self.put(&f, "itemID", text: s, 0)
+                Self.put(&f, "assetID", text: s, 1)
+                Self.put(&f, "name", text: s, 2)
+                Self.put(&f, "duration", double: s, 3)
+                Self.put(&f, "createdAt", double: s, 4)
+                Self.put(&f, "assetKind", text: s, 5)
+                Self.put(&f, "assetBytes", int: s, 6)
+                Self.put(&f, "assetName", text: s, 7)
+                return f
+            }.first
         case .signature:
             fields = try db.query("SELECT name, strokes_json, created_at, kind FROM signatures WHERE id = ?", [.text(key.id)]) { s in
                 var f: SyncFields = [:]
@@ -147,7 +164,7 @@ extension LibraryStore {
     static func syncAssetReference(_ record: SyncRecord) -> AssetID? {
         let name: String? = switch record.key.type {
         case .item: record.string("fileAssetID")
-        case .page, .object: record.string("assetID")
+        case .page, .object, .recording: record.string("assetID")
         case .folder, .signature: nil
         }
         return name.map(AssetID.init(sha256:))
@@ -354,6 +371,23 @@ extension LibraryStore {
             // A private comment never moved the page's revision when it was
             // written here, and does not when it arrives from elsewhere.
             return SyncWriteEffect(itemID: item, touchedPage: kind == "comment" ? nil : PageID(rawValue: pageID))
+
+        case .recording:
+            try Self.require(record, "itemID", "assetID", "name", "duration", "createdAt")
+            guard let itemID = record.string("itemID"), try rowExists("items", itemID) else { throw SyncWriteRefusal.missingParent }
+            guard let asset = record.string("assetID").map(AssetID.init(sha256:)),
+                  let duration = record.double("duration"), duration.isFinite, duration >= 0 else {
+                throw SyncWriteRefusal.notUnderstood("recording")
+            }
+            // The audio may not be here yet: the row says so, and the
+            // download of what is only in iCloud fetches it.
+            try ensureAssetRow(asset, record: record, fallbackKind: .file, bytes: nil)
+            try db.run("""
+                INSERT INTO recordings (item_id, id, asset_id, name, duration, created_at) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(item_id, id) DO UPDATE SET asset_id = excluded.asset_id, name = excluded.name,
+                    duration = excluded.duration, created_at = excluded.created_at
+                """, [.text(itemID), .text(id), .text(asset.sha256), v("name"), .double(duration), v("createdAt")])
+            return SyncWriteEffect(itemID: ItemID(rawValue: itemID))
 
         case .signature:
             try Self.require(record, "name", "strokes", "createdAt")

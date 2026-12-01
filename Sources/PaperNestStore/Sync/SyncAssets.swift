@@ -99,13 +99,14 @@ extension LibraryStore {
         return try ids.compactMap { try assetRecord($0) }.filter { $0.availability == .remoteOnly }.prefix(limit).map { $0 }
     }
 
-    /// Every original a document uses: its pages, a file item's bytes, and
-    /// pictures placed on its pages. Deleted pages count — they can still be
-    /// restored.
+    /// Every original a document uses: its pages, a file item's bytes,
+    /// pictures placed on its pages, and its recordings' audio. Deleted pages
+    /// count — they can still be restored.
     func syncAssetIDs(of item: ItemID) throws -> [AssetID] {
         var ids = Set(try db.query("""
             SELECT asset_id FROM pages WHERE item_id = ?1 AND asset_id IS NOT NULL
             UNION SELECT asset_id FROM file_items WHERE item_id = ?1
+            UNION SELECT asset_id FROM recordings WHERE item_id = ?1
             UNION SELECT json_extract(o.payload_json, '$.image._0.assetID') FROM page_objects o
                   JOIN pages p ON p.id = o.page_id WHERE p.item_id = ?1 AND o.kind = 'image'
             """, [.text(item.rawValue)]) { $0.optionalText(0) }.compactMap { $0 })
@@ -181,11 +182,14 @@ extension LibraryStore {
         try syncAssetIDs(of: item).allSatisfy { try assetRecord($0)?.availability == .local }
     }
 
-    /// Documents with at least one original that is only in iCloud.
+    /// Documents with at least one original that is only in iCloud: a page,
+    /// a file item's bytes, or a recording's audio. Opening one downloads it
+    /// (`downloadIfNeeded`), so a recording made elsewhere comes with it.
     public func syncCloudOnlyItems() throws -> Set<ItemID> {
         Set(try db.query("""
             SELECT p.item_id FROM pages p JOIN assets a ON a.id = p.asset_id WHERE a.availability = 'remoteOnly'
             UNION SELECT f.item_id FROM file_items f JOIN assets a ON a.id = f.asset_id WHERE a.availability = 'remoteOnly'
+            UNION SELECT r.item_id FROM recordings r JOIN assets a ON a.id = r.asset_id WHERE a.availability = 'remoteOnly'
             """) { ItemID(rawValue: $0.text(0)) })
     }
 }

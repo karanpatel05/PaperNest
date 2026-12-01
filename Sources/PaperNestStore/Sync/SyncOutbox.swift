@@ -122,6 +122,7 @@ extension LibraryStore {
         let tables: [(SyncRecordType, String, String)] = [
             (.folder, "folders", "parent_id"), (.item, "items", "NULL"), (.page, "pages", "item_id"),
             (.object, "page_objects", "page_id"), (.signature, "signatures", "NULL"),
+            (.recording, "recordings", "item_id"),
         ]
         for (type, table, parent) in tables {
             let unknown = """
@@ -177,7 +178,7 @@ extension LibraryStore {
     /// A record never confirmed by the server is being queued, so everything
     /// under it has to go as well. This is what makes "restore" work for a
     /// document another device deleted for good: the item is saved again, and
-    /// its pages and their marks follow.
+    /// its pages, their marks and its recordings follow.
     private func syncQueueUnconfirmedChildren() throws {
         let unknown = { (type: String) in
             """
@@ -198,6 +199,10 @@ extension LibraryStore {
         let objects = "SELECT c.id AS id, c.page_id AS parent FROM page_objects c WHERE \(orphanParent("page", "page_id")) AND \(unknown("object"))"
         if try !db.query("SELECT 1 FROM (\(objects)) LIMIT 1", map: { $0.int(0) }).isEmpty {
             try syncEnqueueRows(.object, select: objects)
+        }
+        let recordings = "SELECT c.id AS id, c.item_id AS parent FROM recordings c WHERE \(orphanParent("item", "item_id")) AND \(unknown("recording"))"
+        if try !db.query("SELECT 1 FROM (\(recordings)) LIMIT 1", map: { $0.int(0) }).isEmpty {
+            try syncEnqueueRows(.recording, select: recordings)
         }
     }
 

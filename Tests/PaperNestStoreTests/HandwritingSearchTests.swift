@@ -202,7 +202,8 @@ import PaperNestCore
     }
 
     /// A library from v16 opens at v17: its ink is read for the first time,
-    /// and v17 adds exactly the three handwriting triggers to the ones it had.
+    /// and v17 adds exactly the three handwriting triggers to the ones it had
+    /// (and v25 the recordings' sync triggers).
     @Test func aLibraryFromSchemaSixteenOpensAndItsInkIsRead() async throws {
         let dir = TempDirectory()
         let raw = try SQLiteDatabase(path: dir.url.appendingPathComponent(LibraryStore.databaseFilename).path)
@@ -215,7 +216,7 @@ import PaperNestCore
         #expect(try await store.schemaVersion() == Schema.latestVersion)
         let after = try await store.testAllTriggerNames()
         #expect(before.isSubset(of: after), "every earlier trigger, sync's included, is still there")
-        #expect(after.subtracting(before) == Self.handwritingTriggers)
+        #expect(after.subtracting(before) == Self.handwritingTriggers.union(RecordingTests.syncTriggers))
         let (_, page) = try await notebook(store)
         try await store.saveObject(stroke(on: page, "T"))
         #expect(try await store.pagesNeedingHandwriting(engineVersion: Self.engine).map(\.page.id) == [page.id])

@@ -5,6 +5,11 @@ import PaperNestCore
 
 /// Audio recorded in a notebook or document: schema v24 and its calls.
 @Suite struct RecordingTests {
+    /// The triggers v25 adds so recordings sync. Tests of older migrations
+    /// that pin a library's triggers allow for exactly these.
+    static let syncTriggers: Set<String> = ["sync_recordings_insert", "sync_recordings_update", "sync_recordings_delete",
+                                            "sync_recordings_asset_insert"]
+
     private func notebook(_ store: LibraryStore, name: String = "Lectures") async throws -> LibraryItem {
         try await store.createItem(kind: .notebook, name: name,
                                    pages: [.init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))],
@@ -118,16 +123,59 @@ import PaperNestCore
 
     /// Not synced yet, pinned: with sync on, recording and deleting queue
     /// nothing for iCloud.
-    @Test func recordingsAreNotSentToICloudYet() async throws {
+    @Test func aRecordingIsQueuedForICloudAfterItsAudio() async throws {
         let dir = TempDirectory()
         let store = try LibraryStore(directory: dir.url)
         try await store.syncSetEnabled(true)
         let item = try await notebook(store)
         let queued = try await store.testQueuedForSync()
         let recording = try await store.addRecording(audio(), duration: 2, named: "Recording 1", to: item.id)
-        #expect(try await store.testQueuedForSync() == queued, "keeping a recording queued something")
+        let added = try await store.testQueuedForSync().filter { !queued.contains($0) }
+        #expect(added.count == 1 && added.first?.hasPrefix("recording \(recording.id.rawValue) save ") == true, "\(added)")
+        #expect(try await store.syncAssetBlocksSending(recording.assetID), "its audio goes up before it")
+        #expect(try await !store.audioIsOnlyInICloud(recording), "made here, so its audio is here")
+        // Never sent: deleting it only takes it off the queue.
         try await store.deleteRecording(recording.id, of: item.id)
         #expect(try await store.testQueuedForSync() == queued)
+    }
+
+    /// A library as v24 left it: recordings kept, no trigger watching them,
+    /// none queued. `syncOn` says whether it was already syncing.
+    private func libraryFromV24(at url: URL, syncOn: Bool) async throws -> Recording {
+        let recording: Recording
+        do {
+            let store = try LibraryStore(directory: url)
+            if syncOn { try await store.syncSetEnabled(true) }
+            let item = try await notebook(store)
+            recording = try await store.addRecording(audio(), duration: 2, named: "Recording 1", to: item.id)
+        }
+        let raw = try SQLiteDatabase(path: url.appendingPathComponent(LibraryStore.databaseFilename).path)
+        for name in Self.syncTriggers { try raw.execute("DROP TRIGGER \(name)") }
+        try raw.execute("DELETE FROM sync_outbox WHERE record_type = 'recording'")
+        try raw.setUserVersion(24)
+        raw.close()
+        return recording
+    }
+
+    /// Already syncing when v25 arrives: no trigger saw its recordings and the
+    /// full reconcile only runs when sync is turned on, so v25 queues them.
+    @Test func recordingsKeptUnderV24AreQueuedWhenSyncWasOn() async throws {
+        let dir = TempDirectory()
+        let recording = try await libraryFromV24(at: dir.url, syncOn: true)
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
+        let queued = try await store.testQueuedForSync().filter { $0.hasPrefix("recording ") }
+        #expect(queued.count == 1 && queued.first?.hasPrefix("recording \(recording.id.rawValue) save ") == true, "\(queued)")
+    }
+
+    /// Not syncing: v25 queues nothing, and turning sync on queues them.
+    @Test func recordingsKeptUnderV24WaitForSyncToBeTurnedOn() async throws {
+        let dir = TempDirectory()
+        let recording = try await libraryFromV24(at: dir.url, syncOn: false)
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.testQueuedForSync().isEmpty)
+        try await store.syncSetEnabled(true)
+        #expect(try await store.testQueuedForSync().contains { $0.hasPrefix("recording \(recording.id.rawValue) save ") })
     }
 
     @Test func aNewLibraryHasTheTable() throws {

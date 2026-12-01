@@ -1971,3 +1971,6 @@
 "archive.size.original" = "Original";
 "archive.size.rule" = "A smaller size re-encodes scanned pages without text, and pictures, where that makes them smaller; pages with text keep it, and other files go in as they are. Nothing in your library is changed.";
 "archive.size.nogain" = "This selection cannot be made smaller at this size. The archive is no smaller than the original.";
+
+/* Recording sync */
+"recording.inICloud" = "This recording hasn’t downloaded from iCloud yet. Try again in a moment.";

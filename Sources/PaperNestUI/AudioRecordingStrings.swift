@@ -23,6 +23,8 @@ extension L10n {
     static var recordingMicrophoneDenied: String { tr("recording.microphoneDenied") }
     static var recordingFailed: String { tr("recording.failed") }
     static var recordingCannotPlay: String { tr("recording.cannotPlay") }
+    /// Its block is "Recording sync".
+    static var recordingInICloud: String { tr("recording.inICloud") }
     // Playing with the notes: the block marked "Recording replay".
     static var replayWithNotes: String { tr("replay.withNotes") }
     static var replayInkLabel: String { tr("replay.ink") }
