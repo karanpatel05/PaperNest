@@ -59,6 +59,7 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 ### Current claims
 
 **Claude released — Find & Redact (Acrobat's Find Text & Redact; inventory #26's redacting across pages; owner: "Go-ahead", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Document Tools → Find & Redact (Pro): a word, phrase, email addresses or phone numbers found on every page; pages chosen and previewed as written; redacted page by page with the one-page engine after one more question. Warns before applying when a page not chosen keeps the shared original. Details: TEST_MATRIX "Find & Redact".
+- **For whoever owns `RedactUITests.swift` (not changed here):** `testKeepingOverlappingMarksShowsWarningInFrenchAndSpanish` fails on iPhone 17 (the marks warning does not appear after the switch, line 232) on `a5b8bfd` alone as well as with Find & Redact.
 
 **Claude released — Document Properties (Acrobat Reader's File → Properties; owner: "Work with adobe reader Features", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: read-only, nothing stored.** Title menu → Properties…: the document's pages, page size, size in the library and dates; each original PDF's title, author, subject, keywords, application, producer, dates, version and security. Details: TEST_MATRIX "Document Properties".
 
