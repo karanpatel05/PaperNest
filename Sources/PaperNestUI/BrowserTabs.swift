@@ -25,6 +25,10 @@ import WebKit
     @ObservationIgnored var library: LibraryModel? {
         didSet { for page in pages { page.library = library } }
     }
+    /// Where every tab's loaded pages are recorded.
+    @ObservationIgnored var history: BrowserHistory? {
+        didSet { for page in pages { page.history = history } }
+    }
 
     init() {
         selectedID = UUID()
@@ -79,6 +83,7 @@ import WebKit
     private func makeTab(_ configuration: WKWebViewConfiguration? = nil) -> WebPageModel {
         let tab = WebPageModel(configuration: configuration, dataStore: dataStore)
         tab.library = library
+        tab.history = history
         tab.openInNewTab = { [weak self] configuration in
             self?.newTab(configuration: configuration).webView
         }

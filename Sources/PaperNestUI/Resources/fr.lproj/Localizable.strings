@@ -1726,7 +1726,7 @@
 "webPage.title" = "Page web";
 "webPage.address" = "Adresse web";
 "webPage.start" = "Saisissez une adresse web";
-"webPage.privacy" = "Les pages s’ouvrent en privé : les cookies et les données des sites ne sont pas conservés, et rien de ce que vous saisissez n’est envoyé à un moteur de recherche.";
+"webPage.privacy" = "Les pages s’ouvrent en privé : les cookies et les données des sites ne sont pas conservés, et rien de ce que vous saisissez n’est envoyé à un moteur de recherche. Les pages consultées figurent dans l’historique, sur cet appareil seulement, jusqu’à ce que vous l’effaciez.";
 "webPage.notAnAddress" = "Ce n’est pas une adresse web.";
 "webPage.save" = "Enregistrer en PDF";
 "webPage.saveFailed" = "Impossible d’enregistrer la page en PDF.";
@@ -1983,3 +1983,13 @@
 "webTab.new" = "Nouvel onglet";
 "webTab.untitled" = "Nouvel onglet";
 "webTab.close" = "Fermer %@";
+
+/* Web browser history */
+"webHistory.title" = "Historique";
+"webHistory.empty" = "Les pages ouvertes s’affichent ici, sur cet appareil seulement.";
+"webHistory.clear" = "Effacer l’historique";
+"webHistory.clearAsk" = "Effacer l’historique ?";
+"webHistory.clearMessage" = "Toutes les pages de l’historique de cet appareil sont supprimées. Les onglets ouverts restent tels quels.";
+"webHistory.remove" = "Supprimer";
+"webHistory.today" = "Aujourd’hui";
+"webHistory.yesterday" = "Hier";

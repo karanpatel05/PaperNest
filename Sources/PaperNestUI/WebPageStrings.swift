@@ -33,6 +33,15 @@ extension L10n {
     static var webTabNew: String { tr("webTab.new") }
     static var webTabUntitled: String { tr("webTab.untitled") }
     static func webTabClose(_ title: String) -> String { tr("webTab.close", title) }
+    // History.
+    static var webHistoryTitle: String { tr("webHistory.title") }
+    static var webHistoryEmpty: String { tr("webHistory.empty") }
+    static var webHistoryClear: String { tr("webHistory.clear") }
+    static var webHistoryClearAsk: String { tr("webHistory.clearAsk") }
+    static var webHistoryClearMessage: String { tr("webHistory.clearMessage") }
+    static var webHistoryRemove: String { tr("webHistory.remove") }
+    static var webHistoryToday: String { tr("webHistory.today") }
+    static var webHistoryYesterday: String { tr("webHistory.yesterday") }
 
     // Web downloads: the block marked "Web downloads".
     static func webDownloadAsk(_ name: String) -> String { tr("webDownload.ask", name) }

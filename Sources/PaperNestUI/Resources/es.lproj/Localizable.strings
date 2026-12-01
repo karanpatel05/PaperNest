@@ -1726,7 +1726,7 @@
 "webPage.title" = "Página web";
 "webPage.address" = "Dirección web";
 "webPage.start" = "Escribe una dirección web";
-"webPage.privacy" = "Las páginas se abren en privado: no se guardan las cookies ni los datos de los sitios, y nada de lo que escribes se envía a un buscador.";
+"webPage.privacy" = "Las páginas se abren en privado: no se guardan las cookies ni los datos de los sitios, y nada de lo que escribes se envía a un buscador. Las páginas que visitas aparecen en el historial, solo en este dispositivo, hasta que lo borres.";
 "webPage.notAnAddress" = "Eso no es una dirección web.";
 "webPage.save" = "Guardar como PDF";
 "webPage.saveFailed" = "No se ha podido guardar la página como PDF.";
@@ -1983,3 +1983,13 @@
 "webTab.new" = "Nueva pestaña";
 "webTab.untitled" = "Nueva pestaña";
 "webTab.close" = "Cerrar %@";
+
+/* Web browser history */
+"webHistory.title" = "Historial";
+"webHistory.empty" = "Las páginas que abres aparecen aquí, solo en este dispositivo.";
+"webHistory.clear" = "Borrar historial";
+"webHistory.clearAsk" = "¿Borrar el historial?";
+"webHistory.clearMessage" = "Se eliminan todas las páginas del historial de este dispositivo. Las pestañas abiertas se quedan como están.";
+"webHistory.remove" = "Eliminar";
+"webHistory.today" = "Hoy";
+"webHistory.yesterday" = "Ayer";

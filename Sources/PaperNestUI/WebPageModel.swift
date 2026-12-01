@@ -191,7 +191,15 @@ import AppKit
         // The field follows the page, except while something is being typed;
         // never to a blank page WebKit put in place of one it refused.
         if let url, WebAddress.isWebPage(url), !isEditingAddress { address = url.absoluteString }
+        // A title that comes after the page has loaded: the page recorded,
+        // until another commits (`url` moves as soon as one is asked for).
+        if let recordedURL { history?.retitle(recordedURL, title: title) }
     }
+
+    /// Where loaded pages are recorded (`BrowserHistory`); nil records none.
+    @ObservationIgnored var history: BrowserHistory?
+    /// The page last recorded, while it is still the one on show.
+    @ObservationIgnored private var recordedURL: URL?
 
     /// Set by the sheet while its address field has focus.
     @ObservationIgnored var isEditingAddress = false
@@ -224,6 +232,8 @@ import AppKit
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // Another page is on show now: a title from here on is not the last one's.
+        recordedURL = nil
         hasPage = false
     }
 
@@ -236,6 +246,8 @@ import AppKit
             return
         }
         hasPage = true
+        history?.record(url, title: title)
+        recordedURL = url
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {

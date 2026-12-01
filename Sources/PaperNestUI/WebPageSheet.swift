@@ -52,6 +52,8 @@ struct WebBrowserView: View {
     private var page: WebPageModel { tabs.selected }
     @State private var isSaving = false
     @State private var saveFailed = false
+    /// History in place of the page.
+    @State private var showsHistory = false
     /// The last page saved, until another page is opened.
     @State private var saved: LibraryModel.SavedWebPage?
     @FocusState private var addressFocused: Bool
@@ -59,7 +61,14 @@ struct WebBrowserView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                BrowserTabStrip(tabs: tabs)
+                BrowserTabStrip(tabs: tabs) {
+                    // Up here on iPhone and iPad: the keyboard, up on an
+                    // empty tab, covers the bottom bar, and that is when a
+                    // page from History is most wanted.
+                    #if os(iOS)
+                    historyButton
+                    #endif
+                }
                 addressBar
                 if let saved { savedLine(saved) }
                 ProgressView(value: page.isLoading ? max(page.progress, 0.05) : 0)
@@ -78,6 +87,13 @@ struct WebBrowserView: View {
                         .accessibilityIdentifier("web-page")
                     if page.url == nil, page.failure == nil { start }
                     if let failure = page.failure { message(for: failure) }
+                    if showsHistory {
+                        BrowserHistoryView(history: .shared) { url in
+                            page.address = url.absoluteString
+                            page.go()
+                            showsHistory = false
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if tabs.pages.contains(where: { !$0.downloads.isEmpty }) {
@@ -106,6 +122,7 @@ struct WebBrowserView: View {
             .onChange(of: page.url) { _, _ in saved = nil }
             .onChange(of: tabs.selectedID) { _, _ in
                 saved = nil
+                showsHistory = false
                 // An empty tab made with New Tab is for typing an address; a
                 // tab a link opened is already loading.
                 addressFocused = page.url == nil && !page.openedByPage
@@ -119,6 +136,7 @@ struct WebBrowserView: View {
                     await model.reloadSidebar()
                     library = model
                     tabs.library = model
+                    tabs.history = .shared
                 }
                 addressFocused = page.url == nil
             }
@@ -262,8 +280,30 @@ struct WebBrowserView: View {
         ToolbarItemGroup(placement: .navigation) {
             backButton
             forwardButton
+            historyButton
         }
         #endif
+    }
+
+    /// History in place of the page, and back: in the Mac's toolbar, and in
+    /// the tab strip on iPhone and iPad.
+    private var historyButton: some View {
+        Button { showsHistory.toggle() } label: {
+            Image(systemName: showsHistory ? "clock.fill" : "clock")
+                #if os(iOS)
+                .font(.app(.body).weight(.semibold))
+                .frame(width: 44, height: 36)
+                .contentShape(Rectangle())
+                #endif
+        }
+        #if os(iOS)
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.accent)
+        #endif
+        .accessibilityLabel(L10n.webHistoryTitle)
+        .accessibilityAddTraits(showsHistory ? .isSelected : [])
+        .help(L10n.webHistoryTitle)
+        .accessibilityIdentifier("web-history-button")
     }
 
     private var backButton: some View {
@@ -330,8 +370,10 @@ private struct BrowserLibraryPresentations: ViewModifier {
 
 /// The window's tabs: each one's page title (or address), a close button,
 /// and New Tab (⌘T) at the end. Scrolls sideways when there are many.
-private struct BrowserTabStrip: View {
+private struct BrowserTabStrip<Accessory: View>: View {
     let tabs: BrowserTabs
+    /// Shown before New Tab.
+    @ViewBuilder var accessory: Accessory
 
     var body: some View {
         HStack(spacing: Theme.Space.xs) {
@@ -346,6 +388,7 @@ private struct BrowserTabStrip: View {
                 }
                 .onChange(of: tabs.selectedID) { _, id in withAnimation { reader.scrollTo(id) } }
             }
+            accessory
             Button { tabs.newTab() } label: {
                 Image(systemName: "plus").font(.app(.body).weight(.semibold))
                     .frame(width: 44, height: 36)

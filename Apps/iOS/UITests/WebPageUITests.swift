@@ -349,6 +349,57 @@ import PaperNestStore
         close(app)
     }
 
+    /// History, in place of the page: pages opened are listed newest first;
+    /// one opens again in the tab on show; they are still listed after a
+    /// relaunch (kept on this device, beside this test's library); Clear
+    /// History, asked first, empties it.
+    func testHistoryListsPagesAndClears() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        var app = launch(library)
+        openWebPage(in: app)
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+        type("\(base)/second", in: app)
+        waitForPage("Second Page", in: app)
+
+        app.buttons["web-history-button"].tap()
+        let newest = app.buttons["web-history-0"]
+        XCTAssertTrue(newest.waitForExistence(timeout: 5), "History lists nothing")
+        XCTAssertTrue(newest.label.contains("Second Page"), "newest is not the last page: \(newest.label)")
+        XCTAssertTrue(app.buttons["web-history-1"].label.contains("Harbour Report"))
+        snap(app, "history")
+        app.buttons["web-history-1"].tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertFalse(any("web-history", in: app).exists, "History stayed over the page it opened")
+
+        app.terminate()
+        app = launch(library)
+        defer { app.terminate() }
+        openWebPage(in: app)
+        // On the start page, with the keyboard up for the address: the
+        // button must not be under it (it once was, in the bottom bar).
+        app.buttons["web-history-button"].tap()
+        XCTAssertTrue(any("web-history", in: app).waitForExistence(timeout: 5),
+                      "History did not open from the start page, with the keyboard up")
+        XCTAssertTrue(app.buttons["web-history-0"].waitForExistence(timeout: 5), "History did not survive a relaunch")
+        XCTAssertTrue(app.buttons["web-history-0"].label.contains("Harbour Report"),
+                      "the page opened again is not the newest: \(app.buttons["web-history-0"].label)")
+        app.buttons["web-history-clear"].tap()
+        // The dialog's button is listed twice, one inside the other, in the
+        // same place.
+        var confirm = app.buttons["web-history-clear-confirm"].firstMatch
+        if !confirm.waitForExistence(timeout: 3) {
+            confirm = app.buttons.matching(NSPredicate(format: "label == %@", "Clear History")).element(boundBy: 1)
+        }
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Clear History did not ask first")
+        confirm.tap()
+        XCTAssertTrue(any("web-history-empty", in: app).waitForExistence(timeout: 5), "History was not emptied")
+        snap(app, "history-cleared")
+        close(app)
+    }
+
     func testWhatCannotBeOpenedIsSaid() async throws {
         continueAfterFailure = false
         let (_, base) = try await serve()

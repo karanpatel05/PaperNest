@@ -1,3 +1,28 @@
+## 2026-12-01 — Web browser history (Claude, inventory #46, third of three commits)
+
+Owner: "Web browser should be build tab and history separate window no pop up" (cut off after "and").
+
+**What it does**
+- **Where it shows:** the clock button shows History in place of the page, not in a pop-up. On iPhone and iPad it sits in the tab strip beside New Tab, where the keyboard (up on an empty tab) does not cover it; on the Mac it is in the toolbar beside Back and Forward. Pages are listed by day (Today, Yesterday, then dates), newest first.
+- **What you can do:** a tap opens a page again in the tab on show and hides History. Swipe or the context menu removes one; Clear History, asked first, removes them all.
+- **What is recorded:** a page once it has loaded, from any tab. Web pages only, never a failed load. Visiting the page at the top again updates its time and title instead of adding it twice. A title that arrives after loading goes to the visit recorded for it, until another page commits. At most 1,000 visits.
+- **Where it is kept:** a JSON file in Application Support/PaperNest. It is device state, not library data: not in the library's database, not synced, not in PaperNest's backups. Clear History deletes the file. A DEBUG run on a throwaway library (`-PaperNestLibraryPath`) keeps it beside that library, and tests use a temporary file.
+- **Privacy line:** the start page now says the pages visited are listed in History, on this device only, until it is cleared (en/fr/es).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `5009bca` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `BrowserHistoryTests` (6, Mac; two with real WebKit and a server on this Mac) | **Pass, three runs in a row** (with `BrowserTabsTests`: 10 tests in 2 suites). Covered: newest first; a repeat of the top page updates it; a page visited again after another is listed again; nothing but web pages; a late title goes to that page's newest visit; at most 1,000; survives a relaunch, Remove, and Clear deletes the file. No test, and no run on a throwaway library, uses a real History. Tabs record their loads with titles but not a failed load, and a second tab records into the same History. A title that comes while a page is still arriving (sent in five pieces 0.6 s apart) is not given to the page before. |
+| **Mutations** (each restored) | Six, each caught by a failing test: History in Application Support under tests; no folding of a repeat at the top; a late title only for the top entry; Clear leaving the file; tabs not given the History; the recorded page kept past the next commit. The last one **passed at first**, because the test's pages loaded before their titles came; the slow-page test was added for it. |
+| `./scripts/test.sh`, whole suite | **2,399 tests, 0 warnings.** The only failure was `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud` (line 87), another session's test, in both full runs of this slice. `RecordingSyncTests` passed alone right after. |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings** (with the button in its final place). |
+| iOS `WebPageUITests` (9, one new: `testHistoryListsPagesAndClears`) and the `TransferAndWebUITests` sidebar test, iPad Pro 13 (M5) and iPhone 17 Pro | **All passed on each in the final run** (iPad 10, iPhone 9). **The new test:** two pages are listed newest first; tapping the older one opens it again and hides History; after a relaunch History opens from the start page with the keyboard up and lists the page opened again first; Clear History asks, then the list is empty. **Found on the way:** the first run failed after the relaunch on both devices. The screen recording showed the cause: on the start page the keyboard covers the bottom bar, and the History button was in it, so the tap landed on the keyboard. The button moved to the tab strip beside New Tab, and the test now checks History opens with the keyboard up. Next, the confirmation's button was listed twice, one inside the other, so the test takes the first. `testWhatCannotBeOpenedIsSaid` passed in every run but took about 580 s twice, each time after a failed test had restarted the runner; about 40 s otherwise, as before this slice. |
+
+**Not verified:** History in the Mac window by hand (the clock button, the context menu's Remove); the swipe to remove one page on iOS (only Clear History is driven); a History of 1,000 pages on screen.
+
 ## 2026-12-01 — Web browser tabs (Claude, inventory #46, second of three commits)
 
 Owner: "Web browser should be build tab and history separate window no pop up".
