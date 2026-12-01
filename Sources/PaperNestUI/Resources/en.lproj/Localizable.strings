@@ -1881,3 +1881,24 @@
 "autoBackup.failed" = "The last backup could not be saved. PaperNest will try again later.";
 "autoBackup.folderMissing" = "The backup folder can’t be reached. Choose it again.";
 "autoBackup.footer" = "While PaperNest is open, it saves the same ZIP as Export All Documents into this folder on the schedule you choose, and keeps the five most recent backups it made there.";
+
+/* Audio recording */
+"recording.record" = "Record Audio";
+"recording.stopMenu" = "Stop Recording";
+"recording.list" = "Recordings…";
+"recording.title" = "Recordings";
+"recording.empty.title" = "No Recordings";
+"recording.empty.message" = "Choose Record Audio in the title menu to record while you read or write.";
+"recording.name" = "Recording %d";
+"recording.live" = "Recording %@";
+"recording.stop" = "Stop";
+"recording.play" = "Play";
+"recording.pause" = "Pause";
+"recording.playing" = "Playing";
+"recording.paused" = "Paused";
+"recording.delete" = "Delete Recording";
+"recording.delete.title" = "Delete “%@”?";
+"recording.delete.message" = "The recording is deleted for good. This can’t be undone.";
+"recording.microphoneDenied" = "PaperNest can’t use the microphone. Allow it in Settings to record audio.";
+"recording.failed" = "The recording could not be saved.";
+"recording.cannotPlay" = "The recording could not be played.";

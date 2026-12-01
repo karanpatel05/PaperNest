@@ -6,3 +6,4 @@
 "NSPhotoLibraryAddUsageDescription" = "PaperNest ajoute à Photos les pages, images et vidéos que vous choisissez d’y enregistrer.";
 "NSLocalNetworkUsageDescription" = "PaperNest utilise le réseau local pour le transfert Wi-Fi, afin qu’un ordinateur du même réseau puisse ajouter des fichiers à votre bibliothèque et en télécharger tant que l’écran de transfert est ouvert.";
 "NSUserTrackingUsageDescription" = "PaperNest est gratuit avec des publicités. Autoriser le suivi permet à Google d’afficher des publicités plus pertinentes pour vous. Vos documents ne servent jamais à la publicité.";
+"NSMicrophoneUsageDescription" = "PaperNest utilise le micro lorsque vous choisissez Enregistrer l’audio dans un carnet ou un document. Les enregistrements sont conservés dans votre bibliothèque sur cet appareil.";

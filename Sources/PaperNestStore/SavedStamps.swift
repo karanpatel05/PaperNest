@@ -138,5 +138,7 @@ extension LibraryStore {
     func assetsKeptAside() throws -> Set<AssetID> {
         try assetsKeptBySavedTemplates()
             .union(db.query("SELECT asset_id FROM saved_picture_stamps") { AssetID(sha256: $0.text(0)) })
+            // A recording's audio, too: its row names the asset.
+            .union(assetsKeptByRecordings())
     }
 }

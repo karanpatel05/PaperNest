@@ -16,5 +16,8 @@
 	<true/>
 	<key>com.apple.security.print</key>
 	<true/>
+	<!-- Record Audio in a notebook or document (owner, 2026-12-01: "Add microphone"). -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 </dict>
 </plist>

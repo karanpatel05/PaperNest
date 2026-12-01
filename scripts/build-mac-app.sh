@@ -57,6 +57,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSSupportsAutomaticTermination</key><false/>
+    <!-- Record Audio in a notebook or document; as in Apps/Mac/Info.plist. -->
+    <key>NSMicrophoneUsageDescription</key><string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
     <!-- Import → Wi-Fi Transfer…; as in Apps/Mac/Info.plist (fr/es come from the copied InfoPlist.strings). -->
     <key>NSLocalNetworkUsageDescription</key><string>PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
 </dict>

@@ -19,6 +19,7 @@ struct DocumentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @State private var isShowingExport = false
+    @State private var isShowingRecordings = false
     @State private var isShowingPDFTools = false
     /// Document Tools → Measure: taps on the page being read place points.
     @State private var isMeasuring = false
@@ -385,6 +386,7 @@ struct DocumentView: View {
     @inline(never)
     private func lifecycle<Content: View>(_ content: Content) -> some View {
         content
+            .modifier(DocumentAudioPresentation(audio: model.audio, isShowingRecordings: $isShowingRecordings))
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { Task { await textSession.commitAndFlush(undoManager: undoManager) } }
                 // Without background audio the system silences the app anyway;
@@ -1047,6 +1049,23 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("document-reading-view")
+        // Audio: Record (or Stop) and the list of recordings.
+        if model.audio.isRecording {
+            Button { Task { await model.audio.stopRecording() } } label: {
+                Label(L10n.recordingStopMenu, systemImage: "stop.circle")
+            }
+            .accessibilityIdentifier("document-stop-recording")
+        } else {
+            Button { Task { await model.audio.startRecording() } } label: {
+                Label(L10n.recordAudio, systemImage: "mic")
+            }
+            .disabled(model.audio.recorderState != .idle)
+            .accessibilityIdentifier("document-record-audio")
+        }
+        Button { finishThen { isShowingRecordings = true } } label: {
+            Label(L10n.recordingsMenu, systemImage: "waveform")
+        }
+        .accessibilityIdentifier("document-recordings")
         Button { finishThen { printer.print(model.itemID, in: model.session.environment) } } label: {
             Label(L10n.printMenu, systemImage: "printer")
         }

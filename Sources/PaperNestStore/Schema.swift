@@ -461,5 +461,24 @@ enum Schema {
             modified_at REAL NOT NULL
         ) WITHOUT ROWID;
         """),
+        // Audio recorded in a notebook or document (`Recordings.swift`): the
+        // recording's audio is an ordinary content-addressed asset, kept as
+        // long as a recording names it (`assetsKeptAside`). A new table and
+        // nothing rebuilt, so v10's sync triggers stay where they were; not
+        // synced yet. Gone with its item when the item is deleted for good.
+        // WITHOUT ROWID and keyed by the item first, so an item's recordings
+        // are found without an index of their own: the library's indexes are
+        // exactly what they were.
+        Migration(version: 24, sql: """
+        CREATE TABLE recordings (
+            item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            id TEXT NOT NULL,
+            asset_id TEXT NOT NULL REFERENCES assets(id),
+            name TEXT NOT NULL,
+            duration REAL NOT NULL CHECK (duration >= 0),
+            created_at REAL NOT NULL,
+            PRIMARY KEY (item_id, id)
+        ) WITHOUT ROWID;
+        """),
     ]
 }

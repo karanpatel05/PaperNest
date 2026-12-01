@@ -26,5 +26,8 @@
 	PaperNest.iCloud.entitlements and are used only when
 	Config/Signing.local.xcconfig turns iCloud on (see Config/Base.xcconfig).
 	-->
+	<!-- Record Audio in a notebook or document (owner, 2026-12-01: "Add microphone"). -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 </dict>
 </plist>

@@ -39,9 +39,13 @@ final class DocumentModel {
     /// Pages finished, pages in total, while text recognition runs.
     private(set) var recognitionProgress: (done: Int, total: Int)?
 
+    /// Audio recorded in this document, and playing it.
+    let audio: DocumentAudio
+
     init(itemID: ItemID, session: LibrarySession) {
         self.itemID = itemID
         self.session = session
+        audio = DocumentAudio(itemID: itemID, session: session)
     }
 
     private var store: LibraryStore? { session.environment?.store }

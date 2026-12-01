@@ -2,3 +2,4 @@
 "CFBundleName" = "PaperNest";
 "CFBundleDisplayName" = "PaperNest";
 "NSLocalNetworkUsageDescription" = "PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.";
+"NSMicrophoneUsageDescription" = "PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.";

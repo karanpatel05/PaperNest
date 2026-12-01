@@ -35,6 +35,8 @@
 	<string>$(PAPERNEST_ICLOUD_CONTAINER)</string>
 	<!-- Import → Wi-Fi Transfer…: other devices on the local network open a
 	     page served by the app while its window is open (2026-11-26). -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
 	<key>NSHighResolutionCapable</key>

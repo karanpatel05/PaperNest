@@ -31,6 +31,8 @@
 	<!-- English base text; translations live in <lang>.lproj/InfoPlist.strings. -->
 	<key>NSCameraUsageDescription</key>
 	<string>PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

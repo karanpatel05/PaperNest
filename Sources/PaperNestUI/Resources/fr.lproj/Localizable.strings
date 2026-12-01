@@ -1881,3 +1881,24 @@
 "autoBackup.failed" = "La dernière sauvegarde n’a pas pu être enregistrée. PaperNest réessaiera plus tard.";
 "autoBackup.folderMissing" = "Le dossier de sauvegarde est inaccessible. Choisissez-le à nouveau.";
 "autoBackup.footer" = "Tant que PaperNest est ouvert, il enregistre dans ce dossier le même fichier ZIP qu’Exporter tous les documents, au rythme choisi, et garde les cinq sauvegardes les plus récentes qu’il y a faites.";
+
+/* Audio recording */
+"recording.record" = "Enregistrer l’audio";
+"recording.stopMenu" = "Arrêter l’enregistrement";
+"recording.list" = "Enregistrements…";
+"recording.title" = "Enregistrements";
+"recording.empty.title" = "Aucun enregistrement";
+"recording.empty.message" = "Choisissez Enregistrer l’audio dans le menu du titre pour enregistrer pendant que vous lisez ou écrivez.";
+"recording.name" = "Enregistrement %d";
+"recording.live" = "Enregistrement %@";
+"recording.stop" = "Arrêter";
+"recording.play" = "Lire";
+"recording.pause" = "Pause";
+"recording.playing" = "Lecture en cours";
+"recording.paused" = "En pause";
+"recording.delete" = "Supprimer l’enregistrement";
+"recording.delete.title" = "Supprimer « %@ » ?";
+"recording.delete.message" = "L’enregistrement est supprimé définitivement. Cette action est irréversible.";
+"recording.microphoneDenied" = "PaperNest ne peut pas utiliser le micro. Autorisez-le dans Réglages pour enregistrer de l’audio.";
+"recording.failed" = "L’enregistrement n’a pas pu être conservé.";
+"recording.cannotPlay" = "L’enregistrement n’a pas pu être lu.";
