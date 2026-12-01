@@ -45,9 +45,11 @@ struct HomeThumbnail: View {
             if let page = summary.coverPage {
                 PageImageView(page: page, pixelSize: pixelSize)
                     .paperStack(pages: stacksPages ? summary.pageCount : 1)
+            } else if let file = summary.file {
+                // What the file holds, when the system can show it.
+                FileTilePicture(file: file, side: pixelSize / 2, symbolSize: 22)
             } else {
-                Image(systemName: summary.file.map { FileKind.symbol(for: $0.uti) }
-                      ?? (summary.item.kind == .notebook ? "pencil.tip" : "doc.text"))
+                Image(systemName: summary.item.kind == .notebook ? "pencil.tip" : "doc.text")
                     .font(.app(.title2))
                     .foregroundStyle(Theme.secondaryText)
             }

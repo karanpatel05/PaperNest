@@ -757,9 +757,11 @@ struct ItemCell: View {
                     .paperStack(pages: layout == .grid ? summary.pageCount : 1)
                     .padding(layout == .grid ? 16 : 6)
             } else if let file = summary.file {
-                Image(systemName: FileKind.symbol(for: file.uti))
-                    .font(.system(size: layout == .grid ? 44 : 28))
-                    .foregroundStyle(Theme.secondaryText)
+                // What the file holds, when the system can show it; its type
+                // symbol otherwise.
+                FileTilePicture(file: file, side: layout == .grid ? (reservesMenuSpace ? 158 : 118) : 48,
+                                symbolSize: layout == .grid ? 44 : 28)
+                    .padding(layout == .grid ? 16 : 3)
             } else {
                 Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(.secondary)
             }

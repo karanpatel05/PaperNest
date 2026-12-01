@@ -58,6 +58,23 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — pictures of file contents in the library (inventory #8; owner: "Yes, grid pictures", 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema, strings, plist or entitlement change.** A file item's tile in the library grid and list, and on Home, shows what it holds where Quick Look can draw it (a web page's page, a video's frame), and its type symbol otherwise. Sound alone keeps its symbol: Quick Look's "thumbnail" of audio without a cover is a generic music note.
+- **`FilePictureCache`** (on `LibrarySession`):
+  - pictures kept in memory only, by content hash and size;
+  - "no picture" kept after one second try, and only for five minutes (busy Simulators have answered nothing for a web page they drew at other sizes);
+  - three at a time, each given 20 s (on the iPad Simulator one request never returned), after which nothing is kept and the next showing asks again;
+  - a file only in iCloud is not asked about.
+  - `FileTilePicture` is the view.
+- **Staging:** the stored `<sha256>.bin` is shown to Quick Look as a hard link with the file's own name (`FileKind.stagedName`, now shared with the temporary copy), removed after. Where linking fails, files up to 32 MB are copied; a larger file keeps its symbol.
+- **Measured:** Quick Look on the Mac makes no picture through a symbolic link, so none is used.
+- **For anyone timing a UI test on it:** a web page's first picture after a launch can take over 10 s in the Simulator.
+- **Not verified:** real devices; files of hundreds of MB; a library on another volume (the copy fallback is unit-tested only).
+- **Files:**
+  - new: `FilePictureCache.swift`;
+  - edited: `LibraryView.swift` (the file branch of `ItemCell`'s preview), `Home/HomeRecentDocuments.swift` (`HomeThumbnail`), `AppEnvironment.swift` (one property), `FileItemViews.swift`;
+  - tests: new `FilePictureCacheTests`, `FilePicturesUITests`.
+- Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — Find & Redact (Acrobat's Find Text & Redact; inventory #26's redacting across pages; owner: "Go-ahead", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Document Tools → Find & Redact (Pro): a word, phrase, email addresses or phone numbers found on every page; pages chosen and previewed as written; redacted page by page with the one-page engine after one more question. Warns before applying when a page not chosen keeps the shared original. Details: TEST_MATRIX "Find & Redact".
 - **For whoever owns `RedactUITests.swift` (not changed here):** `testKeepingOverlappingMarksShowsWarningInFrenchAndSpanish` fails on iPhone 17 (the marks warning does not appear after the switch, line 232) on `a5b8bfd` alone as well as with Find & Redact.
 

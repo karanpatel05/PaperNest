@@ -1,3 +1,49 @@
+## 2026-12-01 — Pictures of file contents in the library (Claude, inventory #8)
+
+Owner: "Yes, grid pictures".
+
+**What it does**
+- **Tiles:** a file item's tile in the library grid and list, and on Home's recent documents, shows a picture of what it holds where the system's Quick Look can make one, and the symbol for its type otherwise. The symbol is the ordinary case. Sound alone keeps its symbol without asking.
+- **`FilePictureCache`** (one per `LibrarySession`):
+  - pictures are kept in memory only, by content hash and size; a stored file never changes, so nothing goes stale;
+  - "no picture" is kept too, after one second try a second later, but only for five minutes, then the system is asked again;
+  - three requests at a time, each given 20 s; past that nothing is kept and the next showing asks again;
+  - a file only in iCloud is not asked about, and nothing is kept for it.
+- **Staging:** the stored `<sha256>.bin` is shown to Quick Look as a hard link with the file's own name (`FileKind.stagedName`, shared with the temporary copy), removed after. Where a hard link cannot be made, a file of up to 32 MB is copied; a larger one keeps its symbol.
+
+**Measured on the way**
+- **Mac:** Quick Look makes no picture through a symbolic link; the same bytes through a hard link give one.
+- **iPhone 17 Pro and iPad Pro 13 Simulators**, in the test runner, asked as the app asks:
+  - web page: 237×316, and 72×96 and 120×160 at the list's sizes;
+  - the 64×64 test video: its 64×64 frame;
+  - the data file: none;
+  - an `.m4a` with no cover: a 316×316 grey square with a music note, a generic picture, so sound alone is not asked about;
+  - the stored `.bin` itself: nothing, for every kind.
+- **Under load (average 100–250):**
+  - an iPad's first request for a web page once answered nothing, while smaller ones then worked; hence the second try. On the iPhone, the largest size came back empty even after both tries while the smaller ones worked; hence "no picture" lasting only five minutes. The measurement now asks for a web page picture at any of the three sizes.
+  - once, a request never returned at all and hung the test runner for six hours, until the Simulator was restarted; hence the time limit.
+  - a web page's first picture after a launch took more than 10 s at times.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD plus this slice. HEAD moved several times during the work (other sessions' commits); none touched this slice's files. The final checks are on `6fadcf7`.
+
+| Check | Result |
+|---|---|
+| New `FilePictureCacheTests` (10, Mac, real Quick Look) | **Pass.** A web page file gets a picture: shown to the system as `Budget notes.html`, a hard link (the stored file is the `.bin`), the staging folder gone after and the stored file still there. Asked again (any size in the same bucket) it is not asked twice; another size is. A data file gives nothing, after exactly two tries, and is not asked again. A first "nothing" that a second try turns into a picture is kept as the picture. A video gives a frame, no larger than asked. Sound alone is not asked about. A file only in iCloud is not asked about and nothing is kept. Symbolic link: no picture; hard link: a picture. Without a hard link, a small file is copied under its name and is byte for byte the same; with `mayCopy` off, nothing is staged; by default it is a hard link with the stored file's inode. A request that never answers, deaf to being told to stop, is given up on at the limit, nothing is kept, and it is asked again next time. With a test clock: "no picture" is not asked again at 299 s and is at 301 s, while a picture is never made again. |
+| **Mutations** (each restored) | "No picture" not kept: fails ("was not kept"). Hard link removed (always copy): fails ("not a hard link"). Second try removed: fails twice. Time limit removed: fails ("waited on a request that never answered"; not asked again). "No picture" never expiring: fails ("still believed after five minutes"; not asked again). |
+| Mac tiles (throwaway render, not committed) | `ItemCell` in grid and list with four files, dark mode, looked at. The web page shows its page and the video its grey frame; the audio and the data file show their symbols. |
+| `./scripts/test.sh`, whole suite | **2,371 tests (six runs), 0 failures, 0 warnings** on `6fadcf7`, with the final code. |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings**, on `6fadcf7`. |
+| New iOS `FilePicturesUITests` (2), iPad Pro 13 (M5) `046CA563` and iPhone 17 Pro `63992C10` | **iPad: both passed** on the final code: the tiles, and Quick Look drawing the web page at all three sizes, the video, nothing for the data file, and the generic square for audio. **iPhone: the tile test passed in every run.** Its Quick Look measurement passed on 2026-11-30 (web page 237×316). On 2026-12-01 it failed three times at load average 185–345, one of them right after restarting the Simulator. Each time it had no web page picture at any size within two tries of 20 s, while the video always came back; in the last run audio gave nothing too. That run's list screenshot shows what the app does then: the web page keeps its symbol (asked again after five minutes) and the video shows its frame. **Not settled at a low load on the iPhone with the final code.** Screenshots looked at: iPad grid and list (page and frame shown, symbols for audio and data), iPhone grid and list. |
+| `ApprovedLibraryUITests` (2) and `MediaPlayerUITests` (5), iPhone; `ApprovedLibraryUITests`, iPad | On `9a75e22` plus this slice before the second try and the time limit. iPad: both passed. iPhone: four failed at load average 180–230 (query timeouts, a file picker that did not open, a clock off by seconds). Rerun at load ~110 on `589e1e5`: all passed. |
+
+**Not verified:**
+- real devices;
+- files of hundreds of MB;
+- a library on another volume (the copy fallback is unit-tested only);
+- Home's recent tiles on screen: the test's Home screenshot step found no recent row by that label and skipped itself.
+
 ## 2026-12-01 — Find & Redact (Claude)
 
 Acrobat's Find Text & Redact, and inventory #26's open item ("redacting search results or across pages"); owner: "Go-ahead". Document Tools → **Find & Redact** (Pro, like Redact). It searches every page for a word or phrase (Match Case, Whole Words, as in find), and optionally email addresses and phone numbers (`NSDataDetector`). It lists the pages with matches: "Matches: 3 · Pages: 3", then each page's number, its first matches and their count, each chosen by default with a switch.

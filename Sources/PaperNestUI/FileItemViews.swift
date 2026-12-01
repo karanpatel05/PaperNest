@@ -45,6 +45,28 @@ enum FileKind {
 
     /// Prepare a copy off the UI actor without loading a large file into memory.
     /// Retain the returned owner for as long as a preview, share or save uses it.
+    /// The name a file is staged under, outside the library, for the system
+    /// to look at: its own name, or the asset's when that is unusable.
+    ///
+    /// A name with no extension tells the system nothing about what the file
+    /// is, and it will not look inside: measured, such a copy gives no
+    /// thumbnail and AVFoundation refuses it outright. The item already
+    /// records its type, so the extension is borrowed from that.
+    ///
+    /// A name that *has* an extension is left exactly as it is, even one that
+    /// disagrees with the recorded type. The copy is what the share sheet
+    /// hands over, and quietly renaming someone's file to match its bytes is
+    /// not this function's business.
+    nonisolated static func stagedName(for payload: FilePayload) -> String {
+        let basename = (payload.originalFilename as NSString).lastPathComponent
+        var name = ["", ".", "..", "/"].contains(basename) ? "\(payload.assetID.sha256).bin" : basename
+        if (name as NSString).pathExtension.isEmpty,
+           let fromRecordedType = UTType(payload.uti)?.preferredFilenameExtension {
+            name += ".\(fromRecordedType)"
+        }
+        return name
+    }
+
     static func prepareTemporaryCopy(of payload: FilePayload, in store: LibraryStore) async throws -> PreparedFileCopy {
         try Task.checkCancellation()
         guard let record = try await store.assetRecord(payload.assetID), record.availability == .local else {
@@ -55,22 +77,7 @@ enum FileKind {
             try Task.checkCancellation()
             let directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("PaperNestFile-\(UUID().uuidString)", isDirectory: true)
-            let basename = (payload.originalFilename as NSString).lastPathComponent
-            var name = ["", ".", "..", "/"].contains(basename) ? "\(payload.assetID.sha256).bin" : basename
-            // A name with no extension tells the system nothing about what the
-            // file is, and it will not look inside: measured, such a copy gives
-            // no thumbnail and AVFoundation refuses it outright. The item
-            // already records its type, so borrow the extension from that.
-            //
-            // A name that *has* an extension is left exactly as it is, even one
-            // that disagrees with the recorded type. This copy is what the
-            // share sheet hands over, and quietly renaming someone's file to
-            // match its bytes is not this function's business.
-            if (name as NSString).pathExtension.isEmpty,
-               let fromRecordedType = UTType(payload.uti)?.preferredFilenameExtension {
-                name += ".\(fromRecordedType)"
-            }
-            let copy = PreparedFileCopy(url: directory.appendingPathComponent(name), directory: directory)
+            let copy = PreparedFileCopy(url: directory.appendingPathComponent(stagedName(for: payload)), directory: directory)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: source, to: copy.url)
             try Task.checkCancellation()
