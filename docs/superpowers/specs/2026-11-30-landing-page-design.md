@@ -1,6 +1,12 @@
 # PaperNest landing page: design
 
-Status: draft for owner approval, 2026-11-30. The deliverable is a Figma design, not website code.
+Status: approved by the owner, 2026-11-30 ("Yes, build it"). Built the same day as a live web page,
+`website/index.html`, published as a private Artifact (https://claude.ai/artifact/KypdLAhW3mQEVky5vCMqn8).
+
+**Change of medium (owner, 2026-11-30: "Live web page").** The plan was a Figma design, but the owner's Figma
+account (Starter plan, View seat) had already used its 20 MCP calls for the month, and `use_figma` counts toward
+them. The empty file "PaperNest — Landing page" (key `OLfcNyo0mu6RArz8zDLVL8`) is in the owner's drafts. Once the
+limit resets, the page can be rebuilt there in about 6–8 calls with the live page as the reference.
 
 ## Intent
 
@@ -80,7 +86,18 @@ documents; it moves with them from iPhone to iPad to Mac; and it's free to start
 | 7 | Pricing | Pricing section | Free card and Pro card (violet edge), monthly/yearly switch, real feature lists from `ProFeature.swift` |
 | 8 | FAQ | FAQ block | 5–6 questions: which devices, is it free, does it need an account, where documents live, languages, cancelling |
 | 9 | Closing CTA | CTA section on the dot grid | Big line + App Store button, paper-stack illustration |
-| 10 | Footer | Footer with large faded wordmark | Logo, links (Privacy, Terms, Support as labels only, no fake URLs), language switch EN/FR/ES, © 2026 |
+| 10 | Footer | Footer with large faded wordmark | Logo, links (Privacy, Terms, Support as labels only, no fake URLs), a static "English · Français · Español" line (a switch that switches nothing would contradict the non-goal), © 2026, Apple trademark line |
+
+## As built (2026-11-30)
+
+- One self-contained file, vanilla CSS and JS; Aceternity's patterns are recreated, not copied (its components are React + Motion and some blocks are paid).
+- Light and dark themes from the app's own `Theme.swift` values; document paper stays white in both.
+- Hero headline: "Scan it. Write on it. *Keep it.*" (Plus Jakarta Sans 700 with Instrument Serif italic). Handwriting in the mocks uses Caveat.
+- The before/after tile shows the scanner's real filters (original vs black and white), not the concept board's "remove shadows".
+- iCloud sync appears only as one line in the devices section and in two FAQ answers, never in a pricing column.
+- The Free column lists the PaperNest mark on exports and ads on iPhone and iPad. Pro lists only `ProFeature` items plus "no ads".
+- App Store buttons are plain text linking to the page's own download section until the real listing URL exists.
+- Below 720px the hero drops the Mac and shows the iPad and iPhone larger.
 
 ## Left to the builder (my calls)
 
