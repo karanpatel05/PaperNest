@@ -1,3 +1,33 @@
+## 2026-12-01 — Document Properties (Claude)
+
+Acrobat Reader's File → Properties; owner: "Work with adobe reader Features". The title menu's **Properties…** opens **Document Properties**, read-only.
+- **Document:** its name; pages; the page size, in inches where the measurement system is American and centimetres elsewhere, with the locale's own unit and decimal mark, US Letter or A4 named either way up, or "Varies"; how many pages are pictures and how many are paper; the size in the library, each original counted once; when it was added and last changed.
+- **Each original PDF**, numbered when there are several:
+  - its file name and size;
+  - what the file says about itself: title, author, subject, keywords, the application that made it, the PDF producer, created and modified dates;
+  - its PDF version and security ("None" or "Encrypted").
+  - When encrypted or limited, whether printing and copying text are allowed. A row the file does not give, or gives as blank, is left out.
+  - A PDF that is not on this device yet, one that does not open, and one that needs a password to open each say so; the last still gives its version.
+- A document with no PDF says its pages are pictures or paper.
+- Read from the originals each time (`PDFProperties.read`, PDFKit); nothing is stored, no schema change. Editing the properties is not offered, as in Reader.
+
+**Files:** new `Sources/PaperNestRender/PDFProperties.swift`; UI new `DocumentPropertiesSheet.swift` (`DocumentPropertiesSummary`, the sheet), new `DocumentPropertiesStrings.swift`, `DocumentView.swift` (a title-menu entry, one sheet in `documentSheets`), a "Document properties" strings block (en/fr/es). Tests: new `Tests/PaperNestExportTests/PDFPropertiesTests.swift` (Render under test), `Tests/PaperNestUITests/DocumentPropertiesTests.swift`, `Apps/iOS/UITests/DocumentPropertiesUITests.swift`.
+
+| Check (git-free copy of `3d6179e` plus this slice) | Result |
+|---|---|
+| `PDFPropertiesTests` (5), on PDFs Core Graphics writes:<br>- title, author, subject, keywords and creator read back; a producer and a creation date present; version "1.x"; 2 pages; 612 × 792; not encrypted;<br>- a value not given or blank is none;<br>- an owner password with printing and copying off: encrypted, both not allowed, the title still read;<br>- a user password: encrypted, nothing past it read, the version given;<br>- bytes that are not a PDF give nothing | **5 passed** |
+| `DocumentPropertiesTests` (UI module, 3):<br>- a PDF's two pages and a picture: 3 pages, 1 picture, one original PDF named "Report.pdf", the library size each original once;<br>- a notebook of two papers of different sizes: 2 paper, no PDF, the size varies, no originals;<br>- Letter in inches with US Letter named, landscape A4 in centimetres with the French decimal mark, an unnamed 6 × 4 in | **3 passed** |
+| `LocalizationTests`, `DesignTokenTests` | **Passed** |
+| Mutation 1: blank values kept | **Caught**: `aValueNotGivenOrBlankIsNone` failed (a blank title read as a title); restored |
+| Mutation 2: each page's original counted again | **Caught**: `aDocumentOfAPDFAndAPictureIsSummed` failed (the PDF counted twice in the library size); restored |
+| `./scripts/test.sh`, the whole suite | **2,354 tests, 0 failures**, no warnings |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0), new `DocumentPropertiesUITests` (2):<br>- Properties… from the title menu: 2 pages, US Letter; Quarterly.pdf; Quarterly Review by Finance Team; budget among the keywords; made by Pages; version 1.x; security None; no limits listed; Done closes it;<br>- the sheet's title and an Author row in French and Spanish, on screen.<br>With `AudioRecordingUITests.testRecordStopListPlayAndDelete`, `BookmarksUITests.testMarkListJumpRenameAndRemove` and `ReadingPositionUITests.testADocumentOpensAgainAtThePageLeft` (the title menu) | **All 5 passed on each device.** Screenshots looked at: the PDF's section and the French sheet ("21,59 cm × 27,94 cm (Lettre US)") |
+
+| After those runs, each value is read onto one line: the screenshot showed Core Graphics' producer holding a line break and padding ("iOS Version 27.0 (Build …)\n    Quartz PDFContext"). Rechecked on the final code: `PDFPropertiesTests` (now asserting the producer on one line) with mutation 1 again (caught), the whole suite, the iOS build, `DocumentPropertiesUITests` on iPhone 17 | **Caught; 2,354 tests, 0 failures, no warnings; built, no warnings; both passed** |
+
+**Not run / limits:** the Mac app by hand. Editing title, author and so on, or writing them into exports, is not offered. The fonts and the tagged-PDF and fast-web-view facts Acrobat also shows are not read. A picture's own details (pixel size, camera) are not shown.
+
 ## 2026-12-01 — Backups include recordings; recording checks tightened (Claude)
 
 A review of the two slices above found a loss path between them. **Export All Documents and Automatic Backup left out the audio recorded in documents**: `LibraryBackupEntries` gave each document as its pages and each file item as its original, and a recording is neither. Restoring a backup would have lost every recording. It now adds each document's recordings, oldest first, as their audio, named after the document and the recording ("Lecture Notes - Recording 1.m4a"), so both Export All and the automatic backup hold them.

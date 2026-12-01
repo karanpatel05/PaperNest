@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Document Properties (Acrobat Reader's File → Properties; owner: "Work with adobe reader Features", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: read-only, nothing stored.** Title menu → Properties…: the document's pages, page size, size in the library and dates; each original PDF's title, author, subject, keywords, application, producer, dates, version and security. Details: TEST_MATRIX "Document Properties".
+
 **Claude released — backups include recordings (2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Export All and Automatic Backup now hold each document's recordings as M4A files, named after the document and the recording; before this a restored backup would have lost them. The recordings' not-synced check and a record-while-reading UI check were tightened. Details: TEST_MATRIX "Backups include recordings".
 
 **Claude released — audio recordings in notebooks and documents, first slice (GoodNotes' audio recording; owner: "Add microphone", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. Schema v24 (`recordings`, not synced yet): the next migration is v25. Adds microphone access (usage text on iOS and Mac, the Mac sandbox's audio-input entitlement), owner-approved.** Title menu → Record Audio / Stop Recording, a capsule while recording; Recordings… lists, plays and deletes. The real microphone is not driven by the tests (a debug file stands in). Next slice: playback tied to the ink. Details: TEST_MATRIX "Audio recordings".

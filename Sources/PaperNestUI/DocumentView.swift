@@ -20,6 +20,7 @@ struct DocumentView: View {
     #endif
     @State private var isShowingExport = false
     @State private var isShowingRecordings = false
+    @State private var isShowingProperties = false
     @State private var isShowingPDFTools = false
     /// Document Tools → Measure: taps on the page being read place points.
     @State private var isMeasuring = false
@@ -709,6 +710,7 @@ struct DocumentView: View {
             .sheet(isPresented: $isShowingAttachments) { PDFAttachmentsSheet(model: model) }
             .sheet(isPresented: $isShowingLayers) { PDFLayersSheet(model: model) }
             .sheet(isPresented: $isShowingSignatures) { PDFSignaturesSheet(model: model) }
+            .sheet(isPresented: $isShowingProperties) { DocumentPropertiesSheet(model: model) }
     }
 
     /// The sheet each page tool opens where there is no tools panel to hold it.
@@ -1066,6 +1068,10 @@ struct DocumentView: View {
             Label(L10n.recordingsMenu, systemImage: "waveform")
         }
         .accessibilityIdentifier("document-recordings")
+        Button { finishThen { isShowingProperties = true } } label: {
+            Label(L10n.propertiesMenu, systemImage: "info.circle")
+        }
+        .accessibilityIdentifier("document-properties")
         Button { finishThen { printer.print(model.itemID, in: model.session.environment) } } label: {
             Label(L10n.printMenu, systemImage: "printer")
         }
