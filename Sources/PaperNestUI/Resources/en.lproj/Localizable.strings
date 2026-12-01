@@ -1859,3 +1859,9 @@
 "myStickers.empty" = "Lasso something on a page, then choose Save as Sticker in its ⋯ menu.";
 "myStickers.item" = "My sticker %d";
 "myStickers.delete" = "Delete Sticker";
+
+/* Shape fill */
+"shapeFill.title" = "Fill";
+"shapeFill.none" = "None";
+"shapeFill.light" = "Light";
+"shapeFill.solid" = "Solid";

@@ -16,6 +16,8 @@ struct ShapeDrawOverlay: View {
     let kind: ShapeAnnotation
     let color: RGBAColor
     let width: Double
+    /// The inside of a closed shape, or nil for an outline.
+    var fill: RGBAColor? = nil
     let locksAspect: Bool
     let undoManager: UndoManager?
 
@@ -32,6 +34,13 @@ struct ShapeDrawOverlay: View {
                     let points = stroke.points.map { point -> InkPoint in
                         let mapped = CGPoint(x: point.x, y: point.y).applying(sourceToView)
                         return InkPoint(x: mapped.x, y: mapped.y)
+                    }
+                    if let fill = stroke.fill, points.count >= 3 {
+                        var inside = Path()
+                        inside.addLines(points.map { CGPoint(x: $0.x, y: $0.y) })
+                        inside.closeSubpath()
+                        context.fill(inside, with: .color(Color(.sRGB, red: fill.red, green: fill.green, blue: fill.blue,
+                                                                opacity: fill.alpha)))
                     }
                     InkPainter.draw(points, width: stroke.width * InkConversion.uniformScale(sourceToView),
                                     color: stroke.color, in: &context)
@@ -94,7 +103,7 @@ struct ShapeDrawOverlay: View {
     private func stroke(in size: CGSize) -> InkStroke? {
         guard let start, let current else { return nil }
         return try? kind.stroke(from: normalized(start, in: size), to: normalized(end(from: start, to: current), in: size),
-                                geometry: page.geometry, color: color, width: width)
+                                geometry: page.geometry, color: color, width: width, fill: fill)
     }
 
     private func commit(from origin: CGPoint, to location: CGPoint, in size: CGSize) {
@@ -108,7 +117,7 @@ struct ShapeDrawOverlay: View {
             defer { isSaving = false }
             do {
                 try await model.addShape(to: page, kind: kind, start: a, end: b, color: color, width: width,
-                                         undoManager: undoManager)
+                                         fill: fill, undoManager: undoManager)
             } catch let error as ProAccessError {
                 model.proPaywall = error.feature
             } catch {

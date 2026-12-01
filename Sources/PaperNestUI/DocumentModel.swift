@@ -368,11 +368,12 @@ final class DocumentModel {
     }
 
     func addShape(to page: Page, kind: ShapeAnnotation, start: CGPoint, end: CGPoint,
-                  color: RGBAColor, width: Double, undoManager: UndoManager?) async throws {
+                  color: RGBAColor, width: Double, fill: RGBAColor? = nil, undoManager: UndoManager?) async throws {
         try SubscriptionStore.shared.require(.markup)
         await finishPendingHistory()
         guard let store, page.itemID == itemID else { throw StoreError.pageNotFound }
-        let result = try await store.addShape(to: page, kind: kind, start: start, end: end, color: color, width: width)
+        let result = try await store.addShape(to: page, kind: kind, start: start, end: end, color: color, width: width,
+                                              fill: fill)
         replace(result.page)
         let change = InkChange(pageID: page.id, saved: result.objects, replaced: [], deleted: [])
         registerInkUndo(change.inverse, undoManager: undoManager, actionName: kind.isStamp ? L10n.stampTitle : L10n.shapeTitle)

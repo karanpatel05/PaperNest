@@ -2879,7 +2879,7 @@ private struct PageViewer: View {
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
                         kind: tools.shapeKind, color: tools.shapeColor, width: tools.shapeWidth,
-                        locksAspect: tools.shapeLocksAspect, undoManager: undoManager)
+                        fill: tools.shapeFillColor, locksAspect: tools.shapeLocksAspect, undoManager: undoManager)
                 }
                 if active && measuring.wrappedValue {
                     let pageSize = page.geometry.pageSize

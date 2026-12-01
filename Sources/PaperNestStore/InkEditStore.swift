@@ -92,6 +92,9 @@ extension LibraryStore {
                     var updated = object
                     if case .ink(var stroke) = object.payload {
                         stroke.color = color
+                        // A filled shape's inside follows, as light or as solid as it was.
+                        stroke.fill = stroke.fill.map { RGBAColor(red: color.red, green: color.green, blue: color.blue,
+                                                                  alpha: $0.alpha) }
                         updated.payload = .ink(stroke)
                     }
                     updated.modifiedAt = timestamp

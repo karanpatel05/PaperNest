@@ -73,6 +73,8 @@ struct LassoSettingsPanel: View {
 struct ShapeGlyph: View {
     let kind: ShapeAnnotation
     var lineWidth: CGFloat = 1.8
+    /// The inside of a closed shape, drawn under the outline; nil for none.
+    var fill: Color? = nil
 
     var body: some View {
         Canvas { context, size in
@@ -83,6 +85,11 @@ struct ShapeGlyph: View {
             var path = Path()
             path.move(to: first)
             for point in points.dropFirst() { path.addLine(to: point) }
+            if let fill, kind.isClosed {
+                var inside = path
+                inside.closeSubpath()
+                context.fill(inside, with: .color(fill))
+            }
             context.stroke(path, with: .foreground,
                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
@@ -128,7 +135,8 @@ struct ShapeSettingsPanel: View {
             }
             PanelSection(title: L10n.shapeStyle) {
                 PaperPreviewCard(height: 84) {
-                    ShapeGlyph(kind: kind, lineWidth: CGFloat(min(settings.shapeWidth * 1.5, 14)))
+                    ShapeGlyph(kind: kind, lineWidth: CGFloat(min(settings.shapeWidth * 1.5, 14)),
+                               fill: settings.shapeFillColor?.swiftUIColor)
                         .foregroundStyle(settings.shapeColor.swiftUIColor)
                         .padding(8)
                 }
@@ -139,6 +147,14 @@ struct ShapeSettingsPanel: View {
                     PanelToggleRow(title: L10n.shapeLockAspect, systemImage: "aspectratio",
                                    isOn: store.binding(\.shapeLocksAspect), id: "shape-lock-aspect",
                                    detail: L10n.shapeLockAspectDetail)
+                }
+            }
+            if kind.isClosed {
+                // In the outline's own colour: see-through or solid.
+                PanelSection(title: L10n.shapeFill) {
+                    PanelSegmented(options: ShapeFill.allCases.map {
+                        .init(value: $0, title: $0.title, id: "shape-fill-\($0.rawValue)")
+                    }, selection: store.binding(\.shapeFill))
                 }
             }
             PanelSection(title: L10n.markupColor) {

@@ -1859,3 +1859,9 @@
 "myStickers.empty" = "Rodea algo con el lazo en una página y elige Guardar como pegatina en su menú ⋯.";
 "myStickers.item" = "Mi pegatina %d";
 "myStickers.delete" = "Eliminar pegatina";
+
+/* Shape fill */
+"shapeFill.title" = "Relleno";
+"shapeFill.none" = "Ninguno";
+"shapeFill.light" = "Suave";
+"shapeFill.solid" = "Sólido";

@@ -42,6 +42,32 @@ enum EditorTool: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// How a closed shape is filled: not at all, in its colour see-through, or
+/// solid. Kept as the colour itself on each shape (`InkStroke.fill`).
+enum ShapeFill: String, Codable, CaseIterable, Sendable {
+    case none, light, solid
+
+    /// How strong a light fill is, against the outline.
+    static let lightStrength = 0.25
+
+    func color(for outline: RGBAColor) -> RGBAColor? {
+        switch self {
+        case .none: nil
+        case .light: RGBAColor(red: outline.red, green: outline.green, blue: outline.blue,
+                               alpha: outline.alpha * Self.lightStrength)
+        case .solid: outline
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .none: L10n.shapeFillNone
+        case .light: L10n.shapeFillLight
+        case .solid: L10n.shapeFillSolid
+        }
+    }
+}
+
 /// A highlighter is chosen by what it is for, not by a row of numbers.
 ///
 /// Each style is a starting width, strength and tip; the sliders then tune
@@ -193,6 +219,8 @@ struct EditorToolSettings: Codable, Equatable, Sendable {
     var shapeColor = RGBAColor(red: 0.1, green: 0.3, blue: 0.9)
     /// Holds a dragged shape to a square box: a circle, not an oval.
     var shapeLocksAspect = false
+    /// How a closed shape is filled. Off as the tool ships.
+    var shapeFill: ShapeFill = .none
 
     var text = TextToolDefaults()
 
@@ -230,6 +258,7 @@ struct EditorToolSettings: Codable, Equatable, Sendable {
         shapeWidth = min(max(read(.shapeWidth, fresh.shapeWidth), 0.5), 20)
         shapeColor = read(.shapeColor, fresh.shapeColor)
         shapeLocksAspect = read(.shapeLocksAspect, fresh.shapeLocksAspect)
+        shapeFill = read(.shapeFill, fresh.shapeFill)
         text = read(.text, fresh.text)
         recentColors = read(.recentColors, fresh.recentColors)
         favoriteColors = read(.favoriteColors, fresh.favoriteColors)
@@ -282,6 +311,9 @@ struct EditorToolSettings: Codable, Equatable, Sendable {
     }
 
     // MARK: Shapes
+
+    /// The inside of the next closed shape, in the shape's colour.
+    var shapeFillColor: RGBAColor? { shapeFill.color(for: shapeColor) }
 
     var shapeKind: ShapeAnnotation {
         get { ShapeAnnotation(rawValue: shapeKindName) ?? .rectangle }
@@ -376,6 +408,7 @@ struct EditorToolSettings: Codable, Equatable, Sendable {
             shapeWidth = fresh.shapeWidth
             shapeColor = fresh.shapeColor
             shapeLocksAspect = fresh.shapeLocksAspect
+            shapeFill = fresh.shapeFill
         case .text:
             text = fresh.text
         case .select, .image, .sticker, .insert:

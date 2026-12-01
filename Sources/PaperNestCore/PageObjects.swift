@@ -116,6 +116,11 @@ public struct InkStroke: Hashable, Codable, Sendable {
     /// Nil for every other stroke, which encodes exactly as it did; an older
     /// build draws tape as an ordinary highlight.
     public var isTape: Bool?
+    /// The colour inside a closed shape, already at the strength it is drawn
+    /// (a light fill is the outline's colour, see-through). Nil for every
+    /// stroke without one — all ink but filled shapes — which encodes exactly
+    /// as it did; an older build draws the outline alone.
+    public var fill: RGBAColor?
 
     /// Whether this stroke is drawn as tape.
     public var drawsAsTape: Bool { isTape == true }
@@ -130,13 +135,14 @@ public struct InkStroke: Hashable, Codable, Sendable {
     }
 
     public init(tool: Tool, color: RGBAColor, width: Double, points: [InkPoint], cap: Cap? = nil,
-                isTape: Bool? = nil) {
+                isTape: Bool? = nil, fill: RGBAColor? = nil) {
         self.tool = tool
         self.color = color
         self.width = width
         self.points = points
         self.cap = cap
         self.isTape = isTape
+        self.fill = fill
     }
 }
 

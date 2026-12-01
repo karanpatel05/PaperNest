@@ -1859,3 +1859,9 @@
 "myStickers.empty" = "Entourez un élément au lasso sur une page, puis choisissez Enregistrer comme autocollant dans son menu ⋯.";
 "myStickers.item" = "Mon autocollant %d";
 "myStickers.delete" = "Supprimer l’autocollant";
+
+/* Shape fill */
+"shapeFill.title" = "Remplissage";
+"shapeFill.none" = "Aucun";
+"shapeFill.light" = "Léger";
+"shapeFill.solid" = "Plein";

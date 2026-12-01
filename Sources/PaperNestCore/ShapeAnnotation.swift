@@ -27,8 +27,17 @@ public enum ShapeAnnotation: String, CaseIterable, Sendable {
         }
     }
 
+    /// `fill` colours the inside of a closed shape; a line or an arrow has no
+    /// inside and takes none.
     public func stroke(from start: CGPoint, to end: CGPoint, geometry: PageGeometry,
-                       color: RGBAColor, width: Double) throws -> InkStroke {
+                       color: RGBAColor, width: Double, fill: RGBAColor? = nil) throws -> InkStroke {
+        var stroke = try outline(from: start, to: end, geometry: geometry, color: color, width: width)
+        if isClosed, let fill, fill.alpha > 0 { stroke.fill = fill }
+        return stroke
+    }
+
+    private func outline(from start: CGPoint, to end: CGPoint, geometry: PageGeometry,
+                         color: RGBAColor, width: Double) throws -> InkStroke {
         guard color.isVisibleInkColor, width.isFinite, width > 0, width <= 20 else { throw ShapeAnnotationError.invalidStyle }
         let size = geometry.pageSize
         guard size.width.isFinite, size.height.isFinite, size.width > width * 2, size.height > width * 2,

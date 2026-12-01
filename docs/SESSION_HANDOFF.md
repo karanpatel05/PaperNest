@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — filled shapes (owner's GoodNotes list, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: an optional `InkStroke.fill`, absent on every stroke without one.** Shapes → Fill: None / Light / Solid for closed shapes; drawn on the page, in exports, and under the PencilKit canvas while a pen is in hand; kept through a lasso recolour. Details: TEST_MATRIX "Filled shapes".
+
 **Claude released — your own stickers from a lasso selection (GoodNotes' Elements; owner's GoodNotes list, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: kept as saved picture stamps.** Lasso → ⋯ → Save as Sticker; the Stickers panel's My Stickers places it on any page. Pro (markup), like picture stamps. Details: TEST_MATRIX "Your own stickers".
 
 **Claude released — Wi-Fi Transfer downloads carry the PaperNest mark for free users (owner, 2026-11-30: "Yes, fix it"). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Documents downloaded over Wi-Fi are exported as the Export sheet would for that user: the free mark, and recognised words only for Pro. Takes effect with the Free/Pro boundary (product IDs in `Subscriptions.plist`). Details: TEST_MATRIX "Wi-Fi Transfer downloads and the PaperNest mark".

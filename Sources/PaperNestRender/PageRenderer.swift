@@ -24,6 +24,9 @@ public enum RenderError: Error, Equatable, Sendable {
 /// is decoded once and only read afterwards.
 public enum PageLayer: @unchecked Sendable {
     case ink(InkStroke)
+    /// A filled shape's inside alone, for a page drawn without its ink: the
+    /// iPad's PencilKit canvas draws the outline over it but cannot fill.
+    case fill(InkStroke)
     /// A decoded image and the frame it fills, in upright source points.
     case image(CGImage, CGRect)
     case text(TextBox)
@@ -195,7 +198,7 @@ public struct PageRenderer: Sendable {
         for object in objects {
             switch object.payload {
             case .ink(let stroke):
-                if includingInk { layers.append(.ink(stroke)) }
+                if includingInk { layers.append(.ink(stroke)) } else if stroke.fill != nil { layers.append(.fill(stroke)) }
             case .image(let placed):
                 let longestEdge = max(placed.frame.width, placed.frame.height) * pixelsPerPoint
                 let image = try await cache.uprightImage(
@@ -407,6 +410,7 @@ public struct PageRenderer: Sendable {
         for layer in layers {
             switch layer {
             case .ink(let stroke): drawInk(stroke, in: ctx)
+            case .fill(let stroke): drawFill(of: stroke, in: ctx)
             case .image(let image, let frame): drawPlacedImage(image, in: frame, in: ctx)
             case .text(let textBox): drawTextBox(textBox, in: ctx)
             }
@@ -667,6 +671,19 @@ public struct PageRenderer: Sendable {
         ctx.draw(image, in: frame)
     }
 
+    /// A filled shape's inside: the outline's points joined and closed,
+    /// painted in the stroke's fill colour. Nothing for a stroke without a
+    /// fill or with too few points to enclose anything.
+    static func drawFill(of stroke: InkStroke, in ctx: CGContext) {
+        guard let fill = stroke.fill, fill.alpha > 0, stroke.points.count >= 3 else { return }
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.setFillColor(CGColor(srgbRed: fill.red, green: fill.green, blue: fill.blue, alpha: fill.alpha))
+        ctx.addLines(between: stroke.points.map { CGPoint(x: $0.x, y: $0.y) })
+        ctx.closePath()
+        ctx.fillPath()
+    }
+
     /// Draws one stroke in source space. Pen ink is opaque, its width
     /// following each point (consecutive segments of the same width share
     /// one path, keeping PDFs small). Highlighter ink is one translucent
@@ -674,6 +691,8 @@ public struct PageRenderer: Sendable {
     static func drawInk(_ stroke: InkStroke, in ctx: CGContext) {
         guard let first = stroke.points.first else { return }
         if stroke.drawsAsTape { drawTape(stroke, in: ctx); return }
+        // A filled shape: its inside first, so the outline lies over the edge.
+        if stroke.fill != nil { drawFill(of: stroke, in: ctx) }
         let c = stroke.color
         ctx.saveGState()
         defer { ctx.restoreGState() }
@@ -692,6 +711,7 @@ public struct PageRenderer: Sendable {
             defer { ctx.endTransparencyLayer() }
             var opaque = stroke
             opaque.color.alpha = 1
+            opaque.fill = nil  // Drawn once already, outside the layer.
             drawInk(opaque, in: ctx)
             return
         }
