@@ -1,3 +1,28 @@
+## 2026-12-01 — Web browser tabs (Claude, inventory #46, second of three commits)
+
+Owner: "Web browser should be build tab and history separate window no pop up".
+
+**What it does**
+- **The strip:** the browser (a window of its own on the Mac, full screen on iPhone and iPad) has a strip of tabs above the address. Each tab shows its page's title or address, with a close button; New Tab (⌘T) is at the end.
+- **New and closed tabs:** a new tab goes after the one on show. Closing one shows its neighbour, and closing the last leaves an empty tab.
+- **Links that ask for a new window:** they open a tab made with WebKit's configuration, which does not put the cursor in the address (New Tab does).
+- **One private store:** the window's tabs share one private website data store (`BrowserTabs.dataStore`). A tab closed while a file arrives keeps its download, listed in the tray until it is in the library. A file asked about in any tab is asked about, and closing the window stops everything.
+- **The page view** now holds the tab's web view in a holder that stays put.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `b72a18d` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `BrowserTabsTests` (4, Mac, real WebKit and a server on this Mac) | **Pass, three runs in a row.** One tab to begin with; new tabs after the one on show; every tab on one store, not persistent. Closing shows the next tab, and closing the last leaves a new empty one. A scripted click on a `target="_blank"` link opens a second tab, shown, which loads `/third` on the same store while the first stays on `/first`. A tab closed while a megabyte arrives slowly goes to `retired`, its row stays listed, and the file reaches the library ("big"). One full-suite run failed the link test reading the title too early; it now waits for the title. |
+| **Mutations** (each restored) | No shared store: the store test fails. No tab for a new-window link: the link test fails. A closed tab's download dropped: the download test fails. |
+| `./scripts/test.sh`, whole suite | **2,393 tests, 0 failures** apart from `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud`, another session's test that fails now and then in full runs. It passed alone twice here, and a full run before this slice passed it. **0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings.** |
+| iOS `WebPageUITests` (8, one new: `testTabsKeepTheirOwnPages`), iPad Pro 13 (M5) and iPhone 17 Pro | **8 passed on each**, after the fixes below. **The new test:** + opens an empty selected tab with the start page; each tab keeps its page and address; a link on the first page is followed in that tab after switching back to it, and Back works; Save takes the tab on show; closing a tab shows its neighbour. **The page-saving test:** "Open the third page" now opens a tab, and the first tab is chosen again by a tap. **On the way:** the translations test failed and the tabs showed raw keys ("webTab.untitled"), because the clean copy's strings were built without this commit's block (my sync script); fixed. "Write to us" was then reported not hittable after a tab change, though the page is as it should be (no keyboard, full height). The tests now tap web links where they are, and following one after a tab change shows the tap is received. A tab opened by a link no longer puts the cursor in the address. |
+
+**Not verified:** the Mac window's strip by hand (⌘T, closing with the mouse); many tabs at once (memory).
+
 ## 2026-12-01 — Web browser in a window of its own (Claude, inventory #46, first of three commits)
 
 Owner: "Web browser should be build tab and history separate window no pop up" (the message was cut off after "and"). This commit is the window; tabs and history follow.

@@ -164,7 +164,7 @@ extension WebPageModel: WKDownloadDelegate {
         download.cancel { _ in row.removeTemporaryCopy() }
     }
 
-    /// The sheet is going: an open question is answered no, downloads still
+    /// The window is going: an open question is answered no, downloads still
     /// arriving stop and their partial files go. Files already handed to the
     /// library are left to finish being added.
     func close() {
@@ -173,12 +173,25 @@ extension WebPageModel: WKDownloadDelegate {
         for row in downloads where row.state == .downloading { cancel(row) }
         webView.stopLoading()
     }
+
+    /// A file it asked for is still arriving or being added.
+    var isBringingFilesIn: Bool {
+        downloads.contains { $0.state == .downloading || $0.state == .adding }
+    }
+
+    /// Its tab is closed while a file still arrives: the page stops and asks
+    /// nothing more, and the downloads carry on.
+    func retire() {
+        answer(false)
+        webView.stopLoading()
+    }
 }
 
 /// The sheet's downloads, under the page: each one's name and how it is
 /// going, Cancel while it arrives, and Open once it is in the library.
 struct WebDownloadTray: View {
-    let page: WebPageModel
+    /// The window's pages: its tabs, then closed ones still bringing a file in.
+    let pages: [WebPageModel]
     /// Opens a saved file in the library the browser was shown over; nil in
     /// a window of its own, which has no library to show it in.
     let open: ((ItemID) -> Void)?
@@ -191,8 +204,8 @@ struct WebDownloadTray: View {
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(spacing: Theme.Space.xs) {
-                    ForEach(Array(page.downloads.enumerated()), id: \.element.id) { index, row in
-                        line(row, index: index)
+                    ForEach(Array(rows.enumerated()), id: \.element.row.id) { index, entry in
+                        line(entry.row, of: entry.page, index: index)
                     }
                 }
             }
@@ -205,7 +218,12 @@ struct WebDownloadTray: View {
         .accessibilityIdentifier("web-downloads")
     }
 
-    private func line(_ row: WebDownload, index: Int) -> some View {
+    /// Every page's downloads, in the order of the pages.
+    private var rows: [(page: WebPageModel, row: WebDownload)] {
+        pages.flatMap { page in page.downloads.map { (page, $0) } }
+    }
+
+    private func line(_ row: WebDownload, of page: WebPageModel, index: Int) -> some View {
         HStack(spacing: Theme.Space.sm) {
             Image(systemName: icon(row.state))
                 .font(.system(size: 20))

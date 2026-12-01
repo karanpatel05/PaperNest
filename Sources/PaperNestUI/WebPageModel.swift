@@ -13,10 +13,11 @@ import AppKit
 /// coming from, and its printed pages.
 ///
 /// Pages open privately: the web view keeps nothing (no cookies, no site
-/// data) once the sheet closes. Only web pages are opened or followed; a
+/// data) once the window closes. Only web pages are opened or followed; a
 /// link to anything else (mail, a phone number, an app) does nothing. A
-/// link that asks for a new window opens in this one. A file to download
-/// is asked about first, then added to the library (`WebDownloads.swift`).
+/// link that asks for a new window opens a new tab (`BrowserTabs`), or in
+/// this page where there are no tabs. A file to download is asked about
+/// first, then added to the library (`WebDownloads.swift`).
 @MainActor @Observable final class WebPageModel: NSObject, WKNavigationDelegate, WKUIDelegate {
     enum Failure: Equatable {
         /// Plain http to a site on the internet: App Transport Security
@@ -48,6 +49,14 @@ import AppKit
 
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
+    /// The tab's identity in the strip.
+    @ObservationIgnored let id = UUID()
+    /// Opened by a page's link that asked for a new window, not by New Tab:
+    /// it is about to load, so nothing is typed into its address.
+    @ObservationIgnored var openedByPage = false
+    /// Makes a tab for a page that asks for a new window, with WebKit's
+    /// configuration, and gives back its web view; nil keeps it in this one.
+    @ObservationIgnored var openInNewTab: ((WKWebViewConfiguration) -> WKWebView?)?
 
     // Downloads (`WebDownloads.swift`).
     /// This sheet's downloads, oldest first.
@@ -61,9 +70,12 @@ import AppKit
     /// The sheet has gone: nothing more is asked or started.
     @ObservationIgnored var isClosed = false
 
-    override init() {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
+    /// `configuration`: WebKit's, for a page another asked to open in a new
+    /// window. Otherwise a new one on `dataStore`, the tabs' shared private
+    /// store, or a private store of its own.
+    init(configuration given: WKWebViewConfiguration? = nil, dataStore: WKWebsiteDataStore? = nil) {
+        let configuration = given ?? WKWebViewConfiguration()
+        if given == nil { configuration.websiteDataStore = dataStore ?? .nonPersistent() }
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         webView.navigationDelegate = self
@@ -237,12 +249,13 @@ import AppKit
         fail(Self.failure(for: error))
     }
 
-    /// A link that asks for a new window opens in this one.
+    /// A link that asks for a new window opens a new tab, which WebKit then
+    /// loads; with no tabs, in this one. Only web pages.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url, WebAddress.isWebPage(url) {
-            webView.load(navigationAction.request)
-        }
+        guard let url = navigationAction.request.url, WebAddress.isWebPage(url) else { return nil }
+        if let openInNewTab, let tab = openInNewTab(configuration) { return tab }
+        webView.load(navigationAction.request)
         return nil
     }
 

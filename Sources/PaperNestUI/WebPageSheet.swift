@@ -47,7 +47,9 @@ struct WebBrowserView: View {
     /// The library the browser keeps pages and files in: a model of its own,
     /// so the place to keep a page is asked in this window.
     @State private var library: LibraryModel?
-    @State private var page = WebPageModel()
+    @State private var tabs = BrowserTabs()
+    /// The tab on show.
+    private var page: WebPageModel { tabs.selected }
     @State private var isSaving = false
     @State private var saveFailed = false
     /// The last page saved, until another page is opened.
@@ -57,6 +59,7 @@ struct WebBrowserView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                BrowserTabStrip(tabs: tabs)
                 addressBar
                 if let saved { savedLine(saved) }
                 ProgressView(value: page.isLoading ? max(page.progress, 0.05) : 0)
@@ -77,9 +80,9 @@ struct WebBrowserView: View {
                     if let failure = page.failure { message(for: failure) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !page.downloads.isEmpty {
+                if tabs.pages.contains(where: { !$0.downloads.isEmpty }) {
                     Divider()
-                    WebDownloadTray(page: page, open: presenter.map { presenter in
+                    WebDownloadTray(pages: tabs.pages, open: presenter.map { presenter in
                         { id in
                             presenter.pendingOpen = id
                             dismiss()
@@ -96,10 +99,17 @@ struct WebBrowserView: View {
             .alert(L10n.webPageSaveFailed, isPresented: $saveFailed) {
                 Button(L10n.ok, role: .cancel) {}
             }
-            .modifier(DownloadQuestionAlert(page: page))
+            // A file asked about by any tab, the one on show or not.
+            .modifier(DownloadQuestionAlert(page: tabs.pages.first { $0.question != nil } ?? page))
             .modifier(BrowserLibraryPresentations(library: library))
             .onChange(of: addressFocused) { _, focused in page.isEditingAddress = focused }
             .onChange(of: page.url) { _, _ in saved = nil }
+            .onChange(of: tabs.selectedID) { _, _ in
+                saved = nil
+                // An empty tab made with New Tab is for typing an address; a
+                // tab a link opened is already loading.
+                addressFocused = page.url == nil && !page.openedByPage
+            }
             .task {
                 await session.bootstrap()
                 if library == nil {
@@ -108,13 +118,14 @@ struct WebBrowserView: View {
                     // The folders' names, for "Saved in “Clippings”".
                     await model.reloadSidebar()
                     library = model
-                    page.library = model
+                    tabs.library = model
                 }
                 addressFocused = page.url == nil
             }
         }
-        // Downloads still arriving stop; files being added carry on.
-        .onDisappear { page.close() }
+        // Every tab closes; downloads still arriving stop, files being added
+        // carry on.
+        .onDisappear { tabs.closeAll() }
         #if os(macOS)
         .frame(minWidth: WebPageModel.columnWidth + 80, idealWidth: WebPageModel.columnWidth + 140,
                minHeight: 560, idealHeight: 760)
@@ -143,7 +154,7 @@ struct WebBrowserView: View {
             Image(systemName: page.url?.scheme == "https" ? "lock.fill" : "globe")
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityHidden(true)
-            TextField(L10n.webPageAddress, text: $page.address)
+            TextField(L10n.webPageAddress, text: Bindable(page).address)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.URL)
@@ -317,6 +328,77 @@ private struct BrowserLibraryPresentations: ViewModifier {
     }
 }
 
+/// The window's tabs: each one's page title (or address), a close button,
+/// and New Tab (⌘T) at the end. Scrolls sideways when there are many.
+private struct BrowserTabStrip: View {
+    let tabs: BrowserTabs
+
+    var body: some View {
+        HStack(spacing: Theme.Space.xs) {
+            ScrollViewReader { reader in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Space.xs) {
+                        ForEach(Array(tabs.tabs.enumerated()), id: \.element.id) { index, tab in
+                            chip(tab, index: index).id(tab.id)
+                        }
+                    }
+                    .padding(.leading, Theme.Space.md)
+                }
+                .onChange(of: tabs.selectedID) { _, id in withAnimation { reader.scrollTo(id) } }
+            }
+            Button { tabs.newTab() } label: {
+                Image(systemName: "plus").font(.app(.body).weight(.semibold))
+                    .frame(width: 44, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.accent)
+            .keyboardShortcut("t", modifiers: .command)
+            .accessibilityLabel(L10n.webTabNew)
+            .help(L10n.webTabNew)
+            .accessibilityIdentifier("web-new-tab")
+            .padding(.trailing, Theme.Space.sm)
+        }
+        .padding(.top, Theme.Space.xs)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("web-tabs")
+    }
+
+    private func chip(_ tab: WebPageModel, index: Int) -> some View {
+        let chosen = tab.id == tabs.selectedID
+        let title = tab.title.flatMap { $0.isEmpty ? nil : $0 } ?? tab.url?.host() ?? L10n.webTabUntitled
+        return HStack(spacing: 2) {
+            Button { tabs.select(tab) } label: {
+                Text(verbatim: title)
+                    .font(.app(.footnote).weight(chosen ? .semibold : .regular))
+                    .foregroundStyle(chosen ? Theme.primaryText : Theme.secondaryText)
+                    .lineLimit(1)
+                    .padding(.leading, Theme.Space.sm)
+                    .frame(maxWidth: 180, minHeight: 32, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(chosen ? L10n.selectionOn : L10n.selectionOff)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            .accessibilityIdentifier("web-tab-\(index)")
+            Button { tabs.close(tab) } label: {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    .frame(width: 28, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.secondaryText)
+            .accessibilityLabel(L10n.webTabClose(title))
+            .accessibilityIdentifier("web-tab-close-\(index)")
+        }
+        .background(chosen ? Theme.surface : Color.clear, in: RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: chosen ? 0 : 0.5)
+        }
+    }
+}
+
 /// "Download “report.zip”?", before anything is kept.
 private struct DownloadQuestionAlert: ViewModifier {
     let page: WebPageModel
@@ -334,19 +416,49 @@ private struct DownloadQuestionAlert: ViewModifier {
     }
 }
 
-/// The page itself.
+/// The page itself: the tab on show's web view, in a holder that stays put
+/// while tabs change and only swaps which web view it holds.
 #if os(iOS)
 private struct WebPageView: UIViewRepresentable {
     let webView: WKWebView
 
-    func makeUIView(context: Context) -> WKWebView { webView }
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        let holder = UIView()
+        holder.backgroundColor = .clear
+        hold(webView, in: holder)
+        return holder
+    }
+
+    func updateUIView(_ holder: UIView, context: Context) {
+        if webView.superview !== holder { hold(webView, in: holder) }
+    }
+
+    private func hold(_ webView: WKWebView, in holder: UIView) {
+        for view in holder.subviews { view.removeFromSuperview() }
+        webView.frame = holder.bounds
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        holder.addSubview(webView)
+    }
 }
 #else
 private struct WebPageView: NSViewRepresentable {
     let webView: WKWebView
 
-    func makeNSView(context: Context) -> WKWebView { webView }
-    func updateNSView(_ view: WKWebView, context: Context) {}
+    func makeNSView(context: Context) -> NSView {
+        let holder = NSView()
+        hold(webView, in: holder)
+        return holder
+    }
+
+    func updateNSView(_ holder: NSView, context: Context) {
+        if webView.superview !== holder { hold(webView, in: holder) }
+    }
+
+    private func hold(_ webView: WKWebView, in holder: NSView) {
+        for view in holder.subviews { view.removeFromSuperview() }
+        webView.frame = holder.bounds
+        webView.autoresizingMask = [.width, .height]
+        holder.addSubview(webView)
+    }
 }
 #endif

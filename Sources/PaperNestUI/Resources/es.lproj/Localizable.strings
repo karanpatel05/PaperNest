@@ -1978,3 +1978,8 @@
 /* Web browser window */
 "webPage.savedIn" = "Se guardó «%1$@» en «%2$@».";
 "webPage.savedLibrary" = "Se guardó «%@» en la biblioteca.";
+
+/* Web browser tabs */
+"webTab.new" = "Nueva pestaña";
+"webTab.untitled" = "Nueva pestaña";
+"webTab.close" = "Cerrar %@";

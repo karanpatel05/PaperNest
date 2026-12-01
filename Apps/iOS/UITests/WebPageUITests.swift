@@ -179,6 +179,12 @@ import PaperNestStore
                       "\(title) did not open; failure shown: \(any("web-failure", in: app).label)", file: file, line: line)
     }
 
+    /// Taps the middle of `element`, whether or not XCTest calls it hittable.
+    private func tapWhereItIs(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) is not there", file: file, line: line)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     /// Whether a message on screen holds `words`.
     private func said(_ words: String, in app: XCUIApplication) -> Bool {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.waitForExistence(timeout: 5)
@@ -268,12 +274,18 @@ import PaperNestStore
         waitForPage("Second Page", in: app)
         app.buttons["web-back"].tap()
         waitForPage("Harbour Report", in: app)
+        // A link that asks for a window of its own opens a tab; the first
+        // tab is still there.
         app.links["Open the third page"].tap()
         waitForPage("Third Page", in: app)
-        app.buttons["web-back"].tap()
+        XCTAssertTrue(app.buttons["web-tab-1"].exists, "the third page did not open in a tab of its own")
+        app.buttons["web-tab-0"].tap()
         waitForPage("Harbour Report", in: app)
-        // A mail link is not a web page: it does nothing.
-        app.links["Write to us"].tap()
+        // A mail link is not a web page: it does nothing. Tapped where it is:
+        // after a tab change XCTest reports the web content's links as not
+        // hittable although a tap reaches them (`testTabsKeepTheirOwnPages`
+        // follows a link the same way).
+        tapWhereItIs(app.links["Write to us"])
         try await Task.sleep(for: .seconds(1))
         XCTAssertTrue(app.navigationBars["Harbour Report"].exists, "a mail link was followed")
         XCTAssertFalse(any("web-failure", in: app).exists)
@@ -290,6 +302,51 @@ import PaperNestStore
         XCTAssertTrue(server.requests.contains("/photo.png"), "the late-loading picture was never asked for")
         XCTAssertTrue((0..<pdf.pageCount).contains { showsRed(pdf.page(at: $0)!) }, "the picture is not on the pages")
         snap(app, "saved")
+    }
+
+    /// Tabs: + opens an empty one after the one on show, each keeps its own
+    /// page and address, a tab is chosen by a tap, and closing one shows its
+    /// neighbour. Saving takes the tab on show.
+    func testTabsKeepTheirOwnPages() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        let app = launch(library)
+        defer { app.terminate() }
+        openWebPage(in: app)
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+
+        app.buttons["web-new-tab"].tap()
+        let second = app.buttons["web-tab-1"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "+ opened no tab")
+        XCTAssertEqual(second.value as? String, "Selected", "the new tab is not the one shown")
+        XCTAssertTrue(any("web-privacy", in: app).waitForExistence(timeout: 5), "the new tab is not empty")
+        type("\(base)/second", in: app)
+        waitForPage("Second Page", in: app)
+        snap(app, "two-tabs")
+
+        app.buttons["web-tab-0"].tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertTrue((app.textFields["web-address"].value as? String ?? "").hasSuffix("/article"),
+                      "the address is not the first tab's: \(app.textFields["web-address"].value ?? "")")
+        // The page answers taps after the tab change: its link is followed,
+        // in this tab, and Back brings it back.
+        tapWhereItIs(app.links["Second page"])
+        waitForPage("Second Page", in: app)
+        app.buttons["web-back"].tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertTrue(app.buttons["web-tab-1"].exists && !app.buttons["web-tab-2"].exists, "the link opened another tab")
+        app.buttons["web-tab-1"].tap()
+        waitForPage("Second Page", in: app)
+        await save(in: app)
+        let saved = try await item(named: "Second Page", in: library)
+        XCTAssertNotNil(saved, "Save did not take the tab on show")
+
+        app.buttons["web-tab-close-1"].tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertFalse(app.buttons["web-tab-1"].exists, "the closed tab is still there")
+        close(app)
     }
 
     func testWhatCannotBeOpenedIsSaid() async throws {

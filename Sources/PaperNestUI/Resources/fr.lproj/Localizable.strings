@@ -1978,3 +1978,8 @@
 /* Web browser window */
 "webPage.savedIn" = "« %1$@ » enregistré dans « %2$@ ».";
 "webPage.savedLibrary" = "« %@ » enregistré dans la bibliothèque.";
+
+/* Web browser tabs */
+"webTab.new" = "Nouvel onglet";
+"webTab.untitled" = "Nouvel onglet";
+"webTab.close" = "Fermer %@";

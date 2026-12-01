@@ -29,6 +29,10 @@ extension L10n {
     // The browser in a window of its own: where a saved page went.
     static func webPageSavedIn(_ name: String, _ folder: String) -> String { tr("webPage.savedIn", name, folder) }
     static func webPageSavedLibrary(_ name: String) -> String { tr("webPage.savedLibrary", name) }
+    // Tabs.
+    static var webTabNew: String { tr("webTab.new") }
+    static var webTabUntitled: String { tr("webTab.untitled") }
+    static func webTabClose(_ title: String) -> String { tr("webTab.close", title) }
 
     // Web downloads: the block marked "Web downloads".
     static func webDownloadAsk(_ name: String) -> String { tr("webDownload.ask", name) }
