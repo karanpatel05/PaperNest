@@ -1,7 +1,7 @@
 # PaperNest
 
 <p align="center">
-  <img src="docs/design/mockups/mac-workspace.png" alt="PaperNest document workspace on Mac" width="720">
+  <img src="docs/images/readme/mac-document.png" alt="PaperNest on Mac: a lecture PDF open with highlights, page thumbnails and the Document Tools panel" width="720">
 </p>
 
 <p align="center">
@@ -18,18 +18,23 @@ PaperNest is designed around a simple promise: your documents should feel as eas
 
 **Status:** active development. Core scanning, import, library, notebook, annotation, recognition and export workflows are implemented and covered by unit and Simulator UI tests. The app is not production-ready yet; see [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md) for the current scope and evidence.
 
-## Design preview
+## Screenshots
 
-The current design is intentionally calm and native: familiar Apple navigation, generous spacing, focused tool panels and a workspace that adapts between phone, tablet and Mac.
+The design is calm and native: familiar Apple navigation, generous spacing, focused tool panels and a workspace that adapts between phone, tablet and Mac. These are screenshots of the current build, taken with a library of made-up sample documents.
 
 <p align="center">
-  <img src="docs/design/mockups/iphone-scan-library.png" alt="PaperNest scanning and library experience on iPhone" width="48%">
-  <img src="docs/design/mockups/ipad-home-options-approved-2026-11-15.png" alt="PaperNest home experience on iPad" width="48%">
+  <img src="docs/images/readme/iphone-home.png" alt="PaperNest Home on iPhone with recent documents and folders" width="30%">
+  <img src="docs/images/readme/iphone-document.png" alt="A recipe PDF open in the PaperNest editor on iPhone" width="30%">
+  <img src="docs/images/readme/iphone-export.png" alt="The Export sheet on iPhone with PDF, JPEG, PNG, HEIC, TXT and Word formats" width="30%">
 </p>
 
 <p align="center">
-  <img src="docs/design/mockups/verification-2026-11-15/home-iphone-built.png" alt="Built PaperNest home screen on iPhone" width="30%">
-  <img src="docs/design/mockups/verification-2026-11-15/home-ipad-built.png" alt="Built PaperNest home screen on iPad" width="45%">
+  <img src="docs/images/readme/ipad-library.png" alt="All Documents on iPad in grid view, with folders and page thumbnails" width="48%">
+  <img src="docs/images/readme/ipad-document.png" alt="A PDF open on iPad with the Document Tools panel" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/images/readme/mac-library-dark.png" alt="All Documents on Mac in Dark Mode" width="720">
 </p>
 
 ## What PaperNest can do
