@@ -2758,7 +2758,9 @@ private struct PageViewer: View {
             ?? CGSize(width: fitted.width * zoom, height: fitted.height * zoom)
         let base = PageImageView(page: page, pixelSize: max(size.width, size.height) * displayScale,
                       accessibilityLabel: L10n.pageLabel(index + 1, of: model.pages.count),
-                      includesInk: !active || pageShowsInk || pageDrawsProtectedInk(on: page),
+                      // While a recording plays with the notes, its replay draws the ink.
+                      includesInk: (!active || pageShowsInk || pageDrawsProtectedInk(on: page))
+                          && !(active && model.audio.isReplaying),
                       excludingObjectIDs: (textSession.page?.id == page.id ? textSession.excludedIDs : [])
                           .union(active ? lassoHiddenIDs : [])
                           .union(revealedTape)
@@ -2914,6 +2916,10 @@ private struct PageViewer: View {
                         kind: tools.shapeKind, color: tools.shapeColor, width: tools.shapeWidth,
                         fill: tools.shapeFillColor, locksAspect: tools.shapeLocksAspect, undoManager: undoManager)
                 }
+                if active && model.audio.isReplaying {
+                    RecordingReplayOverlay(audio: model.audio, page: page,
+                                           objects: model.selectedPageObjects.filter { $0.pageID == page.id }, size: size)
+                }
                 if active && measuring.wrappedValue {
                     let pageSize = page.geometry.pageSize
                     MeasureOverlay(
@@ -2927,7 +2933,7 @@ private struct PageViewer: View {
             }
             #if os(macOS)
             .overlay {
-                if active && isMarkingUp && inkTool != .lasso && inkTool != .shape {
+                if active && isMarkingUp && inkTool != .lasso && inkTool != .shape && !model.audio.isReplaying {
                     let pageSize = page.geometry.pageSize
                     MacInkCanvas(
                         model: model, page: page,
@@ -2942,7 +2948,7 @@ private struct PageViewer: View {
             #endif
             #if os(iOS)
             .overlay {
-                if active && isMarkingUp && inkTool != .lasso && inkTool != .shape {
+                if active && isMarkingUp && inkTool != .lasso && inkTool != .shape && !model.audio.isReplaying {
                     let pageSize = page.geometry.pageSize
                     // Only this page's objects: right after a page switch the
                     // previous page's are still loaded.

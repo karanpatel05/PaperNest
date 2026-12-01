@@ -12,6 +12,7 @@ public struct Recording: Identifiable, Hashable, Sendable {
     public var name: String
     /// Seconds.
     public var duration: Double
+    /// When the recording began.
     public var createdAt: Date
 
     public init(id: ID, itemID: ItemID, assetID: AssetID, name: String, duration: Double, createdAt: Date) {
@@ -47,12 +48,15 @@ extension LibraryStore {
     }
 
     /// Keeps `audio` (an M4A file's bytes) as a new recording of the item. A
-    /// document or notebook in the library only.
-    public func addRecording(_ audio: Data, duration: Double, named name: String, to itemID: ItemID) throws -> Recording {
+    /// document or notebook in the library only. `startedAt` is when the
+    /// recording began, which ties it to the ink written while it ran; it
+    /// defaults to now.
+    public func addRecording(_ audio: Data, duration: Double, named name: String, startedAt: Date? = nil,
+                             to itemID: ItemID) throws -> Recording {
         guard let item = try item(itemID), !item.isDeleted, item.kind != .file else { throw StoreError.itemNotFound }
         let staged = try assets.store(audio, kind: .file, originalFilename: "\(name).m4a")
         let recording = Recording(id: .make(), itemID: itemID, assetID: staged.id, name: name,
-                                  duration: duration.isFinite ? max(0, duration) : 0, createdAt: now())
+                                  duration: duration.isFinite ? max(0, duration) : 0, createdAt: startedAt ?? now())
         try db.transaction {
             // Checked again inside the write: the item may have gone meanwhile.
             guard let item = try self.item(itemID), !item.isDeleted else { throw StoreError.itemNotFound }

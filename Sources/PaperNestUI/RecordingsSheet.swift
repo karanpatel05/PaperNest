@@ -49,7 +49,8 @@ struct RecordingsSheet: View {
             }
         }
         .task { await audio.refresh() }
-        .onDisappear { audio.stopPlaying() }
+        // Playing with the notes carries on over the page; anything else stops.
+        .onDisappear { if !audio.isReplaying { audio.stopPlaying() } }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 320)
         #endif
@@ -86,6 +87,16 @@ struct RecordingsSheet: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("recording-row-\(index)")
             Spacer(minLength: 0)
+            Button {
+                Task {
+                    await audio.replay(recording)
+                    if audio.isReplaying { dismiss() }
+                }
+            } label: {
+                Label(L10n.replayWithNotes, systemImage: "pencil.and.scribble").labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("recording-replay-\(index)")
             Button(role: .destructive) { deleting = recording } label: {
                 Label(L10n.recordingDelete, systemImage: "trash").labelStyle(.iconOnly)
             }

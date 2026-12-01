@@ -1960,3 +1960,8 @@
 "findRedact.applying" = "Redacting page %1$lld of %2$lld…";
 "findRedact.done" = "Pages redacted: %lld";
 "findRedact.failed" = "Redacting stopped. Pages already redacted stay redacted.";
+
+/* Recording replay */
+"replay.withNotes" = "Play with Notes";
+"replay.ink" = "Ink";
+"replay.written" = "Written so far: %1$lld of %2$lld";

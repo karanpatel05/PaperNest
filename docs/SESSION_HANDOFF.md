@@ -58,6 +58,10 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — recordings played with the notes (recordings' second slice; owner: "Finish what's half built", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Recordings… → Play with Notes: a bar over the page; ink written after the moment playing is faint until it is reached; a tap on a line plays from when it was written. A recording now keeps when it began. Details: TEST_MATRIX "Recordings played with the notes".
+- **For anyone writing UI tests:** `for _ in 0..<n where condition { usleep(…) }` does not stop when the condition holds; `where` only skips the body, so it makes all `n` looks and the code after it runs late. That broke this slice's replay test (the clip had ended by then). It is used for waits in many UI test files; most only run longer. `RecordingReplayUITests.wait(_:until:)` stops as soon as the condition holds.
+- **For whoever owns `FilePicturesUITests.swift` (`53d302a`, not changed here):** the iOS `build-for-testing` now has 8 warnings from it: `QLThumbnailGenerator.Request` is not `Sendable` and is captured in a `@Sendable` closure (line 71); Swift suggests `@preconcurrency import QuickLookThumbnailing`.
+
 **Claude released — pictures of file contents in the library (inventory #8; owner: "Yes, grid pictures", 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema, strings, plist or entitlement change.** A file item's tile in the library grid and list, and on Home, shows what it holds where Quick Look can draw it (a web page's page, a video's frame), and its type symbol otherwise. Sound alone keeps its symbol: Quick Look's "thumbnail" of audio without a cover is a generic music note.
 - **`FilePictureCache`** (on `LibrarySession`):
   - pictures kept in memory only, by content hash and size;

@@ -1960,3 +1960,8 @@
 "findRedact.applying" = "Censurando la página %1$lld de %2$lld…";
 "findRedact.done" = "Páginas censuradas: %lld";
 "findRedact.failed" = "La censura se detuvo. Las páginas ya censuradas siguen censuradas.";
+
+/* Recording replay */
+"replay.withNotes" = "Reproducir con las notas";
+"replay.ink" = "Tinta";
+"replay.written" = "Escrito hasta ahora: %1$lld de %2$lld";

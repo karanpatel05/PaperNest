@@ -684,6 +684,13 @@ public struct PageRenderer: Sendable {
         ctx.fillPath()
     }
 
+    /// One stroke drawn in source space exactly as the page draws it, for a
+    /// view that draws ink itself (a recording's replay fades the ink not yet
+    /// written).
+    public static func drawStroke(_ stroke: InkStroke, in ctx: CGContext) {
+        drawInk(stroke, in: ctx)
+    }
+
     /// Draws one stroke in source space. Pen ink is opaque, its width
     /// following each point (consecutive segments of the same width share
     /// one path, keeping PDFs small). Highlighter ink is one translucent

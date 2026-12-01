@@ -1960,3 +1960,8 @@
 "findRedact.applying" = "Caviardage de la page %1$lld sur %2$lld…";
 "findRedact.done" = "Pages caviardées : %lld";
 "findRedact.failed" = "Le caviardage s’est arrêté. Les pages déjà caviardées le restent.";
+
+/* Recording replay */
+"replay.withNotes" = "Lire avec les notes";
+"replay.ink" = "Encre";
+"replay.written" = "Écrit jusqu’ici : %1$lld sur %2$lld";

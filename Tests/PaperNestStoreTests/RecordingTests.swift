@@ -28,6 +28,18 @@ import PaperNestCore
         #expect(try Data(contentsOf: try await store.audioURL(of: first)) == bytes)
     }
 
+    /// When it began is kept: it ties the recording to the ink written while
+    /// it ran.
+    @Test func whenItBeganIsKept() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let item = try await notebook(store)
+        let began = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let recording = try await store.addRecording(audio(), duration: 30, named: "Recording 1", startedAt: began, to: item.id)
+        #expect(recording.createdAt == began)
+        #expect(try await store.recordings(of: item.id).first?.createdAt == began)
+    }
+
     @Test func itIsThereAfterReopening() async throws {
         let dir = TempDirectory()
         let item: LibraryItem

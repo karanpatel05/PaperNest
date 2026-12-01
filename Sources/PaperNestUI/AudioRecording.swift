@@ -25,6 +25,10 @@ final class DocumentAudio {
     private(set) var recordings: [Recording] = []
     /// The recording playing now, if any.
     private(set) var playing: Recording.ID?
+    /// Playing with the notes: the page shows the ink written by the moment
+    /// playing (`RecordingReplayOverlay`).
+    private(set) var isReplaying = false
+    private(set) var isPaused = false
     /// Something to tell the person (microphone refused, a failure), once.
     var problem: String?
 
@@ -32,6 +36,7 @@ final class DocumentAudio {
     private var file: URL?
     private var player: AVAudioPlayer?
     private var finished: PlayerFinished?
+    private var clock: Task<Void, Never>?
 
     init(itemID: ItemID, session: LibrarySession) {
         self.itemID = itemID
@@ -91,7 +96,7 @@ final class DocumentAudio {
 
     /// Stops the recording and keeps it in the library.
     func stopRecording() async {
-        guard case .recording = recorderState else { return }
+        guard case .recording(let since) = recorderState else { return }
         recorderState = .saving
         let recorded = file
         recorder?.stop()
@@ -111,7 +116,7 @@ final class DocumentAudio {
             let data = try Data(contentsOf: url)
             let duration = (try? AVAudioPlayer(contentsOf: url).duration) ?? 0
             _ = try await store.addRecording(data, duration: duration,
-                                             named: L10n.recordingName(recordings.count + 1), to: itemID)
+                                             named: L10n.recordingName(recordings.count + 1), startedAt: since, to: itemID)
             await refresh()
         } catch {
             problem = L10n.recordingFailed
@@ -125,6 +130,17 @@ final class DocumentAudio {
             stopPlaying()
             return
         }
+        await play(recording)
+    }
+
+    /// Plays `recording` with the notes: from the start, the page showing the
+    /// ink written by the moment playing.
+    func replay(_ recording: Recording) async {
+        await play(recording)
+        if playing == recording.id { isReplaying = true }
+    }
+
+    private func play(_ recording: Recording) async {
         stopPlaying()
         guard recorderState == .idle, let store, let url = try? await store.audioURL(of: recording) else {
             problem = L10n.recordingCannotPlay
@@ -147,23 +163,73 @@ final class DocumentAudio {
             self.player = player
             self.finished = finished
             playing = recording.id
+            startClock()
         } catch {
             problem = L10n.recordingCannotPlay
         }
     }
 
+    /// Pauses the recording playing, or carries on from where it paused.
+    func togglePause() {
+        guard let player else { return }
+        if isPaused {
+            isPaused = !player.play()
+        } else {
+            player.pause()
+            isPaused = true
+        }
+        playbackTime = player.currentTime
+    }
+
+    /// Plays from `offset` seconds into the recording playing.
+    func seek(to offset: TimeInterval) {
+        guard let player else { return }
+        player.currentTime = min(max(0, offset), player.duration)
+        playbackTime = player.currentTime
+        if isPaused { isPaused = !player.play() }
+    }
+
+    /// The recording playing, if any.
+    var playingRecording: Recording? { playing.flatMap { id in recordings.first { $0.id == id } } }
+
+    /// The moment of writing the replay has reached: the recording's start
+    /// and how far it has played. Nil when nothing plays with the notes.
+    var replayMoment: Date? {
+        guard isReplaying, let recording = playingRecording else { return nil }
+        return recording.createdAt.addingTimeInterval(playbackTime)
+    }
+
     func stopPlaying() {
+        clock?.cancel()
+        clock = nil
+        playbackTime = 0
         player?.stop()
         player = nil
         finished = nil
+        isReplaying = false
+        isPaused = false
         if playing != nil {
             playing = nil
             deactivateSession()
         }
     }
 
-    /// How far the recording playing now has got, in seconds.
-    var playbackTime: TimeInterval { player?.currentTime ?? 0 }
+    /// How far the recording playing now has got, in seconds. Kept four
+    /// times a second while it plays, so the views showing it (the playback
+    /// bar, the replayed ink and its accessibility value) update through
+    /// observation rather than each on a timer of its own.
+    private(set) var playbackTime: TimeInterval = 0
+
+    private func startClock() {
+        clock?.cancel()
+        playbackTime = player?.currentTime ?? 0
+        clock = Task { [weak self] in
+            while !Task.isCancelled, let self, let player = self.player {
+                self.playbackTime = player.currentTime
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
 
     func delete(_ recording: Recording) async {
         if playing == recording.id { stopPlaying() }
@@ -229,6 +295,10 @@ struct DocumentAudioPresentation: ViewModifier {
                     RecordingCapsule(since: since) { Task { await audio.stopRecording() } }
                         .padding(.bottom, Theme.Space.xxxl * 2)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if audio.isReplaying, let recording = audio.playingRecording, !isShowingRecordings {
+                    PlaybackCapsule(audio: audio, recording: recording)
+                        .padding(.bottom, Theme.Space.xxxl * 2)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .sheet(isPresented: $isShowingRecordings) { RecordingsSheet(audio: audio) }
@@ -240,6 +310,40 @@ struct DocumentAudioPresentation: ViewModifier {
                 audio.stopPlaying()
                 Task { await audio.stopRecording() }
             }
+    }
+}
+
+/// While a recording plays with the notes: its name, how far it has played,
+/// Pause (or Play) and Stop.
+private struct PlaybackCapsule: View {
+    let audio: DocumentAudio
+    let recording: Recording
+
+    var body: some View {
+        HStack(spacing: Theme.Space.sm) {
+            Image(systemName: "waveform").foregroundStyle(Theme.accent)
+            Text(verbatim: "\(recording.name) · \(DocumentAudio.clock(audio.playbackTime)) / \(DocumentAudio.clock(recording.duration))")
+                .font(.app(.callout)).monospacedDigit().lineLimit(1)
+            Button { audio.togglePause() } label: {
+                Label(audio.isPaused ? L10n.recordingPlay : L10n.recordingPause,
+                      systemImage: audio.isPaused ? "play.fill" : "pause.fill")
+                    .labelStyle(.iconOnly).frame(width: 32, height: 32)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityValue(audio.isPaused ? L10n.recordingPaused : L10n.recordingPlaying)
+            .accessibilityIdentifier("playback-pause")
+            Button { audio.stopPlaying() } label: {
+                Label(L10n.recordingStop, systemImage: "stop.fill").labelStyle(.iconOnly).frame(width: 32, height: 32)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("playback-stop")
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.xs)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("playback-capsule")
     }
 }
 
