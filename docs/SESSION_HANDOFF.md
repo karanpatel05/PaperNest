@@ -58,6 +58,16 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — receiving files on the Mac (inventory #11; owner: "Yes please do that", 2026-12-01, agreeing to the Info.plist change). COMMITTED in the commit that carries this line, not pushed; files free. Adds `CFBundleDocumentTypes` to `Apps/Mac/Info.plist` and to the Info.plist `scripts/build-mac-app.sh` writes, the same list as iOS's, at Alternate rank. No schema change.** Finder's Open With, a file dropped on the Dock icon, or `open -a` puts the file in the library's Inbox, opening one document or showing the Inbox for several, as on iOS.
+- **How:** the library's `WindowGroup` has an id (`MacFileHandOver.libraryWindowID`) and `.handlesExternalEvents(matching: [])`, so SwiftUI opens no window for a file. The app delegate's `application(_:open:)` hands the files to `MacFileHandOver`. The key library window takes them, any other a moment later, and with none open one is opened (`openWindow`) and takes them when it appears.
+- **Measured with `open -a` on the dev app:**
+  - left to SwiftUI, each file opened a new library window;
+  - `handlesExternalEvents(preferring:allowing:)` on the views did not stop it;
+  - with `matching: []`, only the delegate hears the file (without the delegate nothing was imported), so nothing is imported twice.
+- **For anyone adding a Mac scene:** keep `matching: []` on the library window group, or files will open windows again.
+- **Not tried by hand:** Finder's menu and the Dock; sending a file with no window open; a cold launch with a file (not run, so a dev launch could not open the real library).
+- **Files:** `Apps/Mac/Info.plist`, `scripts/build-mac-app.sh`, `ReceivedFiles.swift`, `PaperNestMacApp.swift`; new `MacReceivingTests`. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — recordings sync (recordings' third slice; owner: "Finish what's half built", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. Schema v25: triggers on `recordings` only. Before it syncs for real users, the new CloudKit type `Recording` must be created in Development and deployed to Production (`docs/APPLE_SETUP.md`); that step needs the owner.** A recording made on one device reaches the others with its audio (uploaded as an original first; `remoteOnly` until downloaded, and opening the document fetches it when downloads are on demand). Deletions follow; edits on two devices take the other side. Recordings already kept are queued by v25 if sync was on. A device on an older build skips `Recording` records and does not fetch them again once updated, until they change: update every device before recording. Details: TEST_MATRIX "Recordings sync".
 
 **Claude released — a smaller ZIP from Export as ZIP (inventory #35; owner: "Yes please", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema, plist or entitlement change.** Export as ZIP has a Size choice: Original (the default; made as the sheet opens, as before), Light, Strong or Smallest. A smaller size remakes the archive with `exportArchive(…preset:)` and says what it saved against the original-size archive (same writer, so like for like), or that the selection cannot be made smaller there. The smaller sizes are Pro (`ProFeature.compress`).

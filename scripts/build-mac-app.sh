@@ -61,6 +61,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>NSMicrophoneUsageDescription</key><string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
     <!-- Import → Wi-Fi Transfer…; as in Apps/Mac/Info.plist (fr/es come from the copied InfoPlist.strings). -->
     <key>NSLocalNetworkUsageDescription</key><string>PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
+    <!-- Finder's Open With and the Dock icon; as in Apps/Mac/Info.plist. -->
+    <key>CFBundleDocumentTypes</key><array><dict>
+        <key>CFBundleTypeName</key><string>Documents and files</string>
+        <key>CFBundleTypeRole</key><string>Viewer</string>
+        <key>LSHandlerRank</key><string>Alternate</string>
+        <key>LSItemContentTypes</key><array><string>com.adobe.pdf</string><string>public.image</string><string>public.plain-text</string><string>public.rtf</string><string>org.openxmlformats.wordprocessingml.document</string><string>com.microsoft.word.doc</string><string>org.openxmlformats.spreadsheetml.sheet</string><string>public.zip-archive</string><string>public.data</string></array>
+    </dict></array>
 </dict>
 </plist>
 PLIST

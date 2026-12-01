@@ -2,6 +2,9 @@ import Foundation
 import PaperNestCore
 import PaperNestStore
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// Files other apps send to PaperNest: "Open in PaperNest", Copy to
 /// PaperNest in the share sheet, AirDrop.
@@ -407,6 +410,82 @@ extension LibraryModel {
     }
 }
 
+#if os(macOS)
+/// Files sent to PaperNest on the Mac: Finder's Open With, a file dropped on
+/// the Dock icon, `open -a`. The app delegate receives them
+/// (`application(_:open:)`) and leaves them here; one library window takes
+/// them, and with none open one is opened to.
+///
+/// Measured 2026-12-01 with `open -a` on the dev app: left to SwiftUI, each
+/// file opened a new library window (one window, a file sent, two windows);
+/// `handlesExternalEvents(preferring:allowing:)` on the window's views did
+/// not stop it for files. The library's window group now asks for no window
+/// for outside events (`handlesExternalEvents(matching: [])`), and then only
+/// the delegate hears a file: without it nothing was imported, so nothing is
+/// imported twice.
+@MainActor public enum MacFileHandOver {
+    /// The library window group's id, for opening one when none is open.
+    public static let libraryWindowID = "library"
+    static let arrived = Notification.Name("PaperNestFilesHandedOver")
+    private(set) static var waiting: [URL] = []
+    /// Library windows open now.
+    static var windows = 0
+    /// Opens a library window; set by the first window to appear.
+    static var openWindow: (() -> Void)?
+
+    /// Called by the app delegate with what the system handed over.
+    public static func receive(_ urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
+        waiting.append(contentsOf: files)
+        NSApplication.shared.activate()
+        if windows == 0, let openWindow {
+            // The new window takes them when it appears.
+            openWindow()
+        } else {
+            NotificationCenter.default.post(name: arrived, object: nil)
+        }
+    }
+
+    /// Everything waiting, once: the window that takes it imports it.
+    static func take() -> [URL] {
+        defer { waiting = [] }
+        return waiting
+    }
+}
+
+/// Takes what was handed over: the key window at once, any other window a
+/// moment later if nothing took it, and a window that opens afterwards when
+/// it appears.
+private struct MacHandOver: ViewModifier {
+    let model: LibraryModel
+    @Environment(\.controlActiveState) private var active
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                MacFileHandOver.windows += 1
+                let open = openWindow
+                MacFileHandOver.openWindow = { open(id: MacFileHandOver.libraryWindowID) }
+            }
+            .onDisappear { MacFileHandOver.windows -= 1 }
+            .onReceive(NotificationCenter.default.publisher(for: MacFileHandOver.arrived)) { _ in
+                let isKey = active == .key
+                Task {
+                    if !isKey { try? await Task.sleep(for: .milliseconds(300)) }
+                    let urls = MacFileHandOver.take()
+                    if !urls.isEmpty { await model.receiveFiles(urls) }
+                }
+            }
+            .task(id: model.environment != nil) {
+                let urls = MacFileHandOver.take()
+                if !urls.isEmpty { await model.receiveFiles(urls) }
+            }
+    }
+}
+#endif
+
 extension View {
     /// Receives files sent from other apps in this window: when one is
     /// handed over, once the library has opened, and whenever PaperNest
@@ -423,6 +502,9 @@ private struct ReceivesFiles: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onOpenURL { url in Task { await model.receiveFiles([url]) } }
+            #if os(macOS)
+            .modifier(MacHandOver(model: model))
+            #endif
             .task(id: model.environment != nil) {
                 var urls: [URL] = []
                 #if DEBUG

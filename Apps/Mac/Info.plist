@@ -39,6 +39,34 @@
 	<string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
+	<!-- Finder's Open With, a file dropped on the Dock icon, `open -a`
+	     (2026-12-01): what is sent lands in the library's Inbox folder
+	     (ReceivedFiles.swift), pages where it can be, the file as it is
+	     otherwise. Alternate, so PaperNest is offered, never made the default.
+	     The same list as iOS's. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Documents and files</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+				<string>public.image</string>
+				<string>public.plain-text</string>
+				<string>public.rtf</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>com.microsoft.word.doc</string>
+				<string>org.openxmlformats.spreadsheetml.sheet</string>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

@@ -1,3 +1,44 @@
+## 2026-12-01 — Receiving files on the Mac (Claude, inventory #11)
+
+Owner: "Yes please do that" (to building it, with the Mac Info.plist change).
+
+**What it does**
+- **How a file arrives:** Finder's Open With, a file dropped on the Dock icon, or `open -a` puts the file in the library's Inbox, as on iPhone and iPad. One document opens; several show the Inbox.
+- **Document types:** the Mac's `Info.plist`, and the one `scripts/build-mac-app.sh` writes, declare iOS's list (PDF, images, plain text, RTF, Word, Excel, ZIP, any data) as a Viewer at Alternate rank. Finder offers PaperNest and never makes it the default.
+- **How it is routed:**
+  - the library's window group has an id and `.handlesExternalEvents(matching: [])`;
+  - the app delegate's `application(_:open:)` hands files to `MacFileHandOver`;
+  - the key library window takes them, any other a moment later, and with none open one is opened to take them.
+
+**Measured with the dev app** (a throwaway library, `open -a <app> <file>`, windows counted with `CGWindowListCopyWindowInfo`, the library read with `sqlite3`; the app's window showed on this Mac while it ran)
+
+| Step | Result |
+|---|---|
+| HEAD as it was, no document types | The file was imported into the Inbox, but **a second library window opened** (1 → 2, cascaded). |
+| `handlesExternalEvents(preferring: ["*"], allowing: ["*"])` on the views, then on the window's root | Still 1 → 2. |
+| The delegate's `application(_:open:)` alone | Still 1 → 2. |
+| `handlesExternalEvents(matching: [])` on the window group | **1 → 1**, imported once. Without the delegate method: nothing imported, so only the delegate hears a file and nothing is imported twice. |
+| Final code: one file; two files at once; the sandboxed build (library in its container) | **1 → 1 each time.** "Sent note"; "First" and "Second"; "Sandboxed note" — each a document in `inbox`. |
+| Launch Services (`NSWorkspace.urlsForApplications(toOpen:)`, after `lsregister -f`) | PaperNest is offered for a `.txt` and a `.zip`; **not** for a file with an extension nothing knows (`.qqq`), which `public.data` does not cover. |
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `925d0b3` plus this slice.
+
+| Check | Result |
+|---|---|
+| New `MacReceivingTests` (4) | **Pass.** With no window open, a window is opened and the file is waiting for it, a web address is not taken, and nothing is taken twice. With a window open, the windows are told and no window is opened. Web addresses alone change nothing. The Mac's types are iOS's, as Viewer and Alternate, and the dev script offers every one of them. |
+| **Mutation** (restored) | No window opened when none is open: fails ("no window was opened for the files"). |
+| `./scripts/test.sh`, whole suite | First run: 2,389 tests, **1 failure**, `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud`, another session's new test (`925d0b3`) in code this slice does not touch. It passed alone twice on HEAD and twice with this slice. Second run: **2,389 tests (six runs), 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings.** The dev app's and the Xcode app's `Info.plist` carry the document types (Alternate; the nine kinds). |
+| iOS `ReceivedFilesUITests`, iPad Pro 13 (M5) and iPhone 17 Pro | **Passed on both**; the iOS side is unchanged. |
+
+**Not verified:**
+- Finder's Open With menu and the Dock icon by hand;
+- a file sent with no window open (the window-opening path is unit-tested only);
+- a cold launch with a file: not run, because a launch through `open` might not carry the throwaway library's path and would open the real library;
+- several windows open at once.
+
 ## 2026-12-01 — Recordings sync (Claude)
 
 The recordings' third slice; owner: "Finish what's half built". A recording made on the iPad now reaches the Mac and the iPhone, with its audio, through the same iCloud sync as everything else.

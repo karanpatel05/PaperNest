@@ -16,11 +16,14 @@ struct PaperNestMacApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
-        WindowGroup(Brand.displayName) {
+        WindowGroup(Brand.displayName, id: MacFileHandOver.libraryWindowID) {
             RootView(session: session)
                 .frame(minWidth: 760, minHeight: 520)
                 .appLocked(appLock)
         }
+        // No new window for a file sent from Finder: the app delegate hands
+        // it to one already open (`MacFileHandOver`).
+        .handlesExternalEvents(matching: [])
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await session.appBecameActive() } }
         }
@@ -53,5 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    /// Finder's Open With, a file dropped on the Dock icon, `open -a`: the
+    /// files go to a library window already open, into the Inbox
+    /// (`MacFileHandOver`), rather than each opening a window of its own.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MacFileHandOver.receive(urls)
     }
 }
