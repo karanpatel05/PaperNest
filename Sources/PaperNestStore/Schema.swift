@@ -485,5 +485,16 @@ enum Schema {
         // original. Triggers, and the recordings already kept queued if sync
         // is on; no table is rebuilt.
         Migration(version: 25, sql: SyncSchema.recordingTriggerSQL + SyncSchema.queueRecordingsKeptBeforeSyncSQL),
+        // A document's description as a PDF carries it (`DocumentInfoStore`):
+        // title, author, subject and keywords (one line, comma-separated),
+        // nil where not set. Columns added, nothing rebuilt, so every trigger
+        // stays; `sync_items_update` fires on any change to the row, so they
+        // sync as the item's fields.
+        Migration(version: 26, sql: """
+        ALTER TABLE items ADD COLUMN info_title TEXT;
+        ALTER TABLE items ADD COLUMN info_author TEXT;
+        ALTER TABLE items ADD COLUMN info_subject TEXT;
+        ALTER TABLE items ADD COLUMN info_keywords TEXT;
+        """),
     ]
 }

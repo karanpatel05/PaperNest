@@ -50,7 +50,8 @@ extension LibraryStore {
         case .item:
             fields = try db.query("""
                 SELECT i.kind, i.name, i.folder_id, i.is_favorite, i.created_at, i.modified_at, i.deleted_at,
-                       i.schema_version, i.color_label, f.asset_id, f.uti, f.original_filename, f.byte_count, a.kind
+                       i.schema_version, i.color_label, f.asset_id, f.uti, f.original_filename, f.byte_count, a.kind,
+                       i.info_title, i.info_author, i.info_subject, i.info_keywords
                 FROM items i
                 LEFT JOIN file_items f ON f.item_id = i.id
                 LEFT JOIN assets a ON a.id = f.asset_id
@@ -71,6 +72,12 @@ extension LibraryStore {
                 Self.put(&f, "fileName", text: s, 11)
                 Self.put(&f, "fileBytes", int: s, 12)
                 Self.put(&f, "assetKind", text: s, 13)
+                // The description (`DocumentInfoStore`), encrypted: absent
+                // when not set.
+                Self.put(&f, "docTitle", text: s, 14)
+                Self.put(&f, "docAuthor", text: s, 15)
+                Self.put(&f, "docSubject", text: s, 16)
+                Self.put(&f, "docKeywords", text: s, 17)
                 return f
             }.first
         case .page:
@@ -266,14 +273,18 @@ extension LibraryStore {
                 guard try rowExists("folders", folder) else { throw SyncWriteRefusal.missingParent }
             }
             try db.run("""
-                INSERT INTO items (id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version, color_label)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO items (id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version, color_label,
+                                   info_title, info_author, info_subject, info_keywords)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET name = excluded.name, folder_id = excluded.folder_id,
                     is_favorite = excluded.is_favorite, created_at = excluded.created_at, modified_at = excluded.modified_at,
-                    deleted_at = excluded.deleted_at, schema_version = excluded.schema_version, color_label = excluded.color_label
+                    deleted_at = excluded.deleted_at, schema_version = excluded.schema_version, color_label = excluded.color_label,
+                    info_title = excluded.info_title, info_author = excluded.info_author, info_subject = excluded.info_subject,
+                    info_keywords = excluded.info_keywords
                 """, [.text(id), .text(kind.rawValue), v("name"), v("folderID"), .int(record.int("isFavorite") ?? 0),
                       v("createdAt"), v("modifiedAt"), v("deletedAt"),
-                      .int(record.int("schemaVersion") ?? Int64(LibraryItem.currentSchemaVersion)), v("colorLabel")])
+                      .int(record.int("schemaVersion") ?? Int64(LibraryItem.currentSchemaVersion)), v("colorLabel"),
+                      v("docTitle"), v("docAuthor"), v("docSubject"), v("docKeywords")])
             if kind == .file {
                 try Self.require(record, "fileAssetID", "fileUTI", "fileName", "fileBytes")
                 let asset = AssetID(sha256: record.string("fileAssetID") ?? "")

@@ -40,7 +40,8 @@ public enum CloudSchema {
         let own: [String] = switch type {
         case .folder: ["name", "parentID", "createdAt", "modifiedAt", "deletedAt"]
         case .item: ["kind", "name", "folderID", "isFavorite", "createdAt", "modifiedAt", "deletedAt", "schemaVersion",
-                     "colorLabel", "fileAssetID", "fileUTI", "fileName", "fileBytes", "assetKind"]
+                     "colorLabel", "fileAssetID", "fileUTI", "fileName", "fileBytes", "assetKind",
+                     "docTitle", "docAuthor", "docSubject", "docKeywords"]
         case .page: ["itemID", "sortKey", "width", "height", "contentKind", "assetID", "pdfIndex", "template", "transform",
                      "createdAt", "deletedAt", "assetKind", "assetBytes", "assetName", "pdfNotes"]
         case .object: ["pageID", "zKey", "kind", "payload", "modifiedAt", "assetID", "assetKind", "assetBytes", "assetName",
@@ -58,8 +59,11 @@ public enum CloudSchema {
     /// are `CKAsset`s, which CloudKit always encrypts.) Identifiers, order
     /// keys and timestamps stay readable to the server; it needs none of the
     /// content to do its job. Where a mark leads (`link`) is content too: a
-    /// web address someone chose says as much as their writing does.
-    static let encryptedFields: Set<String> = ["name", "payload", "strokes", "fileName", "assetName", "link"]
+    /// web address someone chose says as much as their writing does. So is a
+    /// document's description (`docTitle`, `docAuthor`, `docSubject`,
+    /// `docKeywords`): words the person typed.
+    static let encryptedFields: Set<String> = ["name", "payload", "strokes", "fileName", "assetName", "link",
+                                               "docTitle", "docAuthor", "docSubject", "docKeywords"]
 
     /// Text that can outgrow a record's size limit — a long stroke, a pasted
     /// page of typing. Past this size it travels as a file on the record.

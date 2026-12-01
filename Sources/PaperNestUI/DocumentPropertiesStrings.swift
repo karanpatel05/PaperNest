@@ -38,4 +38,10 @@ extension L10n {
     static var propertiesNotOnDevice: String { tr("properties.notOnDevice") }
     static var propertiesUnreadable: String { tr("properties.unreadable") }
     static var propertiesLocked: String { tr("properties.locked") }
+    // The block "Document description": the description the person sets.
+    static var propertiesDescription: String { tr("properties.description") }
+    static var propertiesDescriptionFooter: String { tr("properties.description.footer") }
+    static var propertiesNotSet: String { tr("properties.notSet") }
+    static var propertiesKeywordsPrompt: String { tr("properties.keywords.prompt") }
+    static var propertiesSaveFailed: String { tr("properties.saveFailed") }
 }

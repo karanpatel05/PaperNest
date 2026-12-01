@@ -23,7 +23,7 @@ extension Exporter {
     /// fields survive only when the export is the unchanged original — every
     /// page untouched (`isUntouched`), all of them in order (`wholeSourceAsset`)
     /// — and, with a password, only from a source with no author limits that
-    /// is not encrypted already (`writeProtectedCopy`). Reads the pages'
+    /// is not encrypted already (`writeCopy`). Reads the pages'
     /// marks and sources; writes nothing.
     public func formFieldFate(of pages: [Page], options: ExportOptions, password: String?) async throws -> FormFieldFate {
         guard options.format == .pdf, !pages.isEmpty else { return .notApplicable }

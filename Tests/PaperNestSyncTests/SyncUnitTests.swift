@@ -302,6 +302,25 @@ extension LibraryStore {
         #expect(try roundTrip(whole)?.fields["duration"] == .double(60))
     }
 
+    /// A document's description: four fields of its item, each encrypted,
+    /// each back as sent.
+    @Test func aDocumentsDescriptionIsEncryptedAndComesBack() throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let record = SyncRecord(key: SyncRecordKey(.item, "i"), fields: [
+            "kind": .string("document"), "name": .string("Lease"), "isFavorite": .int(0), "createdAt": .double(1),
+            "modifiedAt": .double(2), "schemaVersion": .int(1), "docTitle": .string("Bail 2026 — été"),
+            "docAuthor": .string("Ana \"Ñandú\" Ruiz"), "docSubject": .string("Lease & annex"),
+            "docKeywords": .string("lease, été"), SyncRecord.layoutVersionField: .int(1),
+        ])
+        let ck = try CloudRecordMapper.cloudRecord(for: record, systemFields: nil, temporaryDirectory: scratch)
+        for field in ["docTitle", "docAuthor", "docSubject", "docKeywords"] {
+            #expect(ck[field] == nil, "\(field) is readable to the server")
+            #expect(ck.encryptedValues[field] as String? == record.string(field))
+        }
+        #expect(CloudRecordMapper.incoming(from: ck)?.record == record)
+    }
+
     /// Where a mark leads is content: a web address says as much as writing.
     @Test func whereAMarkLeadsIsEncryptedAndComesBack() throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)

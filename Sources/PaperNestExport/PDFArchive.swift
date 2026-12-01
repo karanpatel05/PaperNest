@@ -50,7 +50,9 @@ enum PDFArchive {
         let modified = text(info, "ModDate").flatMap(isoDate)
         guard let created, let modified else { throw ExportError.archivalCheckFailed }
         let metadata = Data(xmp(title: text(info, "Title") ?? "", creator: text(info, "Creator") ?? "",
-                                producer: text(info, "Producer") ?? "", created: created, modified: modified).utf8)
+                                producer: text(info, "Producer") ?? "", created: created, modified: modified,
+                                author: text(info, "Author"), subject: text(info, "Subject"),
+                                keywords: text(info, "Keywords")).utf8)
 
         let whole = String(decoding: bytes, as: UTF8.self)
         guard let object = firstMatch(#"/Metadata\s+(\d+)\s+0\s+R"#, in: whole).flatMap({ Int($0) }),
@@ -156,8 +158,11 @@ enum PDFArchive {
     }
 
     /// The XMP packet: PDF/A-2b, and the file's title, creator, producer
-    /// and dates as its information dictionary has them.
-    static func xmp(title: String, creator: String, producer: String, created: String, modified: String) -> String {
+    /// and dates as its information dictionary has them, and its author,
+    /// subject and keywords where it has those (PDF/A wants every one of
+    /// them in both, the same: `dc:creator`, `dc:description`, `pdf:Keywords`).
+    static func xmp(title: String, creator: String, producer: String, created: String, modified: String,
+                    author: String? = nil, subject: String? = nil, keywords: String? = nil) -> String {
         func escaped(_ value: String) -> String {
             value.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
@@ -171,6 +176,9 @@ enum PDFArchive {
            <pdfaid:conformance>B</pdfaid:conformance>
            <dc:format>application/pdf</dc:format>
            <dc:title><rdf:Alt><rdf:li xml:lang="x-default">\(escaped(title))</rdf:li></rdf:Alt></dc:title>
+        \(author.map { "   <dc:creator><rdf:Seq><rdf:li>\(escaped($0))</rdf:li></rdf:Seq></dc:creator>\n" } ?? "")\
+        \(subject.map { "   <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">\(escaped($0))</rdf:li></rdf:Alt></dc:description>\n" } ?? "")\
+        \(keywords.map { "   <pdf:Keywords>\(escaped($0))</pdf:Keywords>\n" } ?? "")\
            <xmp:CreatorTool>\(escaped(creator))</xmp:CreatorTool>
            <xmp:CreateDate>\(created)</xmp:CreateDate>
            <xmp:ModifyDate>\(modified)</xmp:ModifyDate>
@@ -263,16 +271,20 @@ enum PDFArchive {
             }
             if !XMLParser(data: Data(xml.utf8)).parse() { found.append("metadata is not well-formed") }
             if let info = document.info {
-                let pairs: [(String, String?, String)] = [
-                    ("Title", text(info, "Title"), "<rdf:li xml:lang=\"x-default\">"),
-                    ("Creator", text(info, "Creator"), "<xmp:CreatorTool>"),
-                    ("Producer", text(info, "Producer"), "<pdf:Producer>"),
-                    ("CreationDate", text(info, "CreationDate").flatMap(isoDate), "<xmp:CreateDate>"),
-                    ("ModDate", text(info, "ModDate").flatMap(isoDate), "<xmp:ModifyDate>"),
+                // Each entry the information has, and where the XMP must say
+                // the same: what comes between the two markers.
+                let pairs: [(String, String?, String, String)] = [
+                    ("Title", text(info, "Title"), "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">", "</rdf:li>"),
+                    ("Author", text(info, "Author"), "<dc:creator><rdf:Seq><rdf:li>", "</rdf:li>"),
+                    ("Subject", text(info, "Subject"), "<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">", "</rdf:li>"),
+                    ("Keywords", text(info, "Keywords"), "<pdf:Keywords>", "</pdf:Keywords>"),
+                    ("Creator", text(info, "Creator"), "<xmp:CreatorTool>", "</xmp:CreatorTool>"),
+                    ("Producer", text(info, "Producer"), "<pdf:Producer>", "</pdf:Producer>"),
+                    ("CreationDate", text(info, "CreationDate").flatMap(isoDate), "<xmp:CreateDate>", "</xmp:CreateDate>"),
+                    ("ModDate", text(info, "ModDate").flatMap(isoDate), "<xmp:ModifyDate>", "</xmp:ModifyDate>"),
                 ]
-                for (key, value, tag) in pairs {
+                for (key, value, tag, closing) in pairs {
                     guard let value else { continue }
-                    let closing = "</" + tag.dropFirst().prefix { $0 != " " && $0 != ">" } + ">"
                     let inXMP = xml.range(of: tag).flatMap { start in
                         xml.range(of: closing, range: start.upperBound..<xml.endIndex).map { String(xml[start.upperBound..<$0.lowerBound]) }
                     }

@@ -65,8 +65,9 @@ That gives both apps `icloud-services = CloudKit`, the container, `aps-environme
 the app once on a signed-in device with sync on and make one of everything (a folder, a notebook with a stroke, an
 imported PDF, a file item, a saved signature, a recording in a notebook). The types are `Folder`, `Item`, `Page`,
 `PageObject`, `Signature`, `Recording` (since 2026-12-01) in zone `PaperNestLibrary`, and `Original` in zone `PaperNestOriginals`. Nothing is queried, so **no indexes are
-needed**. The fields `name`, `payload`, `strokes`, `fileName` and `assetName` are written as *encrypted* fields;
-that choice cannot be changed for a field once the schema is in Production.
+needed**. The fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, and since 2026-12-01 the
+document description's `docTitle`, `docAuthor`, `docSubject` and `docKeywords` (on `Item`), are written as *encrypted*
+fields; that choice cannot be changed for a field once the schema is in Production.
 
 **Production.** App Store and TestFlight builds use the Production environment, which starts **empty**: nothing
 syncs for real users until the schema is deployed. CloudKit Console → the container → Deploy Schema Changes →

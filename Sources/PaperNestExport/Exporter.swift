@@ -5,6 +5,7 @@ import ImageIO
 import PDFKit
 import PaperNestCore
 import PaperNestRender
+import PaperNestStore
 import UniformTypeIdentifiers
 
 /// Writes PDF, JPEG and PNG representations of pages. Export never changes
@@ -206,7 +207,15 @@ public struct Exporter: Sendable {
                           protection: AuthorProtection? = nil,
                           progress: @Sendable (ExportProgress) -> Void) async throws -> URL {
         var defaultBox = CGRect(x: 0, y: 0, width: 612, height: 792)
-        var info: [CFString: Any] = [kCGPDFContextCreator: Brand.pdfCreator, kCGPDFContextTitle: title]
+        // The document's description, where the person set one: its title
+        // in place of the document's name, and an author, subject and
+        // keywords only when they are set, so an export of a document without
+        // them is written exactly as before.
+        let description = (try? await renderer.store.documentInfo(of: pages[0].itemID)) ?? DocumentInfo()
+        var info: [CFString: Any] = [kCGPDFContextCreator: Brand.pdfCreator, kCGPDFContextTitle: description.title ?? title]
+        if let author = description.author { info[kCGPDFContextAuthor] = author }
+        if let subject = description.subject { info[kCGPDFContextSubject] = subject }
+        if let keywords = description.keywordLine { info[kCGPDFContextKeywords] = keywords }
         let archival = options.archival
         if archival { info[kCGPDFContextOutputIntents] = [PDFArchive.outputIntent] }
         if let protection {
@@ -426,7 +435,15 @@ public struct Exporter: Sendable {
         if untouched.count == pages.count, let asset = wholeAsset,
            let document = sourceDocuments[asset], document.pageCount == pages.count,
            let data = wholeData, password == nil, !options.readerPermissions.isRestricted {
-            try data.write(to: url, options: .atomic)
+            // With a description set, the same file written again through
+            // PDFKit with it, so a form keeps its fields; byte for byte when
+            // none is set, or when the original is encrypted (what PDFKit
+            // writes from one is not relied on, so it keeps its own).
+            if !description.isEmpty, !document.isEncrypted {
+                try Self.writeCopy(of: data, to: url, password: nil, protection: nil, description: description)
+            } else {
+                try data.write(to: url, options: .atomic)
+            }
         } else if untouched.count == pages.count, password != nil || options.readerPermissions.isRestricted,
                   let asset = wholeAsset,
                   let document = sourceDocuments[asset], document.pageCount == pages.count,
@@ -438,7 +455,7 @@ public struct Exporter: Sendable {
             // writes from one is not relied on. An unencrypted PDF carries no
             // author's limits (they live in its encryption), so `protection`
             // here holds only the exporter's own.
-            try Self.writeProtectedCopy(of: data, to: url, password: password, protection: protection)
+            try Self.writeCopy(of: data, to: url, password: password, protection: protection, description: description)
         } else if !untouched.isEmpty {
             try Self.replaceWithSourcePages(untouched, in: url, password: password, protection: protection)
         }
@@ -471,7 +488,7 @@ public struct Exporter: Sendable {
     ///   format and the original's paper.
     /// - **A password** is not checked here: the file on disk is unprotected,
     ///   so the caller never hands it back as it is. It writes the same file
-    ///   again under the password instead (`writeProtectedCopy`).
+    ///   again under the password instead (`writeCopy`).
     /// - **Pages from more than one file**, or **out of the source's order**,
     ///   or **a subset**: handing back the whole file would restore pages
     ///   somebody deleted, which is the worst thing this could do. The caller
@@ -503,17 +520,28 @@ public struct Exporter: Sendable {
     }
 
     /// The source PDF written again under `password`, with the limits in
-    /// `protection`, or both — every page, its form and its links as they
+    /// `protection`, with the document's `description` over its own, or any
+    /// of these together — every page, its form and its links as they
     /// are, because the document itself is written rather than its pages
     /// copied into a new one (which keeps the widget boxes and loses the
     /// form). PDFKit encrypts it with AES, as it does the rebuild. With no
     /// limits both passwords are the one asked for, as elsewhere here: a
     /// document opens with either, so an empty owner password would open it.
     /// With limits the owner password is the protection's, which nobody keeps.
-    static func writeProtectedCopy(of data: Data, to url: URL, password: String?, protection: AuthorProtection?) throws {
-        guard password != nil || protection != nil,
+    static func writeCopy(of data: Data, to url: URL, password: String?, protection: AuthorProtection?,
+                          description: DocumentInfo = DocumentInfo()) throws {
+        guard password != nil || protection != nil || !description.isEmpty,
               let document = PDFDocument(data: data), !document.isLocked, !document.isEncrypted else {
             throw ExportError.writeFailed
+        }
+        if !description.isEmpty {
+            // The file's own description, with what the person set over it.
+            var attributes = document.documentAttributes ?? [:]
+            if let title = description.title { attributes[PDFDocumentAttribute.titleAttribute] = title }
+            if let author = description.author { attributes[PDFDocumentAttribute.authorAttribute] = author }
+            if let subject = description.subject { attributes[PDFDocumentAttribute.subjectAttribute] = subject }
+            if let keywords = description.keywordLine { attributes[PDFDocumentAttribute.keywordsAttribute] = keywords }
+            document.documentAttributes = attributes
         }
         let options: [PDFDocumentWriteOption: Any] = if let protection {
             protection.writeOptions(userPassword: password)

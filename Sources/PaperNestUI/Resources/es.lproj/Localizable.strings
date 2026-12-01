@@ -1993,3 +1993,10 @@
 "webHistory.remove" = "Eliminar";
 "webHistory.today" = "Hoy";
 "webHistory.yesterday" = "Ayer";
+
+/* Document description */
+"properties.description" = "Descripción";
+"properties.description.footer" = "Se escribe en los PDF que exportas desde este documento. Sin título, una exportación toma el nombre del documento.";
+"properties.notSet" = "Sin definir";
+"properties.keywords.prompt" = "Separadas por comas";
+"properties.saveFailed" = "No se pudo guardar la descripción.";

@@ -82,9 +82,14 @@ import PaperNestCore
         let cloud = FakeCloud()
         let pad = try await TestDevice.syncing("iPad", cloud: cloud)
         let notebook = try await pad.makeNotebook("Lecture")
+        // Offline, so a sync the device starts by itself cannot upload the
+        // audio before the first look (one full run saw it already gone).
+        cloud.isOnline = false
         let recording = try await pad.store.addRecording(Data("AAC-held".utf8), duration: 3, named: "Recording 1",
                                                          startedAt: began, to: notebook.id)
+        await pad.syncNow()
         #expect(try await pad.store.syncAssetBlocksSending(recording.assetID), "its audio is waiting to go up")
+        cloud.isOnline = true
         await pad.syncNow()
         #expect(try await !pad.store.syncAssetBlocksSending(recording.assetID))
         #expect(pad.sync.counts.pendingChanges == 0)

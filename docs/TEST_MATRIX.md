@@ -1,3 +1,31 @@
+## 2026-12-01 — Editable document properties (Claude)
+
+Next on the 2026-12-01 list; owner: "Okay go ahead". Acrobat lets a PDF's description be edited in Document Properties → Description; PaperNest's Properties sheet was read-only.
+- **Properties → Description:** Title (its prompt is the document's name), Author, Subject, Keywords (separated by commas). Done keeps them; closing the sheet another way keeps them too; a failed save says so and the sheet stays.
+- **Kept with the document:** schema v26, four nullable columns on `items` (`DocumentInfoStore`). Trimmed: blank is not set, white space folded, keywords without blanks or repeats. Setting them moves the document's modified date, as a rename does; saving the same moves nothing. Duplicate copies them.
+- **Synced** as four encrypted fields of the item record (`docTitle`, `docAuthor`, `docSubject`, `docKeywords`), merged field by field like the rest of an item.
+- **Written into every exported PDF:** the drawn file's information (title in place of the document's name; author, subject and keywords only when set); the source handed back whole, now written again through PDFKit with them so a form keeps its fields; under a password; with comments; and archival, whose XMP now carries `dc:creator`, `dc:description` and `pdf:Keywords` to match, which the app's own archive check compares. **With nothing set an export is what it was**, the unchanged original still handed back byte for byte. Free (not in the owner's Pro list).
+
+**Files:** Core new `DocumentInfo.swift`; Store new `DocumentInfoStore.swift`, `Schema.swift` (v26), `LibraryComposition.swift` (Duplicate), `Sync/SyncRecords.swift`; Sync `CloudRecordMapper.swift`; Export `Exporter.swift` (`writeCopy`, was `writeProtectedCopy`), `PDFArchive.swift`, `FormFieldFate.swift` (a comment's name); UI `DocumentPropertiesSheet.swift`, `DocumentPropertiesStrings.swift`, a "Document description" strings block; docs `ARCHITECTURE.md`, `APPLE_SETUP.md`. Tests: `RecordingSyncTests.swift` (a race fixed, below); new `DocumentInfoStoreTests`, `DocumentInfoSyncTests`, `DocumentInfoExportTests`, `Apps/iOS/UITests/DocumentDescriptionUITests.swift`; `SyncUnitTests.swift` (one mapper test).
+
+| Check (git-free copy of `51195b3` plus this slice) | Result |
+|---|---|
+| `DocumentInfoStoreTests` (7): nothing set at first; trimmed and kept after reopening, cleared when emptied; the date moves on a change and not on the same save; an unknown document refused; Duplicate keeps it; with sync on a change queues the item; a v25 library opens at v26 with nothing set and every trigger kept | **7 passed** |
+| `DocumentInfoExportTests` (9), read back from the written file: nothing set (drawn titled with the name, nothing else; the unchanged form handed back byte for byte); drawn; only the author set (the title stays the name); the form handed back with it, fields kept; under a password, fields kept; one page drawn and one put back; with comments; archival (the app's archive check finds nothing, the XMP carries the author and keywords escaped); the check finds an author changed in the XMP | **9 passed** |
+| `DocumentInfoSyncTests` (2), against the pretend iCloud, libraries compared: set on the iPad, on the Mac; cleared on the Mac, cleared on the iPad; a title set on one and an author on the other, both on both. `CloudRecordMapperTests.aDocumentsDescriptionIsEncryptedAndComesBack` | **Passed** (2 and 1) |
+| With them: `ProtectedFormExportTests`, `PDFPassThroughTests`, `WholeSourceCopyTests`, the archive and comment export suites, `SyncSchemaTests`, `DocumentPropertiesTests`, `LocalizationTests` | **Passed** (the first run: 22 tests in 7 suites, 17 in 3, 7, 4 and 77 in 10) |
+| Mutations, each restored | **All six caught**:<br>- the author not written into a drawn export: the drawn, put-back and archival tests failed;<br>- the whole file handed back as it was: `theWholeFileHandedBackCarriesItAndKeepsItsForm` failed (the file unchanged, no description);<br>- no author in the XMP: the exporter refused the file (`archivalCheckFailed`, its own check);<br>- the title not encrypted: the mapper test failed;<br>- Duplicate without it: `aDuplicateKeepsIt` failed;<br>- a downloaded item without its title: both sync tests failed |
+| veraPDF 1.30.4, PDF/A-2b: three archival exports with a description (all four with `&`, `<`, quotes and accents; the author alone; Chinese) | **3 PASS** (PDF/A-2b) |
+| `./scripts/test.sh`, the whole suite | **2,419 tests, 1 failure**, no warnings. The failure was `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud` (from `925d0b3`, not this slice): it looked for the audio waiting to go up right after recording, and a sync the test device started by itself had already uploaded it. Fixed here: the pretend iCloud is offline for that look. `RecordingSyncTests` then passed 3 runs of 3; the whole suite was not run again |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** (iOS: no warning lines outside `FilePicturesUITests`) |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `DocumentDescriptionUITests` (the title's prompt is the name; a title, author and keywords typed; Done; in the library as typed; shown when opened again; still there after a relaunch), and `DocumentPropertiesUITests` (the read-only rows below the new section) | **All passed** on both: the new test (iPhone 66 s, iPad 130 s) and both `DocumentPropertiesUITests` (French and Spanish included) |
+
+**Not run / limits:**
+- An encrypted original handed back whole keeps its own description: what PDFKit writes from an encrypted file is not relied on, and rebuilding it would lose its form.
+- PDF only: Word's core properties, and pictures' metadata, are not written.
+- A PDF's own description is not offered as a starting point; Properties still lists it, read-only, under the source.
+- Real iCloud: the four fields must be in the Production schema first. The Mac app by hand; real devices.
+
 ## 2026-12-01 — Browser History in French and Spanish; addresses with their accents (Claude, follow-up to "Web browser history")
 
 **Found:** History at iPhone width in French and Spanish (a throwaway UI test on a seeded History file, in the verification copy only, never committed) showed each address with its escapes ("Faro_de_H%C3%A9rcules").

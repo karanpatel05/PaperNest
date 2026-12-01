@@ -93,14 +93,43 @@ struct DocumentPropertiesSummary: Equatable {
     }
 }
 
+/// What the Description section is editing: the document's description as
+/// typed, keywords on one line.
+struct DocumentInfoDraft: Equatable {
+    var title = ""
+    var author = ""
+    var subject = ""
+    var keywords = ""
+
+    init() {}
+
+    init(_ info: DocumentInfo) {
+        title = info.title ?? ""
+        author = info.author ?? ""
+        subject = info.subject ?? ""
+        keywords = info.keywordLine ?? ""
+    }
+
+    var info: DocumentInfo {
+        DocumentInfo(title: title, author: author, subject: subject, keywords: DocumentInfo.keywords(from: keywords))
+    }
+}
+
 /// Acrobat Reader's Document Properties: the document's pages, size and
 /// dates, and for each PDF it was made from, its description, application,
-/// dates, version and security. Read-only, and read from the originals each
-/// time it opens.
+/// dates, version and security, read from the originals each time it opens.
+/// Above them, Acrobat's Description: the title, author, subject and keywords
+/// the person sets for the document, written into every PDF exported from it
+/// (`DocumentInfoStore`). Done keeps them; so does closing the sheet any other
+/// way.
 struct DocumentPropertiesSheet: View {
     let model: DocumentModel
     @Environment(\.dismiss) private var dismiss
     @State private var summary: DocumentPropertiesSummary?
+    @State private var draft = DocumentInfoDraft()
+    /// What the store holds; nil until it has been read.
+    @State private var kept: DocumentInfo?
+    @State private var saveFailed = false
 
     var body: some View {
         NavigationStack {
@@ -111,11 +140,23 @@ struct DocumentPropertiesSheet: View {
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(L10n.done) { dismiss() }.accessibilityIdentifier("properties-done")
+                        Button(L10n.done) {
+                            Task { if await save() { dismiss() } }
+                        }
+                        .accessibilityIdentifier("properties-done")
                     }
+                }
+                .alert(L10n.propertiesSaveFailed, isPresented: $saveFailed) {
+                    Button(L10n.ok, role: .cancel) {}
                 }
         }
         .task(id: model.pages.map(\.id)) { await load() }
+        .onDisappear {
+            // Closed some other way than Done: what was typed is kept too.
+            guard isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return }
+            let info = draft.info
+            Task { try? await store.setDocumentInfo(info, of: itemID) }
+        }
         .toolPanelAppearance()
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 460)
@@ -125,6 +166,17 @@ struct DocumentPropertiesSheet: View {
     @ViewBuilder private var content: some View {
         if let summary {
             Form {
+                Section {
+                    field(L10n.propertiesPDFTitle, text: $draft.title, prompt: summary.name, id: "properties-edit-title")
+                    field(L10n.propertiesAuthor, text: $draft.author, prompt: L10n.propertiesNotSet, id: "properties-edit-author")
+                    field(L10n.propertiesSubject, text: $draft.subject, prompt: L10n.propertiesNotSet, id: "properties-edit-subject")
+                    field(L10n.propertiesKeywords, text: $draft.keywords, prompt: L10n.propertiesKeywordsPrompt,
+                          id: "properties-edit-keywords")
+                } header: {
+                    Text(L10n.propertiesDescription)
+                } footer: {
+                    Text(L10n.propertiesDescriptionFooter)
+                }
                 Section(L10n.propertiesDocument) {
                     row(L10n.propertiesName, summary.name, id: "properties-name")
                     row(L10n.pages, summary.pageCount.formatted(), id: "properties-pages")
@@ -202,6 +254,30 @@ struct DocumentPropertiesSheet: View {
         }
     }
 
+    /// One line of the description: its label, and what is typed, after it.
+    private func field(_ label: String, text: Binding<String>, prompt: String, id: String) -> some View {
+        LabeledContent(label) {
+            TextField(label, text: text, prompt: Text(verbatim: prompt))
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier(id)
+        }
+    }
+
+    private var isEdited: Bool { kept.map { draft.info != $0 } ?? false }
+
+    /// Keeps what was typed; false when that failed (the sheet stays open).
+    private func save() async -> Bool {
+        guard isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return true }
+        do {
+            kept = try await store.setDocumentInfo(draft.info, of: itemID)
+            return true
+        } catch {
+            saveFailed = true
+            return false
+        }
+    }
+
     private func row(_ label: String, _ value: String, id: String) -> some View {
         LabeledContent(label) {
             Text(verbatim: value).textSelection(.enabled).multilineTextAlignment(.trailing)
@@ -217,6 +293,10 @@ struct DocumentPropertiesSheet: View {
 
     private func load() async {
         guard let store = model.session.environment?.store, let item = model.item else { return }
+        if kept == nil, let info = try? await store.documentInfo(of: item.id) {
+            kept = info
+            draft = DocumentInfoDraft(info)
+        }
         let found = await DocumentPropertiesSummary.load(item: item, pages: model.pages, store: store)
         guard !Task.isCancelled else { return }
         summary = found

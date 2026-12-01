@@ -18,6 +18,12 @@ extension LibraryStore {
                     try validateCompositionAsset(payload.assetID, checked: &checkedAssets)
                     try insertFileRow(copy.id, payload)
                 }
+                // Its description goes with it (`DocumentInfoStore`).
+                try db.run("""
+                    UPDATE items SET (info_title, info_author, info_subject, info_keywords) =
+                        (SELECT info_title, info_author, info_subject, info_keywords FROM items WHERE id = ?2)
+                    WHERE id = ?1
+                    """, [.text(copy.id.rawValue), .text(id.rawValue)])
                 return copy
             }
         }
