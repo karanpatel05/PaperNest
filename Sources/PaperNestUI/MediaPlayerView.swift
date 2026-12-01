@@ -157,7 +157,6 @@ struct MediaPlayerView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
-            #if os(iOS)
             if playback.pictureInPicture?.failed == true {
                 Text(L10n.pipFailed)
                     .font(.app(.footnote))
@@ -165,7 +164,6 @@ struct MediaPlayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("media-pip-failed")
             }
-            #endif
             if let resumedFrom = playback.resumedFrom { resumedRow(resumedFrom) }
             Slider(value: Binding(get: { shownElapsed }, set: { value in
                 if isScrubbing { scrub = value } else { Task { await playback.seek(to: value) } }
@@ -378,32 +376,75 @@ private struct VideoSurface: NSViewRepresentable {
     let playback: MediaPlayback
     let fills: Bool
     let label: String
-    private var player: AVPlayer { playback.player }
 
     func makeNSView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
         view.setAccessibilityElement(true)
         view.setAccessibilityRole(.image)
+        view.host(playback.playerLayer)
+        view.onWindow = { [weak playback] in playback?.videoIsOnScreen() }
         return view
     }
 
     func updateNSView(_ view: PlayerLayerView, context: Context) {
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
+        playback.playerLayer.player = playback.player
+        playback.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
         view.setAccessibilityLabel(label)
     }
 
+    /// Holds the player's own layer, which moves to whichever of these is
+    /// newest (the cover's and the transcript's), sized to it. Layer-hosting
+    /// with a plain layer of its own, which AppKit leaves alone, so the
+    /// shared layer can move in and out of it.
     final class PlayerLayerView: NSView {
-        let playerLayer = AVPlayerLayer()
+        private let container = CALayer()
+        private var hosted: AVPlayerLayer?
+        /// Called each time it is put in a window, once it has a size: a
+        /// picture coming back from picture in picture needs a frame to go to.
+        var onWindow: (() -> Void)?
+        private var reportPending = false
 
         override init(frame: NSRect) {
             super.init(frame: frame)
             // Layer-hosting: the layer is given before layers are turned on.
-            layer = playerLayer
+            layer = container
             wantsLayer = true
         }
 
         required init?(coder: NSCoder) { nil }
+
+        func host(_ layer: AVPlayerLayer) {
+            layer.removeFromSuperlayer()
+            container.addSublayer(layer)
+            hosted = layer
+            needsLayout = true
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            needsLayout = true
+        }
+
+        override func layout() {
+            super.layout()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            if let hosted, hosted.superlayer === container { hosted.frame = bounds }
+            CATransaction.commit()
+            if reportPending, window != nil, !bounds.isEmpty {
+                reportPending = false
+                onWindow?()
+            }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil else { return }
+            // Back from another view that took it meanwhile.
+            if let hosted, hosted.superlayer !== container { host(hosted) }
+            reportPending = true
+            needsLayout = true
+        }
     }
 }
 #endif

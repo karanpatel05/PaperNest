@@ -24,19 +24,28 @@ struct FilePreviewRequest: Identifiable {
 }
 
 /// The root's: the same, and also where a floating video's player comes
-/// back when picture in picture is asked to restore it. One per window root,
-/// so the restored player has one place to be shown from.
+/// back when picture in picture is asked to restore it. Every window has a
+/// root, and the floating video is the session's, so the first root to see a
+/// request claims it and only that window shows the player.
 struct RootFilePreviewPresentation: ViewModifier {
     @Binding var request: FilePreviewRequest?
-    @Bindable var floating: FloatingVideo
+    var floating: FloatingVideo
+    @State private var root = UUID()
+
+    private var restoring: Binding<FloatingVideo.Restore?> {
+        Binding(get: { floating.restoring(for: root) },
+                set: { if $0 == nil { floating.dismissRestoring(for: root) } })
+    }
 
     func body(content: Content) -> some View {
         #if os(iOS)
         content
             .modifier(FilePreviewPresentation(request: $request))
-            .fullScreenCover(item: $floating.restoring) { FilePreviewSheet(restoring: $0.model) }
+            .fullScreenCover(item: restoring) { FilePreviewSheet(restoring: $0.model) }
         #else
-        content.modifier(FilePreviewPresentation(request: $request))
+        content
+            .modifier(FilePreviewPresentation(request: $request))
+            .sheet(item: restoring) { FilePreviewSheet(restoring: $0.model) }
         #endif
     }
 }
@@ -207,7 +216,6 @@ struct FilePreviewSheet: View {
             }
             .accessibilityIdentifier("file-preview-info")
         }
-        #if os(iOS)
         // A video, on a device that floats one.
         if let pip = model.player?.pictureInPicture, model.player?.hasVideo == true {
             ToolbarItem(placement: .cancellationAction) {
@@ -219,7 +227,6 @@ struct FilePreviewSheet: View {
                 .accessibilityIdentifier("media-pip")
             }
         }
-        #endif
         // Audio and video only, on a system that can transcribe.
         if model.player != nil, Transcription.systemSupportsTranscription {
             ToolbarItem(placement: .cancellationAction) {

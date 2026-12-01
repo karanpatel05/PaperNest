@@ -181,9 +181,7 @@ import PaperNestStore
                 // Floating, the list reached sound alone: the player comes back.
                 if isFloating, !player.hasVideo {
                     floating?.bringBack(self)
-                    #if os(iOS)
                     player.pictureInPicture?.stop()
-                    #endif
                 }
                 return
             case .missing:
@@ -230,17 +228,14 @@ import PaperNestStore
             guard let self else { return }
             Task { await self.finished() }
         }
-        #if os(iOS)
         player.onVideoShown = { [weak self] in
             guard let self else { return }
             self.adoptPictureInPicture()
             self.floating?.shown(self)
         }
-        #endif
         return player
     }
 
-    #if os(iOS)
     /// Wires picture in picture once the video view has made it.
     func adoptPictureInPicture() {
         guard let pip = playback?.pictureInPicture, pip.onStart == nil else { return }
@@ -257,7 +252,6 @@ import PaperNestStore
             self.floating?.stopped(self, restored: restored)
         }
     }
-    #endif
 
     /// One that will not play: the player goes, and the next one gets a new.
     /// Floating, its player comes back first to say so.

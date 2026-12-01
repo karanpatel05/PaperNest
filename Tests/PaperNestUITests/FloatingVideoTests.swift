@@ -8,9 +8,11 @@ import PaperNestTestSupport
 
 /// The floating video's holder: kept while it floats, shown again and the
 /// system answered once, stopped when its window is closed, when the player
-/// does not come back in time, or when another takes its place. Picture in
-/// picture itself is iOS-only and is tested on the iPad Simulator
-/// (`PictureInPictureUITests`); this is what happens around it.
+/// does not come back in time, or when another takes its place, and shown in
+/// one window only. Picture in picture itself is tested on the iPad
+/// Simulator (`PictureInPictureUITests`) and, as far as it can be without
+/// putting a window on screen, on the Mac (`PictureInPictureMacTests`); this
+/// is what happens around it.
 @MainActor @Suite(.serialized) struct FloatingVideoTests {
     /// A started preview of a short recording, played muted.
     private func preview() async throws -> (URL, FilePreviewModel) {
@@ -121,6 +123,31 @@ import PaperNestTestSupport
         let answers = Answers()
         floating.restore(model) { answers.given.append($0) }
         #expect(answers.given == [false])
+    }
+
+    /// Every window's root watches the same floating video: the first to
+    /// see a request shows the player, and no other window does.
+    @Test func onlyOneWindowShowsThePlayerAgain() async throws {
+        let (root, model) = try await preview()
+        defer { try? FileManager.default.removeItem(at: root); model.close() }
+        let floating = FloatingVideo()
+        let first = UUID(), second = UUID()
+        #expect(floating.restoring(for: first) == nil)
+        floating.float(model)
+        floating.restore(model) { _ in }
+        #expect(floating.restoring(for: first)?.model === model)
+        #expect(floating.restoring(for: second) == nil, "a second window showed it too")
+        #expect(floating.restoring(for: first)?.model === model, "asking again keeps the claim")
+        // Only the window showing it can let it go.
+        floating.dismissRestoring(for: second)
+        #expect(floating.restoring != nil)
+        floating.dismissRestoring(for: first)
+        #expect(floating.restoring == nil)
+        // A new request is claimed afresh, by whichever window asks first.
+        floating.float(model)
+        floating.bringBack(model)
+        #expect(floating.restoring(for: second)?.model === model)
+        #expect(floating.restoring(for: first) == nil)
     }
 
     @Test func aPreviewThatFloatsSaysSo() async throws {

@@ -1,3 +1,51 @@
+## 2026-11-30 — Picture in picture on the Mac (Claude, inventory #42)
+
+Owner: "Yes, Mac PiP".
+
+**What it does**
+- **The player's button on the Mac:** a video's player sheet now has Picture in Picture, as on iPad.
+  - The video floats in the system's own window over every app.
+  - The player sheet steps aside, so the library window can be used.
+  - The floating window's restore button brings PaperNest to the front with the player shown again.
+  - Closing the floating window stops it, and opening another file ends it.
+- **No start on leaving:** the Mac has no automatic start when the person leaves the app (`canStartPictureInPictureAutomaticallyFromInline` is iOS-only).
+- **How:**
+  - The Mac's video view now hosts the player's own layer (`MediaPlayback.playerLayer`) in a container layer of its own, and says when it is on screen, as the iOS one does.
+  - `MediaPlayback`'s layer, picture in picture and kept copy are no longer iOS-only.
+- **Stopping on the Mac** takes the player off the layer and gives it back after, for the reason measured below.
+- **One window shows the restored player.** Every window's root watched the same floating video, so a restored player would have been shown in each window (the Mac's, an iPad's). The first root to see the request now claims it.
+- No strings, plist or entitlement changes.
+
+**Measured first (throwaway tests, not committed)**
+
+These ran in `swift test` with a real `AVPictureInPictureController`, a muted generated movie and a visible window. They put a small window and the system's floating window on this Mac's screen for a few seconds each.
+- It is supported and starts from a player layer (`willStart`, `didStart`).
+- It keeps playing 3 s after the layer has left its window and the window is ordered out.
+- **`stopPictureInPicture()` does nothing while the layer is out of a window**: still active after 8 s. That includes a window that is never put on screen.
+- It stops at once (`willStop`, `didStop`) once the layer is in a window on screen again.
+- With the layer out, the system's floating window (seen through `CGWindowListCopyWindowInfo`, owner "Picture in Picture", 283×243) closes when the controller is dropped and the player emptied. It also closes when only the controller is dropped while the player keeps playing. Taking the player off the layer closes it too, with `didStop`, while the player keeps playing.
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD (`f8a6a46`, then `324f640` after another session's commit) plus this slice.
+
+| Check | Result |
+|---|---|
+| New `PictureInPictureMacTests` (1) | **Pass.** A real video file item in a real preview. `MediaPlayerView` is hosted in a window that is never shown. Its view puts the player's own layer in, picture in picture is made from it (the Mac reports it supported), and the preview wires start, restore and stop. A start floats the preview. A restore request is claimed by one root, and the player hosted again is reported, so the system is told yes once. A stop after that leaves the preview open. **Mutation:** with the Mac view's on-screen report removed, it fails ("did not lead to picture in picture"). |
+| `FloatingVideoTests`, 1 new | **Pass.** The first root to ask gets the request and a second gets nothing. Asking again keeps the claim, and only the claiming root can let it go. A new request is claimed afresh. **Mutation:** with every root given the request, it fails ("a second window showed it too"). |
+| `MediaPlaybackTests`, `FilePreviewModelTests`, `TransferSheetMacTests` | **Pass.** One run had `MediaPlaybackTests.playingWritesThePlaceDown` reach 34 s of a 41 s wait at load average 140–440; alone it passed, 16/16. |
+| `./scripts/test.sh`, whole suite | **2,319 tests (six runs), 0 failures, 0 warnings** on `324f640`; also on `f8a6a46` earlier (2,312, 0 failures). |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings**, on both HEADs. |
+| iOS `PictureInPictureUITests` (8), iPad Pro 13 (M5) `046CA563` | **8 passed** on the final code (`324f640`). On the way: with `PictureInPicture` storing its own reference to the layer on iOS too, `testSoundAloneBringsThePlayerBack` failed 6 times in 8 runs. The player came back for the recording, but paused at 0:00 (screenshot and tree looked at). On HEAD without the slice it passed 5/5. Putting iOS's root presentation back exactly as on HEAD did not help (2 failures in 3). Making the stored layer and the give-back Mac-only, so iOS compiles HEAD's code there, made it pass 3/3 and then in the full run. Why the reference mattered is not understood. `testLeavingTheAppFloatsThePlayingVideo` failed once at load average 440 ("Harbour clip is not shown") and passed alone. |
+| iOS `MediaPlayerUITests` (5) and `PlaylistUITests` (4), iPhone 17 Pro `63992C10` | **9 passed**, on `f8a6a46` and again on the final code. |
+
+**Not verified:**
+- the Mac player's button, the sheet stepping aside, the floating window's restore and close buttons, and PaperNest coming to the front, in a running app;
+- a restore when the claiming window is minimized, on another Space, or closed (the Mac app stays open with no windows). The player cannot be shown, so after 3 s the video stops.
+- iPad multiple windows.
+
+**For the owner:** a floating video keeps showing after the Mac app lock closes on time away. The floating window is the system's, not one of PaperNest's windows, so the lock's covers do not reach it; sleep and a locked screen hide it anyway. Ending picture in picture on lock would make it useless with Immediately, so nothing was changed.
+
 ## 2026-11-30 — Filled shapes (Claude)
 
 The next gap on the GoodNotes comparison; owner: "yes go ahead". The notes editor's **Shapes** tool gets a **Fill** choice for closed shapes (rectangle, rounded rectangle, ellipse, triangle, diamond, pentagon, hexagon, star, speech bubble; a line or an arrow has no inside and is never filled): **None** as it ships, **Light** — the outline's own colour at a quarter of its strength — or **Solid**. The fill shows in the preview while a shape is dragged out and in the panel's own preview card, and is saved with the shape.

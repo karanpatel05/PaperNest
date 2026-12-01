@@ -58,6 +58,20 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — picture in picture on the Mac (inventory #42; owner: "Yes, Mac PiP", 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema, strings, plist or entitlement change.** A video's player on the Mac gets the Picture in Picture button. The video floats in the system's window over every app, the player sheet steps aside so the library can be used, and the floating window's restore button brings PaperNest forward with the player shown again. There is no start on leaving the app (iOS only).
+- **How:**
+  - `MediaPlayback.playerLayer`, picture in picture and the kept copy are no longer iOS-only.
+  - The Mac `VideoSurface` hosts that layer in a container layer of its own and reports when it is on screen.
+- **For anyone touching it, measured on this Mac:**
+  - `stopPictureInPicture()` does nothing while the layer is out of a window. So on the Mac `PictureInPicture.stop()` takes the player off the layer, which ends it at once, and gives it back after.
+  - Dropping the controller (`tearDown`) also closes the floating window.
+  - Details in TEST_MATRIX.
+- **On iOS, keep `PictureInPicture` holding no layer of its own.** With a stored reference to the layer on iOS, `PictureInPictureUITests.testSoundAloneBringsThePlayerBack` failed 6 times in 8 on the iPad (the recording came back paused at 0:00), against 5/5 on HEAD. Made Mac-only, it passed 3/3 and in the full run. Why is not understood.
+- **One window shows a restored player:** `RootFilePreviewPresentation` asks `FloatingVideo.restoring(for:)`, and the first root claims it. That applies to iPad windows too.
+- **For the owner:** a floating video keeps showing after the Mac app lock closes on time away; its window is the system's.
+- **Not verified:** the Mac button and floating window driven in a running app; a restore when the claiming window is minimized or closed (it stops after 3 s).
+- **Files:** `PictureInPicture.swift`, `MediaPlayback.swift`, `MediaPlayerView.swift`, `FilePreview.swift`, `FilePreviewModel.swift`, `FloatingVideo.swift`; tests `FloatingVideoTests`, new `PictureInPictureMacTests`. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — filled shapes (owner's GoodNotes list, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: an optional `InkStroke.fill`, absent on every stroke without one.** Shapes → Fill: None / Light / Solid for closed shapes; drawn on the page, in exports, and under the PencilKit canvas while a pen is in hand; kept through a lasso recolour. Details: TEST_MATRIX "Filled shapes".
 
 **Claude released — your own stickers from a lasso selection (GoodNotes' Elements; owner's GoodNotes list, 2026-11-30). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: kept as saved picture stamps.** Lasso → ⋯ → Save as Sticker; the Stickers panel's My Stickers places it on any page. Pro (markup), like picture stamps. Details: TEST_MATRIX "Your own stickers".

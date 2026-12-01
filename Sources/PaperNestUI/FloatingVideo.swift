@@ -29,8 +29,26 @@ import Observation
 
     @ObservationIgnored private var answer: ((Bool) -> Void)?
     @ObservationIgnored private var timeout: Task<Void, Never>?
+    /// Which window's root shows the request now out: the first to ask.
+    /// Not observed, since it is set while a view is being drawn.
+    @ObservationIgnored private var claim: (request: UUID, root: UUID)?
 
     func holds(_ model: FilePreviewModel) -> Bool { floating === model }
+
+    /// The request to show the player again, for the root that claims it:
+    /// the first to ask. Every other window's root gets nothing, so the
+    /// player is shown in one window only (the Mac's, an iPad's).
+    func restoring(for root: UUID) -> Restore? {
+        guard let restoring else { return nil }
+        if claim?.request != restoring.id { claim = (restoring.id, root) }
+        return claim?.root == root ? restoring : nil
+    }
+
+    /// The root that shows it has let it go (the player was closed).
+    func dismissRestoring(for root: UUID) {
+        guard let restoring, claim?.request == restoring.id, claim?.root == root else { return }
+        self.restoring = nil
+    }
 
     /// Picture in picture has started for `model`: it is kept here, playing.
     /// One floating already is stopped.
