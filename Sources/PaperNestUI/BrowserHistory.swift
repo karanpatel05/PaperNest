@@ -112,6 +112,21 @@ import PaperNestCore
         }
     }
 
+    /// A page's address as History shows it: escapes decoded, so a French or
+    /// Spanish page shows its accents, unless decoding would show characters
+    /// that can disguise an address (direction marks, invisible characters,
+    /// line breaks); then it is shown escaped, as it is.
+    nonisolated static func shownAddress(_ url: URL) -> String {
+        let address = url.absoluteString
+        guard let decoded = address.removingPercentEncoding, decoded != address else { return address }
+        let disguising = decoded.unicodeScalars.contains { scalar in
+            let category = scalar.properties.generalCategory
+            return category == .format || category == .control
+                || (scalar.properties.isWhitespace && scalar != " ")
+        }
+        return disguising ? address : decoded
+    }
+
     /// Waits for the writes asked for so far; tests use it.
     func settle() async { await writing?.value }
 
@@ -190,7 +205,7 @@ struct BrowserHistoryView: View {
                     .font(.app(.body))
                     .foregroundStyle(Theme.primaryText)
                     .lineLimit(1)
-                Text(verbatim: visit.url.absoluteString)
+                Text(verbatim: BrowserHistory.shownAddress(visit.url))
                     .font(.app(.caption))
                     .foregroundStyle(Theme.secondaryText)
                     .lineLimit(1)

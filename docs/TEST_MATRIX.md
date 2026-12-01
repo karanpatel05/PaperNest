@@ -1,3 +1,19 @@
+## 2026-12-01 — Browser History in French and Spanish; addresses with their accents (Claude, follow-up to "Web browser history")
+
+**Found:** History at iPhone width in French and Spanish (a throwaway UI test on a seeded History file, in the verification copy only, never committed) showed each address with its escapes ("Faro_de_H%C3%A9rcules").
+
+**Change:** addresses are shown decoded ("Faro_de_Hércules", `BrowserHistory.shownAddress`). They stay escaped when decoding would show characters that can disguise an address: direction marks, invisible characters, line breaks and spaces other than a plain one. Display only; what is stored and opened is unchanged.
+
+**Results** (HEAD `485e444` plus this commit, in `~/Library/Caches/PaperNest/applock-verify`)
+
+| Check | Result |
+|---|---|
+| History in French and Spanish, iPhone 17 Pro | **Looked at:** the day headings (Aujourd'hui / Hier / mercredi 25 novembre 2026; Hoy / Ayer), the rows, the empty title shown as the host, and the Clear dialog all fit. The address now shows its accent. The window title is cut short ("Navigat…", "Navegador…") between Done and Save as PDF; it comes from the first browser commit and is not changed here. |
+| New test `addressesShowTheirAccentsButNothingThatCouldDisguiseThem` | **Pass, three runs** (`BrowserHistoryTests`, 7). Mutation, everything decoded: fails on the right-to-left override, zero-width space, line break and no-break space. |
+| `./scripts/test.sh`, whole suite | **2,400 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings.** |
+| iOS `WebPageUITests/testHistoryListsPagesAndClears`, iPhone 17 Pro | **Passed.** |
+
 ## 2026-12-01 — Web browser history (Claude, inventory #46, third of three commits)
 
 Owner: "Web browser should be build tab and history separate window no pop up" (cut off after "and").

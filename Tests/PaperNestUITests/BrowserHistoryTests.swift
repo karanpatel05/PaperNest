@@ -43,6 +43,23 @@ import PaperNestTestSupport
         #expect(history.visits.map(\.title) == ["C", "A, renamed", "B, again", "A"], "\(history.visits.map(\.title))")
     }
 
+    /// Accents are shown, not escapes; what could disguise an address is not.
+    @Test func addressesShowTheirAccentsButNothingThatCouldDisguiseThem() throws {
+        let accented = try #require(URL(string: "https://es.wikipedia.org/wiki/Faro_de_H%C3%A9rcules"))
+        #expect(BrowserHistory.shownAddress(accented) == "https://es.wikipedia.org/wiki/Faro_de_Hércules")
+        let spaced = try #require(URL(string: "https://example.com/rapport%20annuel"))
+        #expect(BrowserHistory.shownAddress(spaced) == "https://example.com/rapport annuel")
+        let plain = try #require(URL(string: "https://example.com/a?b=c"))
+        #expect(BrowserHistory.shownAddress(plain) == "https://example.com/a?b=c")
+        // A right-to-left override, a zero-width space, a line break, a
+        // no-break space: left escaped.
+        for escaped in ["https://example.com/%E2%80%AEfdp.exe", "https://example.com/a%E2%80%8Bb",
+                        "https://example.com/a%0Ab", "https://example.com/a%C2%A0b"] {
+            let url = try #require(URL(string: escaped))
+            #expect(BrowserHistory.shownAddress(url) == escaped, "\(escaped) was decoded")
+        }
+    }
+
     @Test func atMostTheLimitIsKept() {
         let (history, file) = temporaryHistory()
         defer { try? FileManager.default.removeItem(at: file) }
