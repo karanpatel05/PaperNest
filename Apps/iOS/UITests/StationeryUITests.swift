@@ -4,7 +4,8 @@ import PaperNestStore
 
 /// Adding a page of the new papers from the Insert tool: the page is the
 /// paper chosen, a meeting page arrives with its headings in the reader's
-/// language, and every paper is offered. Checked by reading the library back
+/// language, every paper is offered, and a monthly calendar and a daily
+/// planner arrive with theirs. Checked by reading the library back
 /// from disk.
 ///
 /// No `continueAfterFailure = false` and no `async` `tearDown`: after a
@@ -50,7 +51,9 @@ import PaperNestStore
     private func bringIntoView(_ card: XCUIElement, in row: XCUIElement) {
         for _ in 0..<12 {
             let visible = row.frame
-            if card.isHittable && card.frame.minX >= visible.minX - 1 && card.frame.maxX <= visible.maxX + 1 { return }
+            // In view first: asking whether a card far along the row can be
+            // tapped fails outright on the iPad ("activation point invalid").
+            if card.frame.minX >= visible.minX - 1 && card.frame.maxX <= visible.maxX + 1 && card.isHittable { return }
             let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             let towards: CGFloat = card.frame.midX > visible.midX ? -110 : 110
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: towards, dy: 0)),
@@ -71,10 +74,10 @@ import PaperNestStore
         snap(app, "insert-\(language)")
         // Every paper is offered, in a row that scrolls sideways.
         let row = app.scrollViews["insert-page-papers"]
-        for paper in ["blank", "lined", "grid", "dotted", "cornell", "checklist", "meeting", "planner", "form"] {
+        for paper in PageTemplate.pickerOrder.map(\.rawValue) {
             let card = app.buttons["insert-page-\(paper)"]
             bringIntoView(card, in: row)
-            XCTAssertTrue(card.isHittable, "\(language): the \(paper) paper cannot be reached")
+            XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(card.frame) && card.isHittable, "\(language): the \(paper) paper cannot be reached")
         }
         bringIntoView(meeting, in: row)
         // The panel's other tools are still in view beside the papers.
@@ -128,6 +131,49 @@ import PaperNestStore
         XCTAssertEqual(written.count, 9)
         try await Task.sleep(for: .milliseconds(600))
         snap(app, "planner-page-fr-US")
+    }
+
+    /// A page of one of the papers of 2026-12-01 from the Insert panel's
+    /// row, and the headings it arrives with.
+    private func addPage(_ paper: PageTemplate, language: String, region: String) async throws -> [String] {
+        let (app, store, item) = try await open(language: language, region: region)
+        defer { app.terminate() }
+        tool("studio-tool-insert", in: app).tap()
+        let row = app.scrollViews["insert-page-papers"]
+        let card = app.buttons["insert-page-\(paper.rawValue)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the Insert panel did not open")
+        bringIntoView(card, in: row)
+        card.tap()
+        var pages: [Page] = []
+        for _ in 0..<40 {
+            pages = try await store.pages(of: item)
+            if pages.count == 2 { break }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        guard pages.count == 2, let added = pages.last else {
+            XCTFail("\(paper): no page was added")
+            return []
+        }
+        XCTAssertEqual(added.content, .template(paper))
+        try await Task.sleep(for: .milliseconds(600))
+        snap(app, "\(paper.rawValue)-page-\(language)")
+        return try await headings(store, added.id)
+    }
+
+    /// A Spanish monthly calendar: the month, the days from Monday, notes.
+    func testAMonthlyCalendarInSpanish() async throws {
+        let written = try await addPage(.monthly, language: "es", region: "es_ES")
+        XCTAssertEqual(Array(written.prefix(3)), ["Mes", "Lunes", "Martes"], "\(written)")
+        XCTAssertEqual(written.count, 9)
+    }
+
+    /// A daily planner: the hours from 7 AM as an American clock writes them.
+    func testADailyPlannerWithItsHours() async throws {
+        // The system writes "7\u{202F}AM", with a narrow no-break space.
+        let written = try await addPage(.daily, language: "en", region: "en_US")
+            .map { $0.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ") }
+        XCTAssertEqual(Array(written.prefix(3)), ["Date", "Schedule", "7 AM"], "\(written)")
+        XCTAssertEqual(written.count, 19)
     }
 
     func testTheHeadingsAreInTheReadersLanguage() async throws {

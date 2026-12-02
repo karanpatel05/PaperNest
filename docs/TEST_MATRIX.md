@@ -1,3 +1,37 @@
+## 2026-12-01 — More page types (Claude)
+
+Owner: "add more page types and more Modern Notes templates; use Aceternity UI or Magic UI or anything publicly available for free for reference". No "Modern Notes" spec exists in the code, docs or mockups; the owner's feature atlas has a Templates board (Business, Personal, Academic, Legal; Meeting Notes, Project Plan, Checklist…), which informed the grouping and Project Plan. **References, not code:** Magic UI's Dot Pattern (16–20 pt cells, 1 pt dots) and Grid Pattern (20–40 pt cells, a dashed variant "4 2", highlighted cells), and Aceternity's Grid and Dot Backgrounds, read on their public pages; their fade masks were left out (paper is printed). Nothing of either is in the app.
+- **Nine papers:**
+  - **Lined with Margin:** lined paper's rules exactly, and a soft rose margin line 72 pt in.
+  - **Dashed Grid:** 20 pt squares, dashed 4 on, 2 off.
+  - **Engineering:** five squares to the inch (14.4 pt), every inch line stronger.
+  - **Isometric Dots:** a triangular lattice, 18 pt.
+  - **Music Staff:** staves of five lines 7 pt apart, eleven to an A4 page.
+  - **Daily Planner:** the date in a tinted band; Schedule, the hours 7 to 21 as the reader's clock writes them ("7 AM", "07 h"); three Top Priorities to tick; Notes.
+  - **Monthly Calendar:** Month; the reader's week over a tinted row; six weeks of rounded boxes; Notes.
+  - **Project Plan:** Project; a table of Task, Owner, Due and a box to tick, its header tinted.
+  - **Storyboard:** six 16:9 frames, two lines under each.
+- **The pickers** (new notebook, add page) group the papers into Paper, Planning and Creative; the Insert panel's row follows the same order. Each paper's small picture is drawn for it.
+- **New in the paper layout:** a dash for its rules (its boxes stay solid), accent lines (deeper blue, or the rose margin), rounded boxes and fills tinted very lightly in the rules' colour. The first nine papers use none of these and draw exactly as before. Headings are grey text boxes written with a new page, as for Meeting and Planner.
+- **The names are stored and synced**, so they are fixed. An older build sets aside a page with a paper it does not know (sync's "newer" deferral) and applies it once updated (expected from the code, not tested); a backup holding new papers, restored on an older build, opens those pages as blank. No schema change. Free, like the other papers.
+
+**Files:** Core `PageModels.swift` (the papers, their groups and order), `PageTemplateLayout.swift`; Render `PageRenderer.swift` (`drawTemplate`); UI `NotebookCreationSheet.swift`, `NotebookPageSheet.swift`, `NotesEditor/ToolPanels/ContentToolPanels.swift` (the paper row and `PageTemplateGlyph`), `TemplateHeadings.swift` (hours, the new headings), new `PaperStrings.swift`, a "More papers" strings block. Tests: `PageTemplateLayoutTests` (11 new), `TemplateHeadingsTests` (2 new), new `PaperExportTests`, `Apps/iOS/UITests/StationeryUITests.swift` (2 new, every paper offered).
+
+| Check (git-free copy of `d53a5e2` plus this slice) | Result |
+|---|---|
+| `PageTemplateLayoutTests`: the first nine papers have none of the new touches; every paper in one group, all in the pickers; margin = lined + a margin line; the dashed grid's dash and spacing; engineering's inch lines (11 + 8 on A4); isometric rows half a step apart, 15.59 pt down; eleven staves of five lines 7 pt apart; the daily, monthly and project-plan headings in order (a day's name over its column); six 16:9 storyboard frames; every paper on the page | **21 passed** |
+| `TemplateHeadingsTests`: the new planners' headings (English hours from 7 AM to 9 PM; a French week from Lundi); hours by the locale's clock ("1 PM"; French 13); every heading of every paper fits its box in en, fr and es | **Passed** (the system writes "7 AM" with a narrow no-break space; the tests read it as a space) |
+| `PaperExportTests`, an exported PDF drawn into pixels: a dashed grid's line breaks where plain grid's does not; a daily planner's header band is tinted and below it is paper | **2 passed** |
+| Mutations, each restored | **All four caught**: the dashed grid solid (the layout and the exported-pixel tests); fills not drawn (the band test); an engineering accent every fourth line; hours on a 24-hour clock everywhere |
+| `./scripts/test.sh`, the whole suite | **2,437 tests, 0 failures**, no warnings |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): `StationeryUITests` (every paper reached in the Insert row; a meeting page; a planner for a French reader in the US; new: a Spanish monthly calendar, Mes then Lunes, nine headings; a daily planner, Date, Schedule, 7 AM, nineteen headings), with `AppUITests.testNotebookCreationOpensAndSurvivesRelaunch` and `…NotebookPagesAddCancelUndoRedo…`, `NotesToolbarUITests.testEveryToolChangesWhatIsSaved`, `SavedTemplatesUITests` | **Passed**, except one older test. `StationeryUITests` all 5 on both (the first iPad run failed only in the test's own check: it asked whether a card far along the longer row could be tapped before it was in view, which fails outright on the iPad; the check now looks for the card in view first). `AppUITests.…NotebookPagesAddCancelUndoRedo…`, `SavedTemplatesUITests` (2) and `NotesToolbarUITests.testEveryToolChangesWhatIsSaved` passed on both (the last failed once on the iPhone at its highlighter stroke, before it adds a page, and passed when run again). **`AppUITests.testNotebookCreationOpensAndSurvivesRelaunch` fails on the iPhone** (line 41: Home's New Note never appears after All Documents, before any paper is chosen), twice with this slice and once on `d53a5e2` alone; it passes on the iPad |
+
+**Not run / limits:**
+- A categorised template browser like the feature atlas's Templates board (Business, Personal, Academic, Legal) is not built: the pickers have three groups.
+- Notebook pages are A4, and the planners are laid out for it; on another size their spacing is A4's.
+- The Mac app by hand; real devices.
+
 ## 2026-12-01 — Find & Redact: dates, card numbers, Social Security numbers (Claude)
 
 Next on the 2026-12-01 list; owner: "Okay go ahead". Acrobat's Find Text & Redact offers five patterns: phone numbers, credit card numbers, Social Security numbers, email addresses and dates. PaperNest had the phone and email ones.

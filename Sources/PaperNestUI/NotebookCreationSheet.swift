@@ -18,8 +18,10 @@ struct NotebookCreationSheet: View {
                     TextField(L10n.documentName, text: $name)
                         .accessibilityIdentifier("notebook-name")
                 }
+                // The papers in three groups, as the Insert panel orders them.
+                ForEach(PageTemplate.Group.allCases, id: \.self) { group in
                 Section {
-                    ForEach(PageTemplate.allCases, id: \.self) { paper in
+                    ForEach(PageTemplate.papers(in: group), id: \.self) { paper in
                         Button {
                             template = paper
                         } label: {
@@ -36,9 +38,10 @@ struct NotebookCreationSheet: View {
                         .accessibilityValue(template == paper ? L10n.selectionOn : L10n.selectionOff)
                     }
                 } header: {
-                    Text(L10n.notebookPaper)
+                    Text(group.title)
                 } footer: {
-                    Text(L10n.notebookFooter)
+                    if group == PageTemplate.Group.allCases.last { Text(L10n.notebookFooter) }
+                }
                 }
             }
             .formStyle(.grouped)
@@ -89,6 +92,15 @@ extension PageTemplate {
         case .meeting: L10n.notebookMeeting
         case .planner: L10n.notebookPlanner
         case .form: L10n.notebookForm
+        case .margin: L10n.notebookMargin
+        case .dashedGrid: L10n.notebookDashedGrid
+        case .engineering: L10n.notebookEngineering
+        case .isometric: L10n.notebookIsometric
+        case .music: L10n.notebookMusic
+        case .daily: L10n.notebookDaily
+        case .monthly: L10n.notebookMonthly
+        case .projectPlan: L10n.notebookProjectPlan
+        case .storyboard: L10n.notebookStoryboard
         }
     }
 }

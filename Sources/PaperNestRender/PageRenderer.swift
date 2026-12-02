@@ -791,19 +791,57 @@ public struct PageRenderer: Sendable {
     /// Rules and boxes are one stroked path and dots one filled path: the
     /// same drawing goes into every exported PDF, and dotted paper has some
     /// 1,500 dots.
+    ///
+    /// Since 2026-12-01 a paper may also have fills, tinted very lightly in
+    /// the rules' colour and drawn first; a dash for its rules (its boxes
+    /// stay solid); rounded boxes; and accent lines, drawn last. The first
+    /// papers have none of these and draw exactly as they did.
     static func drawTemplate(_ template: PageTemplate, size: CGSize, in ctx: CGContext) {
         let layout = PageTemplateLayout.layout(for: template, size: size)
         guard !layout.isEmpty else { return }
         let color = CGColor(red: 0.62, green: 0.72, blue: 0.85, alpha: 1)
         ctx.saveGState()
+        func addBox(_ rect: CGRect) {
+            let radius = min(layout.cornerRadius, min(rect.width, rect.height) / 4)
+            if radius > 0 {
+                ctx.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            } else {
+                ctx.addRect(rect)
+            }
+        }
+        if !layout.fills.isEmpty {
+            ctx.setFillColor(CGColor(red: 0.62, green: 0.72, blue: 0.85, alpha: 0.16))
+            for fill in layout.fills { addBox(fill) }
+            ctx.fillPath()
+        }
         if !layout.segments.isEmpty || !layout.boxes.isEmpty {
             ctx.setStrokeColor(color)
             ctx.setLineWidth(0.5)
+            if let dash = layout.dash { ctx.setLineDash(phase: 0, lengths: dash) }
             for segment in layout.segments {
                 ctx.move(to: segment.from)
                 ctx.addLine(to: segment.to)
             }
-            for box in layout.boxes { ctx.addRect(box) }
+            if layout.dash != nil {
+                ctx.strokePath()
+                ctx.setLineDash(phase: 0, lengths: [])
+            }
+            for box in layout.boxes { addBox(box) }
+            ctx.strokePath()
+        }
+        if !layout.accentSegments.isEmpty {
+            switch layout.accent {
+            case .strongerRule:
+                ctx.setStrokeColor(CGColor(red: 0.45, green: 0.57, blue: 0.76, alpha: 1))
+                ctx.setLineWidth(0.8)
+            case .margin:
+                ctx.setStrokeColor(CGColor(red: 0.91, green: 0.56, blue: 0.62, alpha: 1))
+                ctx.setLineWidth(0.8)
+            }
+            for segment in layout.accentSegments {
+                ctx.move(to: segment.from)
+                ctx.addLine(to: segment.to)
+            }
             ctx.strokePath()
         }
         if !layout.dots.isEmpty {

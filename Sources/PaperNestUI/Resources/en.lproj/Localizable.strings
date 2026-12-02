@@ -2005,3 +2005,24 @@
 "findRedact.dates" = "Dates";
 "findRedact.cards" = "Credit Card Numbers";
 "findRedact.socialSecurity" = "US Social Security Numbers";
+
+/* More papers */
+"notebook.margin" = "Lined with Margin";
+"notebook.dashedGrid" = "Dashed Grid";
+"notebook.engineering" = "Engineering";
+"notebook.isometric" = "Isometric Dots";
+"notebook.music" = "Music Staff";
+"notebook.daily" = "Daily Planner";
+"notebook.monthly" = "Monthly Calendar";
+"notebook.projectPlan" = "Project Plan";
+"notebook.storyboard" = "Storyboard";
+"notebook.group.planning" = "Planning";
+"notebook.group.creative" = "Creative";
+"template.schedule" = "Schedule";
+"template.priorities" = "Top Priorities";
+"template.month" = "Month";
+"template.project" = "Project";
+"template.task" = "Task";
+"template.owner" = "Owner";
+"template.due" = "Due";
+"template.done" = "Done";

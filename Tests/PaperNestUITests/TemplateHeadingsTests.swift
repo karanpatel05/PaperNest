@@ -39,9 +39,35 @@ import PaperNestCore
         let planner = TemplateHeadings.textBoxes(for: .planner, calendar: calendar("en_US"))
         #expect(planner.map(\.text) == [L10n.templateWeekOf, "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
                                         "Friday", "Saturday", L10n.templateNotes])
-        for template in [PageTemplate.blank, .lined, .grid, .dotted, .cornell, .checklist, .form] {
+        for template in [PageTemplate.blank, .lined, .grid, .dotted, .cornell, .checklist, .form,
+                         .margin, .dashedGrid, .engineering, .isometric, .music, .storyboard] {
             #expect(TemplateHeadings.textBoxes(for: template).isEmpty, "\(template)")
         }
+    }
+
+    /// A daily page's hours as the reader's clock writes them, a monthly
+    /// page's days from the reader's week, a project plan's columns.
+    @Test func theNewPlannersHaveTheirHeadings() {
+        // The system writes "7\u{202F}AM": a narrow space that keeps the hour and AM together.
+        let daily = TemplateHeadings.textBoxes(for: .daily, calendar: calendar("en_US")).map { Self.plain($0.text) }
+        #expect(daily.prefix(2) == [L10n.templateDate, L10n.templateSchedule])
+        #expect(daily[2] == "7 AM" && daily[16] == "9 PM", "\(daily)")
+        #expect(daily.suffix(2) == [L10n.templatePriorities, L10n.templateNotes])
+        let monthly = TemplateHeadings.textBoxes(for: .monthly, calendar: calendar("fr_FR")).map(\.text)
+        #expect(monthly[1] == "Lundi" && monthly[7] == "Dimanche", "\(monthly)")
+        let plan = TemplateHeadings.textBoxes(for: .projectPlan, calendar: calendar("en_US")).map(\.text)
+        #expect(plan == [L10n.templateProject, L10n.templateTask, L10n.templateOwner, L10n.templateDue, L10n.templateDone])
+    }
+
+    /// No-break spaces as ordinary ones.
+    private static func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+    }
+
+    @Test func hoursFollowTheLocalesClock() {
+        #expect(Self.plain(TemplateHeadings.hourName(13, calendar: calendar("en_US"))) == "1 PM")
+        let french = TemplateHeadings.hourName(13, calendar: calendar("fr_FR"))
+        #expect(french.contains("13") && !french.contains("PM"), "\(french)")
     }
 
     /// Small and grey, like printed labels, not the page's own text.

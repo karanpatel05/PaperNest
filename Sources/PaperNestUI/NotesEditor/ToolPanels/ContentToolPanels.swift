@@ -389,8 +389,79 @@ struct PageTemplateGlyph: View {
             let sheet = Path(roundedRect: page, cornerRadius: 3)
             context.fill(sheet, with: .color(.white))
             var ruling = Path()
+            // Since the papers of 2026-12-01: a dashed grid, accent lines
+            // (a margin, an engineering grid's inch lines) and a light tint.
+            var dashed = Path(), accent = Path(), tint = Path()
             switch template {
             case .blank: break
+            case .margin:
+                for row in 1...5 { line(&ruling, page.minX + 3, page.maxX - 3, page.minY + page.height * Double(row) / 6) }
+                accent.move(to: CGPoint(x: page.minX + page.width * 0.24, y: page.minY))
+                accent.addLine(to: CGPoint(x: page.minX + page.width * 0.24, y: page.maxY))
+            case .dashedGrid:
+                for row in 1...5 { line(&dashed, page.minX, page.maxX, page.minY + page.height * Double(row) / 6) }
+                for column in 1...3 {
+                    let x = page.minX + page.width * Double(column) / 4
+                    dashed.move(to: CGPoint(x: x, y: page.minY)); dashed.addLine(to: CGPoint(x: x, y: page.maxY))
+                }
+            case .engineering:
+                for row in 1...7 {
+                    let y = page.minY + page.height * Double(row) / 8
+                    if row == 4 { line(&accent, page.minX, page.maxX, y) } else { line(&ruling, page.minX, page.maxX, y) }
+                }
+                for column in 1...5 {
+                    let x = page.minX + page.width * Double(column) / 6
+                    var stroke = Path()
+                    stroke.move(to: CGPoint(x: x, y: page.minY))
+                    stroke.addLine(to: CGPoint(x: x, y: page.maxY))
+                    if column == 3 { accent.addPath(stroke) } else { ruling.addPath(stroke) }
+                }
+            case .isometric:
+                for row in 1...6 {
+                    let offset = row % 2 == 0 ? 0.5 : 0
+                    for column in 0...3 {
+                        let x = page.minX + page.width * (Double(column) + 0.5 + offset) / 4.5
+                        let y = page.minY + page.height * Double(row) / 7
+                        ruling.addEllipse(in: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8))
+                    }
+                }
+            case .music:
+                for staff in [0.2, 0.56] {
+                    for index in 0..<5 { line(&ruling, page.minX + 3, page.maxX - 3, page.minY + page.height * (staff + Double(index) * 0.045)) }
+                }
+            case .daily:
+                tint.addRoundedRect(in: CGRect(x: page.minX + 2, y: page.minY + 2, width: page.width - 4, height: page.height * 0.12),
+                                    cornerSize: CGSize(width: 1.5, height: 1.5))
+                for row in 1...5 { line(&ruling, page.minX + 3, page.midX, page.minY + page.height * (0.2 + Double(row) * 0.13)) }
+                for row in 0...1 {
+                    let y = page.minY + page.height * (0.3 + Double(row) * 0.12)
+                    ruling.addRect(CGRect(x: page.midX + 3, y: y - 2.5, width: 2.5, height: 2.5))
+                    line(&ruling, page.midX + 7, page.maxX - 3, y)
+                }
+            case .monthly:
+                tint.addRect(CGRect(x: page.minX + 2, y: page.minY + page.height * 0.14, width: page.width - 4, height: page.height * 0.08))
+                for row in 0...5 { line(&ruling, page.minX + 2, page.maxX - 2, page.minY + page.height * (0.22 + Double(row) * 0.13)) }
+                for column in 1...6 {
+                    let x = page.minX + 2 + (page.width - 4) * Double(column) / 7
+                    ruling.move(to: CGPoint(x: x, y: page.minY + page.height * 0.22))
+                    ruling.addLine(to: CGPoint(x: x, y: page.minY + page.height * 0.87))
+                }
+            case .projectPlan:
+                tint.addRect(CGRect(x: page.minX + 2, y: page.minY + page.height * 0.16, width: page.width - 4, height: page.height * 0.08))
+                for row in 0...5 { line(&ruling, page.minX + 2, page.maxX - 2, page.minY + page.height * (0.24 + Double(row) * 0.12)) }
+                for fraction in [0.55, 0.78] {
+                    let x = page.minX + page.width * fraction
+                    ruling.move(to: CGPoint(x: x, y: page.minY + page.height * 0.16))
+                    ruling.addLine(to: CGPoint(x: x, y: page.minY + page.height * 0.84))
+                }
+            case .storyboard:
+                let frameWidth = (page.width - 7) / 2, frameHeight = page.height * 0.17
+                for index in 0..<6 {
+                    let x = page.minX + 2 + Double(index % 2) * (frameWidth + 3)
+                    let y = page.minY + page.height * 0.06 + Double(index / 2) * page.height * 0.31
+                    ruling.addRoundedRect(in: CGRect(x: x, y: y, width: frameWidth, height: frameHeight), cornerSize: CGSize(width: 1, height: 1))
+                    line(&ruling, x, x + frameWidth, y + frameHeight + page.height * 0.06)
+                }
             case .lined:
                 for row in 1...5 {
                     let y = page.minY + page.height * Double(row) / 6
@@ -442,7 +513,11 @@ struct PageTemplateGlyph: View {
                     line(&ruling, page.minX + page.width * 0.42, page.maxX - 3, y)
                 }
             }
+            context.fill(tint, with: .color(EditorChrome.purple.opacity(0.12)))
             context.stroke(ruling, with: .color(EditorChrome.purple.opacity(0.45)), lineWidth: 0.75)
+            context.stroke(dashed, with: .color(EditorChrome.purple.opacity(0.45)), style: StrokeStyle(lineWidth: 0.75, dash: [1.5, 1]))
+            context.stroke(accent, with: .color(template == .margin ? Color(red: 0.91, green: 0.56, blue: 0.62)
+                                                                   : EditorChrome.purple.opacity(0.75)), lineWidth: 1)
             context.stroke(sheet, with: .color(EditorChrome.border), lineWidth: 1)
         }
         .accessibilityHidden(true)
@@ -467,10 +542,11 @@ struct InsertSettingsPanel: View {
             if let addPage = actions.addPage {
                 PanelSection(title: L10n.addNotebookPage) {
                     // One row that scrolls sideways: nine papers in a grid
-                    // pushed the panel's other tools below the fold.
+                    // pushed the panel's other tools below the fold. In the
+                    // pickers' order, group by group.
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(PageTemplate.allCases, id: \.self) { template in
+                            ForEach(PageTemplate.pickerOrder, id: \.self) { template in
                                 ToolPresetCard(title: template.notebookTitle, selected: false,
                                                id: "insert-page-\(template.rawValue)") {
                                     addPage(template)

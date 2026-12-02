@@ -32,6 +32,14 @@ public struct PageTemplateLayout: Equatable, Sendable {
         /// which depends on the reader's calendar).
         case day(Int)
         case plannerNotes
+        /// A daily page's column of times, and its priorities.
+        case schedule, priorities
+        /// An hour of the day (0–23), written as the reader's clock writes it.
+        case hour(Int)
+        /// A monthly page's title.
+        case month
+        /// A project plan's title and its table's columns.
+        case project, task, owner, due, done
     }
 
     public struct Heading: Equatable, Sendable {
@@ -46,13 +54,37 @@ public struct PageTemplateLayout: Equatable, Sendable {
     /// Outlined rectangles: checkboxes, a planner's days.
     public var boxes: [CGRect] = []
     public var headings: [Heading] = []
+    /// Ruled more strongly than `segments`: a margin line, an engineering
+    /// grid's every fifth line.
+    public var accentSegments: [Segment] = []
+    /// The dash of `segments`, in points; nil is solid.
+    public var dash: [CGFloat]?
+    /// How round the corners of `boxes` and `fills` are, at most a quarter
+    /// of their shorter side; 0 is square, as the first papers draw them.
+    public var cornerRadius: CGFloat = 0
+    /// Areas tinted very lightly in the rules' colour: a header band, a
+    /// calendar's row of weekdays, a table's header.
+    public var fills: [CGRect] = []
+    /// What `accentSegments` are, which says how they are drawn.
+    public var accent: Accent = .strongerRule
+
+    public enum Accent: Sendable {
+        /// The rules' colour, deeper and a little heavier.
+        case strongerRule
+        /// A notebook's margin line, in a soft rose.
+        case margin
+    }
 
     public static let margin: CGFloat = 40
     public static let dotRadius: CGFloat = 0.9
     /// Grey, like printed labels: a heading is a guide, not the page's text.
     public static let headingGray = 0.45
 
-    public var isEmpty: Bool { segments.isEmpty && dots.isEmpty && boxes.isEmpty }
+    public var isEmpty: Bool { segments.isEmpty && dots.isEmpty && boxes.isEmpty && accentSegments.isEmpty && fills.isEmpty }
+
+    /// The rule spacing of engineering paper: five squares to the inch, a
+    /// stronger line every inch.
+    public static let engineeringCell: CGFloat = 72.0 / 5
 
     public static func layout(for template: PageTemplate, size: CGSize) -> PageTemplateLayout {
         var layout = PageTemplateLayout()
@@ -129,6 +161,114 @@ public struct PageTemplateLayout: Equatable, Sendable {
             for y in stride(from: CGFloat(120), through: h - 60, by: 40) {
                 rule(y, m, m + 150)
                 rule(y, m + 166, w - m)
+            }
+        case .margin:
+            // Lined paper with a margin line down the left.
+            for y in stride(from: CGFloat(72), to: h, by: 24) { rule(y) }
+            layout.accent = .margin
+            layout.accentSegments.append(Segment(CGPoint(x: 72, y: 0), CGPoint(x: 72, y: h)))
+        case .dashedGrid:
+            layout.dash = [4, 2]
+            for y in stride(from: CGFloat(20), to: h, by: 20) { rule(y) }
+            for x in stride(from: CGFloat(20), to: w, by: 20) {
+                layout.segments.append(Segment(CGPoint(x: x, y: 0), CGPoint(x: x, y: h)))
+            }
+        case .engineering:
+            let cell = engineeringCell
+            for index in 1..<Int((h / cell).rounded(.up)) {
+                let y = CGFloat(index) * cell
+                guard y < h else { break }
+                let line = Segment(CGPoint(x: 0, y: y), CGPoint(x: w, y: y))
+                if index % 5 == 0 { layout.accentSegments.append(line) } else { layout.segments.append(line) }
+            }
+            for index in 1..<Int((w / cell).rounded(.up)) {
+                let x = CGFloat(index) * cell
+                guard x < w else { break }
+                let line = Segment(CGPoint(x: x, y: 0), CGPoint(x: x, y: h))
+                if index % 5 == 0 { layout.accentSegments.append(line) } else { layout.segments.append(line) }
+            }
+        case .isometric:
+            // Dots on a triangular lattice, every other row half a step along.
+            let step: CGFloat = 18, rise = step * sqrt(3) / 2
+            var row = 0
+            for y in stride(from: CGFloat(18), to: h - 4, by: rise) {
+                let start: CGFloat = row % 2 == 0 ? 18 : 18 + step / 2
+                for x in stride(from: start, to: w - 4, by: step) { layout.dots.append(CGPoint(x: x, y: y)) }
+                row += 1
+            }
+        case .music:
+            // Staves of five lines, 7 points apart, a staff every 64 points.
+            for top in stride(from: CGFloat(72), through: h - 40 - 28, by: 64) {
+                for line in 0..<5 { rule(top + CGFloat(line) * 7, m, w - m) }
+            }
+        case .daily:
+            layout.cornerRadius = 6
+            layout.fills.append(CGRect(x: m, y: 24, width: w - 2 * m, height: 36))
+            heading(.date, CGRect(x: m + 10, y: 33, width: w - 2 * m - 20, height: 18), size: 13, bold: true)
+            // The day's times on the left; priorities and notes on the right.
+            let split = (m + (w - 2 * m) * 0.56).rounded(), right = split + 14
+            heading(.schedule, CGRect(x: m, y: 76, width: split - m, height: 14), bold: true)
+            let first: CGFloat = 100, hours = 15, slot = ((h - 40 - first) / CGFloat(hours)).rounded(.down)
+            for index in 0...hours { rule(first + CGFloat(index) * slot, m, split) }
+            for index in 0..<hours {
+                heading(.hour(7 + index), CGRect(x: m, y: first + CGFloat(index) * slot + 4, width: 46, height: 12), size: 9)
+            }
+            heading(.priorities, CGRect(x: right, y: 76, width: w - m - right, height: 14), bold: true)
+            for y in [CGFloat(122), 152, 182] {
+                layout.boxes.append(CGRect(x: right, y: y - 11, width: 11, height: 11))
+                rule(y, right + 19, w - m)
+            }
+            heading(.notes, CGRect(x: right, y: 212, width: w - m - right, height: 14), bold: true)
+            for y in stride(from: CGFloat(250), through: h - 40, by: 24) { rule(y, right, w - m) }
+        case .monthly:
+            layout.cornerRadius = 6
+            heading(.month, CGRect(x: m, y: 32, width: w - 2 * m, height: 18), size: 13, bold: true)
+            let column = (w - 2 * m) / 7
+            layout.fills.append(CGRect(x: m, y: 66, width: w - 2 * m, height: 24))
+            for day in 0..<7 {
+                heading(.day(day), CGRect(x: m + CGFloat(day) * column + 6, y: 71, width: column - 12, height: 14),
+                        size: 9, bold: true)
+            }
+            // Six weeks of days, each a box a little apart from the next.
+            let top: CGFloat = 96, bottom = h - 130, gap: CGFloat = 3
+            let row = (bottom - top) / 6
+            for week in 0..<6 {
+                for day in 0..<7 {
+                    layout.boxes.append(CGRect(x: m + CGFloat(day) * column + gap / 2, y: top + CGFloat(week) * row + gap / 2,
+                                               width: column - gap, height: row - gap))
+                }
+            }
+            heading(.notes, CGRect(x: m, y: bottom + 16, width: w - 2 * m, height: 14), bold: true)
+            for y in stride(from: bottom + 52, through: h - 40, by: 24) { rule(y, m, w - m) }
+        case .projectPlan:
+            layout.cornerRadius = 6
+            heading(.project, CGRect(x: m, y: 32, width: w - 2 * m, height: 18), size: 13, bold: true)
+            rule(64, m, w - m)
+            // A table: task, owner, date due, and a box to tick.
+            let owner = m + 280, due = m + 380, done = m + 455, top: CGFloat = 84, header: CGFloat = 24
+            layout.fills.append(CGRect(x: m, y: top, width: w - 2 * m, height: header))
+            heading(.task, CGRect(x: m + 8, y: top + 5, width: owner - m - 16, height: 14), size: 9, bold: true)
+            heading(.owner, CGRect(x: owner + 8, y: top + 5, width: due - owner - 16, height: 14), size: 9, bold: true)
+            heading(.due, CGRect(x: due + 8, y: top + 5, width: done - due - 16, height: 14), size: 9, bold: true)
+            heading(.done, CGRect(x: done + 8, y: top + 5, width: w - m - done - 16, height: 14), size: 9, bold: true)
+            let rowHeight: CGFloat = 28
+            var last = top + header
+            for y in stride(from: top + header + rowHeight, through: h - 40, by: rowHeight) {
+                rule(y, m, w - m)
+                layout.boxes.append(CGRect(x: done + (w - m - done - 11) / 2, y: y - rowHeight / 2 - 5.5, width: 11, height: 11))
+                last = y
+            }
+            for x in [owner, due, done] { layout.segments.append(Segment(CGPoint(x: x, y: top), CGPoint(x: x, y: last))) }
+        case .storyboard:
+            layout.cornerRadius = 6
+            rule(56, m, w - m)
+            // Six frames of 16:9, two by three, each with two lines beneath.
+            let gap: CGFloat = 16, frameWidth = (w - 2 * m - gap) / 2, frameHeight = (frameWidth * 9 / 16).rounded()
+            for index in 0..<6 {
+                let x = m + CGFloat(index % 2) * (frameWidth + gap), y = 76 + CGFloat(index / 2) * (frameHeight + 92)
+                layout.boxes.append(CGRect(x: x, y: y, width: frameWidth, height: frameHeight))
+                rule(y + frameHeight + 30, x, x + frameWidth)
+                rule(y + frameHeight + 54, x, x + frameWidth)
             }
         }
         return layout

@@ -27,8 +27,9 @@ struct NotebookPageSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                ForEach(PageTemplate.Group.allCases, id: \.self) { group in
                 Section {
-                    ForEach(PageTemplate.allCases, id: \.self) { paper in
+                    ForEach(PageTemplate.papers(in: group), id: \.self) { paper in
                         Button { template = paper } label: {
                             HStack(spacing: 12) {
                                 PageTemplateGlyph(template: paper)
@@ -53,8 +54,9 @@ struct NotebookPageSheet: View {
                         .accessibilityIdentifier("add-page-paper-\(paper.rawValue)")
                         .accessibilityValue(template == paper ? L10n.selectionOn : L10n.selectionOff)
                     }
-                } header: { Text(L10n.notebookPaper) }
-                  footer: { Text(L10n.notebookPageFooter) }
+                } header: { Text(group.title) }
+                  footer: { if group == PageTemplate.Group.allCases.last { Text(L10n.notebookPageFooter) } }
+                }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)

@@ -99,6 +99,38 @@ public enum PageContent: Hashable, Codable, Sendable {
 public enum PageTemplate: String, Codable, Sendable, CaseIterable {
     case blank, lined, grid
     case dotted, cornell, checklist, meeting, planner, form
+    // Since 2026-12-01. The raw values are stored and synced: never rename.
+    case margin, dashedGrid, engineering, isometric, music
+    case daily, monthly, projectPlan, storyboard
+
+    /// How the paper pickers group papers.
+    public enum Group: String, CaseIterable, Sendable {
+        /// Surfaces to write and draw on.
+        case paper
+        /// Pages laid out for organising: notes, lists, plans, calendars.
+        case planning
+        /// Pages for music and pictures.
+        case creative
+    }
+
+    public var group: Group {
+        switch self {
+        case .blank, .lined, .margin, .grid, .dashedGrid, .engineering, .dotted, .isometric: .paper
+        case .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan: .planning
+        case .music, .storyboard: .creative
+        }
+    }
+
+    /// Every paper, group by group, as the pickers and the Insert panel show them.
+    public static var pickerOrder: [PageTemplate] { Group.allCases.flatMap(papers(in:)) }
+
+    /// The papers of `group`, in the order the pickers show them.
+    public static func papers(in group: Group) -> [PageTemplate] {
+        let order: [PageTemplate] = [.blank, .lined, .margin, .grid, .dashedGrid, .engineering, .dotted, .isometric,
+                                     .cornell, .checklist, .meeting, .form, .daily, .planner, .monthly, .projectPlan,
+                                     .music, .storyboard]
+        return order.filter { $0.group == group }
+    }
 }
 
 /// Non-destructive edits applied over the original. The original asset is

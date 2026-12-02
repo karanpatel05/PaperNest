@@ -2005,3 +2005,24 @@
 "findRedact.dates" = "Fechas";
 "findRedact.cards" = "Números de tarjeta";
 "findRedact.socialSecurity" = "Números de la Seguridad Social (EE. UU.)";
+
+/* More papers */
+"notebook.margin" = "Rayado con margen";
+"notebook.dashedGrid" = "Cuadrícula discontinua";
+"notebook.engineering" = "Cuadrícula técnica";
+"notebook.isometric" = "Puntos isométricos";
+"notebook.music" = "Pentagramas";
+"notebook.daily" = "Agenda diaria";
+"notebook.monthly" = "Calendario mensual";
+"notebook.projectPlan" = "Plan de proyecto";
+"notebook.storyboard" = "Guion gráfico";
+"notebook.group.planning" = "Planificación";
+"notebook.group.creative" = "Creatividad";
+"template.schedule" = "Horario";
+"template.priorities" = "Prioridades";
+"template.month" = "Mes";
+"template.project" = "Proyecto";
+"template.task" = "Tarea";
+"template.owner" = "Responsable";
+"template.due" = "Plazo";
+"template.done" = "Hecho";

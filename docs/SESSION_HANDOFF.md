@@ -58,6 +58,10 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — more page types (owner: "add more page types and more Modern Notes templates", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: papers are stored by name, and those names are now fixed.** Nine papers (Lined with Margin, Dashed Grid, Engineering, Isometric Dots, Music Staff, Daily Planner, Monthly Calendar, Project Plan, Storyboard), the pickers grouped into Paper, Planning and Creative. `PageTemplateLayout` gains dashes, accent lines, rounded boxes and light fills; the first nine papers use none. Details: TEST_MATRIX "More page types".
+- **No "Modern Notes" spec was found** in the code, docs or mockups; the owner's feature atlas (Templates: Business, Personal, Academic, Legal) informed the grouping and Project Plan. A categorised template browser like the atlas's is not built.
+- **For whoever owns `AppUITests.swift` (not changed here):** `testNotebookCreationOpensAndSurvivesRelaunch` fails on iPhone 17 at line 41, on `d53a5e2` alone as well: after All Documents the app is on the Files tab and Home's New Note never appears.
+
 **Claude released — Find & Redact's other Acrobat patterns: dates, credit card numbers, US Social Security numbers (owner: "Okay go ahead", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Dates only with a figure in them; card numbers by their Luhn check digit, inside other figures too; SSNs as they can be issued. Details: TEST_MATRIX "Find & Redact: dates, card numbers, Social Security numbers".
 - **Also:** the sheet scrolls to the results when a search ends (the iPad's sheet had them below the fold), and two `RecordingTests` that `1ab85ca` broke (their v24 library) are fixed. `1ab85ca`'s TEST_MATRIX row said one failure in the whole suite where there were three; it is corrected.
 

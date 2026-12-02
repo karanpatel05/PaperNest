@@ -12,7 +12,8 @@ import PaperNestStore
 /// the language they were written in, and a page whose paper is chosen later
 /// gets the rules and no headings.
 enum TemplateHeadings {
-    /// The localization key for a heading; nil for a day, which comes from the calendar.
+    /// The localization key for a heading; nil for a day or an hour, which
+    /// come from the calendar.
     static func key(for role: PageTemplateLayout.HeadingRole) -> String? {
         switch role {
         case .meetingTitle: "template.meetingTitle"
@@ -21,8 +22,33 @@ enum TemplateHeadings {
         case .notes, .plannerNotes: "template.notes"
         case .actionItems: "template.actionItems"
         case .weekOf: "template.weekOf"
-        case .day: nil
+        case .day, .hour: nil
+        case .schedule: "template.schedule"
+        case .priorities: "template.priorities"
+        case .month: "template.month"
+        case .project: "template.project"
+        case .task: "template.task"
+        case .owner: "template.owner"
+        case .due: "template.due"
+        case .done: "template.done"
         }
+    }
+
+    /// An hour of the day as the calendar's locale writes a time to the hour
+    /// ("7 AM", "07 h", "7").
+    static func hourName(_ hour: Int, calendar: Calendar) -> String {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 1
+        components.day = 5
+        components.hour = hour
+        guard let date = calendar.date(from: components) else { return "" }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = calendar.locale ?? .current
+        formatter.timeZone = calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("j")
+        return formatter.string(from: date)
     }
 
     /// The name of the day in `position` of the week, starting on the
@@ -57,8 +83,11 @@ enum TemplateHeadings {
         let say = text ?? { role in key(for: role).map { L10n.tr($0) } }
         let gray = PageTemplateLayout.headingGray
         return PageTemplateLayout.layout(for: template, size: size).headings.compactMap { heading in
-            let words: String?
-            if case .day(let position) = heading.role { words = dayName(position, calendar: calendar) } else { words = say(heading.role) }
+            let words: String? = switch heading.role {
+            case .day(let position): dayName(position, calendar: calendar)
+            case .hour(let hour): hourName(hour, calendar: calendar)
+            default: say(heading.role)
+            }
             guard let words, !words.isEmpty else { return nil }
             return TextBox(frame: heading.frame, text: words, fontSize: heading.fontSize,
                            color: RGBAColor(red: gray, green: gray, blue: gray), isBold: heading.isBold)
