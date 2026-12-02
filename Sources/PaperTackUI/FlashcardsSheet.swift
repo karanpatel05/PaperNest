@@ -1,0 +1,403 @@
+import Foundation
+import Observation
+import PaperTackCore
+import PaperTackStore
+import SwiftUI
+
+/// A document's flashcards as the sheet shows them: read from the library,
+/// changed there first, then shown (a card never appears saved before it is).
+@MainActor @Observable
+final class FlashcardDeck {
+    let itemID: ItemID
+    private let store: LibraryStore?
+    private(set) var cards: [Flashcard] = []
+    /// Something to tell the person (a card that could not be saved), once.
+    var problem: String?
+
+    init(itemID: ItemID, store: LibraryStore?) {
+        self.itemID = itemID
+        self.store = store
+    }
+
+    func refresh() async {
+        cards = (try? await store?.flashcards(of: itemID)) ?? cards
+    }
+
+    /// Due today, not counting new cards.
+    func dueCount(at now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Int {
+        cards.filter { !$0.schedule.isNew && FlashcardScheduler.isDue($0.schedule, at: now, calendar: calendar) }.count
+    }
+
+    var newCount: Int { cards.filter(\.schedule.isNew).count }
+
+    @discardableResult
+    func add(front: String, back: String) async -> Bool {
+        do {
+            guard let store else { throw CancellationError() }
+            _ = try await store.addFlashcard(front: front, back: back, to: itemID)
+            await refresh()
+            return true
+        } catch {
+            problem = L10n.flashcardFailed
+            return false
+        }
+    }
+
+    @discardableResult
+    func update(_ card: Flashcard, front: String, back: String) async -> Bool {
+        do {
+            guard let store else { throw CancellationError() }
+            try await store.updateFlashcard(card.id, of: itemID, front: front, back: back)
+            await refresh()
+            return true
+        } catch {
+            problem = L10n.flashcardFailed
+            return false
+        }
+    }
+
+    func delete(_ card: Flashcard) async {
+        try? await store?.deleteFlashcard(card.id, of: itemID)
+        await refresh()
+    }
+
+    /// Records the answer, then shows the card as it now stands.
+    @discardableResult
+    func review(_ card: Flashcard, grade: FlashcardGrade) async -> Bool {
+        do {
+            guard let store else { throw CancellationError() }
+            try await store.reviewFlashcard(card.id, of: itemID, grade: grade)
+            await refresh()
+            return true
+        } catch {
+            problem = L10n.flashcardFailed
+            return false
+        }
+    }
+}
+
+/// One sitting of study: the cards due today, earliest first, then new cards
+/// in the order they were made, at most `newLimit` of them. A card answered
+/// Again goes to the back of the sitting and comes round once more; any
+/// other answer takes it out.
+struct FlashcardStudyQueue: Equatable {
+    static let newLimit = 20
+
+    private(set) var remaining: [Flashcard.ID]
+    /// Cards answered with something other than Again.
+    private(set) var finished = 0
+    /// The cards in the sitting.
+    let total: Int
+
+    init(cards: [Flashcard], at now: Date, calendar: Calendar = .autoupdatingCurrent, newLimit: Int = newLimit) {
+        let due = cards.filter { !$0.schedule.isNew && FlashcardScheduler.isDue($0.schedule, at: now, calendar: calendar) }
+            .sorted { ($0.schedule.dueAt ?? .distantPast, $0.createdAt) < ($1.schedule.dueAt ?? .distantPast, $1.createdAt) }
+        let new = cards.filter(\.schedule.isNew).prefix(newLimit)
+        remaining = (due + new).map(\.id)
+        total = remaining.count
+    }
+
+    var current: Flashcard.ID? { remaining.first }
+    var isDone: Bool { remaining.isEmpty }
+    /// 1-based, for "Card 3 of 12".
+    var position: Int { min(finished + 1, max(total, 1)) }
+
+    mutating func answer(_ grade: FlashcardGrade) {
+        guard !remaining.isEmpty else { return }
+        let card = remaining.removeFirst()
+        if grade == .again { remaining.append(card) } else { finished += 1 }
+    }
+}
+
+/// What a grade would give, shown under it: "10 min", "2 d", "3 mo".
+enum FlashcardIntervalText {
+    static func after(_ schedule: FlashcardSchedule, grade: FlashcardGrade, at now: Date = Date()) -> String {
+        let next = FlashcardScheduler.next(after: schedule, grade: grade, at: now)
+        let seconds = (next.dueAt ?? now).timeIntervalSince(now)
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 1
+        formatter.allowedUnits = seconds < 86_400 ? [.minute, .hour] : [.day, .month, .year]
+        var calendar = Calendar.autoupdatingCurrent
+        calendar.locale = Locale(identifier: ResourceBundle.ui.preferredLocalizations.first ?? "en")
+        formatter.calendar = calendar
+        return formatter.string(from: max(seconds, 60)) ?? ""
+    }
+}
+
+/// Flashcards for a notebook or document, from the title menu: the cards,
+/// how many are due today, New Card, and Study. Studying shows a card's front,
+/// then its back, and asks how well it was remembered.
+struct FlashcardsSheet: View {
+    @State private var deck: FlashcardDeck
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing: FlashcardEditorRequest?
+    @State private var studying = false
+
+    init(itemID: ItemID, store: LibraryStore?) {
+        _deck = State(initialValue: FlashcardDeck(itemID: itemID, store: store))
+    }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle(L10n.flashcardsTitle)
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar { toolbar }
+                .navigationDestination(isPresented: $studying) { FlashcardStudyView(deck: deck) }
+                .sheet(item: $editing) { request in FlashcardEditor(deck: deck, request: request) }
+                .alert(deck.problem ?? "", isPresented: Binding(get: { deck.problem != nil }, set: { if !$0 { deck.problem = nil } })) {
+                    Button(L10n.ok, role: .cancel) {}
+                }
+        }
+        .task { await deck.refresh() }
+        .toolPanelAppearance()
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 420)
+        #endif
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button(L10n.done) { dismiss() }.accessibilityIdentifier("flashcards-done")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { editing = FlashcardEditorRequest(card: nil) } label: { Label(L10n.flashcardNew, systemImage: "plus") }
+                .accessibilityIdentifier("flashcards-new")
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if deck.cards.isEmpty {
+            AppEmptyState(title: L10n.flashcardsEmptyTitle, systemImage: "rectangle.on.rectangle.angled",
+                          description: L10n.flashcardsEmptyMessage) {
+                Button(L10n.flashcardNew) { editing = FlashcardEditorRequest(card: nil) }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("flashcards-new-empty")
+            }
+            .accessibilityIdentifier("flashcards-empty")
+        } else {
+            List {
+                Section {
+                    let due = deck.dueCount(), new = deck.newCount
+                    Text(L10n.flashcardsSummary(due, new))
+                        .accessibilityIdentifier("flashcards-summary")
+                    Button { studying = true } label: {
+                        Label(L10n.flashcardsStudy, systemImage: "brain.head.profile").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(due + min(new, FlashcardStudyQueue.newLimit) == 0)
+                    .accessibilityIdentifier("flashcards-study")
+                } footer: {
+                    Text(L10n.flashcardsLocalOnly)
+                }
+                Section(L10n.flashcardsCount(deck.cards.count)) {
+                    ForEach(Array(deck.cards.enumerated()), id: \.element.id) { index, card in
+                        cardRow(card, index: index)
+                    }
+                }
+            }
+        }
+    }
+
+    private func cardRow(_ card: Flashcard, index: Int) -> some View {
+        Button { editing = FlashcardEditorRequest(card: card) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: card.front).font(.app(.body).weight(.medium)).lineLimit(2)
+                Text(verbatim: card.back).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("flashcard-\(index)")
+        .swipeActions {
+            Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
+        }
+        .contextMenu {
+            Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
+        }
+    }
+}
+
+struct FlashcardEditorRequest: Identifiable {
+    let id = UUID()
+    /// Nil for a new card.
+    let card: Flashcard?
+}
+
+/// A card's two sides, typed. Save keeps it and closes; a card with nothing
+/// on either side cannot be saved.
+struct FlashcardEditor: View {
+    let deck: FlashcardDeck
+    let request: FlashcardEditorRequest
+    @Environment(\.dismiss) private var dismiss
+    @State private var front: String
+    @State private var back: String
+    @State private var saving = false
+
+    init(deck: FlashcardDeck, request: FlashcardEditorRequest) {
+        self.deck = deck
+        self.request = request
+        _front = State(initialValue: request.card?.front ?? "")
+        _back = State(initialValue: request.card?.back ?? "")
+    }
+
+    private var isEmpty: Bool {
+        front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(L10n.flashcardFront) {
+                    TextField(L10n.flashcardFrontPrompt, text: $front, axis: .vertical)
+                        .lineLimit(2...6)
+                        .accessibilityIdentifier("flashcard-front")
+                }
+                Section(L10n.flashcardBack) {
+                    TextField(L10n.flashcardBackPrompt, text: $back, axis: .vertical)
+                        .lineLimit(2...8)
+                        .accessibilityIdentifier("flashcard-back")
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(request.card == nil ? L10n.flashcardNew : L10n.flashcardEdit)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.cancel) { dismiss() }.accessibilityIdentifier("flashcard-cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.flashcardSave) { Task { await save() } }
+                        .disabled(isEmpty || saving)
+                        .accessibilityIdentifier("flashcard-save")
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 360)
+        #endif
+    }
+
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        let saved = if let card = request.card {
+            await deck.update(card, front: front, back: back)
+        } else {
+            await deck.add(front: front, back: back)
+        }
+        if saved { dismiss() }
+    }
+}
+
+/// One sitting: the front, Show Answer, the back, and four answers, each with
+/// the gap it would give. Every answer is saved before the next card shows.
+struct FlashcardStudyView: View {
+    let deck: FlashcardDeck
+    @State private var queue: FlashcardStudyQueue?
+    @State private var showingBack = false
+    @State private var saving = false
+
+    var body: some View {
+        Group {
+            if let queue, let id = queue.current, let card = deck.cards.first(where: { $0.id == id }) {
+                cardFace(card, queue: queue)
+            } else if queue != nil {
+                finished
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(L10n.flashcardsStudy)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .task {
+            if queue == nil { queue = FlashcardStudyQueue(cards: deck.cards, at: Date()) }
+        }
+    }
+
+    private func cardFace(_ card: Flashcard, queue: FlashcardStudyQueue) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Text(L10n.flashcardsProgress(queue.position, queue.total))
+                    .font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("flashcard-progress")
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(L10n.flashcardFront).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                    Text(verbatim: card.front).font(.app(.title3).weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if showingBack {
+                        Divider()
+                        Text(L10n.flashcardBack).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                        Text(verbatim: card.back).font(.app(.body))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("flashcard-answer")
+                    }
+                }
+                .padding(20)
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("flashcard-card")
+                .accessibilityValue(showingBack ? L10n.flashcardBack : L10n.flashcardFront)
+                if showingBack {
+                    grades(card)
+                } else {
+                    Button { showingBack = true } label: { Text(L10n.flashcardShowAnswer).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .accessibilityIdentifier("flashcard-show-answer")
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    /// Two by two, so the words and their gaps fit an iPhone in every language.
+    private func grades(_ card: Flashcard) -> some View {
+        let now = Date()
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(FlashcardGrade.allCases, id: \.self) { grade in
+                Button { Task { await answer(card, grade) } } label: {
+                    VStack(spacing: 2) {
+                        Text(grade.title).font(.app(.body).weight(.semibold))
+                        Text(verbatim: FlashcardIntervalText.after(card.schedule, grade: grade, at: now))
+                            .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.bordered)
+                .tint(grade == .again ? Theme.danger : Theme.accent)
+                .disabled(saving)
+                .accessibilityIdentifier("flashcard-grade-\(grade)")
+            }
+        }
+    }
+
+    private func answer(_ card: Flashcard, _ grade: FlashcardGrade) async {
+        saving = true
+        defer { saving = false }
+        guard await deck.review(card, grade: grade) else { return }
+        queue?.answer(grade)
+        showingBack = false
+    }
+
+    private var finished: some View {
+        AppEmptyState(title: L10n.flashcardsFinishedTitle, systemImage: "checkmark.circle",
+                      description: finishedMessage) { EmptyView() }
+            .accessibilityIdentifier("flashcards-finished")
+    }
+
+    private var finishedMessage: String {
+        let studied = L10n.flashcardsFinishedMessage(queue?.finished ?? 0)
+        guard let next = deck.cards.compactMap(\.schedule.dueAt).filter({ $0 > Date() }).min() else { return studied }
+        let when = next.formatted(.relative(presentation: .named, unitsStyle: .wide))
+        return studied + " " + L10n.flashcardsNextDue(when)
+    }
+}

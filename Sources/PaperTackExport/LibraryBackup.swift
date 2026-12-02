@@ -24,11 +24,15 @@ public struct LibraryExportItem: Sendable {
 public enum LibraryExportEntry: Sendable {
     case document(LibraryExportItem)
     case file(name: String, originalFilename: String, url: URL)
+    /// Bytes made for the archive (a deck of flashcards as CSV), kept as
+    /// `filename`.
+    case data(name: String, filename: String, data: Data)
 
     var displayName: String {
         switch self {
         case .document(let item): item.name
         case .file(let name, _, _): name
+        case .data(let name, _, _): name
         }
     }
 
@@ -36,7 +40,7 @@ public enum LibraryExportEntry: Sendable {
     var weight: Int {
         switch self {
         case .document(let item): item.pages.count
-        case .file: 1
+        case .file, .data: 1
         }
     }
 }
@@ -113,6 +117,12 @@ extension Exporter {
                     let (data, extension_) = try await reduced(original, named: filename,
                                                                extension: ext, preset: preset)
                     try zip.addFile(named: extension_.isEmpty ? base : "\(base).\(extension_)", data: data)
+                case .data(_, let filename, let data):
+                    let base = NameDeduplicator.uniqueName(ExportNaming.baseName((filename as NSString).deletingPathExtension),
+                                                           existing: usedNames)
+                    usedNames.append(base)
+                    let ext = (filename as NSString).pathExtension
+                    try zip.addFile(named: ext.isEmpty ? base : "\(base).\(ext)", data: data)
                 }
                 completed += entry.weight
                 progress(ExportProgress(completedPages: completed, totalPages: totalPages))

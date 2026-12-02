@@ -2027,3 +2027,32 @@
 "template.owner" = "Responsable";
 "template.due" = "Échéance";
 "template.done" = "Fait";
+
+/* Flashcards */
+"flashcards.menu" = "Cartes mémoire…";
+"flashcards.title" = "Cartes mémoire";
+"flashcards.empty.title" = "Aucune carte";
+"flashcards.empty.message" = "Ajoutez une carte avec une question au recto et sa réponse au verso, puis révisez les cartes à revoir.";
+"flashcards.new" = "Nouvelle carte";
+"flashcards.edit" = "Modifier la carte";
+"flashcards.front" = "Recto";
+"flashcards.back" = "Verso";
+"flashcards.frontPrompt" = "Question";
+"flashcards.backPrompt" = "Réponse";
+"flashcards.study" = "Réviser";
+"flashcards.summary" = "À revoir aujourd’hui : %1$lld · Nouvelles : %2$lld";
+"flashcards.cards" = "Cartes : %lld";
+"flashcards.nothingDue" = "Rien à réviser pour l’instant. Revenez quand des cartes seront à revoir.";
+"flashcards.progress" = "Carte %1$lld sur %2$lld";
+"flashcards.showAnswer" = "Voir la réponse";
+"flashcards.again" = "À revoir";
+"flashcards.hard" = "Difficile";
+"flashcards.good" = "Bien";
+"flashcards.easy" = "Facile";
+"flashcards.finished.title" = "Terminé pour l’instant";
+"flashcards.finished.message" = "Cartes révisées : %lld.";
+"flashcards.nextDue" = "Prochaine carte : %@.";
+"flashcards.delete" = "Supprimer la carte";
+"flashcards.failed" = "La carte n’a pas pu être enregistrée.";
+"flashcards.localOnly" = "Pour l’instant, les cartes restent sur cet appareil. Les sauvegardes les incluent.";
+"flashcards.save" = "Enregistrer";

@@ -2027,3 +2027,32 @@
 "template.owner" = "Responsable";
 "template.due" = "Plazo";
 "template.done" = "Hecho";
+
+/* Flashcards */
+"flashcards.menu" = "Tarjetas de estudio…";
+"flashcards.title" = "Tarjetas de estudio";
+"flashcards.empty.title" = "No hay tarjetas";
+"flashcards.empty.message" = "Añade una tarjeta con una pregunta en el anverso y su respuesta en el reverso, y estudia las que toque repasar.";
+"flashcards.new" = "Nueva tarjeta";
+"flashcards.edit" = "Editar tarjeta";
+"flashcards.front" = "Anverso";
+"flashcards.back" = "Reverso";
+"flashcards.frontPrompt" = "Pregunta";
+"flashcards.backPrompt" = "Respuesta";
+"flashcards.study" = "Estudiar";
+"flashcards.summary" = "Para hoy: %1$lld · Nuevas: %2$lld";
+"flashcards.cards" = "Tarjetas: %lld";
+"flashcards.nothingDue" = "No hay nada que estudiar ahora. Vuelve cuando toque repasar alguna tarjeta.";
+"flashcards.progress" = "Tarjeta %1$lld de %2$lld";
+"flashcards.showAnswer" = "Mostrar respuesta";
+"flashcards.again" = "Otra vez";
+"flashcards.hard" = "Difícil";
+"flashcards.good" = "Bien";
+"flashcards.easy" = "Fácil";
+"flashcards.finished.title" = "Terminado por ahora";
+"flashcards.finished.message" = "Tarjetas estudiadas: %lld.";
+"flashcards.nextDue" = "Próxima tarjeta: %@.";
+"flashcards.delete" = "Eliminar tarjeta";
+"flashcards.failed" = "No se pudo guardar la tarjeta.";
+"flashcards.localOnly" = "Por ahora, las tarjetas se quedan en este dispositivo. Las copias de seguridad las incluyen.";
+"flashcards.save" = "Guardar";

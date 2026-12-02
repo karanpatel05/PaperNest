@@ -1,3 +1,33 @@
+## 2026-12-02 — Flashcards (Claude)
+
+Owner: "Build flashcards next" (recommended on the 2026-12-01 list). GoodNotes has study sets: cards with a front and a back, studied with spaced repetition. PaperTack now has them for any notebook or document.
+- **Title menu → Flashcards…:** the cards in the order made, front and back; "Due today: N · New: M"; New Card (two sides typed, either may be empty but not both); tap a card to edit, swipe or right-click to delete. The footer says the cards stay on this device for now and backups include them.
+- **Study:** the cards due today, earliest first, then new cards in the order made, at most 20 a sitting. "Card 3 of 12"; the front; Show Answer; the back; Again, Hard, Good, Easy in a 2 × 2 grid, each with the gap it would give ("10 min", "2d"). Each answer is saved before the next card shows. Again sends the card round once more in the sitting. At the end: how many were studied and when the next is due.
+- **Scheduling** (`FlashcardScheduler`, Core, an SM-2 variant): a new card, or one relearning, gets 10 minutes (Again), 1, 2 or 4 days; a learnt card's gap grows by 1.2 (Hard, ease −0.15), its ease (Good) or its ease × 1.3 (Easy, ease +0.15), each at least a day more than the one below; Again on a learnt card is a lapse (ease −0.2) back to relearning. Ease stays within 1.3–3.5; no gap passes ten years. Days are calendar days, so a day is a day across a change of clocks. A card is due on its day in the reader's calendar, not to the minute; Again's ten minutes are counted to the minute.
+- **Schema v27:** `flashcards`, keyed `(item_id, id)` `WITHOUT ROWID`, `ON DELETE CASCADE`; words (`created_at`, `modified_at`) and study (`due_at`, `interval_days`, `ease`, `reviews`, `lapses`, `reviewed_at`) on separate timestamps, so a later sync can merge study as "latest review wins" without touching edits. No index or trigger added. Editing and studying move no item date. Duplicate copies the cards, each new to study.
+- **Backups** (Export All and Automatic Backup) hold each document's deck as "<document> - Flashcards.csv" (Front, Back; quoted where needed), a new `.data` entry in `LibraryExportEntry`.
+- **Not synced yet**, pinned by a test. Free (not in the owner's Pro list).
+
+**Files:** Core new `Flashcards.swift` (`Flashcard`, `FlashcardGrade`, `FlashcardSchedule`, `FlashcardScheduler`, `FlashcardCSV`); Store `Schema.swift` (v27), new `FlashcardStore.swift`, `LibraryComposition.swift` (Duplicate); Export `LibraryBackup.swift`; UI new `FlashcardsSheet.swift` (`FlashcardDeck`, `FlashcardStudyQueue`, the sheet, editor and study view), new `FlashcardStrings.swift`, `AutoBackup.swift` (`LibraryBackupEntries`), `DocumentView.swift` (a title-menu button, a sheet in `documentSheets`), a "Flashcards" strings block; docs `ARCHITECTURE.md` (schema v27, the Sync bullet). Tests: new `FlashcardSchedulerTests` (7), `FlashcardStoreTests` (7), `FlashcardStudyTests` (4), `Apps/iOS/UITests/FlashcardsUITests.swift`.
+
+| Check (git-free copy of `27156aa` plus this slice, in a fresh copy made after the rebrand) | Result |
+|---|---|
+| `FlashcardSchedulerTests`: each answer from a new card and from a learnt one (12, 25 and 33 days from 10 at ease 2.5); each answer at least a day over the one below; ease kept within its limits, the gap capped at 3,650; due on its day (11 pm given, due next morning; due at 1 am not due the evening before; Again to the minute); a day across New York's spring change of clocks; a deck as CSV, quoted | **7 passed** |
+| `FlashcardStoreTests`: the order made kept after reopening, trimmed; both sides empty, or an unknown item, refused; an edit keeps the study and an answer the words, neither moving the notebook's dates; binned with the notebook and gone when it is deleted for good; Duplicate's copies new to study with ids of their own; nothing queued for iCloud; a v26 library opening at v27 with the same triggers and indexes | **7 passed** |
+| `FlashcardStudyTests`: due cards first, earliest first, then new ones to the limit; Again sends a card round; each answer's gap; a notebook's deck in the backup as one CSV named after it, none without cards. With `AutoBackupTests`, `LocalizationTests` | **Passed** (17 tests in 3 suites) |
+| Mutations, each restored | **All six caught**: a lapse not counted; due to the minute (the day tests and the study queue); days as seconds (the change-of-clocks test); Duplicate without cards; Again not sent round; decks left out of the backup |
+| `./scripts/test.sh`, the whole suite | **2,455 tests, 0 failures**, no warnings |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `FlashcardsUITests` (Flashcards… in the title menu; the empty state; a card typed and saved; "New: 1"; Study: the front, no answer yet, Show Answer, the back, Good; the sitting ends; in the library one review, a gap of 2 days, the words as typed; back on the list "Due today: 0 · New: 0" and Study off). With `DocumentPropertiesUITests.testThePropertiesOfADocumentAndItsPDF` and `AudioRecordingUITests.testRecordStopListPlayAndDelete` (the same title menu) | **All passed** on both: `FlashcardsUITests` (iPhone 46 s, iPad 117 s), and the two older tests on the same menu. The first run of the new test failed on both at the empty state's New Card button: its identifier was overridden by the one on the empty state around it, so the test now uses New Card in the toolbar, which is there with or without cards. The answers' gaps read "10m", "1d", "2d", "4d" on the iPhone |
+
+**Not run / limits:**
+- Not synced: a deck made on one device is not on another. Syncing it is the next slice.
+- Cards are typed. Making one from a lasso selection (its words, or a picture of it) is not built; nor pictures or handwriting on a card.
+- File items have no flashcards.
+- A backup's CSV is for reading or other apps; nothing reads it back into PaperTack.
+- French and Spanish were checked by `LocalizationTests` (keys, formats, French spacing), not on screen.
+- The Mac app by hand; real devices.
+
 ## 2026-12-01 — Rebrand PaperNest → PaperTack (Claude)
 
 Owner: "Rebrand the PaperNest to PaperTack, changing folder names too along side replace with PaperTack everywhere." The owner chose to keep stored names, carry the two uncommitted slices along, rename the checkout folder later themselves, and change the local bundle ID.

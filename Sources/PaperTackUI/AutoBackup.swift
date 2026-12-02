@@ -64,8 +64,9 @@ enum AutoBackupSchedule {
 }
 
 /// What a backup holds: every document (not Recently Deleted) as its pages,
-/// every other file as its original, and every recording made in a document
-/// as its audio, named after the document and the recording. Shared by
+/// every other file as its original, every recording made in a document as
+/// its audio, named after the document and the recording, and each
+/// document's flashcards as a CSV file. Shared by
 /// Export All and the automatic backup, so both hold the same things.
 enum LibraryBackupEntries {
     static func entries(in env: AppEnvironment) async throws -> [LibraryExportEntry] {
@@ -87,6 +88,13 @@ enum LibraryBackupEntries {
                     let name = "\(summary.item.name) - \(recording.name)"
                     entries.append(.file(name: name, originalFilename: "\(name).m4a",
                                          url: try await env.store.audioURL(of: recording)))
+                }
+                // And its flashcards, as one CSV file: they are not synced yet,
+                // so this is their only copy off the device.
+                let cards = try await env.store.flashcards(of: summary.id)
+                if !cards.isEmpty {
+                    let name = "\(summary.item.name) - \(L10n.flashcardsTitle)"
+                    entries.append(.data(name: name, filename: "\(name).csv", data: FlashcardCSV.data(for: cards)))
                 }
             }
         }

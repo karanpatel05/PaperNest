@@ -496,5 +496,28 @@ enum Schema {
         ALTER TABLE items ADD COLUMN info_subject TEXT;
         ALTER TABLE items ADD COLUMN info_keywords TEXT;
         """),
+        // Flashcards made for a notebook or document (`FlashcardStore`): the
+        // words on each side, and where the card stands in spaced repetition,
+        // its review time kept apart from when its words changed. A new table
+        // keyed by the item first, WITHOUT ROWID, so the library's indexes and
+        // triggers are exactly what they were. Gone with its item. Not synced
+        // yet.
+        Migration(version: 27, sql: """
+        CREATE TABLE flashcards (
+            item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            id TEXT NOT NULL,
+            front TEXT NOT NULL,
+            back TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            modified_at REAL NOT NULL,
+            due_at REAL,
+            interval_days REAL NOT NULL DEFAULT 0,
+            ease REAL NOT NULL DEFAULT 2.5,
+            reviews INTEGER NOT NULL DEFAULT 0,
+            lapses INTEGER NOT NULL DEFAULT 0,
+            reviewed_at REAL,
+            PRIMARY KEY (item_id, id)
+        ) WITHOUT ROWID;
+        """),
     ]
 }

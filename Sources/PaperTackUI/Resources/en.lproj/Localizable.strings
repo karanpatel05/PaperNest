@@ -2027,3 +2027,32 @@
 "template.owner" = "Owner";
 "template.due" = "Due";
 "template.done" = "Done";
+
+/* Flashcards */
+"flashcards.menu" = "Flashcards…";
+"flashcards.title" = "Flashcards";
+"flashcards.empty.title" = "No Flashcards";
+"flashcards.empty.message" = "Add a card with a question on the front and its answer on the back, then study the cards that are due.";
+"flashcards.new" = "New Card";
+"flashcards.edit" = "Edit Card";
+"flashcards.front" = "Front";
+"flashcards.back" = "Back";
+"flashcards.frontPrompt" = "Question";
+"flashcards.backPrompt" = "Answer";
+"flashcards.study" = "Study";
+"flashcards.summary" = "Due today: %1$lld · New: %2$lld";
+"flashcards.cards" = "Cards: %lld";
+"flashcards.nothingDue" = "Nothing to study now. Come back when cards are due.";
+"flashcards.progress" = "Card %1$lld of %2$lld";
+"flashcards.showAnswer" = "Show Answer";
+"flashcards.again" = "Again";
+"flashcards.hard" = "Hard";
+"flashcards.good" = "Good";
+"flashcards.easy" = "Easy";
+"flashcards.finished.title" = "All Done for Now";
+"flashcards.finished.message" = "Cards studied: %lld.";
+"flashcards.nextDue" = "Next card due %@.";
+"flashcards.delete" = "Delete Card";
+"flashcards.failed" = "The card could not be saved.";
+"flashcards.localOnly" = "For now, flashcards stay on this device. Backups include them.";
+"flashcards.save" = "Save";
