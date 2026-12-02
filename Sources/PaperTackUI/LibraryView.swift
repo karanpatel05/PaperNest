@@ -241,15 +241,11 @@ struct LibraryView: View {
             .accessibilityValue(selected ? L10n.selectionOn : L10n.selectionOff)
     }
 
+    /// Shaped as a notebook cover still to be made (`NewNotebookCover`), so it
+    /// sits among the notebooks rather than looking like an empty slot.
     private var newNotebookTile: some View {
         Button { creatingNotebook = true } label: {
-            VStack(spacing: 12) {
-                Image(systemName: "plus").font(.title)
-                Text(L10n.newNotebook).font(.app(.subheadline)).multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, minHeight: 218)
-            .background(Theme.surface.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [5, 3])) }
+            NewNotebookCover().contentShape(RoundedRectangle(cornerRadius: NotebookCover.cornerRadius))
         }.buttonStyle(.plain)
             .accessibilityIdentifier("notes-create-tile")
             .accessibilityValue(L10n.newNotebook)
@@ -709,7 +705,7 @@ struct ItemCell: View {
             if layout == .grid, summary.item.kind == .notebook {
                 NotebookCover(summary: summary)
                     .overlay {
-                        if isSelected { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.accent, lineWidth: 2) }
+                        if isSelected { RoundedRectangle(cornerRadius: NotebookCover.cornerRadius).strokeBorder(Theme.accent, lineWidth: 2) }
                     }
             } else if layout == .grid {
                 VStack(alignment: .leading, spacing: 10) {

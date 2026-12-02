@@ -1,3 +1,21 @@
+## 2026-12-02 — New Notebook tile (Claude)
+
+Owner: "New Notebook button in Notes section looks ugly". Screenshots of the Notes section on iPhone 17 and iPad Pro 13 (three notebooks, grid and list, and empty) showed the culprit: the tile at the end of the grid, a dashed violet outline around a bare plus and a line of text, an empty slot beside finished notebook covers. The empty state's New Notebook button and the toolbar's + looked as the rest of the app does and are unchanged.
+- **The tile is now a cover still to be made** (`NewNotebookCover`): the same card, 12-point corners, height and spiral binding as the notebooks beside it, quieter (the binding at 30 %, a border and band in the accent at low strength, a lighter shadow), a white circular plus button in the band, and "New Notebook" in the cover's title style, in the accent, where a notebook's title goes. No dashed line.
+- The binding is now one view, `NotebookBinding`, used by both covers; the notebooks' covers draw as before. The covers' corner size is one constant, `NotebookCover.cornerRadius` (12), used in five places that wrote 12: the app's literal corner sizes go from 166 to 161 (`DesignTokenTests` allows no more than 166; a first run with the tile's own literals counted 167 and failed).
+- **`ApprovedLibraryUITests.testNotebookCoverGridCreatesAndReopensRealNotebook`** went back from a new notebook with the navigation bar's first button, which on the iPad is Show Sidebar, so it never returned to Notes there. It now taps the editor's Back (`editor-back`).
+
+**Files:** `Sources/PaperTackUI/NotebookCover.swift` (`NotebookBinding`, new `NewNotebookCover`, `cornerRadius`), `Sources/PaperTackUI/LibraryView.swift` (`newNotebookTile`, the cover's selection outline); `Apps/iOS/UITests/ApprovedLibraryUITests.swift` (Back on the iPad).
+
+| Check (git-free copy of `34597f7` plus this change) | Result |
+|---|---|
+| Screenshots before and after, iPhone 17 and iPad Pro 13 (iOS 27.0), a throwaway probe test (not committed) | **Looked at**: the new tile matches the covers beside it on both |
+| `./scripts/test.sh`, the whole suite | **2,464 tests, 0 failures**, no warnings (`DesignTokenTests` with 161 literal corner sizes) |
+| `./scripts/build-mac-app.sh`; iOS `build-for-testing` | **Both built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13: `ApprovedLibraryUITests.testNotebookCoverGridCreatesAndReopensRealNotebook` (taps the tile, `notes-create-tile`, and the sheet opens) | **Passed** on both (iPhone 57 s, iPad 62 s). On `34597f7` alone it fails on the iPad (line 38, the tile never found: the test was still in the notebook after tapping Show Sidebar) |
+
+**Not run / limits:** dark mode and the Mac window were not looked at (the tile uses the same theme colours as the covers); French and Spanish were not looked at (the one string is the existing "New Notebook").
+
 ## 2026-12-02 — Stored names renamed to PaperTack (Claude)
 
 Owner: "remove everything relates papernest", choosing to rename the stored names the rebrand had kept. With the new bundle ID they carried nothing over on the owner's devices, and iCloud sync was never switched on.

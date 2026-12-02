@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the Notes grid's New Notebook tile (owner: "New Notebook button in Notes section looks ugly", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** The dashed outline is gone: the tile is a notebook cover still to be made (`NewNotebookCover` in `NotebookCover.swift`), with a white plus in a soft band and "New Notebook" in the title's place. The empty state's button and the toolbar's + are unchanged. Details: TEST_MATRIX "New Notebook tile".
+
 **Claude released — flashcard sync (owner: "Build flashcard sync next", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. Schema v28 used (triggers on `flashcards`): the next session uses v29. Before it syncs for real users, the new CloudKit type `Flashcard` (with `front` and `back` encrypted) must be created in Development and deployed to Production (`docs/APPLE_SETUP.md`); that step needs the owner.** Words and study merge apart (later edit, later review, each whole); cards already kept are queued by v28 if sync was on; a restored document brings its cards back. A device on an older build skips `Flashcard` records and does not fetch them again once updated, until they change (expected, not tested). Details: TEST_MATRIX "Flashcard sync".
 - **For anyone adding triggers in a migration:** add them to `Tests/PaperTackStoreTests/LaterTriggers.swift`; the seven older migration tests that pin triggers read it.
 

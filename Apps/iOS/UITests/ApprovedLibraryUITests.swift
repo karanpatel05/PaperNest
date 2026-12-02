@@ -34,7 +34,9 @@ import XCTest
         name.tap(); name.typeText("Cover Test")
         app.buttons["notebook-create"].tap()
         XCTAssertTrue(app.navigationBars["Cover Test"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.firstMatch.tap()
+        // The editor's Back: on the iPad the bar's first button is Show Sidebar.
+        let back = app.buttons["editor-back"]
+        if back.exists { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         XCTAssertTrue(app.buttons["notes-create-tile"].waitForExistence(timeout: 10))
         app.buttons["notes-create-tile"].tap()
         XCTAssertTrue(app.textFields["notebook-name"].waitForExistence(timeout: 5))

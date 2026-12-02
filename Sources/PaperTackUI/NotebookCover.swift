@@ -4,6 +4,9 @@ import SwiftUI
 
 /// A decorative binding around real notebook metadata. No sample pages or titles.
 struct NotebookCover: View {
+    /// The corners of every notebook cover, and of the New Notebook tile.
+    static let cornerRadius: CGFloat = 12
+
     let summary: LibraryStore.ItemSummary
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -37,16 +40,60 @@ struct NotebookCover: View {
                 .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
         }
         .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.25), lineWidth: 1) }
-        .overlay(alignment: .leading) {
-            VStack(spacing: 8) {
-                ForEach(0..<12, id: \.self) { _ in
-                    Capsule().fill(Theme.secondaryText.opacity(0.65)).frame(width: 13, height: 4)
-                        .overlay(alignment: .trailing) { Circle().fill(Theme.surface).frame(width: 3, height: 3) }
-                }
-            }.offset(x: -4).accessibilityHidden(true)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: NotebookCover.cornerRadius))
+        .overlay { RoundedRectangle(cornerRadius: NotebookCover.cornerRadius).strokeBorder(tint.opacity(0.25), lineWidth: 1) }
+        .overlay(alignment: .leading) { NotebookBinding(opacity: 0.65) }
         .shadow(color: Theme.paperShadow.opacity(0.5), radius: 3, y: 2)
+    }
+}
+
+/// The spiral down a notebook cover's left edge.
+struct NotebookBinding: View {
+    var opacity = 0.65
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(0..<12, id: \.self) { _ in
+                Capsule().fill(Theme.secondaryText.opacity(opacity)).frame(width: 13, height: 4)
+                    .overlay(alignment: .trailing) { Circle().fill(Theme.surface).frame(width: 3, height: 3) }
+            }
+        }
+        .offset(x: -4)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The notebook grid's New Notebook tile: a cover still to be made, the same
+/// card, binding and shape as the notebooks beside it, quieter, with a plus
+/// in its band and its name where a notebook's title goes.
+struct NewNotebookCover: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack {
+                Theme.accent.opacity(0.07)
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 48, height: 48)
+                    .background(Theme.surface, in: Circle())
+                    .overlay { Circle().strokeBorder(Theme.accent.opacity(0.22), lineWidth: 1) }
+                    .shadow(color: Theme.paperShadow.opacity(0.6), radius: 4, y: 2)
+                    .accessibilityHidden(true)
+            }
+            .frame(height: dynamicTypeSize.isAccessibilitySize ? 100 : 112)
+            Text(L10n.newNotebook)
+                .font(.app(.headline))
+                .foregroundStyle(Theme.accent)
+                .lineLimit(2)
+                .padding(.leading, 22).padding(.trailing, 12).padding(.vertical, 14)
+                .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
+        }
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: NotebookCover.cornerRadius))
+        .overlay { RoundedRectangle(cornerRadius: NotebookCover.cornerRadius).strokeBorder(Theme.accent.opacity(0.18), lineWidth: 1) }
+        .overlay(alignment: .leading) { NotebookBinding(opacity: 0.3) }
+        .shadow(color: Theme.paperShadow.opacity(0.35), radius: 3, y: 2)
     }
 }
