@@ -5,16 +5,15 @@ import PaperTackCore
 /// Names in the iCloud container. These are a contract with every copy of
 /// the app already installed: once the schema is deployed to production,
 /// none of them can be renamed.
-/// The zone names keep the app's former name, PaperNest, for that reason.
 public enum CloudSchema {
     /// Records: folders, documents, pages, marks, signatures, recordings,
     /// flashcards.
     /// Kept in step by `CKSyncEngine`.
-    public static let libraryZone = CKRecordZone.ID(zoneName: "PaperNestLibrary", ownerName: CKCurrentUserDefaultName)
+    public static let libraryZone = CKRecordZone.ID(zoneName: "PaperTackLibrary", ownerName: CKCurrentUserDefaultName)
     /// Original files, one record each holding a `CKAsset`. Deliberately a
     /// separate zone that the sync engine never fetches, so learning that a
     /// document exists does not mean downloading every scan inside it.
-    public static let originalsZone = CKRecordZone.ID(zoneName: "PaperNestOriginals", ownerName: CKCurrentUserDefaultName)
+    public static let originalsZone = CKRecordZone.ID(zoneName: "PaperTackOriginals", ownerName: CKCurrentUserDefaultName)
 
     public static let originalType = "Original"
     public static let originalFileField = "file"

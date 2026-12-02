@@ -19,8 +19,7 @@ import UserMessagingPlatform
 @MainActor @Observable
 final class GoogleAds: NSObject, AdService {
     /// When the last full-screen ad was shown: a preference, not library data.
-    /// The key keeps the app's former name, PaperNest.
-    static let lastShownKey = "PaperNestAdsInterstitialLastShown"
+    static let lastShownKey = "PaperTackAdsInterstitialLastShown"
     /// Google: a loaded full-screen ad expires after an hour.
     static let interstitialLifetime: TimeInterval = 55 * 60
     private static let log = Logger(subsystem: "PaperTack", category: "Ads")

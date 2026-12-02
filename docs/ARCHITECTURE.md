@@ -224,9 +224,9 @@ The backend is behind a protocol (`SyncBackend`), and the tests replace only tha
   or while a remote change is being applied. **A migration that rebuilds one of those tables must recreate its
   triggers** (`SyncSchema.triggerSQL`); `SyncSchemaTests` fails otherwise.
 - **Records:** `Folder`, `Item` (a file item's payload rides on it), `Page`, `PageObject` (one per stroke, text box,
-  placed image or comment) and `Signature`, in zone `PaperNestLibrary`. A page's `revision` and `modified_at` are
+  placed image or comment) and `Signature`, in zone `PaperTackLibrary`. A page's `revision` and `modified_at` are
   local bookkeeping and are not synced. OCR, search rows, thumbnails and undo history are derived and not synced.
-- **Originals:** one `Original` record per SHA-256 with a `CKAsset`, in zone `PaperNestOriginals`, which the engine
+- **Originals:** one `Original` record per SHA-256 with a `CKAsset`, in zone `PaperTackOriginals`, which the engine
   is told not to fetch (`nextFetchChangesOptions`). A device learns a document exists without downloading it;
   the page's asset row is `remoteOnly` until the bytes arrive and pass their checksum. A record that points at an
   original is held back until the upload is confirmed.

@@ -105,10 +105,8 @@ final class ScriptedAppLockAuthenticator: AppLockAuthenticating, @unchecked Send
 /// `UserDefaults`, not library data: it is not synced and travels with no
 /// backup of the library.
 @MainActor @Observable public final class AppLock {
-    // Stored under the app's former name, PaperNest, so the lock stays on
-    // through the rebrand to PaperTack.
-    static let enabledKey = "PaperNestAppLockEnabled"
-    static let graceKey = "PaperNestAppLockGrace"
+    static let enabledKey = "PaperTackAppLockEnabled"
+    static let graceKey = "PaperTackAppLockGrace"
 
     public private(set) var policy: AppLockPolicy
     private(set) var state: AppLockState

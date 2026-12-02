@@ -152,7 +152,7 @@ import PaperTackStore
     /// document is opened from the library, as a person would, after the
     /// banner there has gathered consent and started the SDK.
     func testAFullScreenAdFollowsAFinishedExport() async throws {
-        let app = launch(try await seed(), extra: ["-PaperNestAdsInterstitialLastShown", ""])
+        let app = launch(try await seed(), extra: ["-PaperTackAdsInterstitialLastShown", ""])
         defer { app.terminate() }
         XCTAssertTrue(banner(app).waitForExistence(timeout: 30))
         XCTAssertNotEqual(bannerStateOnceReady(app), "waiting", "Google's consent never allowed ads (network?)")

@@ -9,9 +9,7 @@ public enum Brand {
     public static let displayName = "PaperTack"
 
     /// Directory name under Application Support that holds the local library.
-    /// It keeps the app's former name, PaperNest, so libraries made before
-    /// the rebrand to PaperTack are still found.
-    public static let storageDirectoryName = "PaperNest"
+    public static let storageDirectoryName = "PaperTack"
 
     /// Written into exported PDF metadata as the creating application.
     public static let pdfCreator = "PaperTack"

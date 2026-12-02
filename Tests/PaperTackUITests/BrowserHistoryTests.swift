@@ -92,8 +92,7 @@ import PaperTackTestSupport
         let throwaway = BrowserHistory.location(underTests: false, libraryPath: "/tmp/pn-dev/Library", support: support)
         #expect(throwaway.path == "/tmp/pn-dev/BrowserHistory.json")
         let real = BrowserHistory.location(underTests: false, libraryPath: nil, support: support)
-        // Beside the library, whose folder keeps the former name.
-        #expect(real.path == "/Users/someone/Library/Application Support/PaperNest/BrowserHistory.json")
+        #expect(real.path == "/Users/someone/Library/Application Support/PaperTack/BrowserHistory.json")
         #expect(BrowserHistory.shared.location.path.hasPrefix(FileManager.default.temporaryDirectory.path),
                 "this test run's History is \(BrowserHistory.shared.location.path)")
     }

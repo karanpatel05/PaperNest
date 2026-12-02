@@ -120,7 +120,7 @@ import PaperTackStore
     /// lock is opened, and a refused Unlock leaves it shut.
     func testLockedAtLaunchStaysShutWhenRefused() async throws {
         continueAfterFailure = false
-        let app = launch(try await library(), script: "fail", language: "fr", extra: ["-PaperNestAppLockEnabled", "YES"])
+        let app = launch(try await library(), script: "fail", language: "fr", extra: ["-PaperTackAppLockEnabled", "YES"])
         defer { app.terminate() }
         let screen = app.descendants(matching: .any)["app-lock-screen"].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: 15), "not locked at launch")

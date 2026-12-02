@@ -160,8 +160,6 @@ enum ReceivedFiles {
 
     /// Files deliberately left where they are, by their place under `base`
     /// with their size and date: tried again only once they change.
-    /// The keys in use keep the app's former name, PaperNest, so what was
-    /// recorded before the rebrand to PaperTack still counts.
     struct LeftInPlace {
         let key: String
         let base: URL
@@ -297,7 +295,7 @@ extension LibraryModel {
         defer { drain.isRunning = false }
         repeat {
             drain.again = false
-            let left = directory.map { ReceivedFiles.LeftInPlace(key: "PaperNestInboxLeft", base: $0) }
+            let left = directory.map { ReceivedFiles.LeftInPlace(key: "PaperTackInboxLeft", base: $0) }
             let waiting = (directory.map(ReceivedFiles.waiting(in:)) ?? []).filter { !(left?.isLeft($0) ?? false) }
             let outside = drain.handed
             drain.handed = []
@@ -323,7 +321,7 @@ extension LibraryModel {
             // out as pages, waiting for a password, or reported, stays and is
             // not tried again until it changes.
             if let directory {
-                let left = ReceivedFiles.LeftInPlace(key: "PaperNestInboxLeft", base: directory)
+                let left = ReceivedFiles.LeftInPlace(key: "PaperTackInboxLeft", base: directory)
                 for url in waiting {
                     if let id = await ReceivedFiles.assetID(of: url), (try? await env.store.isAssetHeldByLiveItem(id)) == true {
                         ReceivedFiles.coordinatedRemove(url)
@@ -355,7 +353,7 @@ extension LibraryModel {
         guard !drain.isDrainingFolder else { drain.folderAgain = true; return }
         drain.isDrainingFolder = true
         defer { drain.isDrainingFolder = false }
-        let left = ReceivedFiles.LeftInPlace(key: "PaperNestFilesFolderLeft", base: folder)
+        let left = ReceivedFiles.LeftInPlace(key: "PaperTackFilesFolderLeft", base: folder)
         repeat {
             drain.folderAgain = false
             let present = ReceivedFiles.dropped(in: folder)

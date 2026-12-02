@@ -16,9 +16,7 @@ public struct RootView: View {
     @ScaledMetric(relativeTo: .body) private var sidebarGlyphSize: CGFloat = 24
     #endif
     @ScaledMetric(relativeTo: .title3) private var tabGlyphSize: CGFloat = 24
-    // These keys keep the app's former name, PaperNest, so the settings
-    // carry over from before the rebrand to PaperTack.
-    @AppStorage("PaperNestWelcomeCompleted") private var welcomeCompleted = false
+    @AppStorage("PaperTackWelcomeCompleted") private var welcomeCompleted = false
     @State private var editingGuard = DocumentEditingGuard()
     @State private var documentTabs = DocumentTabs()
     @State private var model: LibraryModel
@@ -51,9 +49,8 @@ public struct RootView: View {
     @State private var systemBottomInset: CGFloat = 0
     @State private var homeFilePreview: FilePreviewRequest?
     @State private var showFirstProOffer = false
-    // Former name, PaperNest, kept for the stored setting.
-    @AppStorage("PaperNestFirstProOfferHandled") private var proOfferHandled = false
-    @AppStorage("PaperNestFirstProOfferPending") private var proOfferPending = false
+    @AppStorage("PaperTackFirstProOfferHandled") private var proOfferHandled = false
+    @AppStorage("PaperTackFirstProOfferPending") private var proOfferPending = false
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
