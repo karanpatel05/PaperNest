@@ -1,7 +1,7 @@
 # PaperTack
 
 <p align="center">
-  <img src="docs/images/readme/mac-document.png" alt="PaperTack on Mac: a lecture PDF open with highlights, page thumbnails and the Document Tools panel" width="720">
+  <img src="docs/images/readme/mac-document.png" alt="PaperTack on Mac: a lecture PDF open with page thumbnails and the Document Tools panel" width="720">
 </p>
 
 <p align="center">
@@ -16,14 +16,14 @@ PaperTack is designed around a simple promise: your documents should feel as eas
 
 "PaperTack" is a placeholder working name, not a cleared trademark. Branding lives in `Sources/PaperTackCore/Brand.swift` and `Config/Base.xcconfig`.
 
-**Status:** active development. Core scanning, import, library, notebook, annotation, recognition and export workflows are implemented and covered by unit and Simulator UI tests. The app is not production-ready yet; see [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md) for the current scope and evidence.
+**Status:** active development. Scanning, import, the library, notebooks, markup, text recognition, media, the web browser and export are implemented and covered by unit and Simulator UI tests. What needs real hardware or Apple services has not been tested yet: the camera, the Face ID and Touch ID prompts, iCloud sync and App Store purchases. The app is not production-ready; see [docs/REFERENCE_FEATURE_INVENTORY.md](docs/REFERENCE_FEATURE_INVENTORY.md) for each feature's status, and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md) for the scope and evidence.
 
 ## Screenshots
 
 The design is calm and native: familiar Apple navigation, generous spacing, focused tool panels and a workspace that adapts between phone, tablet and Mac. These are screenshots of the current build, taken with a library of made-up sample documents.
 
 <p align="center">
-  <img src="docs/images/readme/iphone-home.png" alt="PaperTack Home on iPhone with recent documents and folders" width="30%">
+  <img src="docs/images/readme/iphone-home.png" alt="PaperTack Home on iPhone with recent documents, folders and the Browser tab" width="30%">
   <img src="docs/images/readme/iphone-document.png" alt="A recipe PDF open in the PaperTack editor on iPhone" width="30%">
   <img src="docs/images/readme/iphone-export.png" alt="The Export sheet on iPhone with PDF, JPEG, PNG, HEIC, TXT and Word formats" width="30%">
 </p>
@@ -34,58 +34,81 @@ The design is calm and native: familiar Apple navigation, generous spacing, focu
 </p>
 
 <p align="center">
-  <img src="docs/images/readme/mac-library-dark.png" alt="All Documents on Mac in Dark Mode" width="720">
+  <img src="docs/images/readme/mac-home.png" alt="PaperTack Home on Mac, with Web Browser and Wi-Fi Transfer in the sidebar" width="720">
 </p>
 
 ## What PaperTack can do
 
-- **Scan and import:** capture paper with the native camera flow, review each capture before saving, or import PDFs and images from Files and Photos.
-- **Organize a library:** use folders, recent documents, search, selection actions, merge, duplicate, move, color labels and page extraction.
-- **Work like a notebook:** create blank, lined or grid notebooks, add pages, and keep edits reversible with document undo and redo.
-- **Annotate documents:** draw ink, add text, shapes, stamps, signatures, comments and text markup. Markup remains editable after reopening.
-- **Recognize text:** run on-device OCR in English, French or Spanish, search recognized text, and export searchable PDFs.
-- **Edit pages:** crop, reorder, split, rotate and manage pages without modifying the original asset.
-- **Export and share:** save or share PDF, JPEG, PNG, ZIP and plain-text outputs, with page ranges, quality controls and password protection where supported.
-- **Handle more than PDFs:** keep unsupported files with their original bytes and preview them through the system viewer; supported Word, Excel and text imports become editable page-based documents.
-- **Protect document limits:** PDFs with author restrictions can be opened while their copy, print and fill limits are preserved during export.
+- **Scan:** a camera scanner with Document, Book, Whiteboard and ID / Card modes. After each capture it says when a page looks blurry, steep or too dark, has glare, or repeats an earlier page. An open book captured once becomes its two pages.
+- **Import from anywhere:** PDFs, pictures (HEIC and WebP included) and videos from Files and Photos. Text, RTF and Word files become editable pages, and so do Excel files on iPhone and iPad. Files sent from other apps, AirDrop or Finder land in an Inbox folder, and Wi-Fi Transfer moves files to and from another device's browser on the same network: scan its QR code, or type the address and code it shows.
+- **Organize:** folders, favorites, recents, color labels and Recently Deleted. Select several documents to merge, duplicate, move or delete them, split a document or extract pages, and create or extract ZIP archives. Any other kind of file is kept byte for byte, with a picture of its contents in the library where the system can make one.
+- **Search:** titles, recognized text, typed text, handwriting and what was said in recordings. Results name the page and show the words around the match.
+- **Notebooks:** 18 paper types, from lined, grid, dotted and Cornell to planners, a monthly calendar, music staff and storyboards, and any page can be saved as a template. Pen, highlighter, eraser and lasso, a zoom window for small writing, handwriting turned into text, and Apple Pencil double-tap and squeeze. Record audio while you write, then play it back with the ink appearing as it was written.
+- **Mark up:** highlight, underline or strike through exact words; add shapes (outlined or filled), text boxes, callouts, pictures and stamps (Approved, Paid, Draft, your own words, symbols); place stickers, including your own cut from a lasso selection; pin comments with replies to a spot on the page; link marks to a page or a web address; hide what to remember under study tape; and measure distances and areas. Lasso any of it to move, resize, rotate, recolor, copy or delete it.
+- **Fill and sign:** fill a PDF's own form fields (text, checkboxes, radio buttons, dropdowns and dates), or find the blanks on a flat PDF and fill those. Place saved signatures and initials with the date and a printed name, and check the digital signatures a PDF already carries.
+- **Edit PDFs:** crop, rotate, reorder, replace and delete pages. Retype a PDF's own text in place, and move or remove its pictures. Find & Redact removes words, email addresses, phone numbers, dates, card numbers and Social Security numbers across pages. Compare two documents side by side or overlaid, remove blank and repeated pages, show or hide PDF layers, open files attached inside a PDF, and edit a document's title, author, subject and keywords.
+- **Read and present:** bookmarks, the PDF's own contents, Night Mode, two pages side by side, Reading View, Read Aloud, and find with Match Case and Whole Words. A document reopens at the page last read. Present full screen a page at a time with a laser pointer, a pen pointer and private speaker notes.
+- **Recognize text:** on-device OCR in English, French and Spanish, with corrections that search and exports pick up. Read the details of a receipt, business card or invoice, and review them before saving.
+- **Play media:** audio and video with speed control, audiobooks, playlists, background audio with Now Playing controls, and picture in picture. Make timestamped transcripts on the device, extract the audio from a video, or convert audio to M4A.
+- **Browse the web:** a private browser with tabs and history that saves pages as PDFs and downloads files into the library.
+- **Export and share:** PDF, archival PDF (PDF/A-2b), JPEG, PNG, HEIC, plain text, Word and ZIP, with page ranges, page numbers, headers and footers, watermarks, a password, and print or copy limits. The export shows its size before it is made. Compress documents and ZIP archives, and save pages to Photos.
+- **Keep it safe:** an app lock with Face ID, Touch ID or the device passcode on iPhone, iPad and Mac, and automatic daily or weekly backups to a folder you choose. Originals are never modified.
+- **Waiting on Apple accounts:** iCloud sync (documents, files and recordings) and the Pro subscription (StoreKit 2, with a free tier that shows ads and marks its exports) are built. They stay off until an Apple team, an iCloud container and App Store products are set up.
+
+Still planned: Dropbox and Google Drive, files that stay in the cloud until opened, RAR archives, MP3 output, removing objects from photos, and a VPN.
 
 ## Feature tour
 
 | Area | Included today |
 |---|---|
-| Capture | Native camera scanning, photo import, review-before-save, crop and enhancement |
-| Library | Folders, search, recent documents, file items, selection mode and bulk actions |
-| Reading | Page navigation, thumbnails, text selection, find, bookmarks, two-page view and Night Mode |
-| Editing | Crop, page reorder, split, merge, notebook pages, ink and reversible history |
-| Markup | Text highlight/underline/strike, shapes, stamps, signatures and comments |
-| Intelligence | On-device OCR and searchable PDF/text export |
-| Output | PDF, images, ZIP and text export; Files, Copy and Share destinations |
+| Capture | Camera scanner with Document, Book, Whiteboard and ID / Card modes, advice after each capture, import from Files and Photos, Inbox, Wi-Fi Transfer |
+| Library | Folders, favorites, recents, color labels, any file type, merge, split, extract pages, ZIP, full-text search |
+| Notebooks | 18 paper types, templates, pen, highlighter, eraser, lasso, zoom window, handwriting to text, audio recordings |
+| Markup | Text highlight/underline/strike, filled shapes, text boxes, callouts, stamps, stickers, comments, links, tape, measure |
+| PDF tools | Forms, signatures, edit text and pictures, Find & Redact, compare, layers, attachments, document properties |
+| Reading | Bookmarks, contents, Night Mode, two pages, Reading View, Read Aloud, presentation mode |
+| Media | Audio and video player, playlists, picture in picture, on-device transcripts, audio extraction |
+| Web | Private browser with tabs, history, downloads and save as PDF |
+| Output | PDF, PDF/A, JPEG, PNG, HEIC, TXT, Word, ZIP; watermarks, passwords, compression, Save to Photos |
 | Platforms | Native SwiftUI apps for iPhone, iPad and Mac; English, French and Spanish |
+
+## Finding your way around
+
+- **Library:** in All Documents or a folder, **Select** chooses several documents, and **More** offers merge, duplicate, color label, move and delete. A document's **⋯** menu has **Duplicate**, **Extract Pages** and **Color Label**. The source documents stay unchanged, and the new ones are editable.
+- **Files:** anything that is not a page-based document keeps its original bytes and name. It opens in the system's Quick Look viewer, or in PaperTack's player for audio and video; **Info** shows its details, Share and Save a Copy.
+- **Documents:** the toolbar over the page holds Select, the pen, highlighter, eraser and lasso, the insert tools and Undo. The button at the top right (⌥⌘0 on the Mac) shows **Document Tools**: Pages, Edit PDF, Annotate, Insert, and Process (forms, compression, redaction, comparison and more), with **Export / Save** at the bottom. Tap the document's name for **Properties…**, **Record Audio** and **Recordings…**.
+- **Notebooks:** **New Note** on Home or in Documents makes one. Pick its paper from the Paper, Planning and Creative groups; the same picker adds pages later.
+- **Wi-Fi Transfer and the web browser:** rows in the sidebar on iPad and Mac. On iPhone the browser is a tab of its own and Wi-Fi Transfer is at the end of Home.
+- **Settings:** the app lock (Privacy), Automatic Backup, Apple Pencil double-tap, and iCloud sync.
 
 ## Why it is built this way
 
 - Originals are immutable; edits are stored as page transforms and history.
 - SQLite is the single authority for metadata, while assets are durable, content-addressed files.
 - Page geometry is shared across rendering, ink, text and OCR so coordinates stay consistent.
-- The app uses Apple frameworks and system SQLite with no third-party runtime dependencies.
+- The shared code uses only Apple frameworks and the system SQLite. The one third-party package is Google's Mobile Ads SDK, in the iPhone and iPad app only, for the free tier's ads.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `Package.swift` | Swift package with all shared code, tests, a dev Mac executable and the sample generator |
+| `Package.swift` | Swift package with all shared code, tests, a dev Mac executable, the library seeder and the sample generator |
 | `Sources/PaperTackCore` | Domain model, page geometry, sort keys, branding |
 | `Sources/PaperTackStore` | SQLite metadata store, content-addressed asset files, migrations, recovery |
-| `Sources/PaperTackImport` | PDF/JPEG/PNG import, validation, password-protected PDFs |
+| `Sources/PaperTackImport` | Import and validation for PDFs, pictures, text and files, password-protected PDFs, ZIP extraction, PDF notes and attachments, media inspection and transcripts |
 | `Sources/PaperTackRender` | Page rendering (vector PDF, upright images, filters) |
-| `Sources/PaperTackExport` | PDF, JPEG, PNG and ZIP export |
+| `Sources/PaperTackExport` | PDF, PDF/A, image, text, Word and ZIP export, watermarks, compression, backups |
+| `Sources/PaperTackSync` | iCloud sync through CKSyncEngine: records and original files |
 | `Sources/PaperTackUI` | Shared SwiftUI views, view models, localization (en/fr/es) |
 | `Apps/Mac` | Native macOS app entry point, Info.plist, entitlements |
-| `Apps/iOS` | iPhone/iPad app entry point and Info.plist |
+| `Apps/iOS` | iPhone/iPad app entry point, Info.plist, UI tests |
+| `Apps/Shared` | Asset catalog and privacy manifest shared by both apps |
+| `Tools/` | Sources of `papertack-seed` (library seeder) and `papertack-samples` (sample generator) |
 | `project.yml` | XcodeGen spec for the iOS and macOS app targets |
 | `Tests/` | Swift Testing suites and synthetic fixtures (`Tests/Support`) |
 | `Samples/` | Synthetic sample documents (regenerate with `swift run papertack-samples Samples`) |
-| `docs/` | Spec, architecture, plan, test matrix, Apple setup, release checklist, handoff |
+| `website/` | Landing page proposal |
+| `docs/` | Spec, architecture, plan, feature inventory, test matrix, Apple setup, release checklist, handoff |
 
 ## Requirements
 
@@ -94,25 +117,7 @@ The design is calm and native: familiar Apple navigation, generous spacing, focu
 - Full Xcode for the iOS/iPadOS app, simulators, sanitizers, StoreKit testing, archives and String Catalog tooling. Verified with Xcode 27.1.
 - Deployment targets are iOS/iPadOS 17.0 and macOS 14.0, set by `CKSyncEngine` and the Observation framework. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#platform-and-deployment-targets).
 
-No third-party dependencies. Everything uses Apple frameworks and the system SQLite.
-
-## Document tools
-
-In **All Documents** or a folder, use **Select** to choose several documents, then **More** for merge, duplicate, color label, move or delete. Merge opens a sheet where you name the new document and arrange the source documents. A document’s **⋯** menu also offers **Duplicate**, **Extract Pages**, and **Color Label**. Extraction copies the pages you select in their original order. The source documents remain unchanged and the new documents remain editable.
-
-PaperTack also keeps general files with their original bytes and filename. Tap a file in the library or Recent to open the system Quick Look viewer; use Info for file details, Share and Save a Copy. Previews use disposable copies, and supported formats depend on the operating system. Page-based documents keep the editable document view.
-
-Open a document’s **More → Annotate Text** to highlight, underline or strike through whole recognized lines on the current page. If necessary, use **Recognize Text** in the sheet first. Select a style and one or more lines, then **Apply**. Marks are editable ink, support document undo/redo, and survive reopening and export. Choose a preset or custom color before applying. Use **More → Manage Markup** to select saved highlights or drawn strokes, apply a new color or remove them. Each action supports document undo/redo. Whole-line selection is supported; word-level selection remains planned.
-
-Create a notebook from **Tools → New Notebook** with blank, lined or grid A4 paper. In the editor, use **Add or Replace Pages → Add Notebook Page…** (or the wider layout’s **More** menu) to insert a page after the selected page. Choose its paper, then Create. Notebook **More → Undo/Redo** supports reversing page insertion; reopening and PDF export preserve the added pages.
-
-Use **More → Shape** to add an outlined rectangle, ellipse, line or arrow. Drag on the preview or expand Position to place it, then choose its color and line width. Shapes save as ink, appear in PDF/image exports, and support Undo/Redo. Use Manage Markup to recolor or remove saved shapes; dedicated shape resize handles are not included.
-
-Use **More → Stamp** for checkmark, cross, and star symbols. Drag or use Position to place and size the symbol, then choose its ink color and line width. Stamps support the same export, recoloring, removal, and Undo/Redo as shapes. Text and custom-image stamps are not included yet.
-
-Use **More → Comments** to add private comments to the current page. Tap a comment to edit or delete it; the sheet’s More menu offers Undo and Redo. Comments survive reopening and document duplication. They stay in PaperTack and are not included in PDF or image exports.
-
-Real text recognition (English, French and Spanish), recognized-text search and searchable PDF export are implemented. The broader feature request is tracked in [the expansion roadmap](docs/FEATURE_EXPANSION.md): ZIP extraction/creation and Photos/HEIC import are also implemented; richer PDF editing, additional conversions, cloud providers, media, browser and VPN remain future workstreams.
+The Swift package has no third-party dependencies: it uses Apple frameworks and the system SQLite. The iPhone and iPad app adds Google's Mobile Ads SDK through `project.yml`; the Mac app and `swift test` never depend on it.
 
 ## Build and test
 
