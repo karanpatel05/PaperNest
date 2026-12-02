@@ -19,7 +19,7 @@
 - Plus Jakarta Sans everywhere; one serif italic accent word (Instrument Serif) in the hero headline only.
 - Violet only on the primary button, links, selected states and the logo. No gradients, glows or coloured shadows.
 - No ratings, user counts, testimonials, press logos, crossed-out prices or invented discounts.
-- Prices: $3.99 / month, $24.99 / year, labelled "USD; prices may vary by region".
+- Prices (owner, 2026-12-02): $0.99 / month, $7.99 / year, labelled as US dollars.
 - App Store badge is a labelled placeholder.
 - Figma reads (screenshots) ≤ 5 for the whole build.
 

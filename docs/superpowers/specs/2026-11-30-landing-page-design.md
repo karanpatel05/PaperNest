@@ -63,7 +63,7 @@ documents; it moves with them from iPhone to iPad to Mac; and it's free to start
   - Signature: stacked sheet edges behind multi-page documents.
 - **Logo:** the real brand mark (`Sources/PaperTackUI/Resources/Brand.xcassets/BrandMarkLarge.imageset`).
 - **Working name:** "PaperTack" isn't a cleared trademark, so all text stays editable in Figma.
-- **Prices** are proposals from the brief: US $3.99/month, $24.99/year. Label them "USD; prices may vary by region".
+- **Prices** (owner, 2026-12-02, replacing the brief's $3.99/$24.99 proposals): US $0.99 a month, $7.99 a year. The page shows "About 67¢ a month, billed yearly" and labels prices as US dollars.
 - **App Store badge:** a placeholder drawn in Figma. Apple's official badge artwork must replace it before
   publishing.
 - **iCloud sync** isn't verified yet (M2 gate not met, no real container). The page shows it because the launch
