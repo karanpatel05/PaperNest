@@ -26,6 +26,7 @@ struct FindRedactSheet: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
                 switch model.phase {
                 case .applying(let done, let total):
@@ -42,6 +43,13 @@ struct FindRedactSheet: View {
                 }
             }
             .formStyle(.grouped)
+            // Five patterns above them can leave the results below the fold
+            // (the iPad's sheet): a search ends with them in view.
+            .onChange(of: model.phase) { _, phase in
+                guard phase == .results else { return }
+                withAnimation { proxy.scrollTo(Self.resultsID, anchor: .top) }
+            }
+            }
             .navigationTitle(L10n.findRedactTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -114,16 +122,21 @@ struct FindRedactSheet: View {
         }
     }
 
+    /// What a search scrolls to when it ends.
+    private static let resultsID = "find-redact-results"
+
     @ViewBuilder private var resultsSections: some View {
         if model.phase == .results {
             if model.noText {
                 Section {
                     Text(L10n.findRedactNoText).accessibilityIdentifier("find-redact-no-text")
                 }
+                .id(Self.resultsID)
             } else if model.results.isEmpty {
                 Section {
                     Text(L10n.findRedactNone).accessibilityIdentifier("find-redact-none")
                 }
+                .id(Self.resultsID)
             } else {
                 Section {
                     ForEach($model.results) { $result in
@@ -133,6 +146,7 @@ struct FindRedactSheet: View {
                     Text(L10n.findRedactSummary(model.matchCount, model.results.count))
                         .accessibilityIdentifier("find-redact-summary")
                 }
+                .id(Self.resultsID)
                 Section {
                     Toggle(L10n.findRedactMarks, isOn: $model.removeMarks).accessibilityIdentifier("find-redact-marks")
                     Button(role: .destructive) { isConfirming = true } label: {

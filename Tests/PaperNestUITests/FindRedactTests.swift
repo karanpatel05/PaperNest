@@ -52,6 +52,44 @@ import PaperNestTestSupport
                                         patterns: [.emailAddresses, .phoneNumbers], sourceSize: size).isEmpty)
     }
 
+    private func found(_ words: [String], _ pattern: RedactionPattern) -> [String] {
+        RedactionFinder.matches(in: layout(words), query: "", options: [], patterns: [pattern], sourceSize: size).map(\.text)
+    }
+
+    /// A date with a figure in it, in words or numbers; a weekday or
+    /// "tomorrow" alone is left.
+    @Test func datesWithFiguresAreFoundAndWordsAreLeft() {
+        let dates = found(["Signed", "on", "1", "December", "2026", "and", "again", "on", "12/01/2026,", "not", "on", "Friday"],
+                          .dates)
+        #expect(dates.contains { $0.contains("december 2026") }, "\(dates)")
+        #expect(dates.contains { $0.contains("12/01/2026") }, "\(dates)")
+        #expect(!dates.contains { $0.contains("friday") }, "\(dates)")
+        #expect(found(["See", "you", "Friday", "or", "tomorrow"], .dates).isEmpty)
+    }
+
+    /// Card numbers whose check digit is right, grouped or not, inside other
+    /// figures too; a wrong check digit, or all zeros, is not one.
+    @Test func cardNumbersAreThoseWithTheRightCheckDigit() {
+        #expect(found(["Card", "4111", "1111", "1111", "1111", "expires", "12/28"], .cardNumbers) == ["4111 1111 1111 1111"])
+        #expect(found(["Card", "4111-1111-1111-1111"], .cardNumbers) == ["4111-1111-1111-1111"])
+        #expect(found(["Amex", "378282246310005"], .cardNumbers) == ["378282246310005"])
+        #expect(found(["Ref", "12", "4111", "1111", "1111", "1111"], .cardNumbers) == ["4111 1111 1111 1111"])
+        #expect(found(["Card", "4111", "1111", "1111", "1112"], .cardNumbers).isEmpty, "a wrong check digit")
+        #expect(found(["Code", "0000", "0000", "0000", "0000"], .cardNumbers).isEmpty)
+        #expect(found(["Call", "415", "555", "0100"], .cardNumbers).isEmpty, "too short")
+    }
+
+    /// Social Security numbers as issued: three, two and four digits with
+    /// the same separator, never 000, 666 or 9xx first, 00 or 0000 after.
+    @Test func socialSecurityNumbersAreThoseThatCouldBeIssued() {
+        #expect(found(["SSN", "123-45-6789"], .socialSecurityNumbers) == ["123-45-6789"])
+        #expect(found(["SSN", "123", "45", "6789"], .socialSecurityNumbers) == ["123 45 6789"])
+        for never in ["000-12-3456", "666-12-3456", "901-12-3456", "123-00-4567", "123-45-0000", "123-45-67890", "1123-45-6789"] {
+            #expect(found(["SSN", never], .socialSecurityNumbers).isEmpty, "\(never)")
+        }
+        #expect(found(["SSN", "123-45", "6789"], .socialSecurityNumbers).isEmpty, "two separators")
+    }
+
     @Test func rangesAreMergedAndAreasStayOnThePage() {
         #expect(RedactionFinder.merge([5..<9, 0..<3, 2..<4, 9..<12, 20..<21]) == [0..<4, 5..<12, 20..<21])
         let corner = RedactionFinder.padded(.exact(x: 0, y: 0.99, width: 0.2, height: 0.01), sourceSize: size)

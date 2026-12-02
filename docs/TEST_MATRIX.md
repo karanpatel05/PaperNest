@@ -1,3 +1,27 @@
+## 2026-12-01 — Find & Redact: dates, card numbers, Social Security numbers (Claude)
+
+Next on the 2026-12-01 list; owner: "Okay go ahead". Acrobat's Find Text & Redact offers five patterns: phone numbers, credit card numbers, Social Security numbers, email addresses and dates. PaperNest had the phone and email ones.
+- **Dates:** as the system's data detector finds them, only those with a figure in them ("1 December 2026", "12/01/2026"); "Friday" or "tomorrow" is left.
+- **Credit card numbers:** 13 to 19 digits, in groups of any size or not, whose last digit is the Luhn check digit; all one digit is not one. Of a run of digit groups, the longest run of whole groups that is one, so "Ref 12 4111 1111 1111 1111" finds the card.
+- **US Social Security numbers:** three, two and four digits with the same space or hyphen between, never 000, 666 or 900–999 first, 00 second or 0000 last.
+- **A search ends with its results in view:** with five patterns, the iPad's sheet left the results below the fold (the first iPad UI run could not find the summary). The sheet now scrolls to them when a search ends.
+- **Also fixed: two tests `1ab85ca` broke, and its record.** `RecordingTests.recordingsKeptUnderV24AreQueuedWhenSyncWasOn` and `…WaitForSyncToBeTurnedOn` made their v24 library from a current one with its version set back, so v26 added its columns twice ("duplicate column name: info_title"). They now build it from the migrations up to v24. `1ab85ca`'s full-suite row said one failure; there were three, and the count had missed names with figures in them. That row is corrected below, and the count now reads every name.
+
+**Files:** `Sources/PaperNestUI/FindRedact.swift`, `FindRedactStrings.swift`, `FindRedactSheet.swift` (scrolls to the results), a "Find and redact: more patterns" strings block; `Tests/PaperNestUITests/FindRedactTests.swift` (3 new); `Tests/PaperNestStoreTests/RecordingTests.swift` (the v24 library).
+
+| Check (git-free copy of `1ab85ca` plus this slice) | Result |
+|---|---|
+| `FindRedactTests` (3 new): dates in words and figures found, a weekday and "tomorrow" not; card numbers grouped by spaces, by hyphens, an Amex in one piece, one beside other figures, and not a wrong check digit, all zeros or a phone number; SSNs with hyphens and spaces, and none of 000, 666, 9xx, 00, 0000, a fifth serial digit, a fourth area digit or mixed separators | **Passed** (15 tests in 2 suites with `LocalizationTests`, no warnings) |
+| Mutations, each restored | **All four caught**: no check digit (a wrong one and the run beside other figures accepted); dates without figures kept ("Friday"); 666 allowed; only the whole run of groups tried (the card beside other figures missed) |
+| `./scripts/test.sh`, the whole suite | **2,422 tests, 0 failures**, no warnings (failing names counted with figures in them too). A first run, before the `RecordingTests` fix, failed only in those two |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): `FindRedactUITests` (find, preview and redact across pages; the sheet in French and Spanish, now with five patterns) | **All passed** on both, with the sheet scrolling to the results (iPhone 82 s and 95 s, iPad 101 s and 96 s); the French "Numéros de sécurité sociale (États-Unis)" wraps onto two lines on the iPhone, nothing cut. A first iPad run, before the scrolling, failed: the summary was below the fold |
+
+**Not run / limits:**
+- Dates are what Apple's detector reads in the page's language; a date in another language's words may be missed.
+- Other countries' identity numbers, and IBANs, are not patterns.
+- Inside typed text boxes, redaction still covers the whole box, as before.
+
 ## 2026-12-01 — Editable document properties (Claude)
 
 Next on the 2026-12-01 list; owner: "Okay go ahead". Acrobat lets a PDF's description be edited in Document Properties → Description; PaperNest's Properties sheet was read-only.
@@ -16,7 +40,7 @@ Next on the 2026-12-01 list; owner: "Okay go ahead". Acrobat lets a PDF's descri
 | With them: `ProtectedFormExportTests`, `PDFPassThroughTests`, `WholeSourceCopyTests`, the archive and comment export suites, `SyncSchemaTests`, `DocumentPropertiesTests`, `LocalizationTests` | **Passed** (the first run: 22 tests in 7 suites, 17 in 3, 7, 4 and 77 in 10) |
 | Mutations, each restored | **All six caught**:<br>- the author not written into a drawn export: the drawn, put-back and archival tests failed;<br>- the whole file handed back as it was: `theWholeFileHandedBackCarriesItAndKeepsItsForm` failed (the file unchanged, no description);<br>- no author in the XMP: the exporter refused the file (`archivalCheckFailed`, its own check);<br>- the title not encrypted: the mapper test failed;<br>- Duplicate without it: `aDuplicateKeepsIt` failed;<br>- a downloaded item without its title: both sync tests failed |
 | veraPDF 1.30.4, PDF/A-2b: three archival exports with a description (all four with `&`, `<`, quotes and accents; the author alone; Chinese) | **3 PASS** (PDF/A-2b) |
-| `./scripts/test.sh`, the whole suite | **2,419 tests, 1 failure**, no warnings. The failure was `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud` (from `925d0b3`, not this slice): it looked for the audio waiting to go up right after recording, and a sync the test device started by itself had already uploaded it. Fixed here: the pretend iCloud is offline for that look. `RecordingSyncTests` then passed 3 runs of 3; the whole suite was not run again |
+| `./scripts/test.sh`, the whole suite | **2,419 tests, 3 failures**, no warnings. Counted as one at the time: the count missed test names with figures in them (corrected in "Find & Redact: dates, card numbers, Social Security numbers").<br>- `RecordingSyncTests.aRecordingIsHeldBackUntilItsAudioIsInICloud` (from `925d0b3`): it looked for the audio waiting to go up right after recording, and a sync the test device started by itself had already uploaded it. Fixed here: the pretend iCloud is offline for that look; `RecordingSyncTests` then passed 3 runs of 3.<br>- `RecordingTests.recordingsKeptUnderV24AreQueuedWhenSyncWasOn` and `…WaitForSyncToBeTurnedOn` (from `925d0b3`): their v24 library was a current one with its version set back, so this commit's v26 added its columns twice ("duplicate column name: info_title"). **Committed failing**; fixed in the next commit.<br>The whole suite was not run again here |
 | `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** (iOS: no warning lines outside `FilePicturesUITests`) |
 | iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): new `DocumentDescriptionUITests` (the title's prompt is the name; a title, author and keywords typed; Done; in the library as typed; shown when opened again; still there after a relaunch), and `DocumentPropertiesUITests` (the read-only rows below the new section) | **All passed** on both: the new test (iPhone 66 s, iPad 130 s) and both `DocumentPropertiesUITests` (French and Spanish included) |
 

@@ -2000,3 +2000,8 @@
 "properties.notSet" = "Non défini";
 "properties.keywords.prompt" = "Séparés par des virgules";
 "properties.saveFailed" = "La description n’a pas pu être enregistrée.";
+
+/* Find and redact: more patterns */
+"findRedact.dates" = "Dates";
+"findRedact.cards" = "Numéros de carte bancaire";
+"findRedact.socialSecurity" = "Numéros de sécurité sociale (États-Unis)";

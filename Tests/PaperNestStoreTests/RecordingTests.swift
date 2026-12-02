@@ -139,43 +139,50 @@ import PaperNestCore
         #expect(try await store.testQueuedForSync() == queued)
     }
 
-    /// A library as v24 left it: recordings kept, no trigger watching them,
-    /// none queued. `syncOn` says whether it was already syncing.
-    private func libraryFromV24(at url: URL, syncOn: Bool) async throws -> Recording {
-        let recording: Recording
-        do {
-            let store = try LibraryStore(directory: url)
-            if syncOn { try await store.syncSetEnabled(true) }
-            let item = try await notebook(store)
-            recording = try await store.addRecording(audio(), duration: 2, named: "Recording 1", to: item.id)
-        }
+    /// A library as v24 left it, built from the migrations up to v24 so a
+    /// later migration finds what it expects (setting a current library's
+    /// version back made v26 add its columns twice): a notebook, its
+    /// recording and the audio's row, no trigger watching recordings, none
+    /// queued. `syncOn` says whether it was already syncing.
+    private func libraryFromV24(at url: URL, syncOn: Bool) throws -> String {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let raw = try SQLiteDatabase(path: url.appendingPathComponent(LibraryStore.databaseFilename).path)
-        for name in Self.syncTriggers { try raw.execute("DROP TRIGGER \(name)") }
-        try raw.execute("DELETE FROM sync_outbox WHERE record_type = 'recording'")
+        for migration in Schema.migrations where migration.version <= 24 { try raw.execute(migration.sql) }
         try raw.setUserVersion(24)
+        let audio = String(repeating: "c", count: 64)
+        try raw.execute("""
+            UPDATE sync_control SET enabled = \(syncOn ? 1 : 0);
+            INSERT INTO items (id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version)
+                VALUES ('notebook', 'notebook', 'Lectures', NULL, 0, 1, 1, NULL, 1);
+            INSERT INTO assets (id, kind, byte_count, original_filename, availability, created_at)
+                VALUES ('\(audio)', 'file', 12, NULL, 'local', 1);
+            INSERT INTO recordings (item_id, id, asset_id, name, duration, created_at)
+                VALUES ('notebook', 'recording-1', '\(audio)', 'Recording 1', 2, 1);
+            """)
+        #expect(try raw.query("SELECT count(*) FROM sync_outbox WHERE record_type = 'recording'") { $0.int(0) } == [0])
         raw.close()
-        return recording
+        return "recording-1"
     }
 
     /// Already syncing when v25 arrives: no trigger saw its recordings and the
     /// full reconcile only runs when sync is turned on, so v25 queues them.
     @Test func recordingsKeptUnderV24AreQueuedWhenSyncWasOn() async throws {
         let dir = TempDirectory()
-        let recording = try await libraryFromV24(at: dir.url, syncOn: true)
+        let recording = try libraryFromV24(at: dir.url, syncOn: true)
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
         let queued = try await store.testQueuedForSync().filter { $0.hasPrefix("recording ") }
-        #expect(queued.count == 1 && queued.first?.hasPrefix("recording \(recording.id.rawValue) save ") == true, "\(queued)")
+        #expect(queued.count == 1 && queued.first?.hasPrefix("recording \(recording) save ") == true, "\(queued)")
     }
 
     /// Not syncing: v25 queues nothing, and turning sync on queues them.
     @Test func recordingsKeptUnderV24WaitForSyncToBeTurnedOn() async throws {
         let dir = TempDirectory()
-        let recording = try await libraryFromV24(at: dir.url, syncOn: false)
+        let recording = try libraryFromV24(at: dir.url, syncOn: false)
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.testQueuedForSync().isEmpty)
         try await store.syncSetEnabled(true)
-        #expect(try await store.testQueuedForSync().contains { $0.hasPrefix("recording \(recording.id.rawValue) save ") })
+        #expect(try await store.testQueuedForSync().contains { $0.hasPrefix("recording \(recording) save ") })
     }
 
     @Test func aNewLibraryHasTheTable() throws {

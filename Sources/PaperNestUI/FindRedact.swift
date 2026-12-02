@@ -5,9 +5,9 @@ import PaperNestCore
 import PaperNestRender
 import PaperNestStore
 
-/// What Find & Redact can look for besides typed words.
+/// What Find & Redact can look for besides typed words: Acrobat's patterns.
 enum RedactionPattern: String, CaseIterable, Identifiable, Sendable {
-    case emailAddresses, phoneNumbers
+    case emailAddresses, phoneNumbers, dates, cardNumbers, socialSecurityNumbers
 
     var id: String { rawValue }
 
@@ -15,6 +15,9 @@ enum RedactionPattern: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .emailAddresses: L10n.findRedactEmails
         case .phoneNumbers: L10n.findRedactPhones
+        case .dates: L10n.findRedactDates
+        case .cardNumbers: L10n.findRedactCards
+        case .socialSecurityNumbers: L10n.findRedactSocialSecurity
         }
     }
 }
@@ -59,24 +62,109 @@ enum RedactionFinder {
     }
 
     /// Where `patterns` occur in `text`, as UTF-16 ranges.
+    ///
+    /// - Email addresses, phone numbers and dates as the system's data
+    ///   detector finds them; a date only when it has a figure in it, so
+    ///   "Friday" or "tomorrow" is left.
+    /// - Card numbers: 13 to 19 digits, in groups or not, whose check digit
+    ///   is right (Luhn), as every payment card's is; an order number of the
+    ///   same length almost never is.
+    /// - US Social Security numbers: three, two and four digits apart, never
+    ///   issued with 000, 666 or 900 to 999 first, 00 second or 0000 last.
     static func patternRanges(in text: String, patterns: Set<RedactionPattern>) -> [Range<Int>] {
         guard !patterns.isEmpty else { return [] }
+        let string = text as NSString
+        let whole = NSRange(location: 0, length: string.length)
+        var ranges: [Range<Int>] = []
         var types: NSTextCheckingResult.CheckingType = []
         if patterns.contains(.emailAddresses) { types.insert(.link) }
         if patterns.contains(.phoneNumbers) { types.insert(.phoneNumber) }
-        guard let detector = try? NSDataDetector(types: types.rawValue) else { return [] }
-        let whole = NSRange(location: 0, length: (text as NSString).length)
-        return detector.matches(in: text, options: [], range: whole).compactMap { result in
-            switch result.resultType {
-            case .phoneNumber where patterns.contains(.phoneNumbers):
-                break
-            case .link where patterns.contains(.emailAddresses) && result.url?.scheme == "mailto":
-                break
-            default:
-                return nil
+        if patterns.contains(.dates) { types.insert(.date) }
+        if !types.isEmpty, let detector = try? NSDataDetector(types: types.rawValue) {
+            ranges += detector.matches(in: text, options: [], range: whole).compactMap { result in
+                switch result.resultType {
+                case .phoneNumber where patterns.contains(.phoneNumbers):
+                    break
+                case .link where patterns.contains(.emailAddresses) && result.url?.scheme == "mailto":
+                    break
+                case .date where patterns.contains(.dates)
+                    && string.substring(with: result.range).contains(where: \.isNumber):
+                    break
+                default:
+                    return nil
+                }
+                return result.range.location..<(result.range.location + result.range.length)
             }
-            return result.range.location..<(result.range.location + result.range.length)
         }
+        func matches(_ pattern: String, keep: (String) -> Bool) -> [Range<Int>] {
+            guard let expression = try? NSRegularExpression(pattern: pattern) else { return [] }
+            return expression.matches(in: text, range: whole).compactMap { result in
+                keep(string.substring(with: result.range)) ? result.range.location..<(result.range.location + result.range.length) : nil
+            }
+        }
+        if patterns.contains(.cardNumbers),
+           let expression = try? NSRegularExpression(pattern: #"(?<![0-9])[0-9](?:[ -]?[0-9]){12,}(?![0-9])"#) {
+            // A run of digit groups may hold a card number beside other
+            // figures ("Ref 12 4111 1111 1111 1111"): the longest run of
+            // whole groups in it that is one.
+            for result in expression.matches(in: text, range: whole) {
+                if let card = cardRange(in: string.substring(with: result.range)) {
+                    ranges.append((result.range.location + card.lowerBound)..<(result.range.location + card.upperBound))
+                }
+            }
+        }
+        if patterns.contains(.socialSecurityNumbers) {
+            ranges += matches(#"(?<![0-9-])([0-9]{3})([- ])([0-9]{2})\2([0-9]{4})(?![0-9-])"#) { isSocialSecurityNumber($0) }
+        }
+        return ranges
+    }
+
+    /// Within `candidate` (ASCII digits, spaces and hyphens), the longest run
+    /// of whole digit groups that is a card number, as character offsets.
+    static func cardRange(in candidate: String) -> Range<Int>? {
+        let characters = Array(candidate)
+        var groups: [Range<Int>] = []
+        var start: Int?
+        for (index, character) in characters.enumerated() {
+            if character.isASCII, character.isNumber {
+                if start == nil { start = index }
+            } else if let first = start {
+                groups.append(first..<index)
+                start = nil
+            }
+        }
+        if let first = start { groups.append(first..<characters.count) }
+        var best: Range<Int>?
+        for i in groups.indices {
+            for j in i..<groups.count {
+                let range = groups[i].lowerBound..<groups[j].upperBound
+                guard range.count > (best?.count ?? 0), isCardNumber(String(characters[range])) else { continue }
+                best = range
+            }
+        }
+        return best
+    }
+
+    /// 13 to 19 digits, separators aside, whose last is the Luhn check digit.
+    static func isCardNumber(_ candidate: String) -> Bool {
+        let digits = candidate.compactMap(\.wholeNumberValue)
+        guard (13...19).contains(digits.count), Set(digits).count > 1 else { return false }
+        let sum = digits.reversed().enumerated().reduce(0) { total, pair in
+            let (index, digit) = pair
+            guard index % 2 == 1 else { return total + digit }
+            let doubled = digit * 2
+            return total + (doubled > 9 ? doubled - 9 : doubled)
+        }
+        return sum % 10 == 0
+    }
+
+    /// A number the US Social Security Administration could have issued.
+    static func isSocialSecurityNumber(_ candidate: String) -> Bool {
+        let groups = candidate.split(whereSeparator: { $0 == "-" || $0 == " " }).map(String.init)
+        guard groups.count == 3, let area = Int(groups[0]), let group = Int(groups[1]), let serial = Int(groups[2]) else {
+            return false
+        }
+        return area != 0 && area != 666 && area < 900 && group != 0 && serial != 0
     }
 
     /// Sorted, with overlapping or touching ranges joined.

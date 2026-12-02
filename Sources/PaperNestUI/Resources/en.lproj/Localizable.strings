@@ -2000,3 +2000,8 @@
 "properties.notSet" = "Not set";
 "properties.keywords.prompt" = "Separated by commas";
 "properties.saveFailed" = "The description could not be saved.";
+
+/* Find and redact: more patterns */
+"findRedact.dates" = "Dates";
+"findRedact.cards" = "Credit Card Numbers";
+"findRedact.socialSecurity" = "US Social Security Numbers";

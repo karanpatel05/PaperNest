@@ -58,6 +58,9 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Find & Redact's other Acrobat patterns: dates, credit card numbers, US Social Security numbers (owner: "Okay go ahead", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Dates only with a figure in them; card numbers by their Luhn check digit, inside other figures too; SSNs as they can be issued. Details: TEST_MATRIX "Find & Redact: dates, card numbers, Social Security numbers".
+- **Also:** the sheet scrolls to the results when a search ends (the iPad's sheet had them below the fold), and two `RecordingTests` that `1ab85ca` broke (their v24 library) are fixed. `1ab85ca`'s TEST_MATRIX row said one failure in the whole suite where there were three; it is corrected.
+
 **Claude released — editable document properties (Acrobat's Document Properties → Description; owner: "Okay go ahead", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. Schema v26 used (four nullable `items` columns): the next session uses v27. Before it syncs for real users, the four new encrypted `Item` fields must be in the CloudKit schema deployed to Production (`docs/APPLE_SETUP.md`).** Properties → Description: title, author, subject, keywords, kept with the document, synced, copied by Duplicate, and written into every exported PDF (the whole-file hand-back is written again through PDFKit when they are set; byte for byte otherwise). Free. Details: TEST_MATRIX "Editable document properties".
 
 **Claude released — the web browser in a window of its own, with tabs and history (inventory #46; owner: "Web browser should be build tab and history separate window no pop up", 2026-12-01; the message was cut off after "and"). COMMITTED in three commits, not pushed; the last carries this line; files free. No schema change; History is device state, not library data.**
