@@ -2054,5 +2054,5 @@
 "flashcards.nextDue" = "Next card due %@.";
 "flashcards.delete" = "Delete Card";
 "flashcards.failed" = "The card could not be saved.";
-"flashcards.localOnly" = "For now, flashcards stay on this device. Backups include them.";
+"flashcards.footer" = "Flashcards sync with iCloud when sync is on, and backups include them.";
 "flashcards.save" = "Save";

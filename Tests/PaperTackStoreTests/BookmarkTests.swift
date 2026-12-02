@@ -273,10 +273,8 @@ import PaperTackCore
 
         let store = try LibraryStore(directory: dir.url)
 
-        // Later migrations add only v17's handwriting triggers and v25's
-        // recording triggers.
-        #expect(try await store.testAllTriggerNames().subtracting(HandwritingSearchTests.handwritingTriggers)
-            .subtracting(RecordingTests.syncTriggers) == before)
+        // Later migrations add only `LaterTriggers`.
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(10)) == before)
     }
 
     /// The decision, pinned: with sync on, a bookmark queues nothing for

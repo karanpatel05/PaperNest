@@ -89,8 +89,7 @@ enum LibraryBackupEntries {
                     entries.append(.file(name: name, originalFilename: "\(name).m4a",
                                          url: try await env.store.audioURL(of: recording)))
                 }
-                // And its flashcards, as one CSV file: they are not synced yet,
-                // so this is their only copy off the device.
+                // And its flashcards, as one CSV file, readable without the app.
                 let cards = try await env.store.flashcards(of: summary.id)
                 if !cards.isEmpty {
                     let name = "\(summary.item.name) - \(L10n.flashcardsTitle)"

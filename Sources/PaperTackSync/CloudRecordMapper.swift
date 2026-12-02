@@ -7,7 +7,8 @@ import PaperTackCore
 /// none of them can be renamed.
 /// The zone names keep the app's former name, PaperNest, for that reason.
 public enum CloudSchema {
-    /// Records: folders, documents, pages, marks, signatures, recordings.
+    /// Records: folders, documents, pages, marks, signatures, recordings,
+    /// flashcards.
     /// Kept in step by `CKSyncEngine`.
     public static let libraryZone = CKRecordZone.ID(zoneName: "PaperNestLibrary", ownerName: CKCurrentUserDefaultName)
     /// Original files, one record each holding a `CKAsset`. Deliberately a
@@ -27,6 +28,7 @@ public enum CloudSchema {
         case .object: "PageObject"
         case .signature: "Signature"
         case .recording: "Recording"
+        case .flashcard: "Flashcard"
         }
     }
 
@@ -49,11 +51,14 @@ public enum CloudSchema {
                        "link"]
         case .signature: ["name", "strokes", "createdAt", "kind"]
         case .recording: ["itemID", "assetID", "name", "duration", "createdAt", "assetKind", "assetBytes", "assetName"]
+        case .flashcard: ["itemID", "front", "back", "createdAt", "modifiedAt", "dueAt", "intervalDays", "ease", "reviews",
+                          "lapses", "reviewedAt"]
         }
         return own + [SyncRecord.layoutVersionField]
     }
 
-    static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height", "duration"]
+    static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height", "duration",
+                                           "dueAt", "intervalDays", "ease", "reviewedAt"]
 
     /// What a person wrote or named. Stored through `encryptedValues`, so
     /// CloudKit encrypts it on the device before it leaves. (Original files
@@ -62,9 +67,10 @@ public enum CloudSchema {
     /// content to do its job. Where a mark leads (`link`) is content too: a
     /// web address someone chose says as much as their writing does. So is a
     /// document's description (`docTitle`, `docAuthor`, `docSubject`,
-    /// `docKeywords`): words the person typed.
+    /// `docKeywords`): words the person typed. So are a flashcard's two sides
+    /// (`front`, `back`).
     static let encryptedFields: Set<String> = ["name", "payload", "strokes", "fileName", "assetName", "link",
-                                               "docTitle", "docAuthor", "docSubject", "docKeywords"]
+                                               "docTitle", "docAuthor", "docSubject", "docKeywords", "front", "back"]
 
     /// Text that can outgrow a record's size limit — a long stroke, a pasted
     /// page of typing. Past this size it travels as a file on the record.

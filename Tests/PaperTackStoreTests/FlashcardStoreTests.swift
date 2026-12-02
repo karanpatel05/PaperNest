@@ -5,9 +5,8 @@ import PaperTackCore
 @testable import PaperTackStore
 
 /// Flashcards in the library (schema v27): kept in the order made, words and
-/// study kept apart, gone with their item, copied new by Duplicate, nothing
-/// sent to iCloud yet, and a library from v26 opening with every trigger and
-/// index as it was.
+/// study kept apart, gone with their item, copied new by Duplicate, queued
+/// for iCloud (v28), and libraries from v26 and v27 opening as they should.
 @Suite struct FlashcardStoreTests {
     private func notebook(_ store: LibraryStore, name: String = "Biology") async throws -> PaperTackCore.LibraryItem {
         try await store.createItem(kind: .notebook, name: name,
@@ -93,8 +92,9 @@ import PaperTackCore
         #expect(Set(copied.map(\.id)).isDisjoint(with: originals))
     }
 
-    /// Not synced yet: making, studying and deleting cards queue nothing.
-    @Test func cardsAreNotSentToICloudYet() async throws {
+    /// Synced since v28: making, studying and editing a card queue it once;
+    /// deleting one never sent only takes it off the queue.
+    @Test func cardsAreQueuedForICloud() async throws {
         let dir = TempDirectory()
         let store = try LibraryStore(directory: dir.url)
         try await store.syncSetEnabled(true)
@@ -103,8 +103,49 @@ import PaperTackCore
         let card = try await store.addFlashcard(front: "Q", back: "A", to: item.id)
         try await store.reviewFlashcard(card.id, of: item.id, grade: .good)
         try await store.updateFlashcard(card.id, of: item.id, front: "Q?", back: "A")
+        let added = try await store.testQueuedForSync().filter { !queued.contains($0) }
+        #expect(added.count == 1 && added.first?.hasPrefix("flashcard \(card.id.rawValue) save ") == true, "\(added)")
         try await store.deleteFlashcard(card.id, of: item.id)
         #expect(try await store.testQueuedForSync() == queued)
+    }
+
+    /// A library as v27 left it, from the migrations up to v27: a notebook
+    /// and a card, none queued. `syncOn` says whether it was syncing.
+    private func libraryFromV27(at url: URL, syncOn: Bool) throws -> String {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let raw = try SQLiteDatabase(path: url.appendingPathComponent(LibraryStore.databaseFilename).path)
+        for migration in Schema.migrations where migration.version <= 27 { try raw.execute(migration.sql) }
+        try raw.setUserVersion(27)
+        try raw.execute("""
+            UPDATE sync_control SET enabled = \(syncOn ? 1 : 0);
+            INSERT INTO items (id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version)
+                VALUES ('notebook', 'notebook', 'Biology', NULL, 0, 1, 1, NULL, 1);
+            INSERT INTO flashcards (item_id, id, front, back, created_at, modified_at) VALUES ('notebook', 'card-1', 'Q', 'A', 1, 1);
+            """)
+        #expect(try raw.query("SELECT count(*) FROM sync_outbox WHERE record_type = 'flashcard'") { $0.int(0) } == [0])
+        raw.close()
+        return "card-1"
+    }
+
+    /// Already syncing when v28 arrives: no trigger saw its cards and the full
+    /// reconcile only runs when sync is turned on, so v28 queues them.
+    @Test func cardsKeptUnderV27AreQueuedWhenSyncWasOn() async throws {
+        let dir = TempDirectory()
+        let card = try libraryFromV27(at: dir.url, syncOn: true)
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
+        let queued = try await store.testQueuedForSync().filter { $0.hasPrefix("flashcard ") }
+        #expect(queued.count == 1 && queued.first?.hasPrefix("flashcard \(card) save ") == true, "\(queued)")
+    }
+
+    /// Not syncing: v28 queues nothing, and turning sync on queues them.
+    @Test func cardsKeptUnderV27WaitForSyncToBeTurnedOn() async throws {
+        let dir = TempDirectory()
+        let card = try libraryFromV27(at: dir.url, syncOn: false)
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.testQueuedForSync().isEmpty)
+        try await store.syncSetEnabled(true)
+        #expect(try await store.testQueuedForSync().contains { $0.hasPrefix("flashcard \(card) save ") })
     }
 
     /// A library from v26 opens at v27 with the table, and nothing else
@@ -119,7 +160,7 @@ import PaperTackCore
         raw.close()
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        #expect(try await store.testAllTriggerNames() == triggers)
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(26)) == triggers)
         #expect(try await store.testAllIndexNames() == indexes)
         let item = try await notebook(store)
         _ = try await store.addFlashcard(front: "Q", back: "A", to: item.id)

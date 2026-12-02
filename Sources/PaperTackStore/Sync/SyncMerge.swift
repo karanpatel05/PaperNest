@@ -102,7 +102,27 @@ enum SyncMerge {
 
         case .signature, .recording:
             return Resolution(merged: mergeFields(s) { _, _, r in r })
+
+        case .flashcard:
+            return Resolution(merged: resolveFlashcard(s))
         }
+    }
+
+    /// A card's words and its study, each merged as a whole: words edited on
+    /// one device and studied on another keep both; two edits, the later
+    /// (`modifiedAt`); two sittings, the later review (`reviewedAt`), never a
+    /// gap from one and an ease from the other.
+    static let flashcardWords = ["front", "back", "modifiedAt"]
+    static let flashcardStudy = ["dueAt", "intervalDays", "ease", "reviews", "lapses", "reviewedAt"]
+
+    private static func resolveFlashcard(_ s: Sides) -> SyncFields {
+        var merged = mergeFields(s, skipping: Set(flashcardWords + flashcardStudy)) { _, _, r in r }
+        for (keys, stamp) in [(flashcardWords, "modifiedAt"), (flashcardStudy, "reviewedAt")] {
+            let local = s.localChanged(keys), remote = s.remoteChanged(keys)
+            let keepLocal = local && (!remote || (double(s.local[stamp]) ?? 0) > (double(s.incoming[stamp]) ?? 0))
+            for k in keys { merged[k] = keepLocal ? s.local[k] : s.incoming[k] }
+        }
+        return merged
     }
 
     private static let pageContent = ["width", "height", "contentKind", "assetID", "pdfIndex", "template"]

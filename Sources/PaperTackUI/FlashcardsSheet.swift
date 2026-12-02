@@ -191,7 +191,7 @@ struct FlashcardsSheet: View {
                     .disabled(due + min(new, FlashcardStudyQueue.newLimit) == 0)
                     .accessibilityIdentifier("flashcards-study")
                 } footer: {
-                    Text(L10n.flashcardsLocalOnly)
+                    Text(L10n.flashcardsFooter)
                 }
                 Section(L10n.flashcardsCount(deck.cards.count)) {
                     ForEach(Array(deck.cards.enumerated()), id: \.element.id) { index, card in

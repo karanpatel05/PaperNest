@@ -1,3 +1,30 @@
+## 2026-12-02 — Flashcard sync (Claude)
+
+Owner: "Build flashcard sync next". Flashcards (`58c805a`) were kept on each device; now a deck made on the iPad reaches the Mac through the same iCloud sync as everything else.
+- **Its own record:** `flashcard` (CloudKit `Flashcard`, zone `PaperNestLibrary`), its item the parent: `itemID`, `front` and `back` (encrypted), `createdAt`, `modifiedAt`, and its study: `dueAt`, `intervalDays`, `ease` (read back as decimals), `reviews`, `lapses`, `reviewedAt`. No original.
+- **Merging keeps words and study apart:** the words (front, back, `modifiedAt`) follow the later edit, the study the later review (`reviewedAt`), each as a whole. An edit on one device and a sitting on another both stand; two sittings at once keep the later one, never a gap from one with an ease from the other.
+- **Schema v28:** triggers on `flashcards` (save, delete), no table rebuilt; and, once, every card already kept is queued if the library is syncing (no trigger saw them under v27, and the full reconcile only runs when sync is turned on). With sync off, turning it on reconciles them.
+- **Deletions and restores:** a card deleted on one device goes on the others; a document deleted for good elsewhere is binned here with its cards and, restored, sends them back (`syncQueueUnconfirmedChildren`).
+- **The sheet's footer** now says cards sync with iCloud when sync is on, and backups include them (it said they stayed on the device).
+- **Tests of older migrations** that pin a library's triggers (seven of them) now read one table of the triggers added since, `LaterTriggers` (handwriting at v17, recordings at v25, flashcards at v28), instead of each naming the recordings' triggers.
+
+**Files:** Core `SyncModels.swift` (`flashcard`); Store `Schema.swift` (v28), `FlashcardStore.swift` (doc), `Sync/SyncSchema.swift`, `Sync/SyncOutbox.swift` (reconcile, a restored document's cards), `Sync/SyncRecords.swift`, `Sync/SyncMerge.swift`, `Sync/SyncApply.swift`; Sync `CloudRecordMapper.swift`; UI `FlashcardsSheet.swift`, `FlashcardStrings.swift`, `AutoBackup.swift` (a comment), the "Flashcards" strings block's footer line (`flashcards.footer`, was `flashcards.localOnly`); docs `ARCHITECTURE.md` (schema v28, the Sync bullet), `APPLE_SETUP.md` (`Flashcard` among the types to deploy, its sides encrypted). Tests: new `Tests/PaperTackSyncTests/FlashcardSyncTests.swift` (5), new `Tests/PaperTackStoreTests/LaterTriggers.swift`; `FlashcardStoreTests` (the queued test, two v27 libraries), `SyncUnitTests` (a merge test, a mapper test, the v28 triggers expected), `FakeCloud` (cards in the library dump); `BookmarkTests`, `SpeakerNoteTests`, `PDFNotesStoreTests`, `HandwritingSearchTests`, `MarkLinkStoreTests`, `DocumentInfoStoreTests` (`LaterTriggers`).
+
+| Check (git-free copy of `58c805a` plus this slice) | Result |
+|---|---|
+| `FlashcardSyncTests` (5), against the pretend iCloud, libraries compared: a card made and studied on the iPad on the Mac with its words and study, deleted on the Mac and gone from the iPad; words edited on the iPad while the Mac studied, both on both; two sittings at once, the later one whole on both; two cards made before sync was on, uploaded; the notebook deleted for good on the iPad while the Mac was away, binned there with its card, restored, back on the iPad | **5 passed** |
+| `FlashcardStoreTests` (9): the queued test (one `flashcard … save` for a card made, studied and edited; a deletion before sending only unqueues it); two v27 libraries: syncing, opening queues its card; not syncing, opening queues nothing and turning sync on does; the v26 library allowing exactly the later triggers | **Passed** |
+| `SyncMergeTests.aFlashcardsWordsAndStudyMergeApart`, `CloudRecordMapperTests.aFlashcardSurvivesTheTripWithItsSidesEncrypted` (new), `SyncSchemaTests` (the v28 triggers), `RecordingSyncTests`, the seven older migration tests with `LaterTriggers`, `LocalizationTests`, `FlashcardStudyTests` | **Passed** (9 tests in 2 suites, 32 in 5, 69 in 7) |
+| Mutations, each restored | **All seven caught**: the earlier edit or review wins (the merge test's two sittings, both ways, and the two-sittings sync test); v28 queuing nothing; cards out of reconcile (the v27 library not syncing); a restored notebook without its cards; the sides readable to the server; gap and ease read back as whole numbers (the mapper round trip); a deletion from elsewhere not applied |
+| `./scripts/test.sh`, the whole suite | **2,464 tests, 0 failures**, no warnings |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All three built, no warnings** |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0): `FlashcardsUITests` (the sheet with its new footer; make, study, Good, nothing due) | **Passed** on both (iPhone 171 s, iPad 147 s, at loads of 103 and 282) |
+
+**Not run / limits:**
+- Real iCloud: the `Flashcard` type must be created in Development and deployed to Production first (`docs/APPLE_SETUP.md`); that needs the owner. Two real devices.
+- A device on a build before this one leaves `Flashcard` records out when it fetches and, once updated, does not fetch them again until they change (expected from the code, as for recordings; not tested). Update every device before studying.
+- Two edits of a card's words at once keep the later whole; the earlier is not kept as a copy (cards are short).
+
 ## 2026-12-02 — Flashcards (Claude)
 
 Owner: "Build flashcards next" (recommended on the 2026-12-01 list). GoodNotes has study sets: cards with a front and a back, studied with spaced repetition. PaperTack now has them for any notebook or document.

@@ -184,6 +184,22 @@ enum SyncSchema {
         END;
         """
 
+    /// Schema v28: a flashcard's row is its own record, its item its parent
+    /// (`FlashcardStore`). No original: its words are all of it.
+    static let flashcardTriggerSQL = """
+
+        \(triggers("flashcard", table: "flashcards", parent: "ROW.item_id"))
+        """
+
+    /// Schema v28, once: cards kept under v27 in a library already syncing,
+    /// queued as recordings were at v25 (`queueRecordingsKeptBeforeSyncSQL`).
+    static let queueFlashcardsKeptBeforeSyncSQL = """
+        UPDATE sync_control SET seq = seq + 1 WHERE enabled = 1;
+        INSERT OR REPLACE INTO sync_outbox (record_type, record_id, change, parent_id, seq, queued_at)
+            SELECT 'flashcard', id, 'save', item_id, (SELECT seq FROM sync_control), \(now)
+            FROM flashcards WHERE (SELECT enabled = 1 FROM sync_control);
+        """
+
     /// Schema v25, once: recordings kept under v24 in a library already
     /// syncing were seen by no trigger, and the full reconcile runs only when
     /// sync is turned on or reset, so they are queued here. With sync off
@@ -200,7 +216,8 @@ enum SyncSchema {
     /// table, so **a later migration that rebuilds `folders`, `items`,
     /// `pages`, `page_objects`, `signatures`, `file_items` or `assets` must
     /// run this again** (after `DROP TRIGGER IF EXISTS` for each name), and
-    /// one that rebuilds `recordings` must run `recordingTriggerSQL` again.
+    /// one that rebuilds `recordings` must run `recordingTriggerSQL` again, as
+    /// one that rebuilds `flashcards` must run `flashcardTriggerSQL`.
     /// `SyncSchemaTests` fails if any is missing from the latest schema.
     static let triggerSQL = """
 

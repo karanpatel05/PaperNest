@@ -58,6 +58,9 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — flashcard sync (owner: "Build flashcard sync next", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. Schema v28 used (triggers on `flashcards`): the next session uses v29. Before it syncs for real users, the new CloudKit type `Flashcard` (with `front` and `back` encrypted) must be created in Development and deployed to Production (`docs/APPLE_SETUP.md`); that step needs the owner.** Words and study merge apart (later edit, later review, each whole); cards already kept are queued by v28 if sync was on; a restored document brings its cards back. A device on an older build skips `Flashcard` records and does not fetch them again once updated, until they change (expected, not tested). Details: TEST_MATRIX "Flashcard sync".
+- **For anyone adding triggers in a migration:** add them to `Tests/PaperTackStoreTests/LaterTriggers.swift`; the seven older migration tests that pin triggers read it.
+
 **Claude released — flashcards (GoodNotes' study sets; owner: "Build flashcards next", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. Schema v27 used (`flashcards`): the next session uses v28. Not synced yet: a deck made on the iPad is not on the Mac; backups carry each deck as CSV.** Title menu → Flashcards…: typed cards, Study with Again / Hard / Good / Easy (an SM-2 variant, `FlashcardScheduler`), due on the day. Free. Details: TEST_MATRIX "Flashcards".
 - **Not built yet:** syncing decks (the next slice: words and study are on separate timestamps for it); making a card from a lasso selection or a page's picture; flashcards for file items.
 

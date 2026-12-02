@@ -500,8 +500,8 @@ enum Schema {
         // words on each side, and where the card stands in spaced repetition,
         // its review time kept apart from when its words changed. A new table
         // keyed by the item first, WITHOUT ROWID, so the library's indexes and
-        // triggers are exactly what they were. Gone with its item. Not synced
-        // yet.
+        // triggers are exactly what they were. Gone with its item. Synced
+        // since v28.
         Migration(version: 27, sql: """
         CREATE TABLE flashcards (
             item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
@@ -519,5 +519,9 @@ enum Schema {
             PRIMARY KEY (item_id, id)
         ) WITHOUT ROWID;
         """),
+        // Flashcards join sync (`SyncSchema.flashcardTriggerSQL`): their own
+        // record type, the item their parent. Triggers, and the cards already
+        // kept queued if sync is on; no table is rebuilt.
+        Migration(version: 28, sql: SyncSchema.flashcardTriggerSQL + SyncSchema.queueFlashcardsKeptBeforeSyncSQL),
     ]
 }

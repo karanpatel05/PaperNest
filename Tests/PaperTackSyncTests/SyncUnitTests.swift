@@ -30,7 +30,7 @@ private func makeDocument(_ store: LibraryStore, pages: Int = 2) async throws ->
             "sync_objects_asset_insert", "sync_assets_insert", "sync_assets_delete",
             "sync_pages_local_delete", "sync_pages_local_restore", "sync_recordings_asset_insert",
         ]
-        for table in ["folders", "items", "pages", "page_objects", "signatures", "recordings"] {
+        for table in ["folders", "items", "pages", "page_objects", "signatures", "recordings", "flashcards"] {
             for event in ["insert", "update", "delete"] { expected.insert("sync_\(table)_\(event)") }
         }
         #expect(names.isSuperset(of: expected), "missing: \(expected.subtracting(names).sorted())")
@@ -136,6 +136,33 @@ extension LibraryStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return .string(String(decoding: try! encoder.encode(t), as: UTF8.self))
+    }
+
+    /// A flashcard's words follow the later edit and its study the later
+    /// review, each as a whole.
+    @Test func aFlashcardsWordsAndStudyMergeApart() {
+        let base: SyncFields = ["itemID": .string("i"), "front": .string("Q"), "back": .string("A"), "createdAt": .double(1),
+                                "modifiedAt": .double(1), "dueAt": .double(10), "intervalDays": .double(2), "ease": .double(2.5),
+                                "reviews": .int(1), "lapses": .int(0), "reviewedAt": .double(5)]
+        var edited = base
+        edited["back"] = .string("A, better"); edited["modifiedAt"] = .double(20)
+        var studied = base
+        studied["dueAt"] = .double(400); studied["intervalDays"] = .double(5); studied["reviews"] = .int(2)
+        studied["reviewedAt"] = .double(30)
+        let both = SyncMerge.resolve(.flashcard, base: base, local: edited, incoming: studied).merged
+        #expect(both["back"] == .string("A, better") && both["modifiedAt"] == .double(20))
+        #expect(both["intervalDays"] == .double(5) && both["reviews"] == .int(2) && both["reviewedAt"] == .double(30))
+
+        // Two sittings: the later one, whole.
+        var early = base
+        early["intervalDays"] = .double(0); early["ease"] = .double(2.3); early["lapses"] = .int(1)
+        early["reviews"] = .int(2); early["reviewedAt"] = .double(40)
+        var late = base
+        late["intervalDays"] = .double(6); late["reviews"] = .int(2); late["reviewedAt"] = .double(41)
+        let sittings = SyncMerge.resolve(.flashcard, base: base, local: early, incoming: late).merged
+        #expect(sittings["intervalDays"] == .double(6) && sittings["ease"] == .double(2.5) && sittings["lapses"] == .int(0))
+        let reversed = SyncMerge.resolve(.flashcard, base: base, local: late, incoming: early).merged
+        #expect(reversed["intervalDays"] == .double(6) && reversed["lapses"] == .int(0), "the later wins from either side")
     }
 
     @Test func aChangeOnlyOneSideMadeIsKept() {
@@ -283,6 +310,25 @@ extension LibraryStore {
 
     /// A recording: its name and its audio's name are encrypted, its length
     /// comes back a decimal even when it is a whole number of seconds.
+    /// A flashcard: both sides encrypted; its gap and ease back as decimals,
+    /// whole numbers too.
+    @Test func aFlashcardSurvivesTheTripWithItsSidesEncrypted() throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let record = SyncRecord(key: SyncRecordKey(.flashcard, "f"), fields: [
+            "itemID": .string("i"), "front": .string("Capitale de la France ?"), "back": .string("Paris, « la ville lumière »"),
+            "createdAt": .double(816273913.25), "modifiedAt": .double(816273914.5), "dueAt": .double(816446713.25),
+            "intervalDays": .double(2), "ease": .double(2.5), "reviews": .int(1), "lapses": .int(0),
+            "reviewedAt": .double(816273913.75), SyncRecord.layoutVersionField: .int(1),
+        ])
+        let ck = try CloudRecordMapper.cloudRecord(for: record, systemFields: nil, temporaryDirectory: scratch)
+        #expect(ck.recordType == "Flashcard")
+        for side in ["front", "back"] {
+            #expect(ck[side] == nil && ck.encryptedValues[side] as String? == record.string(side), "\(side)")
+        }
+        #expect(CloudRecordMapper.incoming(from: ck)?.record == record)
+    }
+
     @Test func aRecordingSurvivesTheTripWithItsNamesEncrypted() throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }

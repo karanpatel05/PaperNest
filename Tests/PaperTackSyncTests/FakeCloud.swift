@@ -448,7 +448,7 @@ extension LibraryStore {
         var lines: [String] = []
         let tables: [(SyncRecordType, String)] = [(.folder, "folders"), (.item, "items"), (.page, "pages"),
                                                   (.object, "page_objects"), (.signature, "signatures"),
-                                                  (.recording, "recordings")]
+                                                  (.recording, "recordings"), (.flashcard, "flashcards")]
         for (type, table) in tables {
             for id in try db.query("SELECT id FROM \(table) ORDER BY id", map: { $0.text(0) }) {
                 guard let record = try syncSnapshot(SyncRecordKey(type, id)) else { continue }

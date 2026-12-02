@@ -238,8 +238,8 @@ import PaperTackCore
 
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        // v25 adds the recordings' sync triggers and nothing else.
-        #expect(try await store.testAllTriggerNames().subtracting(RecordingTests.syncTriggers) == triggers,
+        // Later migrations add only `LaterTriggers`.
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(17)) == triggers,
                 "nothing rebuilt: sync's and handwriting's triggers stay")
         #expect(try await store.testAllIndexNames() == indexes)
         let (_, pages) = try await notebook(store)

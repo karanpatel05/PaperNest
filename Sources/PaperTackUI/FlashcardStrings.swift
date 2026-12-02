@@ -29,7 +29,7 @@ extension L10n {
     static func flashcardsNextDue(_ when: String) -> String { tr("flashcards.nextDue", when) }
     static var flashcardDelete: String { tr("flashcards.delete") }
     static var flashcardFailed: String { tr("flashcards.failed") }
-    static var flashcardsLocalOnly: String { tr("flashcards.localOnly") }
+    static var flashcardsFooter: String { tr("flashcards.footer") }
     static var flashcardSave: String { tr("flashcards.save") }
 }
 

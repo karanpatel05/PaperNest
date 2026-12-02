@@ -152,6 +152,26 @@ extension LibraryStore {
                 Self.put(&f, "assetName", text: s, 7)
                 return f
             }.first
+        case .flashcard:
+            fields = try db.query("""
+                SELECT item_id, front, back, created_at, modified_at, due_at, interval_days, ease, reviews, lapses, reviewed_at
+                FROM flashcards WHERE id = ?
+                """, [.text(key.id)]) { s in
+                var f: SyncFields = [:]
+                Self.put(&f, "itemID", text: s, 0)
+                Self.put(&f, "front", text: s, 1)
+                Self.put(&f, "back", text: s, 2)
+                Self.put(&f, "createdAt", double: s, 3)
+                Self.put(&f, "modifiedAt", double: s, 4)
+                // Study, apart from the words: merged as one by `reviewedAt`.
+                Self.put(&f, "dueAt", double: s, 5)
+                Self.put(&f, "intervalDays", double: s, 6)
+                Self.put(&f, "ease", double: s, 7)
+                Self.put(&f, "reviews", int: s, 8)
+                Self.put(&f, "lapses", int: s, 9)
+                Self.put(&f, "reviewedAt", double: s, 10)
+                return f
+            }.first
         case .signature:
             fields = try db.query("SELECT name, strokes_json, created_at, kind FROM signatures WHERE id = ?", [.text(key.id)]) { s in
                 var f: SyncFields = [:]
@@ -172,7 +192,7 @@ extension LibraryStore {
         let name: String? = switch record.key.type {
         case .item: record.string("fileAssetID")
         case .page, .object, .recording: record.string("assetID")
-        case .folder, .signature: nil
+        case .folder, .signature, .flashcard: nil
         }
         return name.map(AssetID.init(sha256:))
     }
@@ -398,6 +418,24 @@ extension LibraryStore {
                 ON CONFLICT(item_id, id) DO UPDATE SET asset_id = excluded.asset_id, name = excluded.name,
                     duration = excluded.duration, created_at = excluded.created_at
                 """, [.text(itemID), .text(id), .text(asset.sha256), v("name"), .double(duration), v("createdAt")])
+            return SyncWriteEffect(itemID: ItemID(rawValue: itemID))
+
+        case .flashcard:
+            try Self.require(record, "itemID", "front", "back", "createdAt", "modifiedAt")
+            guard let itemID = record.string("itemID"), try rowExists("items", itemID) else { throw SyncWriteRefusal.missingParent }
+            let interval = record.double("intervalDays") ?? 0, ease = record.double("ease") ?? FlashcardScheduler.startingEase
+            guard interval.isFinite, interval >= 0, ease.isFinite, ease > 0 else { throw SyncWriteRefusal.notUnderstood("flashcard") }
+            try db.run("""
+                INSERT INTO flashcards (item_id, id, front, back, created_at, modified_at, due_at, interval_days, ease,
+                                        reviews, lapses, reviewed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(item_id, id) DO UPDATE SET front = excluded.front, back = excluded.back,
+                    created_at = excluded.created_at, modified_at = excluded.modified_at, due_at = excluded.due_at,
+                    interval_days = excluded.interval_days, ease = excluded.ease, reviews = excluded.reviews,
+                    lapses = excluded.lapses, reviewed_at = excluded.reviewed_at
+                """, [.text(itemID), .text(id), v("front"), v("back"), v("createdAt"), v("modifiedAt"), v("dueAt"),
+                      .double(interval), .double(ease), .int(record.int("reviews") ?? 0), .int(record.int("lapses") ?? 0),
+                      v("reviewedAt")])
             return SyncWriteEffect(itemID: ItemID(rawValue: itemID))
 
         case .signature:

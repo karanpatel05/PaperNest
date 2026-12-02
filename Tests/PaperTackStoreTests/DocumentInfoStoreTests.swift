@@ -105,7 +105,7 @@ import PaperTackCore
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
         #expect(try await store.documentInfo(of: ItemID(rawValue: "old")).isEmpty)
-        #expect(try await store.testAllTriggerNames() == triggers)
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(25)) == triggers)
         #expect(try await store.integrityCheck().isEmpty)
     }
 }

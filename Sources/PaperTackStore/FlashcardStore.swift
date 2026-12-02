@@ -5,9 +5,10 @@ import PaperTackCore
 /// the order they were made, and where each stands in spaced repetition.
 ///
 /// **Studying and editing are not editing a page:** the item's dates do not
-/// move. Duplicate copies the cards, each as new. **Not synced yet**: a deck
-/// made on the iPad is not on the Mac (`docs/ARCHITECTURE.md`, "Sync"); a
-/// backup carries each deck as a CSV file (`LibraryBackupEntries`).
+/// move. Duplicate copies the cards, each as new. **Synced** (schema v28):
+/// each card is a record of its item, its words and its study merged apart
+/// (`SyncMerge`; `docs/ARCHITECTURE.md`, "Sync"). A backup carries each deck
+/// as a CSV file (`LibraryBackupEntries`).
 extension LibraryStore {
     /// The item's cards, oldest first.
     public func flashcards(of itemID: ItemID) throws -> [Flashcard] {

@@ -2054,5 +2054,5 @@
 "flashcards.nextDue" = "Prochaine carte : %@.";
 "flashcards.delete" = "Supprimer la carte";
 "flashcards.failed" = "La carte n’a pas pu être enregistrée.";
-"flashcards.localOnly" = "Pour l’instant, les cartes restent sur cet appareil. Les sauvegardes les incluent.";
+"flashcards.footer" = "Les cartes se synchronisent avec iCloud quand la synchronisation est activée, et les sauvegardes les incluent.";
 "flashcards.save" = "Enregistrer";

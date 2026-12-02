@@ -155,10 +155,8 @@ import PaperTackCore
 
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        // v16 rebuilt nothing; v17 added only the handwriting triggers, v25
-        // only the recordings' sync triggers.
-        #expect(try await store.testAllTriggerNames().subtracting(HandwritingSearchTests.handwritingTriggers)
-            .subtracting(RecordingTests.syncTriggers) == triggers)
+        // v16 rebuilt nothing; later migrations added only `LaterTriggers`.
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(15)) == triggers)
         let item = try await document(store)
         let page = try await store.pages(of: item.id)[0]
         try await store.setSpeakerNote("Works", on: page.id)

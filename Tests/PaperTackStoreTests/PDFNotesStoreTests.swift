@@ -142,8 +142,8 @@ import PaperTackCore
 
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        // v25 adds the recordings' sync triggers and nothing else.
-        #expect(try await store.testPDFNotesTriggers().subtracting(RecordingTests.syncTriggers) == triggers,
+        // Later migrations add only `LaterTriggers`.
+        #expect(try await store.testPDFNotesTriggers().subtracting(LaterTriggers.after(18)) == triggers,
                 "nothing rebuilt: sync's and handwriting's triggers stay")
         #expect(try await store.testPDFNotesIndexes() == indexes)
         let asset = try pdfAsset(store)
