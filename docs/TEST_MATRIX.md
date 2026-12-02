@@ -1,3 +1,36 @@
+## 2026-12-01 — Web browser as a place of its own (Claude, inventory #46)
+
+Owner: "Web browser should have separate section". Asked what that meant, the owner chose "its own place" (like Notes or Files) and, on the Mac, "inside the main window". This replaces the separate Mac window and the full-screen browser of "Web browser in a window of its own" below.
+
+**What it does**
+- **iPhone:** a fifth tab in the bottom bar, Browser (Navigateur, Navegador). Back and Forward sit beside the address field, so the app's bar is the only one at the bottom, and the bar stays.
+- **iPad and Mac:** a Web Browser row in a section of its own in the sidebar, under the places and above Wi-Fi Transfer, which still opens its sheet. The browser shows in the main area. On the Mac the page fills that area up to its printed width; in a narrower window it is narrower, and saved pages are scaled to the paper.
+- **Ways in and out:** Import → Web Page… and Home's card go to the Browser place, downloading into the folder on show when Import was chosen in one. There is no Done; another tab or sidebar row leaves.
+- **Kept per window:** tabs, pages and downloads stay while another place is shown (`RootView.browserTabs`, made the first time the browser is shown). A download carries on when you go to Home; closing the full-screen browser used to stop it. A Mac window's tabs close with the window.
+- **Locked PDFs:** a locked PDF a page offers is asked for its password in the browser again. Since `b72a18d` gave the browser its own library model, the question was asked nowhere. The row now reads "Locked: asked for its password", and the download question no longer promises "the folder on show".
+- **No ad** under the browser or over the Browser tab: it had none as a full screen.
+- **Keyboard:** on iPhone and iPad, showing the browser no longer raises the keyboard; New Tab still does. The Mac still puts the cursor in the address.
+- **Removed:** the Mac's `Window` scene for the browser (`WebBrowserScene`).
+
+**Results**
+
+All from `~/Library/Caches/PaperNest/applock-verify`, a git-free copy of HEAD `d53a5e2` plus this commit. When another session's `3207ecc` (paper types, which adds strings) landed during the checks, the suite and the builds were run again on `3207ecc` plus this commit.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh`, whole suite | **Two runs on `d53a5e2`: 2,422 tests, 0 failures, 0 warnings, each time. One run on `3207ecc`: 2,437 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperNest-macOS`; iOS Simulator build | **All built, no warnings, on both bases.** |
+| Mac library window rendered offscreen with the browser shown (`-PaperNestDebugShowWebBrowser`), 1100 and 780 wide | **Looked at:** the tab strip, the address and the start page fill the main area at both widths. The sidebar and the toolbar are not drawn offscreen. |
+| **Mutation** (restored): new tabs each time the browser is shown | `testTheBrowserIsAPlaceOfItsOwn` fails on iPhone. |
+| iOS `WebPageUITests` (11; new: `testTheBrowserIsAPlaceOfItsOwn`, `testALockedPDFIsAskedForItsPasswordInTheBrowser`; `testAStoppedDownloadKeepsNothing` changed) and the `TransferAndWebUITests` sidebar test (changed) | **iPhone 17 Pro: all 12 passed in the final run.** **iPad Pro 13 (M5):** 8 passed and 4 failed while the Mac's load average reached 107 ("Timed out while evaluating UI query"; a 50-second test took 210). Those 4 passed when rerun alone at a load of 5. The new place test: the Browser tab or sidebar row shows the browser with the bar or sidebar still there and no Done; Home and back finds both tabs and their pages; Import → Web Page… comes to the same browser. The locked-PDF test: the password is asked in the browser, and once given the PDF is a document. The stopped download: Cancel keeps nothing; leaving for Home while another arrives does not stop it, and it is kept. |
+| French and Spanish, iPhone width (a throwaway UI test in the verification copy only) | **Looked at:** "Navigateur" and "Navegador" fit as the fifth tab. The window's title, cut short before ("Navigat…"), now fits ("Navigateur web", "Navegador web"), since Done is gone. |
+
+**Found on the way, fixed:** on iPhone the download tray ran under the tab bar (the screenshots showed only its heading), because the detail column is not inset for the bar. The browser now measures where the bar begins and keeps its foot above it. The 1 MB test download finished before Cancel at a load of 50; it now takes about twelve seconds. The locked-PDF test's question and password alerts follow each other at once, so it waits for the second itself.
+
+**Not changed:** with the keyboard up on iPhone, the app's bottom bar rides above the keyboard, as it does on every tab.
+
+**Not verified:** the Mac by hand (the sidebar row, the toolbar's Back, Forward, History and Save, a page in a narrow window); several Mac or iPad windows, each with its own tabs; Import → Web Page… on the Mac.
+
 ## 2026-12-01 — More page types (Claude)
 
 Owner: "add more page types and more Modern Notes templates; use Aceternity UI or Magic UI or anything publicly available for free for reference". No "Modern Notes" spec exists in the code, docs or mockups; the owner's feature atlas has a Templates board (Business, Personal, Academic, Legal; Meeting Notes, Project Plan, Checklist…), which informed the grouping and Project Plan. **References, not code:** Magic UI's Dot Pattern (16–20 pt cells, 1 pt dots) and Grid Pattern (20–40 pt cells, a dashed variant "4 2", highlighted cells), and Aceternity's Grid and Dot Backgrounds, read on their public pages; their fade masks were left out (paper is printed). Nothing of either is in the app.

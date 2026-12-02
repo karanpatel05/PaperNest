@@ -33,6 +33,8 @@ extension L10n {
     static var webTabNew: String { tr("webTab.new") }
     static var webTabUntitled: String { tr("webTab.untitled") }
     static func webTabClose(_ title: String) -> String { tr("webTab.close", title) }
+    /// The phone's bottom bar: the browser's tab, a place of its own.
+    static var webSectionTab: String { tr("webSection.tab") }
     // History.
     static var webHistoryTitle: String { tr("webHistory.title") }
     static var webHistoryEmpty: String { tr("webHistory.empty") }

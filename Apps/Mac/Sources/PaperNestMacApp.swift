@@ -31,16 +31,6 @@ struct PaperNestMacApp: App {
             PaperNestCommands(isLocked: appLock.hidesLibrary)
         }
 
-        // The web browser, a window of its own (owner, 2026-12-01: "separate
-        // window no pop up"); one for the app, brought forward when asked
-        // again. No window for a file sent from Finder, as for the library.
-        Window(WebBrowserScene.title, id: WebBrowserScene.id) {
-            WebBrowserScene.window(session: session)
-                .appLocked(appLock)
-        }
-        .handlesExternalEvents(matching: [])
-        .defaultSize(width: 900, height: 780)
-
         // PaperNest > Settings… (⌘,)
         Settings {
             SettingsView(session: session)

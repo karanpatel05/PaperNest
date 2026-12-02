@@ -58,6 +58,12 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the web browser as a place of its own (inventory #46; owner: "Web browser should have separate section", 2026-12-01, choosing "its own place" and, on the Mac, "inside the main window"). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** The phone's bottom bar has a fifth tab, Browser. The iPad's and the Mac's sidebar have a Web Browser row in a section of its own (above Wi-Fi Transfer), shown in the main area. Import → Web Page… and Home's card go there; there is no Done.
+- **Removed:** the Mac's separate browser window (`WebBrowserScene`, from `b72a18d`).
+- **How:** `RootView` keeps one `BrowserTabs` per window (`browserTabs`, made on first show), shown by `browserVisible` with `SidebarDestination.browser`; `BrowserRouting` turns `LibraryModel.isShowingWebPage` into the place. On iOS, Back and Forward sit beside the address. Downloads carry on while another place is shown.
+- **Also:** a locked PDF download's password is asked in the browser again (`PasswordPrompt` on the browser's model). No ad under the browser.
+- Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — more page types (owner: "add more page types and more Modern Notes templates", 2026-12-01). COMMITTED in the commit that carries this line, not pushed; files free. No schema change: papers are stored by name, and those names are now fixed.** Nine papers (Lined with Margin, Dashed Grid, Engineering, Isometric Dots, Music Staff, Daily Planner, Monthly Calendar, Project Plan, Storyboard), the pickers grouped into Paper, Planning and Creative. `PageTemplateLayout` gains dashes, accent lines, rounded boxes and light fills; the first nine papers use none. Details: TEST_MATRIX "More page types".
 - **No "Modern Notes" spec was found** in the code, docs or mockups; the owner's feature atlas (Templates: Business, Personal, Academic, Legal) informed the grouping and Project Plan. A categorised template browser like the atlas's is not built.
 - **For whoever owns `AppUITests.swift` (not changed here):** `testNotebookCreationOpensAndSurvivesRelaunch` fails on iPhone 17 at line 41, on `d53a5e2` alone as well: after All Documents the app is on the Files tab and Home's New Note never appears.

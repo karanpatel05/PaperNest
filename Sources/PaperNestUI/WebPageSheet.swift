@@ -7,47 +7,41 @@ import UIKit
 import AppKit
 #endif
 
-/// The web browser's window, with what opens it.
+/// The web browser: a place of its own in the library window, like Notes or
+/// Files (owner, 2026-12-01: "Web browser should have separate section",
+/// choosing "its own place", inside the main window on the Mac too). A tab
+/// of the phone's bottom bar; a row of the iPad's and the Mac's sidebar,
+/// shown in the main area. Nothing pops up over the library.
 ///
-/// The owner, 2026-12-01: "Web browser should be build tab and history
-/// separate window no pop up". On the Mac it is a window of its own, one
-/// for the app (a second request brings it to the front). On iPhone and
-/// iPad it fills the screen over the library (`PhotoImportPresentation`
-/// says why not an iPad window).
-public enum WebBrowserScene {
-    public static let id = "browser"
-    @MainActor public static var title: String { L10n.transferWebBrowser }
-
-    /// The browser as a window of its own.
-    @MainActor public static func window(session: LibrarySession) -> some View {
-        WebBrowserView(session: session, isWindow: true)
-            .environment(session)
-    }
-}
-
 /// A web page opened privately and saved to the library as a PDF, its pages
 /// laid out by the print system with the page's own print styles. Saving
-/// asks where to keep the page, in this window, and the browser stays open,
-/// saying where it went. Files a page offers are asked about, downloaded and
-/// added to the library (into the folder on show when it was opened over
-/// one), listed under the page.
+/// asks where to keep the page and the browser stays, saying where it went.
+/// Files a page offers are asked about, downloaded and added to the library
+/// (into the folder on show when Import → Web Page… was chosen in one),
+/// listed under the page.
+///
+/// The window's tabs (`BrowserTabs`) are kept by the library window, so
+/// pages, tabs and downloads stay as they were while another place is shown.
 struct WebBrowserView: View {
     let session: LibrarySession
-    /// The library window it fills the screen over, on a phone: a saved file
-    /// is opened there once the browser closes. Nil in a window of its own.
-    var presenter: LibraryModel? = nil
-    /// Where downloads go: the folder on show where it was opened over one;
-    /// the library's top level in a window of its own.
+    /// The library window's tabs; they outlive this view.
+    let tabs: BrowserTabs
+    /// Where downloads go: the folder on show when Import → Web Page… was
+    /// chosen in one; otherwise the library's top level.
     var downloadFolder: FolderID? = nil
-    /// A window of its own (the Mac), rather than full screen over the
-    /// library.
-    let isWindow: Bool
+    /// Shows a saved download in the library, leaving the browser.
+    var open: ((ItemID) -> Void)? = nil
+    /// Where the phone's bottom bar begins, in the window; `.infinity` where
+    /// there is none. The browser's foot (its downloads) stays above it.
+    var bottomBarTop: CGFloat = .infinity
 
-    @Environment(\.dismiss) private var dismiss
     /// The library the browser keeps pages and files in: a model of its own,
-    /// so the place to keep a page is asked in this window.
+    /// kept with the tabs (`BrowserTabs.library`), so the place to keep a
+    /// page is asked here and downloads go to their own folder whatever the
+    /// window shows next.
     @State private var library: LibraryModel?
-    @State private var tabs = BrowserTabs()
+    /// The browser's own bottom edge, in the window.
+    @State private var bottomEdge: CGFloat = 0
     /// The tab on show.
     private var page: WebPageModel { tabs.selected }
     @State private var isSaving = false
@@ -59,57 +53,70 @@ struct WebBrowserView: View {
     @FocusState private var addressFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                BrowserTabStrip(tabs: tabs) {
-                    // Up here on iPhone and iPad: the keyboard, up on an
-                    // empty tab, covers the bottom bar, and that is when a
-                    // page from History is most wanted.
-                    #if os(iOS)
-                    historyButton
+        // In the library window's own navigation (its detail column), so no
+        // navigation stack of its own. Split in three, to keep each chain of
+        // modifiers short (CLAUDE.md).
+        events(presentations(content))
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            BrowserTabStrip(tabs: tabs) {
+                // Up here on iPhone and iPad: the keyboard, up on an empty
+                // tab, covers the bottom of the screen, and that is when a
+                // page from History is most wanted.
+                #if os(iOS)
+                historyButton
+                #endif
+            }
+            addressBar
+            if let saved { savedLine(saved) }
+            ProgressView(value: page.isLoading ? max(page.progress, 0.05) : 0)
+                .progressViewStyle(.linear)
+                .tint(Theme.accent)
+                .opacity(page.isLoading ? 1 : 0)
+                .accessibilityHidden(!page.isLoading)
+                .accessibilityIdentifier("web-progress")
+            ZStack {
+                WebPageView(webView: page.webView)
+                    #if os(macOS)
+                    // At most its printed width, so what is seen is what is
+                    // saved; narrower in a narrow window, and the saved
+                    // pages are scaled to the paper.
+                    .frame(maxWidth: WebPageModel.columnWidth)
                     #endif
-                }
-                addressBar
-                if let saved { savedLine(saved) }
-                ProgressView(value: page.isLoading ? max(page.progress, 0.05) : 0)
-                    .progressViewStyle(.linear)
-                    .tint(Theme.accent)
-                    .opacity(page.isLoading ? 1 : 0)
-                    .accessibilityHidden(!page.isLoading)
-                    .accessibilityIdentifier("web-progress")
-                ZStack {
-                    WebPageView(webView: page.webView)
-                        #if os(macOS)
-                        // At its printed width: what is seen is what is saved.
-                        .frame(width: WebPageModel.columnWidth)
-                        #endif
-                        .opacity(page.url == nil ? 0 : 1)
-                        .accessibilityIdentifier("web-page")
-                    if page.url == nil, page.failure == nil { start }
-                    if let failure = page.failure { message(for: failure) }
-                    if showsHistory {
-                        BrowserHistoryView(history: .shared) { url in
-                            page.address = url.absoluteString
-                            page.go()
-                            showsHistory = false
-                        }
+                    .opacity(page.url == nil ? 0 : 1)
+                    .accessibilityIdentifier("web-page")
+                if page.url == nil, page.failure == nil { start }
+                if let failure = page.failure { message(for: failure) }
+                if showsHistory {
+                    BrowserHistoryView(history: .shared) { url in
+                        page.address = url.absoluteString
+                        page.go()
+                        showsHistory = false
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if tabs.pages.contains(where: { !$0.downloads.isEmpty }) {
-                    Divider()
-                    WebDownloadTray(pages: tabs.pages, open: presenter.map { presenter in
-                        { id in
-                            presenter.pendingOpen = id
-                            dismiss()
-                        }
-                    })
-                }
             }
-            .background(Theme.libraryBackground)
-            .navigationTitle(page.title ?? WebBrowserScene.title)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if tabs.pages.contains(where: { !$0.downloads.isEmpty }) {
+                Divider()
+                WebDownloadTray(pages: tabs.pages, open: open)
+            }
+        }
+        // Clear of the phone's bottom bar, which the column runs under.
+        .padding(.bottom, max(0, bottomEdge - bottomBarTop))
+        .background(Theme.libraryBackground)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottomEdge = $0 }
+    }
+
+    private func presentations(_ content: some View) -> some View {
+        content
+            .navigationTitle(page.title ?? L10n.transferWebBrowser)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            // A tab of the phone's bottom bar, not a page pushed over Home:
+            // the bar is the way to another place.
+            .navigationBarBackButtonHidden(true)
             #endif
             .toolbar { toolbar }
             .alert(L10n.webPageSaveFailed, isPresented: $saveFailed) {
@@ -118,6 +125,10 @@ struct WebBrowserView: View {
             // A file asked about by any tab, the one on show or not.
             .modifier(DownloadQuestionAlert(page: tabs.pages.first { $0.question != nil } ?? page))
             .modifier(BrowserLibraryPresentations(library: library))
+    }
+
+    private func events(_ content: some View) -> some View {
+        content
             .onChange(of: addressFocused) { _, focused in page.isEditingAddress = focused }
             .onChange(of: page.url) { _, _ in saved = nil }
             .onChange(of: tabs.selectedID) { _, _ in
@@ -127,27 +138,30 @@ struct WebBrowserView: View {
                 // tab a link opened is already loading.
                 addressFocused = page.url == nil && !page.openedByPage
             }
-            .task {
+            .task(id: downloadFolder) {
                 await session.bootstrap()
-                if library == nil {
-                    let model = LibraryModel(session: session)
-                    if let downloadFolder { model.sidebarSelection = .folder(downloadFolder) }
-                    // The folders' names, for "Saved in “Clippings”".
-                    await model.reloadSidebar()
-                    library = model
+                let model: LibraryModel
+                if let kept = tabs.library {
+                    model = kept
+                } else {
+                    model = LibraryModel(session: session)
                     tabs.library = model
                     tabs.history = .shared
                 }
+                // Into the folder Import → Web Page… was chosen in, or the top level.
+                if model.currentFolderID != downloadFolder {
+                    if let downloadFolder { model.sidebarSelection = .folder(downloadFolder) } else { model.sidebarSelection = .all }
+                }
+                // The folders' names, for "Saved in “Clippings”".
+                await model.reloadSidebar()
+                library = model
+                #if os(macOS)
+                // Ready to type an address. Not on iPhone and iPad, where it
+                // would raise the keyboard each time the place is shown; New
+                // Tab still does.
                 addressFocused = page.url == nil
+                #endif
             }
-        }
-        // Every tab closes; downloads still arriving stop, files being added
-        // carry on.
-        .onDisappear { tabs.closeAll() }
-        #if os(macOS)
-        .frame(minWidth: WebPageModel.columnWidth + 80, idealWidth: WebPageModel.columnWidth + 140,
-               minHeight: 560, idealHeight: 760)
-        #endif
     }
 
     /// Where the last page went.
@@ -167,7 +181,33 @@ struct WebBrowserView: View {
         .accessibilityIdentifier("web-saved")
     }
 
+    /// The address, with Back and Forward before it on iPhone and iPad: the
+    /// phone's bottom bar is the app's, and the keyboard would cover a bar of
+    /// the browser's own there.
     private var addressBar: some View {
+        HStack(spacing: Theme.Space.xxs) {
+            #if os(iOS)
+            backButton.modifier(BarButtonLook(enabled: page.canGoBack))
+            forwardButton.modifier(BarButtonLook(enabled: page.canGoForward))
+            #endif
+            addressField
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.xs)
+        .overlay(alignment: .bottomLeading) {
+            if page.refusedAddress {
+                Text(L10n.webPageNotAnAddress)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Theme.danger)
+                    .padding(.horizontal, Theme.Space.lg)
+                    .offset(y: 18)
+                    .accessibilityIdentifier("web-refused")
+            }
+        }
+        .padding(.bottom, page.refusedAddress ? 18 : 0)
+    }
+
+    private var addressField: some View {
         HStack(spacing: Theme.Space.xs) {
             Image(systemName: page.url?.scheme == "https" ? "lock.fill" : "globe")
                 .foregroundStyle(Theme.secondaryText)
@@ -207,19 +247,6 @@ struct WebBrowserView: View {
         .padding(.horizontal, Theme.Space.sm)
         .frame(minHeight: 44)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
-        .padding(.horizontal, Theme.Space.md)
-        .padding(.vertical, Theme.Space.xs)
-        .overlay(alignment: .bottomLeading) {
-            if page.refusedAddress {
-                Text(L10n.webPageNotAnAddress)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Theme.danger)
-                    .padding(.horizontal, Theme.Space.lg)
-                    .offset(y: 18)
-                    .accessibilityIdentifier("web-refused")
-            }
-        }
-        .padding(.bottom, page.refusedAddress ? 18 : 0)
     }
 
     /// Before any page: what to type, and that nothing is kept.
@@ -255,12 +282,6 @@ struct WebBrowserView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        #if os(iOS)
-        ToolbarItem(placement: .cancellationAction) {
-            Button(L10n.done) { dismiss() }
-                .accessibilityIdentifier("web-done")
-        }
-        #endif
         ToolbarItem(placement: .confirmationAction) {
             Button {
                 Task { await save() }
@@ -270,13 +291,7 @@ struct WebBrowserView: View {
             .disabled(!page.hasPage || page.isLoading || isSaving || page.failure != nil || library?.environment == nil)
             .accessibilityIdentifier("web-save")
         }
-        #if os(iOS)
-        ToolbarItemGroup(placement: .bottomBar) {
-            backButton
-            Spacer()
-            forwardButton
-        }
-        #else
+        #if os(macOS)
         ToolbarItemGroup(placement: .navigation) {
             backButton
             forwardButton
@@ -307,7 +322,7 @@ struct WebBrowserView: View {
     }
 
     private var backButton: some View {
-        Button { page.goBack() } label: { Image(systemName: "chevron.backward") }
+        Button { page.goBack() } label: { barIcon("chevron.backward") }
             .disabled(!page.canGoBack)
             .accessibilityLabel(L10n.webPageBack)
             .help(L10n.webPageBack)
@@ -315,15 +330,26 @@ struct WebBrowserView: View {
     }
 
     private var forwardButton: some View {
-        Button { page.goForward() } label: { Image(systemName: "chevron.forward") }
+        Button { page.goForward() } label: { barIcon("chevron.forward") }
             .disabled(!page.canGoForward)
             .accessibilityLabel(L10n.webPageForward)
             .help(L10n.webPageForward)
             .accessibilityIdentifier("web-forward")
     }
 
+    /// Back's and Forward's symbol: a 44-point target beside the address on
+    /// iPhone and iPad; the toolbar's own size on the Mac.
+    private func barIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            #if os(iOS)
+            .font(.app(.body).weight(.semibold))
+            .frame(width: 36, height: 44)
+            .contentShape(Rectangle())
+            #endif
+    }
+
     /// Prints the page while it is on screen, then asks where to keep it,
-    /// in this window, and says where it went. The browser stays open.
+    /// and says where it went. The browser stays.
     private func save() async {
         guard let library else { return }
         isSaving = true
@@ -336,8 +362,22 @@ struct WebBrowserView: View {
     }
 }
 
-/// The browser's own library model asks where to keep a page, and says what
-/// went wrong, in the browser's window.
+#if os(iOS)
+/// Back and Forward beside the address: the accent, faded while there is
+/// nowhere to go.
+private struct BarButtonLook: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.plain)
+            .foregroundStyle(enabled ? Theme.accent : Theme.secondaryText.opacity(0.5))
+    }
+}
+#endif
+
+/// The browser's own library model asks where to keep a page, asks for a
+/// downloaded PDF's password, and says what went wrong, in the browser.
 private struct BrowserLibraryPresentations: ViewModifier {
     let library: LibraryModel?
 
@@ -357,6 +397,10 @@ private struct BrowserLibraryPresentations: ViewModifier {
                 .sheet(item: $library.importLocationRequest, onDismiss: { library.finishImportLocation() }) { _ in
                     ImportLocationSheet(model: library)
                 }
+                // A locked PDF the page offered: asked here, where it was
+                // downloaded (it was asked nowhere once the browser had a
+                // model of its own).
+                .modifier(PasswordPrompt(model: library))
                 .alert(library.presentedError?.title ?? "",
                        isPresented: Binding(get: { library.presentedError != nil }, set: { if !$0 { library.presentedError = nil } }),
                        presenting: library.presentedError) { _ in

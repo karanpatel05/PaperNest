@@ -3,8 +3,10 @@ import SwiftUI
 /// Wi-Fi Transfer and the web browser, as the app offers them outside
 /// Import's menu (owner, 2026-11-29: "Wifi transfer and web browser should
 /// be on Home screen", then "it should be on left sidebar"). On iPad and the
-/// Mac they are two rows of the left sidebar. A phone has no sidebar: its
-/// sidebar column is Home itself, so there they are Home's last section.
+/// Mac, Wi-Fi Transfer is a row of the left sidebar and the browser a place
+/// of its own there (owner, 2026-12-01: "Web browser should have separate
+/// section"). A phone has no sidebar: its sidebar column is Home itself, so
+/// there both are Home's last section, and the browser is also a tab.
 struct TransferAndWebEntry: Identifiable {
     /// "wifi" or "web": the end of the row's and the card's identifiers.
     let id: String
@@ -15,8 +17,8 @@ struct TransferAndWebEntry: Identifiable {
     let glyph: TwoToneGlyph
     let action: () -> Void
 
-    /// Wi-Fi Transfer, then the web browser. Both open what Import's menu
-    /// opens in the library: the transfer's sheet and the web page's.
+    /// Wi-Fi Transfer, then the web browser. Both do what Import's menu does
+    /// in the library: the transfer's sheet; the Browser place.
     @MainActor static func entries(for model: LibraryModel) -> [TransferAndWebEntry] {
         [
             TransferAndWebEntry(id: "wifi", title: L10n.wifiTitle, detail: L10n.transferWebWifiDetail, glyph: .wifi) {

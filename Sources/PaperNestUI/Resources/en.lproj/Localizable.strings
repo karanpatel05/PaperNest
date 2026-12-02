@@ -1749,13 +1749,13 @@
 
 /* Web downloads */
 "webDownload.ask" = "Download “%@”?";
-"webDownload.askMessage" = "It’s added to the library, in the folder on show. Cancel keeps nothing.";
+"webDownload.askMessage" = "It’s added to the library. Cancel keeps nothing.";
 "webDownload.confirm" = "Download";
 "webDownload.progress" = "%1$@ of %2$@";
 "webDownload.adding" = "Adding to the library…";
 "webDownload.savedIn" = "Saved in “%@”";
 "webDownload.savedLibrary" = "Saved in the library";
-"webDownload.password" = "Needs its password: close this page to enter it.";
+"webDownload.password" = "Locked: asked for its password";
 "webDownload.failed" = "Couldn’t be downloaded";
 "webDownload.notAdded" = "Couldn’t be added to the library";
 "webDownload.cancelled" = "Cancelled";
@@ -1983,6 +1983,7 @@
 "webTab.new" = "New Tab";
 "webTab.untitled" = "New Tab";
 "webTab.close" = "Close %@";
+"webSection.tab" = "Browser";
 
 /* Web browser history */
 "webHistory.title" = "History";

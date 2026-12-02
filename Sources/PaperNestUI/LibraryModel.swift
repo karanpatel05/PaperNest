@@ -89,9 +89,8 @@ public final class LibraryModel {
     var isShowingFileImporter = false
     /// The photo library's picker, for pictures and videos (Import → Photos…).
     var isShowingPhotoImport = false
-    /// The web browser, asked for (Import → Web Page…, the sidebar, Home):
-    /// a window of its own on the Mac and on an iPad that has windows, full
-    /// screen on a phone (`PhotoImportPresentation`).
+    /// The web browser, asked for (Import → Web Page…, Home's card): the
+    /// library window shows its Browser place and sets this back (`RootView`).
     var isShowingWebPage = false
     /// Import → Wi-Fi Transfer… (iOS).
     var isShowingTransfer = false
@@ -322,7 +321,7 @@ public final class LibraryModel {
         #endif
     }
 
-    /// Called once the browser shown full screen has closed: opens the
+    /// Called once the browser has made way for the library: opens the
     /// download chosen in it, if one was.
     func finishWebPage() async {
         if let id = pendingOpen {

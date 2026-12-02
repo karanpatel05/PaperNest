@@ -4,8 +4,9 @@ import XCTest
 import PaperNestCore
 import PaperNestStore
 
-/// Import → Web Page…, end to end against pages served from this machine
-/// (`LocalWebServer`), so nothing depends on the internet: a page opened,
+/// The web browser, end to end against pages served from this machine
+/// (`LocalWebServer`), so nothing depends on the internet: a place of its
+/// own (the phone's Browser tab, the iPad's sidebar row), a page opened,
 /// a link followed and gone back from, a link asking for a new window, a
 /// page saved as a PDF document with its words and its late-loading
 /// picture, what cannot be opened, and files the page offers: asked about,
@@ -43,6 +44,14 @@ import PaperNestStore
         }
     }
 
+    /// The same PDF, locked with the password "harbour".
+    private static var lockedPDF: Data {
+        PDFDocument(data: notesPDF)?.dataRepresentation(options: [
+            PDFDocumentWriteOption.userPasswordOption: "harbour",
+            PDFDocumentWriteOption.ownerPasswordOption: "harbour-owner",
+        ]) ?? Data()
+    }
+
     private static var pages: [String: LocalWebServer.Page] {
         let paragraphs = (1...40).map { "<p>\($0). \(words) The harbour stayed calm, and the nets came in full.</p>" }
         return [
@@ -51,7 +60,8 @@ import PaperNestStore
                 <p><a href="/second">Second page</a> · <a href="/third" target="_blank">Open the third page</a>
                 · <a href="mailto:office@example.com">Write to us</a> · <a href="/report.zip">Download the report</a></p>
                 <p><a href="/notes.pdf" download>Download the notes</a> · <a href="/minutes.txt">Get the minutes</a>
-                · <a href="/big.bin">Fetch the archive</a> · <button onclick="exportList()">Export the list</button></p>
+                · <a href="/big.bin">Fetch the archive</a> · <button onclick="exportList()">Export the list</button>
+                · <a href="/locked.pdf" download>Download the locked minutes</a></p>
                 <script>
                 function exportList() {
                     const blob = new Blob(["name,count\\nnets,12\\n"], { type: "text/csv" });
@@ -71,12 +81,15 @@ import PaperNestStore
             "/photo.png": LocalWebServer.Page(type: "image/png", body: redPicture),
             "/report.zip": LocalWebServer.Page(type: "application/zip", body: Data(repeating: 7, count: 2048)),
             "/notes.pdf": LocalWebServer.Page(type: "application/pdf", body: notesPDF),
+            "/locked.pdf": LocalWebServer.Page(type: "application/pdf", body: lockedPDF,
+                                               headers: ["Content-Disposition": "attachment; filename=\"locked.pdf\""]),
             "/minutes.txt": LocalWebServer.Page(type: "text/plain; charset=utf-8",
                                                 body: Data("Minutes: the nets came in full.\n".utf8),
                                                 headers: ["Content-Disposition": "attachment; filename=\"minutes.txt\""]),
-            // A megabyte over about six seconds: long enough to cancel.
+            // A megabyte over about twelve seconds: long enough to cancel,
+            // even on a busy Mac (six seconds were not, 2026-12-01).
             "/big.bin": LocalWebServer.Page(type: "application/octet-stream", body: Data(repeating: 1, count: 1_000_000),
-                                            pieces: 24, pause: 0.25),
+                                            pieces: 48, pause: 0.25),
         ]
     }
 
@@ -205,11 +218,12 @@ import PaperNestStore
         XCTAssertTrue(app.textFields["web-address"].exists, "the browser closed on saving", file: file, line: line)
     }
 
-    /// Closes the browser (full screen on iPhone and iPad) with Done, back to
-    /// the library.
-    private func close(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        app.buttons["web-done"].tap()
-        XCTAssertTrue(app.buttons["library-import"].waitForExistence(timeout: 10), "Done did not leave the browser",
+    /// Leaves the browser for Home: the bottom bar's Home on a phone, the
+    /// sidebar's on an iPad. The browser is a place, with nothing to close.
+    private func leave(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let homeTab = app.buttons["home-tab"]
+        if homeTab.exists, homeTab.isHittable { homeTab.tap() } else { any("sidebar-home", in: app).tap() }
+        XCTAssertTrue(app.textFields["web-address"].waitForNonExistence(timeout: 10), "the browser is still shown",
                       file: file, line: line)
     }
 
@@ -346,7 +360,7 @@ import PaperNestStore
         app.buttons["web-tab-close-1"].tap()
         waitForPage("Harbour Report", in: app)
         XCTAssertFalse(app.buttons["web-tab-1"].exists, "the closed tab is still there")
-        close(app)
+        leave(app)
     }
 
     /// History, in place of the page: pages opened are listed newest first;
@@ -378,11 +392,11 @@ import PaperNestStore
         app = launch(library)
         defer { app.terminate() }
         openWebPage(in: app)
-        // On the start page, with the keyboard up for the address: the
-        // button must not be under it (it once was, in the bottom bar).
+        // On the start page; with the keyboard up, the button must not be
+        // under it (it once was, in the browser's own bottom bar).
         app.buttons["web-history-button"].tap()
         XCTAssertTrue(any("web-history", in: app).waitForExistence(timeout: 5),
-                      "History did not open from the start page, with the keyboard up")
+                      "History did not open from the start page")
         XCTAssertTrue(app.buttons["web-history-0"].waitForExistence(timeout: 5), "History did not survive a relaunch")
         XCTAssertTrue(app.buttons["web-history-0"].label.contains("Harbour Report"),
                       "the page opened again is not the newest: \(app.buttons["web-history-0"].label)")
@@ -397,7 +411,7 @@ import PaperNestStore
         confirm.tap()
         XCTAssertTrue(any("web-history-empty", in: app).waitForExistence(timeout: 5), "History was not emptied")
         snap(app, "history-cleared")
-        close(app)
+        leave(app)
     }
 
     func testWhatCannotBeOpenedIsSaid() async throws {
@@ -430,7 +444,7 @@ import PaperNestStore
         type("\(base)/article", in: app)
         waitForPage("Harbour Report", in: app)
         XCTAssertFalse(any("web-failure", in: app).exists, "a failure stayed over a page that opened")
-        close(app)
+        leave(app)
     }
 
     /// Saving one page and then another in the same browser, which stays
@@ -457,7 +471,87 @@ import PaperNestStore
         XCTAssertNotNil(second, "the second page was not kept: an import was left waiting")
         XCTAssertTrue(any("web-saved", in: app).label.contains("Second Page"), "the saved line still names the first")
         snap(app, "two-saved")
-        close(app)
+        leave(app)
+    }
+
+    /// The browser is a place of its own, like Notes (owner, 2026-12-01:
+    /// "Web browser should have separate section"): its tab on a phone, its
+    /// sidebar row on an iPad, with the library's navigation still there and
+    /// no Done. Another place and back finds its tabs and pages as they were,
+    /// and Import → Web Page… comes to the same browser.
+    func testTheBrowserIsAPlaceOfItsOwn() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        let app = launch(library)
+        defer { app.terminate() }
+        let entry = isPad ? any("sidebar-web", in: app) : app.buttons["browser-tab"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 20), "the browser has no place of its own")
+        entry.tap()
+        XCTAssertTrue(app.textFields["web-address"].waitForExistence(timeout: 10), "the browser did not show")
+        XCTAssertFalse(app.buttons["web-done"].exists, "the browser still has a Done, as a pop-up")
+        snap(app, "place-start")
+        if isPad {
+            XCTAssertTrue(any("sidebar-home", in: app).isHittable, "the sidebar went away")
+        } else {
+            XCTAssertTrue(app.buttons["home-tab"].isHittable, "the bottom bar went away")
+            XCTAssertTrue(app.buttons["browser-tab"].isSelected, "the Browser tab is not the selected one")
+            XCTAssertFalse(app.buttons["home-tab"].isSelected)
+        }
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+        app.buttons["web-new-tab"].tap()
+        // New Tab: the keyboard up for the address, with the bottom bar.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        snap(app, "place-new-tab")
+        type("\(base)/second", in: app)
+        waitForPage("Second Page", in: app)
+        snap(app, "place")
+
+        leave(app)
+        entry.tap()
+        waitForPage("Second Page", in: app)
+        XCTAssertTrue(app.buttons["web-tab-0"].exists && app.buttons["web-tab-1"].exists, "the tabs were not kept")
+        app.buttons["web-tab-0"].tap()
+        waitForPage("Harbour Report", in: app)
+
+        leave(app)
+        openWebPage(in: app)
+        XCTAssertTrue(app.buttons["web-tab-1"].waitForExistence(timeout: 5), "Import opened another browser")
+        waitForPage("Harbour Report", in: app)
+        leave(app)
+    }
+
+    /// A locked PDF the page offers: its password is asked for in the
+    /// browser, where it was downloaded, and once given the PDF is kept.
+    func testALockedPDFIsAskedForItsPasswordInTheBrowser() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        let app = launch(library)
+        defer { app.terminate() }
+        openWebPage(in: app)
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+        app.links["Download the locked minutes"].tap()
+        // Asked about, then, as soon as it has arrived, its password: the
+        // second question takes the first one's place.
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 15), "locked.pdf was not asked about")
+        XCTAssertTrue(question.label.contains("locked.pdf"), question.label)
+        question.buttons["Download"].firstMatch.tap()
+        let field = app.alerts.secureTextFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "the locked PDF's password was not asked for")
+        XCTAssertTrue(app.textFields["web-address"].exists, "the password was not asked in the browser")
+        snap(app, "password")
+        field.tap()
+        field.typeText("harbour")
+        app.alerts.buttons["Open"].firstMatch.tap()
+        let kept = try await item(named: "locked", in: library)
+        XCTAssertNotNil(kept, "the locked PDF was not kept once its password was given")
+        XCTAssertEqual(kept?.item.kind, .document)
+        await waitForStatus(0, "Locked: asked for its password", in: app)
+        leave(app)
     }
 
     // MARK: Downloads
@@ -539,8 +633,9 @@ import PaperNestStore
                       || any("file-preview-error", in: app).exists, "Open did not open the file")
     }
 
-    /// A download stopped, or the sheet closed while one arrives: nothing
-    /// is kept, and the next import still works.
+    /// A download stopped keeps nothing. Leaving the browser for another
+    /// place while one arrives does not stop it: it is kept, and the browser
+    /// is as it was on coming back. The next import still works.
     func testAStoppedDownloadKeepsNothing() async throws {
         continueAfterFailure = false
         let (_, base) = try await serve()
@@ -564,13 +659,16 @@ import PaperNestStore
         answer("big.bin", with: "Download", in: app)
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", " of "),
                                                          object: app.staticTexts["web-download-status-1"])], timeout: 10)
-        close(app)
-        // Past the end of both transfers.
-        try await Task.sleep(for: .seconds(8))
+        leave(app)
+        let arrived = try await item(named: "big", in: library)
+        XCTAssertNotNil(arrived, "leaving the browser stopped the download")
         let kept = try await items(in: library)
-        XCTAssertTrue(kept.isEmpty, "a stopped download was kept: \(kept.map(\.item.name))")
+        XCTAssertEqual(kept.map(\.item.name), ["big"], "the stopped download was kept too, or this one twice")
 
         openWebPage(in: app)
+        waitForPage("Harbour Report", in: app)
+        await waitForStatus(0, "Cancelled", in: app)
+        await waitForStatus(1, "Saved in the library", in: app)
         type("\(base)/second", in: app)
         waitForPage("Second Page", in: app)
         await save(in: app)

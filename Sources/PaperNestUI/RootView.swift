@@ -30,6 +30,20 @@ public struct RootView: View {
     /// The phone's Files tab: the same root column as Home, showing the
     /// library's scopes and folders instead of the dashboard.
     @State private var compactFiles = false
+    /// The web browser, a place of its own (owner, 2026-12-01: "Web browser
+    /// should have separate section"): the phone's Browser tab, the wide
+    /// sidebar's Web Browser row. Shown in the detail column.
+    @State private var browserVisible = false
+    /// This window's browser tabs, kept while another place is shown. Made
+    /// the first time the browser is shown: a tab holds a web view, and a
+    /// `@State` initial value is built each time the view is.
+    @State private var browserTabs: BrowserTabs?
+    /// Where the browser's downloads go: the folder on show when Import →
+    /// Web Page… was chosen in one; the top level otherwise.
+    @State private var browserDownloadFolder: FolderID?
+    /// Where the phone's bottom bar begins, in the window: the browser keeps
+    /// its downloads above it (the detail column is not inset for the bar).
+    @State private var compactBarTop: CGFloat = .infinity
     /// The bottom strip the system keeps clear (the home indicator's), read
     /// outside the phone's bottom bar. See the list's bottom margin.
     @State private var systemBottomInset: CGFloat = 0
@@ -49,6 +63,7 @@ public struct RootView: View {
         case home
         case notes
         case folders
+        case browser
         case library(LibraryStore.Scope)
     }
 
@@ -207,7 +222,7 @@ public struct RootView: View {
                 }
             }
             .onChange(of: model.sidebarSelection) { _, selected in
-                if selected != nil { dashboardVisible = false; foldersVisible = false }
+                if selected != nil { dashboardVisible = false; foldersVisible = false; browserVisible = false }
             }
             .task(id: model.session.changeToken) { await model.reloadSidebar() }
             .navigationDestination(item: $model.homeDocument) { id in
@@ -241,7 +256,11 @@ public struct RootView: View {
         } detail: {
             NavigationStack(path: $model.path) {
                 Group {
-                    if dashboardVisible && !showsHome {
+                    if browserVisible, let browserTabs {
+                        WebBrowserView(session: model.session, tabs: browserTabs,
+                                       downloadFolder: browserDownloadFolder, open: openDownload,
+                                       bottomBarTop: showsHome ? compactBarTop : .infinity)
+                    } else if dashboardVisible && !showsHome {
                         ScrollView {
                             dashboard(compact: false).padding(24)
                                 .frame(maxWidth: 1400).frame(maxWidth: .infinity)
@@ -261,9 +280,10 @@ public struct RootView: View {
                 }
                     // iPad and Mac: under Home, Folders and the lists, where a
                     // document opened on top covers it. Not while selecting,
-                    // so the selection bar keeps the bottom edge.
+                    // so the selection bar keeps the bottom edge, and not
+                    // under the browser, which had none as a full screen.
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if !showsHome && !model.isSelectingItems { LibraryAdSlot() }
+                        if !showsHome && !model.isSelectingItems && !browserVisible { LibraryAdSlot() }
                     }
                     .navigationDestination(for: ItemID.self) { id in
                         DocumentWorkspace(initialID: id, session: model.session, tabs: documentTabs,
@@ -277,15 +297,18 @@ public struct RootView: View {
             // The phone's ad slot sits above the bar, under the same rule.
             if showsHome && model.homeDocument == nil && model.path.isEmpty && !model.isSelectingItems {
                 VStack(spacing: 0) {
-                    LibraryAdSlot()
+                    // Not over the Browser tab, which had none as a full screen.
+                    if !browserVisible { LibraryAdSlot() }
                     compactNavigation
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { compactBarTop = $0 }
             }
         }
         // Outside the bar's inset, so this is the system's own (the home
         // indicator's strip), for the list's foot above.
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { systemBottomInset = $0 }
         .modifier(LibraryPresentations(model: model, showHome: showHomeAfterScan))
+        .modifier(BrowserRouting(model: model, tabs: browserTabs, show: showBrowserFromImport))
         .focusedSceneValue(\.libraryModel, model)
         .receivesFiles(model)
         #if DEBUG
@@ -333,10 +356,17 @@ public struct RootView: View {
             .textCase(nil)
             .padding(.bottom, 8)
         }
-        // Wi-Fi Transfer and the web browser (owner, 2026-11-29): things to
-        // do, not places, so each opens its sheet and the selection stays.
+        // The web browser, a place of its own (owner, 2026-12-01: "Web
+        // browser should have separate section"), shown in the main area.
         Section {
-            ForEach(TransferAndWebEntry.entries(for: model)) { entry in
+            sidebarDestination(L10n.transferWebBrowser, glyph: .browser, destination: .browser)
+                .tag(SidebarDestination.browser)
+                .accessibilityIdentifier("sidebar-web")
+        }
+        // Wi-Fi Transfer (owner, 2026-11-29): a thing to do, not a place, so
+        // it opens its sheet and the selection stays.
+        Section {
+            ForEach(TransferAndWebEntry.entries(for: model).filter { $0.id == "wifi" }) { entry in
                 SidebarActionRow(entry: entry, glyphSize: sidebarGlyphSize, wordsOnly: usesLargeSidebar)
             }
         }
@@ -404,6 +434,7 @@ public struct RootView: View {
         model.contentKind = .all
         dashboardVisible = false
         foldersVisible = false
+        browserVisible = false
         model.sidebarSelection = .folder(folder.id)
     }
 
@@ -425,12 +456,14 @@ public struct RootView: View {
     // MARK: - The phone's bottom bar
 
     private func showCompactHome() {
+        browserVisible = false
         compactFiles = false
         model.sidebarSelection = nil
         dashboardVisible = true
     }
 
     private func showCompactNotes() {
+        browserVisible = false
         model.path = []
         model.contentKind = .notes
         dashboardVisible = false
@@ -438,20 +471,52 @@ public struct RootView: View {
     }
 
     private func showCompactFiles() {
+        browserVisible = false
         model.path = []
         compactFiles = true
         model.sidebarSelection = nil
         dashboardVisible = true
     }
 
-    private var compactHomeSelected: Bool { model.sidebarSelection == nil && !compactFiles }
-    private var compactNotesSelected: Bool { model.sidebarSelection != nil && model.contentKind == .notes }
-    private var compactFilesSelected: Bool {
-        model.sidebarSelection == nil ? compactFiles : model.contentKind != .notes
+    /// The phone's Browser tab; the wide sidebar's Web Browser row.
+    private func showBrowser() {
+        if browserTabs == nil { browserTabs = BrowserTabs() }
+        model.path = []
+        dashboardVisible = false
+        foldersVisible = false
+        browserVisible = true
     }
 
-    /// Home, Notes, Scan, Files. Scan opens the scanner rather than a place,
-    /// so it is never the selected tab.
+    /// Import → Web Page… and Home's card: the browser, downloading into the
+    /// folder on show, if one is.
+    private func showBrowserFromImport() {
+        browserDownloadFolder = model.currentFolderID
+        showBrowser()
+    }
+
+    /// The browser's Open on a saved download: the file, shown from Home.
+    private func openDownload(_ id: ItemID) {
+        browserVisible = false
+        if showsHome { showCompactHome() } else { dashboardVisible = true }
+        model.pendingOpen = id
+        Task {
+            // Once the browser has made way (a phone goes back to Home).
+            try? await Task.sleep(for: .milliseconds(350))
+            await model.finishWebPage()
+        }
+    }
+
+    private var compactHomeSelected: Bool { !browserVisible && model.sidebarSelection == nil && !compactFiles }
+    private var compactNotesSelected: Bool {
+        !browserVisible && model.sidebarSelection != nil && model.contentKind == .notes
+    }
+    private var compactFilesSelected: Bool {
+        guard !browserVisible else { return false }
+        return model.sidebarSelection == nil ? compactFiles : model.contentKind != .notes
+    }
+
+    /// Home, Notes, Scan, Files, Browser. Scan opens the scanner rather than
+    /// a place, so it is never the selected tab.
     private var compactNavigation: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
@@ -464,6 +529,11 @@ public struct RootView: View {
                     #endif
                     Button(L10n.homeFiles, action: showCompactFiles)
                         .accessibilityIdentifier("home-files")
+                    Button(L10n.webSectionTab) {
+                        browserDownloadFolder = nil
+                        showBrowser()
+                    }
+                    .accessibilityIdentifier("browser-tab")
                 } label: {
                     Label(L10n.sidebarLibrary, systemImage: "line.3.horizontal")
                         .font(.app(.body)).frame(maxWidth: .infinity, minHeight: 44)
@@ -505,11 +575,20 @@ public struct RootView: View {
             }
             .accessibilityIdentifier("home-files")
             .accessibilityAddTraits(compactFilesSelected ? .isSelected : [])
+            Button {
+                browserDownloadFolder = nil
+                showBrowser()
+            } label: {
+                tabLabel(L10n.webSectionTab, glyph: .browser, selected: browserVisible)
+            }
+            .accessibilityIdentifier("browser-tab")
+            .accessibilityAddTraits(browserVisible ? .isSelected : [])
         }
     }
 
     private var sidebarBinding: Binding<SidebarDestination?> {
         Binding(get: {
+            if browserVisible { return .browser }
             if !showsHome {
                 if dashboardVisible { return .home }
                 if foldersVisible { return .folders }
@@ -524,7 +603,11 @@ public struct RootView: View {
             Task {
             guard await editingGuard.finish?() ?? true else { return }
             switch selected {
+            case .browser:
+                browserDownloadFolder = nil
+                showBrowser()
             case .home:
+                browserVisible = false
                 // Reset the library scope as before, so returning to the same
                 // scope after Home reloads the correct content.
                 model.sidebarSelection = .all
@@ -533,6 +616,7 @@ public struct RootView: View {
                 foldersVisible = false
                 dashboardVisible = true
             case .folders:
+                browserVisible = false
                 // The same reset as Home, so opening the folder that was
                 // showing before reloads it.
                 model.sidebarSelection = .all
@@ -541,12 +625,14 @@ public struct RootView: View {
                 dashboardVisible = false
                 foldersVisible = true
             case .notes:
+                browserVisible = false
                 model.path = []
                 model.contentKind = .notes
                 dashboardVisible = false
                 foldersVisible = false
                 model.sidebarSelection = .all
             case .library(let scope):
+                browserVisible = false
                 model.path = []
                 dashboardVisible = false
                 foldersVisible = false
@@ -554,6 +640,7 @@ public struct RootView: View {
                 model.sidebarSelection = scope
             case nil:
                 // Compact navigation clears selection when returning Home.
+                browserVisible = false
                 model.sidebarSelection = nil
             }
             }
@@ -577,6 +664,7 @@ public struct RootView: View {
             homeFilePreview = FilePreviewRequest(summary: summary)
         }, showLibrary: {
             dashboardVisible = false
+            browserVisible = false
             model.sidebarSelection = .all
         }, showFolders: {
             sidebarBinding.wrappedValue = .folders
@@ -714,5 +802,27 @@ extension FocusedValues {
     var documentCommands: DocumentCommandContext? {
         get { self[DocumentCommandsKey.self] }
         set { self[DocumentCommandsKey.self] = newValue }
+    }
+}
+
+/// Import → Web Page… and Home's card ask for the browser
+/// (`LibraryModel.isShowingWebPage`): the window shows its Browser place. A
+/// modifier of its own, so RootView's chains stay short. On the Mac, the
+/// window's tabs close with it: downloads still arriving stop.
+private struct BrowserRouting: ViewModifier {
+    let model: LibraryModel
+    let tabs: BrowserTabs?
+    let show: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.isShowingWebPage, initial: true) { _, asked in
+                guard asked else { return }
+                model.isShowingWebPage = false
+                show()
+            }
+            #if os(macOS)
+            .onDisappear { tabs?.closeAll() }
+            #endif
     }
 }

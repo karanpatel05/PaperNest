@@ -1749,13 +1749,13 @@
 
 /* Web downloads */
 "webDownload.ask" = "Télécharger « %@ » ?";
-"webDownload.askMessage" = "Le fichier est ajouté à la bibliothèque, dans le dossier affiché. Annuler ne conserve rien.";
+"webDownload.askMessage" = "Le fichier est ajouté à la bibliothèque. Annuler ne conserve rien.";
 "webDownload.confirm" = "Télécharger";
 "webDownload.progress" = "%1$@ sur %2$@";
 "webDownload.adding" = "Ajout à la bibliothèque…";
 "webDownload.savedIn" = "Enregistré dans « %@ »";
 "webDownload.savedLibrary" = "Enregistré dans la bibliothèque";
-"webDownload.password" = "Mot de passe requis : fermez cette page pour le saisir.";
+"webDownload.password" = "Verrouillé : mot de passe demandé";
 "webDownload.failed" = "Impossible de télécharger";
 "webDownload.notAdded" = "Impossible d’ajouter à la bibliothèque";
 "webDownload.cancelled" = "Annulé";
@@ -1983,6 +1983,7 @@
 "webTab.new" = "Nouvel onglet";
 "webTab.untitled" = "Nouvel onglet";
 "webTab.close" = "Fermer %@";
+"webSection.tab" = "Navigateur";
 
 /* Web browser history */
 "webHistory.title" = "Historique";

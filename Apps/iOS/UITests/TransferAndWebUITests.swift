@@ -70,7 +70,7 @@ import PaperNestStore
             // card pinned under the list covers the lower rows until they are
             // scrolled up, and a drag that starts on the card scrolls nothing.
             let rows = ["sidebar-home", "sidebar-notes", "sidebar-documents", "sidebar-folders", "sidebar-favorites",
-                        "sidebar-recently-deleted", "sidebar-wifi"]
+                        "sidebar-recently-deleted", "sidebar-web", "sidebar-wifi"]
             for _ in 0..<8 where !(element.exists && element.isHittable) {
                 guard let row = rows.map({ any($0, in: app) }).first(where: { $0.exists && $0.isHittable }) else { break }
                 let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -114,12 +114,14 @@ import PaperNestStore
         XCTAssertEqual(web.label, "Web Browser")
 
         if isPad {
-            // Two rows of the left sidebar, under its six places, and nothing on Home.
+            // Rows of the left sidebar under its six places, and nothing on
+            // Home: the web browser, a place in a section of its own, then
+            // Wi-Fi Transfer.
             let home = any("sidebar-home", in: app)
             let deleted = any("sidebar-recently-deleted", in: app)
             XCTAssertTrue(home.exists && deleted.exists, "the sidebar's places are missing")
-            XCTAssertGreaterThan(wifi.frame.minY, deleted.frame.maxY - 1, "Wi-Fi Transfer is not under the sidebar's places")
-            XCTAssertGreaterThan(web.frame.minY, wifi.frame.maxY - 1)
+            XCTAssertGreaterThan(web.frame.minY, deleted.frame.maxY - 1, "the web browser is not under the sidebar's places")
+            XCTAssertGreaterThan(wifi.frame.minY, web.frame.maxY - 1, "Wi-Fi Transfer is not under the web browser")
             let newNote = app.buttons["home-new-note"]
             XCTAssertTrue(newNote.exists)
             XCTAssertLessThan(wifi.frame.maxX, newNote.frame.minX, "Wi-Fi Transfer is not in the left sidebar")
@@ -148,21 +150,29 @@ import PaperNestStore
         XCTAssertTrue(LocalNetwork.isLocal(try XCTUnwrap(shown.host)))
         snap(app, "transfer")
         app.buttons["wifi-done"].tap()
+        if isPad {
+            // A thing to do, not a place: Home is still the place shown.
+            XCTAssertTrue(app.buttons["home-new-note"].waitForExistence(timeout: 10), "Wi-Fi Transfer left Home")
+            XCTAssertTrue(any("home-greeting", in: app).exists)
+        }
 
-        // The web browser is the real one, full screen; Done comes back here.
+        // The web browser is the real one, and a place (owner, 2026-12-01):
+        // shown in the main area beside the sidebar on an iPad, as the
+        // Browser tab on a phone. Home comes back from the sidebar or the bar.
         reveal(web, in: app)
         web.tap()
         XCTAssertTrue(app.textFields["web-address"].waitForExistence(timeout: 20), "the web browser did not open")
         XCTAssertTrue(any("web-privacy", in: app).exists)
-        snap(app, "web")
-        app.buttons["web-done"].tap()
-        XCTAssertTrue(web.waitForExistence(timeout: 10))
-
+        XCTAssertFalse(app.buttons["web-done"].exists, "the browser still pops up with Done")
         if isPad {
-            // Things to do, not places: Home is still the place shown and selected.
-            XCTAssertTrue(app.buttons["home-new-note"].exists, "opening an entry left Home")
-            XCTAssertTrue(any("home-greeting", in: app).exists)
+            XCTAssertTrue(any("sidebar-home", in: app).isHittable, "the browser covered the sidebar")
+        } else {
+            XCTAssertTrue(app.buttons["browser-tab"].isSelected, "Home's card did not go to the Browser tab")
         }
+        snap(app, "web")
+        if isPad { any("sidebar-home", in: app).tap() } else { app.buttons["home-tab"].tap() }
+        XCTAssertTrue(app.textFields["web-address"].waitForNonExistence(timeout: 10), "Home did not come back")
+        XCTAssertTrue(web.waitForExistence(timeout: 10))
 
         // Import File on Home: all four where the sidebar has the two (iPad);
         // Files or Photos on the phone, whose Home already shows them.
