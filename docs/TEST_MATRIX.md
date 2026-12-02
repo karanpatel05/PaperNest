@@ -1,3 +1,16 @@
+## 2026-12-02 — The Xcode build after the rebrand (Claude)
+
+Owner: "fix the xcode build for paperTack". Xcode had the old `PaperNest.xcodeproj` open (its DerivedData's `WorkspacePath`, last opened 12:59). That project still linked the package products `PaperNestCore`, `PaperNestStore` and `PaperNestUI`, which the rebrand (`c989c17`) renamed, so it could not build. `PaperTack.xcodeproj` is the project to open. The stale `PaperNest.xcodeproj` and `PaperNest 2.xcodeproj` had been removed from the checkout by 13:33, not by this session. `PaperTack.xcodeproj` was generated before `FlashcardsUITests.swift` landed (`58c805a`), so it was regenerated with `xcodegen generate` (git-ignored, nothing to commit). No source change.
+
+| Check (the shared tree at `3e1ca0a`, with the bookmarks work in progress uncommitted) | Result |
+|---|---|
+| `xcodebuild -project PaperTack.xcodeproj -scheme PaperTack-iOS -destination 'generic/platform=iOS Simulator' build`, before regenerating | **Build succeeded**, no warnings |
+| `xcodebuild -project PaperTack.xcodeproj -scheme PaperTack-macOS -destination 'platform=macOS' build`, before and after regenerating | **Build succeeded** both times, no compiler warnings (one App Intents "metadata extraction skipped" note from the build tool) |
+| `xcodebuild … -scheme PaperTack-iOS … build-for-testing` after regenerating (`FlashcardsUITests` now in the UI-test target) | **Test build succeeded**; 2 warnings, both in `FilePicturesUITests.swift` (lines 1 and 71, `QLThumbnailGenerator.Request` not `Sendable`), already reported in the handoff |
+| `xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' build` (the package, from the repo root) | **Build succeeded**, no warnings |
+
+**Not run:** the build inside Xcode's own window; a device build (the rebrand changed the bundle ID, so the first device run may need Xcode to register a new App ID and profile). UI tests were compiled, not run.
+
 ## 2026-12-02 — Flashcard sync (Claude)
 
 Owner: "Build flashcard sync next". Flashcards (`58c805a`) were kept on each device; now a deck made on the iPad reaches the Mac through the same iCloud sync as everything else.
