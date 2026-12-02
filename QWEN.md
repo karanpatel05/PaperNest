@@ -1,6 +1,6 @@
 # PaperTack — Qwen start here
 
-The owner assigned this queue for a small coding model. Work in `/Users/karanpatel/Desktop/PaperNest`; the old `DOCS PRO` path is gone.
+The owner assigned this queue for a small coding model. Work in `/Users/karanpatel/Desktop/PaperTack`; the old `DOCS PRO` path is gone.
 
 1. Read `docs/QWEN_HANDOFF.md`, then `docs/qwen/PROGRESS.md`.
 2. Check only the **Current claims** section of `docs/SESSION_HANDOFF.md`. Claim your listed files there before editing. A reservation is not a running process.

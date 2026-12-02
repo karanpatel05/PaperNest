@@ -15,7 +15,7 @@ The owner authorized routine implementation and testing of this queue. No need t
 
 ## Known starting state
 
-- Repo: `/Users/karanpatel/Desktop/PaperNest`; branch `document-tools-ocr-and-file-items`; HEAD at preparation: `3d25653`; no remote.
+- Repo: `/Users/karanpatel/Desktop/PaperTack`; branch `document-tools-ocr-and-file-items`; HEAD at preparation: `3d25653`; no remote.
 - Prior audit/F3a/F3b work is **uncommitted**, including new files. Keep it. A dirty checkout is expected.
 - Last completed verification: **235 unit tests**, Mac build, iPhone/iPad en/fr/es markup workflows passed. This is historical evidence, not a pass for your future edits.
 - Real saved ink, per-line annotation, colors, recolor/remove, undo, OCR, persistence and export already work. Do not rebuild them.
@@ -38,7 +38,7 @@ The owner authorized routine implementation and testing of this queue. No need t
 Run sequentially, capture logs, check exit codes:
 
 ```bash
-cd /Users/karanpatel/Desktop/PaperNest
+cd /Users/karanpatel/Desktop/PaperTack
 mkdir -p /tmp/papertack-qwen
 ./scripts/test.sh > /tmp/papertack-qwen/unit-final.log 2>&1
 ./scripts/build-mac-app.sh > /tmp/papertack-qwen/mac-final.log 2>&1
