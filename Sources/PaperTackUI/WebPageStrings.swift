@@ -44,6 +44,13 @@ extension L10n {
     static var webHistoryRemove: String { tr("webHistory.remove") }
     static var webHistoryToday: String { tr("webHistory.today") }
     static var webHistoryYesterday: String { tr("webHistory.yesterday") }
+    // Bookmarks.
+    static var webBookmarksTitle: String { tr("webBookmarks.title") }
+    static var webBookmarksEmpty: String { tr("webBookmarks.empty") }
+    static var webBookmarksAdd: String { tr("webBookmarks.add") }
+    static var webBookmarksRemoveThis: String { tr("webBookmarks.removeThis") }
+    static var webBookmarksRemove: String { tr("webBookmarks.remove") }
+    static var webBookmarksRenameTitle: String { tr("webBookmarks.renameTitle") }
 
     // Web downloads: the block marked "Web downloads".
     static func webDownloadAsk(_ name: String) -> String { tr("webDownload.ask", name) }

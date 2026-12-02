@@ -38,29 +38,14 @@ import PaperTackCore
     static let shared = BrowserHistory(location: defaultLocation())
 
     static func defaultLocation() -> URL {
-        let environment = ProcessInfo.processInfo.environment
-        let underTests = environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil
-            || NSClassFromString("XCTestCase") != nil
-        var libraryPath: String?
-        #if DEBUG
-        libraryPath = UserDefaults.standard.string(forKey: "PaperTackLibraryPath")
-        #endif
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return location(underTests: underTests, libraryPath: libraryPath, support: support)
+        BrowserStorage.defaultLocation(file: "BrowserHistory.json", testFile: "PaperTackTestHistory")
     }
 
     /// Under tests, a temporary file; beside a throwaway library when one was
     /// named (DEBUG runs); otherwise in Application Support.
     static func location(underTests: Bool, libraryPath: String?, support: URL) -> URL {
-        if underTests {
-            return FileManager.default.temporaryDirectory
-                .appendingPathComponent("PaperTackTestHistory-\(ProcessInfo.processInfo.processIdentifier).json")
-        }
-        if let libraryPath, !libraryPath.isEmpty {
-            return URL(fileURLWithPath: libraryPath).deletingLastPathComponent().appendingPathComponent("BrowserHistory.json")
-        }
-        return support.appendingPathComponent(Brand.storageDirectoryName, isDirectory: true).appendingPathComponent("BrowserHistory.json")
+        BrowserStorage.location(file: "BrowserHistory.json", testFile: "PaperTackTestHistory",
+                                underTests: underTests, libraryPath: libraryPath, support: support)
     }
 
     init(location: URL, now: @escaping () -> Date = Date.init) {
@@ -140,6 +125,37 @@ import PaperTackCore
             try? FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: location, options: .atomic)
         }
+    }
+}
+
+/// Where the browser keeps what it keeps on this device (History,
+/// bookmarks): a file each, in Application Support next to the library
+/// folder; beside the library in a DEBUG run on a throwaway one
+/// (`-PaperTackLibraryPath`); a temporary file under tests. Never a real one
+/// from a test or a throwaway run.
+enum BrowserStorage {
+    static func defaultLocation(file: String, testFile: String) -> URL {
+        let environment = ProcessInfo.processInfo.environment
+        let underTests = environment["XCTestConfigurationFilePath"] != nil || environment["XCTestBundlePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+        var libraryPath: String?
+        #if DEBUG
+        libraryPath = UserDefaults.standard.string(forKey: "PaperTackLibraryPath")
+        #endif
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return location(file: file, testFile: testFile, underTests: underTests, libraryPath: libraryPath, support: support)
+    }
+
+    static func location(file: String, testFile: String, underTests: Bool, libraryPath: String?, support: URL) -> URL {
+        if underTests {
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(testFile)-\(ProcessInfo.processInfo.processIdentifier).json")
+        }
+        if let libraryPath, !libraryPath.isEmpty {
+            return URL(fileURLWithPath: libraryPath).deletingLastPathComponent().appendingPathComponent(file)
+        }
+        return support.appendingPathComponent(Brand.storageDirectoryName, isDirectory: true).appendingPathComponent(file)
     }
 }
 

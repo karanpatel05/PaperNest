@@ -1,3 +1,28 @@
+## 2026-12-02 — Web browser bookmarks (Claude, inventory #46)
+
+Owner: "Yes, bookmarks".
+
+**What it does**
+- **The star:** a star in the address keeps the page on show, or lets it go; it is filled while the page is kept.
+- **The list:** a Bookmarks button (a book) shows the bookmarks in place of the page, newest first. It sits beside History in the tab strip on iPhone and iPad and in the Mac's toolbar; History and Bookmarks replace each other. A tap opens a bookmark in the tab on show. Each can be renamed or removed from its context menu and, on iPhone and iPad, with a swipe.
+- **Rules:** one bookmark per address, web pages only. A new one is named after the page's title, or its host when it has none; an empty new name changes nothing.
+- **Where they are kept:** device state, as History is: `BrowserBookmarks.json` next to the library folder. Not in the library's database, not synced, not in PaperTack's backups. Clear History leaves them alone. `BrowserStorage` now places both files: Application Support, beside a throwaway DEBUG library, or a temporary file under tests.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD plus this commit. The full pass ran on `34597f7`; the reruns, the Mac build and the browser tests on `8dabfd3`. Neither base touches this slice's code.
+
+| Check | Result |
+|---|---|
+| New `BrowserBookmarksTests` (3, Mac) | **Pass, three runs in a row** (with `BrowserHistoryTests`: 10 tests in 2 suites). Covered: the star keeps a page once, named after it or its host, newest first, and lets it go; nothing but web pages; renamed (an empty name changes nothing) and removed, as kept across a relaunch; never a real file under tests; apart from History's file; Clear History leaves the bookmarks. |
+| **Mutations** (each restored) | Four, each caught: a page kept twice; a rename not saved; bookmarks in History's file; tests writing the real file. |
+| `./scripts/test.sh`, whole suite | **2,467 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** The plain Mac build and the browser tests (19) passed again on `8dabfd3`. |
+| iOS `WebPageUITests` (12; new: `testBookmarksKeepPagesAndOpenThem`) and the `TransferAndWebUITests` sidebar test, iPhone 17 Pro and iPad Pro 13 (M5) | **The new test passed on both, in the full pass and again alone.** It covers: the star keeps the page ("Selected"); another page shows as not kept; Bookmarks lists it and a tap opens it again; renamed from its menu; kept after a relaunch; removed with a swipe, leaving the empty list. **The full pass ran while the Mac's load average reached 406.** Four older tests failed there, two on each device: navigation timeouts such as "no Import in the library" or "no All Documents under Files", and a download that did not start within 10 seconds. Each of them passed on the other device in the same pass. **All four passed on both devices when rerun alone at a load of about 7.** |
+| French and Spanish, iPhone width (a throwaway UI test in the verification copy only) | **Looked at:** the list with accented addresses, and the row's menu ("Renommer… / Supprimer", "Cambiar nombre… / Eliminar") fit. |
+
+**Not verified:** the Mac by hand (the toolbar's Bookmarks button, the star, the context menu); many bookmarks on screen.
+
 ## 2026-12-02 — New Notebook tile (Claude)
 
 Owner: "New Notebook button in Notes section looks ugly". Screenshots of the Notes section on iPhone 17 and iPad Pro 13 (three notebooks, grid and list, and empty) showed the culprit: the tile at the end of the grid, a dashed violet outline around a bare plus and a line of text, an empty slot beside finished notebook covers. The empty state's New Notebook button and the toolbar's + looked as the rest of the app does and are unchanged.

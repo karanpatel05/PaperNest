@@ -2056,3 +2056,11 @@
 "flashcards.failed" = "La carte n’a pas pu être enregistrée.";
 "flashcards.footer" = "Les cartes se synchronisent avec iCloud quand la synchronisation est activée, et les sauvegardes les incluent.";
 "flashcards.save" = "Enregistrer";
+
+/* Web browser bookmarks */
+"webBookmarks.title" = "Signets";
+"webBookmarks.empty" = "Les pages gardées avec l’étoile de l’adresse s’affichent ici, sur cet appareil seulement.";
+"webBookmarks.add" = "Ajouter un signet";
+"webBookmarks.removeThis" = "Supprimer le signet";
+"webBookmarks.remove" = "Supprimer";
+"webBookmarks.renameTitle" = "Renommer le signet";

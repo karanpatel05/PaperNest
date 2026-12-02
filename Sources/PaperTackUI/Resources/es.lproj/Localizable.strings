@@ -2056,3 +2056,11 @@
 "flashcards.failed" = "No se pudo guardar la tarjeta.";
 "flashcards.footer" = "Las tarjetas se sincronizan con iCloud cuando la sincronización está activada, y las copias de seguridad las incluyen.";
 "flashcards.save" = "Guardar";
+
+/* Web browser bookmarks */
+"webBookmarks.title" = "Marcadores";
+"webBookmarks.empty" = "Las páginas que guardas con la estrella de la dirección aparecen aquí, solo en este dispositivo.";
+"webBookmarks.add" = "Añadir marcador";
+"webBookmarks.removeThis" = "Eliminar marcador";
+"webBookmarks.remove" = "Eliminar";
+"webBookmarks.renameTitle" = "Cambiar nombre del marcador";

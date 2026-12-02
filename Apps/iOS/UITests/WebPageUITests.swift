@@ -554,6 +554,70 @@ import PaperTackStore
         leave(app)
     }
 
+    /// Bookmarks (owner, 2026-12-02): the star in the address keeps the
+    /// page on show; the Bookmarks button lists it in place of the page, and
+    /// a tap opens it again in the tab on show. It is renamed from its menu,
+    /// still kept after a relaunch (on this device, beside this test's
+    /// library), and removed with a swipe.
+    func testBookmarksKeepPagesAndOpenThem() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        var app = launch(library)
+        openWebPage(in: app)
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+        let star = app.buttons["web-bookmark-toggle"]
+        XCTAssertTrue(star.waitForExistence(timeout: 5), "no star in the address")
+        XCTAssertEqual(star.value as? String, "Not selected")
+        star.tap()
+        XCTAssertEqual(app.buttons["web-bookmark-toggle"].value as? String, "Selected", "the star did not keep the page")
+        type("\(base)/second", in: app)
+        waitForPage("Second Page", in: app)
+        XCTAssertEqual(app.buttons["web-bookmark-toggle"].value as? String, "Not selected", "another page shows as kept")
+
+        app.buttons["web-bookmarks-button"].tap()
+        let row = app.buttons["web-bookmark-0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the bookmark is not listed")
+        XCTAssertTrue(row.label.contains("Harbour Report"), row.label)
+        snap(app, "bookmarks")
+        row.tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertFalse(any("web-bookmarks", in: app).exists, "Bookmarks stayed over the page it opened")
+
+        // Renamed, from the row's menu.
+        app.buttons["web-bookmarks-button"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.press(forDuration: 1.2)
+        let rename = app.buttons["Rename…"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "the bookmark's menu has no Rename")
+        rename.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Rename asked for no name")
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Harbour notes")
+        app.alerts.buttons["OK"].firstMatch.tap()
+        let renamed = NSPredicate(format: "label CONTAINS %@", "Harbour notes")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: renamed, object: app.buttons["web-bookmark-0"])], timeout: 5)
+
+        // Kept after a relaunch; removed with a swipe.
+        app.terminate()
+        app = launch(library)
+        defer { app.terminate() }
+        openWebPage(in: app)
+        app.buttons["web-bookmarks-button"].tap()
+        let kept = app.buttons["web-bookmark-0"]
+        XCTAssertTrue(kept.waitForExistence(timeout: 5), "the bookmarks did not survive a relaunch")
+        XCTAssertTrue(kept.label.contains("Harbour notes"), "not kept as renamed: \(kept.label)")
+        kept.swipeLeft()
+        let remove = app.buttons["Remove"].firstMatch
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "a swipe offers no Remove")
+        remove.tap()
+        XCTAssertTrue(any("web-bookmarks-empty", in: app).waitForExistence(timeout: 5), "the bookmark was not removed")
+        snap(app, "bookmarks-empty")
+        leave(app)
+    }
+
     // MARK: Downloads
 
     /// Answers the question about `name` with `button` ("Download" or "Cancel").

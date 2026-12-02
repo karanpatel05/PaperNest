@@ -2056,3 +2056,11 @@
 "flashcards.failed" = "The card could not be saved.";
 "flashcards.footer" = "Flashcards sync with iCloud when sync is on, and backups include them.";
 "flashcards.save" = "Save";
+
+/* Web browser bookmarks */
+"webBookmarks.title" = "Bookmarks";
+"webBookmarks.empty" = "Pages you keep with the star in the address are listed here, on this device only.";
+"webBookmarks.add" = "Add Bookmark";
+"webBookmarks.removeThis" = "Remove Bookmark";
+"webBookmarks.remove" = "Remove";
+"webBookmarks.renameTitle" = "Rename Bookmark";

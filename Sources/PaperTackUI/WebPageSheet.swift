@@ -46,8 +46,8 @@ struct WebBrowserView: View {
     private var page: WebPageModel { tabs.selected }
     @State private var isSaving = false
     @State private var saveFailed = false
-    /// History in place of the page.
-    @State private var showsHistory = false
+    /// History or the bookmarks, in place of the page.
+    @State private var panel: BrowserPanel?
     /// The last page saved, until another page is opened.
     @State private var saved: LibraryModel.SavedWebPage?
     @FocusState private var addressFocused: Bool
@@ -64,8 +64,9 @@ struct WebBrowserView: View {
             BrowserTabStrip(tabs: tabs) {
                 // Up here on iPhone and iPad: the keyboard, up on an empty
                 // tab, covers the bottom of the screen, and that is when a
-                // page from History is most wanted.
+                // page from the bookmarks or History is most wanted.
                 #if os(iOS)
+                bookmarksButton
                 historyButton
                 #endif
             }
@@ -89,12 +90,10 @@ struct WebBrowserView: View {
                     .accessibilityIdentifier("web-page")
                 if page.url == nil, page.failure == nil { start }
                 if let failure = page.failure { message(for: failure) }
-                if showsHistory {
-                    BrowserHistoryView(history: .shared) { url in
-                        page.address = url.absoluteString
-                        page.go()
-                        showsHistory = false
-                    }
+                switch panel {
+                case .history: BrowserHistoryView(history: .shared, open: openFromPanel)
+                case .bookmarks: BrowserBookmarksView(bookmarks: .shared, open: openFromPanel)
+                case nil: EmptyView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -133,7 +132,7 @@ struct WebBrowserView: View {
             .onChange(of: page.url) { _, _ in saved = nil }
             .onChange(of: tabs.selectedID) { _, _ in
                 saved = nil
-                showsHistory = false
+                panel = nil
                 // An empty tab made with New Tab is for typing an address; a
                 // tab a link opened is already loading.
                 addressFocused = page.url == nil && !page.openedByPage
@@ -227,6 +226,9 @@ struct WebBrowserView: View {
                     if !page.refusedAddress { addressFocused = false }
                 }
                 .accessibilityIdentifier("web-address")
+            if !addressFocused, let url = page.url, WebAddress.isWebPage(url) {
+                bookmarkStar(url)
+            }
             if addressFocused, !page.address.isEmpty {
                 // While typing: clear the field, to type a new address.
                 Button { page.address = "" } label: { Image(systemName: "xmark.circle.fill") }
@@ -296,15 +298,50 @@ struct WebBrowserView: View {
             backButton
             forwardButton
             historyButton
+            bookmarksButton
         }
         #endif
+    }
+
+    /// A page chosen in History or the bookmarks: opened in the tab on show.
+    private func openFromPanel(_ url: URL) {
+        page.address = url.absoluteString
+        page.go()
+        panel = nil
+    }
+
+    /// The star in the address: keeps the page on show, or lets it go.
+    private func bookmarkStar(_ url: URL) -> some View {
+        let kept = BrowserBookmarks.shared.contains(url)
+        return Button {
+            BrowserBookmarks.shared.toggle(url, title: page.title)
+        } label: {
+            Image(systemName: kept ? "star.fill" : "star")
+        }
+        .foregroundStyle(kept ? Theme.accent : Theme.secondaryText)
+        .accessibilityLabel(kept ? L10n.webBookmarksRemoveThis : L10n.webBookmarksAdd)
+        .accessibilityValue(kept ? L10n.selectionOn : L10n.selectionOff)
+        .help(kept ? L10n.webBookmarksRemoveThis : L10n.webBookmarksAdd)
+        .accessibilityIdentifier("web-bookmark-toggle")
+    }
+
+    /// The bookmarks in place of the page, and back: beside History.
+    private var bookmarksButton: some View {
+        panelButton(.bookmarks, symbol: "book", title: L10n.webBookmarksTitle, id: "web-bookmarks-button")
     }
 
     /// History in place of the page, and back: in the Mac's toolbar, and in
     /// the tab strip on iPhone and iPad.
     private var historyButton: some View {
-        Button { showsHistory.toggle() } label: {
-            Image(systemName: showsHistory ? "clock.fill" : "clock")
+        panelButton(.history, symbol: "clock", title: L10n.webHistoryTitle, id: "web-history-button")
+    }
+
+    /// A button that shows `shown` in place of the page, or the page again;
+    /// its symbol is filled while that is on show.
+    private func panelButton(_ shown: BrowserPanel, symbol: String, title: String, id: String) -> some View {
+        let on = panel == shown
+        return Button { panel = on ? nil : shown } label: {
+            Image(systemName: on ? symbol + ".fill" : symbol)
                 #if os(iOS)
                 .font(.app(.body).weight(.semibold))
                 .frame(width: 44, height: 36)
@@ -315,10 +352,10 @@ struct WebBrowserView: View {
         .buttonStyle(.plain)
         .foregroundStyle(Theme.accent)
         #endif
-        .accessibilityLabel(L10n.webHistoryTitle)
-        .accessibilityAddTraits(showsHistory ? .isSelected : [])
-        .help(L10n.webHistoryTitle)
-        .accessibilityIdentifier("web-history-button")
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .help(title)
+        .accessibilityIdentifier(id)
     }
 
     private var backButton: some View {
@@ -410,6 +447,11 @@ private struct BrowserLibraryPresentations: ViewModifier {
                 }
         }
     }
+}
+
+/// What the browser can show in place of the page.
+private enum BrowserPanel {
+    case history, bookmarks
 }
 
 /// The window's tabs: each one's page title (or address), a close button,
