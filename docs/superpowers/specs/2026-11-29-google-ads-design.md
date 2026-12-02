@@ -2,14 +2,14 @@
 
 ## Intent
 
-The owner, 2026-11-29: "implement Google ads on all three PaperNest apps". This acts on their 2026-11-13 decision
+The owner, 2026-11-29: "implement Google ads on all three PaperTack apps". This acts on their 2026-11-13 decision
 ("ads in free version", "no ads for paid users"), which was left for later at the time. Ads are for people who
 don't have Pro. Pro removes them.
 
 The owner's answers, 2026-11-29:
 
 - **Mac:** "Upgrade card on Mac". Google's ad SDK (AdMob) runs only on iPhone and iPad, and Google doesn't
-  allow its ads inside a Mac app. So the Mac shows a small PaperNest Pro card in the same spot, which opens the
+  allow its ads inside a Mac app. So the Mac shows a small PaperTack Pro card in the same spot, which opens the
   paywall. No ad network and no tracking on the Mac.
 - **Placement on iPhone and iPad:** "Banner + export full-screen". A banner at the bottom of Home and the
   library lists, plus a full-screen ad after a finished export, at most once every few minutes.
@@ -28,22 +28,22 @@ The owner's answers, 2026-11-29:
 
 ## Approaches considered
 
-1. **The SDK in the iOS app target only, behind a seam in PaperNestUI (chosen).** `GoogleMobileAds` is an
+1. **The SDK in the iOS app target only, behind a seam in PaperTackUI (chosen).** `GoogleMobileAds` is an
    iOS-only binary package. Kept out of `Package.swift`, it never reaches `swift test`, the Command Line Tools
-   Mac build or `build-mac-app.sh`. `PaperNestUI` has an `AdService` protocol with no ad code. The iOS app
+   Mac build or `build-mac-app.sh`. `PaperTackUI` has an `AdService` protocol with no ad code. The iOS app
    installs the Google implementation at launch.
-2. The SDK as a `PaperNestUI` dependency, conditional on iOS. Rejected: SwiftPM resolves and downloads it for
+2. The SDK as a `PaperTackUI` dependency, conditional on iOS. Rejected: SwiftPM resolves and downloads it for
    every build on every platform, and the Mac and test builds depend on Google's servers.
 3. AdSense in a web view on the Mac. Rejected: Google's policies don't allow it in a desktop app.
 
 ## Design
 
-- **Who sees ads** (`AdAudience`, PaperNestCore): someone without Pro, once entitlements have loaded, and only
+- **Who sees ads** (`AdAudience`, PaperTackCore): someone without Pro, once entitlements have loaded, and only
   when Pro can actually be bought (`SubscriptionConfiguration.canPurchase`). Today's build has no product IDs,
   so nobody sees ads until the owner sets up App Store Connect. The same rule decides the Mac card.
-- **Pacing** (`InterstitialPacing`, PaperNestCore): at most one full-screen ad every 5 minutes. The time of the
+- **Pacing** (`InterstitialPacing`, PaperTackCore): at most one full-screen ad every 5 minutes. The time of the
   last one is a UserDefaults preference, not library data. A clock moved backwards doesn't block ads forever.
-- **Seam** (`Ads`, PaperNestUI): `Ads.service` (nil by default). The banner slot is `LibraryAdSlot`. After a
+- **Seam** (`Ads`, PaperTackUI): `Ads.service` (nil by default). The banner slot is `LibraryAdSlot`. After a
   successful export, the export sheet calls `Ads.exportFinished()` from its `onDisappear`, so the ad comes
   after the sheet is gone.
 - **Banner placement** (`RootView` only): on iPhone, above the Home/Notes/Scan/Files bar, under the same rule
@@ -60,11 +60,11 @@ The owner's answers, 2026-11-29:
   and the interstitial is dropped. Profile shows "Ad Privacy Choices" when UMP says a way to change them is
   required.
 - **IDs:**
-  - `GADApplicationIdentifier` comes from `PAPERNEST_ADMOB_APP_ID` in `Config/Base.xcconfig`. It defaults to
+  - `GADApplicationIdentifier` comes from `PAPERTACK_ADMOB_APP_ID` in `Config/Base.xcconfig`. It defaults to
     Google's published sample app ID, because the SDK needs one in Info.plist.
-  - Ad unit IDs come from `PAPERNEST_ADMOB_BANNER_UNIT` and `PAPERNEST_ADMOB_INTERSTITIAL_UNIT`, which are
+  - Ad unit IDs come from `PAPERTACK_ADMOB_BANNER_UNIT` and `PAPERTACK_ADMOB_INTERSTITIAL_UNIT`, which are
     empty by default. Empty means no ads, and the SDK is never started.
-  - Debug builds take `-PaperNestDebugAds YES`, which uses Google's test ad units (from Google's examples
+  - Debug builds take `-PaperTackDebugAds YES`, which uses Google's test ad units (from Google's examples
     repo). A release build refuses Google's sample app ID.
 - **Info.plist:** `GADApplicationIdentifier`, `NSUserTrackingUsageDescription` (en/fr/es in
   `InfoPlist.strings`), and Google's 50 `SKAdNetworkItems` (from Google's examples repo, 2026-11-29).

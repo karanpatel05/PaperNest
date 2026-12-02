@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Find's options in the app: Whole Words, then Match Case, each narrowing
 /// the count as soon as it is chosen, the menu saying which are on, and the
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-find-options-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-find-options-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Budget budget budgets"]), kind: .pdf,
@@ -26,8 +26,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Budget",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Budget",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

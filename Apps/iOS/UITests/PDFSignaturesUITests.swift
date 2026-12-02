@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Document Tools → Signatures on signed PDFs made on the device: an intact
 /// signature from a signer this device does not know, a file changed after
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func open(_ data: Data, language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-signatures-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-signatures-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Contract.pdf")
@@ -25,8 +25,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Contract",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Contract",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

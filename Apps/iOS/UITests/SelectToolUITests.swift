@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The notes toolbar's Select tool (owner, 2026-11-29): first in the row,
 /// before the pen, and in hand when a notebook opens, so a finger moves
@@ -19,15 +19,15 @@ import PaperNestStore
     }
 
     private func open(pages: Int = 1, language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-select-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-select-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Sketches", pages: (0..<pages).map { _ in
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.lined))
         }, assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Sketches",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Sketches",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 30), "the notebook did not open")

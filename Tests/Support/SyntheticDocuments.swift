@@ -505,7 +505,7 @@ extension SyntheticDocuments {
     /// By hand rather than through PDFKit, because a link test has to be a
     /// test of *reading*: on iOS 27.1 a destination set with PDFKit and
     /// written with `dataRepresentation()` came back with no page at all, so
-    /// a fixture made that way failed before PaperNest had read a byte. These
+    /// a fixture made that way failed before PaperTack had read a byte. These
     /// are the same bytes on every platform, with nothing opaque in them.
     ///
     /// Page 1 says "One", and so on, in 18-point Helvetica at (72, 652). The

@@ -1,8 +1,8 @@
 import AppTrackingTransparency
 import GoogleMobileAds
 import os
-import PaperNestCore
-import PaperNestUI
+import PaperTackCore
+import PaperTackUI
 import SwiftUI
 import UIKit
 import UserMessagingPlatform
@@ -13,16 +13,17 @@ import UserMessagingPlatform
 /// behind Apple's tracking prompt.
 ///
 /// Nothing here runs for a Pro user or in a build without AdMob ad units.
-/// PaperNestUI asks for the banner only while `Ads.seesAds`, and `install`
+/// PaperTackUI asks for the banner only while `Ads.seesAds`, and `install`
 /// installs nothing without units (`AdUnits.resolve`), so the SDK is never
 /// started and no consent form or tracking prompt is ever shown.
 @MainActor @Observable
 final class GoogleAds: NSObject, AdService {
     /// When the last full-screen ad was shown: a preference, not library data.
+    /// The key keeps the app's former name, PaperNest.
     static let lastShownKey = "PaperNestAdsInterstitialLastShown"
     /// Google: a loaded full-screen ad expires after an hour.
     static let interstitialLifetime: TimeInterval = 55 * 60
-    private static let log = Logger(subsystem: "PaperNest", category: "Ads")
+    private static let log = Logger(subsystem: "PaperTack", category: "Ads")
 
     let units: AdUnits
     /// Google's consent allows asking for ads, and the SDK has started.
@@ -35,19 +36,19 @@ final class GoogleAds: NSObject, AdService {
     @ObservationIgnored private var isLoadingInterstitial = false
 
     /// Installs Google's ads when this build has AdMob ad units
-    /// (`Config/Base.xcconfig`). Debug builds take `-PaperNestDebugAds YES`
+    /// (`Config/Base.xcconfig`). Debug builds take `-PaperTackDebugAds YES`
     /// for Google's test units. `isLocked` is the app lock: nothing is shown
     /// over it.
     static func install(isLocked: @escaping @MainActor () -> Bool) {
         let info = Bundle.main.infoDictionary ?? [:]
         #if DEBUG
-        let useTestAds = UserDefaults.standard.bool(forKey: "PaperNestDebugAds")
+        let useTestAds = UserDefaults.standard.bool(forKey: "PaperTackDebugAds")
         #else
         let useTestAds = false
         #endif
         guard let units = AdUnits.resolve(appID: info["GADApplicationIdentifier"] as? String,
-                                          banner: info["PaperNestAdMobBannerUnit"] as? String,
-                                          interstitial: info["PaperNestAdMobInterstitialUnit"] as? String,
+                                          banner: info["PaperTackAdMobBannerUnit"] as? String,
+                                          interstitial: info["PaperTackAdMobInterstitialUnit"] as? String,
                                           useTestAds: useTestAds) else { return }
         Ads.service = GoogleAds(units: units, isLocked: isLocked)
     }
@@ -100,13 +101,13 @@ final class GoogleAds: NSObject, AdService {
     }
 
     #if DEBUG
-    /// `-PaperNestDebugAdsGeography EEA|regulatedUSState|other` shows the
+    /// `-PaperTackDebugAdsGeography EEA|regulatedUSState|other` shows the
     /// consent flow as in that place (the Simulator is a test device), and
-    /// `-PaperNestDebugAdsResetConsent YES` forgets earlier answers.
+    /// `-PaperTackDebugAdsResetConsent YES` forgets earlier answers.
     private static func applyDebugSettings(to parameters: RequestParameters, consent: ConsentInformation) {
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: "PaperNestDebugAdsResetConsent") { consent.reset() }
-        guard let place = defaults.string(forKey: "PaperNestDebugAdsGeography") else { return }
+        if defaults.bool(forKey: "PaperTackDebugAdsResetConsent") { consent.reset() }
+        guard let place = defaults.string(forKey: "PaperTackDebugAdsGeography") else { return }
         let settings = DebugSettings()
         switch place {
         case "EEA": settings.geography = .EEA

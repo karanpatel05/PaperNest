@@ -36,7 +36,7 @@ It also means a WebP fixture **cannot be generated at runtime**, which is why th
 
 ## Task 2 — verify and record
 - [x] An imported WebP exports as PDF and as JPEG, since that is what makes it useful rather than merely stored.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build. **The iOS build matters here:** the probe ran on macOS, and the claim is per platform.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build. **The iOS build matters here:** the probe ran on macOS, and the claim is per platform.
 - [x] Record in TEST_MATRIX with the exact identifiers, update row 32 to say conversion *to* WebP needs a third-party encoder, release the claim.
 
 ## Execution ledger

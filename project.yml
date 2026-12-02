@@ -1,9 +1,9 @@
 # XcodeGen spec for the app targets. Generate with:
 #   brew install xcodegen   # https://github.com/yonaskolb/XcodeGen
-#   xcodegen generate       # writes PaperNest.xcodeproj (git-ignored)
+#   xcodegen generate       # writes PaperTack.xcodeproj (git-ignored)
 #
 # Verified with XcodeGen 2.46.0 and Xcode 27.1 (see docs/TEST_MATRIX.md).
-name: PaperNest
+name: PaperTack
 options:
   developmentLanguage: en
   createIntermediateGroups: true
@@ -18,13 +18,13 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    PRODUCT_NAME: PaperNest
-    PRODUCT_BUNDLE_IDENTIFIER: $(PAPERNEST_BUNDLE_ID)
-    DEVELOPMENT_TEAM: $(PAPERNEST_TEAM_ID)
+    PRODUCT_NAME: PaperTack
+    PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID)
+    DEVELOPMENT_TEAM: $(PAPERTACK_TEAM_ID)
     CODE_SIGN_STYLE: Automatic
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 packages:
-  PaperNestKit:
+  PaperTackKit:
     path: .
   # Google's ad SDK, iPhone and iPad only (ads in the free version, owner
   # 2026-11-29). Never added to Package.swift: it is an iOS-only binary, and
@@ -33,7 +33,7 @@ packages:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     exactVersion: "13.13.0"
 targets:
-  PaperNest-iOS:
+  PaperTack-iOS:
     type: application
     platform: iOS
     sources:
@@ -51,7 +51,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Empty unless Signing.local.xcconfig turns iCloud on; see Base.xcconfig.
-        CODE_SIGN_ENTITLEMENTS: $(PAPERNEST_IOS_ENTITLEMENTS)
+        CODE_SIGN_ENTITLEMENTS: $(PAPERTACK_IOS_ENTITLEMENTS)
         # The Simulator gets a device's stack. An iPhone or iPad gives the main
         # thread 1 MB (1008 KB usable, measured on an iPad Pro, iPadOS 27.0.1);
         # the Simulator gives 8 MB unless told otherwise, so a view that needs
@@ -65,11 +65,11 @@ targets:
         # `xcodebuild -showBuildSettings -sdk iphonesimulator`).
         OTHER_LDFLAGS: "$(inherited) -ObjC"
     dependencies:
-      - package: PaperNestKit
-        product: PaperNestUI
+      - package: PaperTackKit
+        product: PaperTackUI
       - package: GoogleMobileAds
         product: GoogleMobileAds
-  PaperNest-iOSUITests:
+  PaperTack-iOSUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
@@ -80,59 +80,59 @@ targets:
       - path: Tests/Support/SyntheticSignatures.swift
       - path: Tests/Support/LocalWebServer.swift
     dependencies:
-      - target: PaperNest-iOS
-      - package: PaperNestKit
-        product: PaperNestStore
-      - package: PaperNestKit
-        product: PaperNestCore
+      - target: PaperTack-iOS
+      - package: PaperTackKit
+        product: PaperTackStore
+      - package: PaperTackKit
+        product: PaperTackCore
     settings:
       base:
-        PRODUCT_NAME: PaperNestUITests
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERNEST_BUNDLE_ID).uitests
+        PRODUCT_NAME: PaperTackUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID).uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: PaperNest-iOS
+        TEST_TARGET_NAME: PaperTack-iOS
         TARGETED_DEVICE_FAMILY: "1,2"
-  PaperNest-SubscriptionTests:
+  PaperTack-SubscriptionTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: Apps/iOS/SubscriptionTests
-      - path: Tests/Fixtures/PaperNest.storekit
+      - path: Tests/Fixtures/PaperTack.storekit
         buildPhase: resources
     dependencies:
-      - target: PaperNest-iOS
-      - package: PaperNestKit
-        product: PaperNestUI
+      - target: PaperTack-iOS
+      - package: PaperTackKit
+        product: PaperTackUI
     settings:
       base:
-        PRODUCT_NAME: PaperNestSubscriptionTests
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERNEST_BUNDLE_ID).subscriptiontests
+        PRODUCT_NAME: PaperTackSubscriptionTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID).subscriptiontests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperNest.app/PaperNest
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/PaperTack
         BUNDLE_LOADER: $(TEST_HOST)
-  PaperNest-CanvasTests:
+  PaperTack-CanvasTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: Tests/PaperNestUITests/InkCanvasCoordinatorTests.swift
-      - path: Tests/PaperNestUITests/ScannerPageTests.swift
-      - path: Tests/PaperNestUITests/ScanQualityMemoTests.swift
-      - path: Tests/PaperNestUITests/WatermarkLogoTests.swift
-      - path: Tests/PaperNestUITests/PencilActionMappingTests.swift
-      - path: Tests/PaperNestImportTests/HandwritingRecognitionTests.swift
+      - path: Tests/PaperTackUITests/InkCanvasCoordinatorTests.swift
+      - path: Tests/PaperTackUITests/ScannerPageTests.swift
+      - path: Tests/PaperTackUITests/ScanQualityMemoTests.swift
+      - path: Tests/PaperTackUITests/WatermarkLogoTests.swift
+      - path: Tests/PaperTackUITests/PencilActionMappingTests.swift
+      - path: Tests/PaperTackImportTests/HandwritingRecognitionTests.swift
       - path: Tests/Support/SyntheticHandwriting.swift
     dependencies:
-      - target: PaperNest-iOS
-      - package: PaperNestKit
-        product: PaperNestUI
+      - target: PaperTack-iOS
+      - package: PaperTackKit
+        product: PaperTackUI
     settings:
       base:
-        PRODUCT_NAME: PaperNestCanvasTests
-        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERNEST_BUNDLE_ID).canvastests
+        PRODUCT_NAME: PaperTackCanvasTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID).canvastests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperNest.app/PaperNest
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/PaperTack
         BUNDLE_LOADER: $(TEST_HOST)
-  PaperNest-macOS:
+  PaperTack-macOS:
     type: application
     platform: macOS
     sources:
@@ -148,59 +148,59 @@ targets:
         INFOPLIST_FILE: Apps/Mac/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The sandbox-only file, or the iCloud one when Signing.local.xcconfig says so.
-        CODE_SIGN_ENTITLEMENTS: $(PAPERNEST_MAC_ENTITLEMENTS)
+        CODE_SIGN_ENTITLEMENTS: $(PAPERTACK_MAC_ENTITLEMENTS)
         ENABLE_HARDENED_RUNTIME: YES
     dependencies:
-      - package: PaperNestKit
-        product: PaperNestUI
+      - package: PaperTackKit
+        product: PaperTackUI
 schemes:
-  PaperNest-iOS:
+  PaperTack-iOS:
     build:
       targets:
-        PaperNest-iOS: all
+        PaperTack-iOS: all
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - PaperNest-iOSUITests
+        - PaperTack-iOSUITests
     archive:
       config: Release
-  PaperNest-macOS:
+  PaperTack-macOS:
     build:
       targets:
-        PaperNest-macOS: all
+        PaperTack-macOS: all
     run:
       config: Debug
     archive:
       config: Release
 
-  PaperNest-Subscriptions:
+  PaperTack-Subscriptions:
     build:
       targets:
-        PaperNest-iOS: all
+        PaperTack-iOS: all
     run:
       config: Debug
-      storeKitConfiguration: Tests/Fixtures/PaperNest.storekit
+      storeKitConfiguration: Tests/Fixtures/PaperTack.storekit
       commandLineArguments:
-        "-PaperNestLibraryPath /tmp/papernest-subscriptions-host": true
-        "-PaperNestDebugSkipWelcome YES": true
+        "-PaperTackLibraryPath /tmp/papertack-subscriptions-host": true
+        "-PaperTackDebugSkipWelcome YES": true
         # Turns the Free/Pro boundary on against the local test products above.
-        "-PaperNestDebugProProducts test.papernest.pro.monthly,test.papernest.pro.yearly": true
+        "-PaperTackDebugProProducts test.papertack.pro.monthly,test.papertack.pro.yearly": true
     test:
       config: Debug
       debugEnabled: true
       targets:
-        - PaperNest-SubscriptionTests
+        - PaperTack-SubscriptionTests
 
-  PaperNest-Canvas:
+  PaperTack-Canvas:
     build:
       targets:
-        PaperNest-iOS: all
+        PaperTack-iOS: all
     test:
       config: Debug
       commandLineArguments:
-        "-PaperNestLibraryPath /tmp/papernest-canvas-host": true
-        "-PaperNestDebugSkipWelcome YES": true
+        "-PaperTackLibraryPath /tmp/papertack-canvas-host": true
+        "-PaperTackDebugSkipWelcome YES": true
       targets:
-        - PaperNest-CanvasTests
+        - PaperTack-CanvasTests

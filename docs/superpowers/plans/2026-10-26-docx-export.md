@@ -20,7 +20,7 @@
 - [ ] Run focused tests, record red/green.
 
 ## Task 2 — verify and record
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record in TEST_MATRIX, **re-reading it immediately before writing** because Codex is editing it right now for its verification backlog.
 - [ ] Add the "opens in a real word processor" check to `docs/CODEX_BRIEF.md` as owed whole-app verification, and release the claim.
 

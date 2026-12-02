@@ -1,11 +1,11 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Read Aloud in the running app: it reads from the page being read, lights
 /// the word it is saying, turns the page itself, pauses, resumes and stops.
 ///
-/// Every run passes `-PaperNestDebugSpeechVolume 0`: the voice speaks at no
+/// Every run passes `-PaperTackDebugSpeechVolume 0`: the voice speaks at no
 /// volume, so the tests watch the words go by without talking through the
 /// Mac's speakers. The synthesizer reports its words just the same (checked
 /// on the Mac: eight of eight words reported at volume 0 and at 0.01).
@@ -20,16 +20,16 @@ import PaperNestStore
     }
 
     private func open(_ data: Data, pages: Int, language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-read-aloud-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-read-aloud-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Budget.pdf")
         _ = try await store.createItem(kind: .document, name: "Budget", pages: (0..<pages).map {
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Budget", "-AppleLanguages", "(\(language))",
-                               "-PaperNestDebugSpeechVolume", "0"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Budget", "-AppleLanguages", "(\(language))",
+                               "-PaperTackDebugSpeechVolume", "0"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         // The page as well as the toolbar: a tap on the title in the first

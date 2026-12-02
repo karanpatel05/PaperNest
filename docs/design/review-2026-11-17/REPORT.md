@@ -1,6 +1,6 @@
 # UI design-implementation review — 2026-11-17 (Claude)
 
-Tested commit `a69cc18` in a detached worktree. It does not contain Codex's uncommitted Redact/scanner fixes. HEAD moved during the review (to `613e3a1` at commit time). Of the reviewed screens, only two changed after `a69cc18`. **Export** (`62deaeb`, `613e3a1`) gained a size line in the footer and a preview at the end of the sheet. **Notebook creation** (`ae9d080`, `ebe49fe`) gained more papers and saved templates. So the Export and template findings need a recheck at HEAD. `RedactEditor`, `SignatureSheet`, `PDFFormSheet`, `OCRPanel`, `RecognizedTextEditor`, `ScannerWorkspaceView`, `Theme`, `LibraryHome` and `SubscriptionViews` are **unchanged at HEAD**, so those findings stand. Evidence numbers refer to files in this folder. Raw logs and `.xcresult` bundles are in `~/Library/Caches/PaperNest/claude-ui-review-results/`. Commands and counts are in the top entry of `docs/TEST_MATRIX.md`.
+Tested commit `a69cc18` in a detached worktree. It does not contain Codex's uncommitted Redact/scanner fixes. HEAD moved during the review (to `613e3a1` at commit time). Of the reviewed screens, only two changed after `a69cc18`. **Export** (`62deaeb`, `613e3a1`) gained a size line in the footer and a preview at the end of the sheet. **Notebook creation** (`ae9d080`, `ebe49fe`) gained more papers and saved templates. So the Export and template findings need a recheck at HEAD. `RedactEditor`, `SignatureSheet`, `PDFFormSheet`, `OCRPanel`, `RecognizedTextEditor`, `ScannerWorkspaceView`, `Theme`, `LibraryHome` and `SubscriptionViews` are **unchanged at HEAD**, so those findings stand. Evidence numbers refer to files in this folder. Raw logs and `.xcresult` bundles are in `~/Library/Caches/PaperTack/claude-ui-review-results/`. Commands and counts are in the top entry of `docs/TEST_MATRIX.md`.
 
 ## UI review result
 
@@ -50,13 +50,13 @@ Tested commit `a69cc18` in a detached worktree. It does not contain Codex's unco
 | Minor | Scanner advice | iPad en (simulator) | FEATURE_UI_SAMPLES §6: advice near the page outline | Under the top bar (already noted by Claude, 2026-11-16) | 17 | Place it near the outline. (Codex) |
 | Polish | Export bar | iPad en | Consistent control sizes | "Save to Files" wraps to 2 lines; Copy and Share stay on 1 | 18 | Shorter label or equal-height layout |
 | Polish | Compress result | iPad en | Export: "the ways out are the buttons" (11-13) | An extra Compress step, then "Save…/Share…" | 19 | Align the labels and flow with Export |
-| Polish | Paywall icons | iPad en | Consistent symbols | "Exports without the PaperNest mark" uses eye.slash, the Redact tool's glyph | 20, 21 | Use a distinct glyph |
+| Polish | Paywall icons | iPad en | Consistent symbols | "Exports without the PaperTack mark" uses eye.slash, the Redact tool's glyph | 20, 21 | Use a distinct glyph |
 | Polish | Redact marking | iPad/iPhone light | CLEAN_NATIVE visual language: light canvas, white paper | Near-black stage inside the light sheet | 22 | Use a semantic canvas colour |
 | Polish | Redact review (scrolled) | iPhone en light | Readable title | The title turns white over the grey blur of the preview | 03 | Adjust the toolbar background or title colour |
 | Polish | Notebook creation | iPhone fr XXXL | Prompt: no truncation | Large title "Nouveau ca…" | 23 | Inline title at accessibility sizes |
 | Polish | Signature (dark) | iPhone en dark | Semantic surfaces | The Name field is pure black inside the dark purple card | 35 | Use the card's field colour |
 
-**Not a mismatch:** free exports carry the PaperNest mark. The watermark doc says the mark is never forced, but the owner changed that policy on 2026-11-13 (`docs/PRO_SUBSCRIPTIONS.md`).
+**Not a mismatch:** free exports carry the PaperTack mark. The watermark doc says the mark is never forced, but the owner changed that policy on 2026-11-13 (`docs/PRO_SUBSCRIPTIONS.md`).
 
 **Correctly absent at `a69cc18`:** review links, structured capture and clean-up assistant (both landed later), handwriting-to-text, presentation, audio notes, document assistant, Book scan mode, PDF copy/print restrictions.
 
@@ -69,7 +69,7 @@ Tested commit `a69cc18` in a detached worktree. It does not contain Codex's unco
   - None is the default; a preset fills its controls.
   - Placement, opacity and rotation change the preview.
   - Custom asks for text; a text format says it can't carry a watermark.
-  - The PaperNest preset has no text to change, and its preview draws the real BrandMark (24).
+  - The PaperTack preset has no text to change, and its preview draws the real BrandMark (24).
   - Copy, Share and Save each export with the watermark; closing the sheet forgets it. Copy and closing also pass on iPhone.
   - French XXXL controls are reachable.
   - A free user keeps the mark until Pro.
@@ -111,7 +111,7 @@ Tested commit `a69cc18` in a detached worktree. It does not contain Codex's unco
 - **iPad XXXL screenshots:** none; only the French watermark and signature reachability tests passed.
 - **iPad Spanish screenshots:** none; Spanish interaction tests passed for OCR panel, comments, OCR correction and scanner advice.
 - **iPhone at default size:** Spanish, and French except inside the multi-language tests.
-- **Exported files:** none opened in an external reader. The PaperNest mark was checked in the in-app preview, not in an exported file.
+- **Exported files:** none opened in an external reader. The PaperTack mark was checked in the in-app preview, not in an exported file.
 - **Landed after the tested commit:** Compare, stationery, saved templates, receipt details, clean-up suggestions, text stamps, export size/preview. Not reviewed; Export and template findings need a recheck at HEAD.
 
 ## Recommended next fixes

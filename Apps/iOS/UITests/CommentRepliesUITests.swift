@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Replies under a comment, in the app: a reply from the file shown with its
 /// author, a reply written, changed and deleted from the comment's editor and
@@ -18,7 +18,7 @@ import PaperNestStore
 
     /// A one-page PDF whose comment already has a reply from Ben, opened.
     private func openReport(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-replies-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-replies-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Quarterly report"]),
@@ -35,8 +35,8 @@ import PaperNestStore
         ])
         try await store.saveObject(comment)
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

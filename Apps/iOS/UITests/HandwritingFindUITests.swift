@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Find in a notebook over handwriting (synthetic single-stroke print,
 /// `SyntheticHandwriting`, nobody's real hand). Find is opened before the
@@ -22,8 +22,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Journal", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Journal", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         return app
@@ -62,7 +62,7 @@ import PaperNestStore
     }
 
     func testFindHighlightsAHandwrittenWordOnceItIsRead() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-handwriting-find-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-handwriting-find-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Journal", pages: [

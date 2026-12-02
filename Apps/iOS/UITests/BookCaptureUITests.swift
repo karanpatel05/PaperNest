@@ -16,7 +16,7 @@ import UIKit
     /// from 10% to 90% across and 18% to 84% down, a page of print each
     /// side, and a soft shadow at the fold.
     private func bookPhoto() throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-book-\(UUID().uuidString).png")
+        let url = URL(fileURLWithPath: "/tmp/papertack-book-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let size = CGSize(width: 1600, height: 1200), spread = CGRect(x: 160, y: 216, width: 1280, height: 792)
@@ -50,10 +50,10 @@ import UIKit
     /// delivers the same photo, as a camera still would.
     private func launchCapture(_ photo: URL, language: String = "en", largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-book-library-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-book-library-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language,
-                               "-PaperNestDebugScannerImages", photo.path, "-PaperNestDebugScannerPendingCapture", "YES",
+                               "-PaperTackDebugScannerImages", photo.path, "-PaperTackDebugScannerPendingCapture", "YES",
                                "-scanner.defaultMode", "document", "-scanner.defaultPreset", "original", "-scanner.autoOnEntry", "NO"]
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
@@ -62,7 +62,7 @@ import UIKit
 
     /// A photo, 1200 × 1600, of one upright page of print on a dark table.
     private func uprightPagePhoto() throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-book-page-\(UUID().uuidString).png")
+        let url = URL(fileURLWithPath: "/tmp/papertack-book-page-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let size = CGSize(width: 1200, height: 1600), sheet = CGRect(x: 240, y: 160, width: 720, height: 1280)
@@ -84,7 +84,7 @@ import UIKit
 
     /// A photo with no outline in it at all: a smooth shade from dark to light.
     private func featurelessPhoto() throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-book-none-\(UUID().uuidString).png")
+        let url = URL(fileURLWithPath: "/tmp/papertack-book-none-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let size = CGSize(width: 1600, height: 1200)

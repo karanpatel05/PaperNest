@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Closing the editor's only tab leaves the editor (`CloseDocumentAction`).
 /// On iPhone the document is pushed over Home, on iPad onto the library's
@@ -8,14 +8,14 @@ import PaperNestStore
 @MainActor final class EditorCloseUITests: XCTestCase {
     func testClosingTheOnlyTabLeavesTheEditor() async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-editorclose-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-editorclose-\(UUID().uuidString)")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Only tab", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Only tab", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Only tab", "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }
         let back = app.buttons["editor-back"]

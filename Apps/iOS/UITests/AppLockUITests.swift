@@ -1,10 +1,10 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The app lock, driven as a person would. The device's own Face ID or
 /// passcode prompt cannot be answered from a test, so these use the DEBUG
-/// seam `-PaperNestDebugAppLock`, which stands in for that prompt
+/// seam `-PaperTackDebugAppLock`, which stands in for that prompt
 /// (`LAContext`) and nothing else; everything around it is the real app.
 /// One test reads the Simulator's real answer, with no seam. Each test
 /// makes a library of its own, so none needs the shared seeded one.
@@ -13,7 +13,7 @@ import PaperNestStore
 
     /// A library holding one notebook, removed after the test.
     private func library() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-applock-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-applock-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: "Lock test", pages: [
@@ -24,9 +24,9 @@ import PaperNestStore
 
     private func launch(_ directory: URL, script: String?, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
-            + (script.map { ["-PaperNestDebugAppLock", $0] } ?? []) + extra
+            + (script.map { ["-PaperTackDebugAppLock", $0] } ?? []) + extra
         app.launch()
         return app
     }
@@ -78,12 +78,12 @@ import PaperNestStore
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
-    /// Turn the lock on in Settings, leave, come back: PaperNest is locked
+    /// Turn the lock on in Settings, leave, come back: PaperTack is locked
     /// over the open Settings sheet itself, a refused prompt keeps it so and
     /// says so, and Unlock opens it where it was. Then turned off again.
     func testTurningItOnThenComingBackLocksOverTheSheet() async throws {
         continueAfterFailure = false
-        let app = launch(try await library(), script: "succeed,fail,succeed", extra: ["-PaperNestDebugAppLockReset", "YES"])
+        let app = launch(try await library(), script: "succeed,fail,succeed", extra: ["-PaperTackDebugAppLockReset", "YES"])
         defer { app.terminate() }
         openSettings(app)
         let toggle = lockSwitch(app)
@@ -128,7 +128,7 @@ import PaperNestStore
         XCTAssertTrue(app.staticTexts["app-lock-failed"].waitForExistence(timeout: 10))
         let unlock = app.buttons["app-lock-unlock"]
         XCTAssertEqual(unlock.label, "Déverrouiller")
-        XCTAssertTrue(app.staticTexts["PaperNest est verrouillé"].exists)
+        XCTAssertTrue(app.staticTexts["PaperTack est verrouillé"].exists)
         unlock.tap()
         sleep(2)
         XCTAssertTrue(screen.exists, "a refused Unlock opened it")
@@ -139,7 +139,7 @@ import PaperNestStore
     /// Settings says what to do.
     func testADeviceWithoutAPasscodeCannotTurnItOn() async throws {
         continueAfterFailure = false
-        let app = launch(try await library(), script: "cannotask", language: "es", extra: ["-PaperNestDebugAppLockReset", "YES"])
+        let app = launch(try await library(), script: "cannotask", language: "es", extra: ["-PaperTackDebugAppLockReset", "YES"])
         defer { app.terminate() }
         openSettings(app)
         let toggle = lockSwitch(app)
@@ -161,7 +161,7 @@ import PaperNestStore
         let footer = app.staticTexts["settings-app-lock-footer"]
         XCTAssertTrue(footer.exists)
         if toggle.isEnabled {
-            XCTAssertTrue(footer.label.hasPrefix("PaperNest asks"), footer.label)
+            XCTAssertTrue(footer.label.hasPrefix("PaperTack asks"), footer.label)
         } else {
             XCTAssertTrue(footer.label.hasPrefix("To use this"), footer.label)
         }

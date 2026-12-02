@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Find & Redact from Document Tools: a word found on two pages of three, the
 /// warning that the third still shows the same original, email addresses
@@ -20,7 +20,7 @@ import PaperNestStore
 
     /// A three-page statement, all from one PDF.
     private func seed() async throws -> (URL, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-findredact-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-findredact-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["BUDGET 2026 SECRET", "Contact jane@example.com", "Final BUDGET figures"])
@@ -33,8 +33,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
         return app

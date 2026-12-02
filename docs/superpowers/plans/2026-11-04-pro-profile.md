@@ -1,4 +1,4 @@
-# PaperNest Pro and Profile implementation plan
+# PaperTack Pro and Profile implementation plan
 
 Goal: Implement the owner’s specified calm paywall/Profile in the existing app.
 Architecture: One process-wide observable StoreKit service verifies transactions and renewal status, with no persisted access flag. Configured product IDs and genuine legal/support URLs are release inputs. Profile presents status, dates, restore/manage and existing Settings. Native paper illustration and semantic lavender cards reuse Theme.

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Print, from the document's title menu to the system's print panel.
 @MainActor final class DocumentPrintUITests: XCTestCase {
@@ -15,7 +15,7 @@ import PaperNestStore
 
     /// A three-page digital PDF.
     private func openReport(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-print-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-print-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Quarterly budget review", "Nothing on this one", "Final budget"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
@@ -23,8 +23,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         // The page as well as the toolbar: a tap on the title in the first

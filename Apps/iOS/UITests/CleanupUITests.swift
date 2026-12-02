@@ -1,8 +1,8 @@
 import XCTest
 import ImageIO
 import UniformTypeIdentifiers
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Cleaning up a document from Document Tools: a repeated page and a read
 /// blank scan are offered and chosen, reviewed, confirmed and deleted, read
@@ -26,7 +26,7 @@ import PaperNestStore
     }
 
     private func seed() async throws -> (URL, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-cleanup-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-cleanup-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let statement = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Account statement for November, three payments"]),
@@ -45,8 +45,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Bundle", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Bundle", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         return app

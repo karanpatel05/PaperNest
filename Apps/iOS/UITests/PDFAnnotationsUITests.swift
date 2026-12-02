@@ -1,10 +1,10 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// What a PDF keeps in annotations — a form's typed answers, boxes another app
 /// drew — *looked at* on the simulator's screen. Until these existed the page
-/// PaperNest showed had none of them: a filled-in form opened with empty
+/// PaperTack showed had none of them: a filled-in form opened with empty
 /// boxes. The unit tests run on the Mac; this is where PDFKit's drawing into
 /// an iOS context is checked to land the right way up and in the right place.
 @MainActor final class PDFAnnotationsUITests: XCTestCase {
@@ -18,15 +18,15 @@ import PaperNestStore
     }
 
     private func open(_ data: Data, named name: String) async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-annotations-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-annotations-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "\(name).pdf")
         _ = try await store.createItem(kind: .document, name: name, pages: [
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", name]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", name]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
@@ -109,11 +109,11 @@ import PaperNestStore
     }
 
     /// The case people met, end to end in the running app: a form whose author
-    /// switched copying off — as every USCIS form has — filled in PaperNest's
+    /// switched copying off — as every USCIS form has — filled in PaperTack's
     /// own form sheet, saved as a copy, and that copy opened again. The answer
     /// has to be on the page, not only in the file.
-    func testAFormFilledInPaperNestShowsTheAnswerWhenOpenedAgain() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-annotations-\(UUID())")
+    func testAFormFilledInPaperTackShowsTheAnswerWhenOpenedAgain() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papertack-annotations-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let form = SyntheticDocuments.restrictedAcroFormPDF(fields: [SyntheticDocuments.FormFieldSpec(name: "customer")])
         let asset = try store.assets.store(form, kind: .pdf, originalFilename: "Form.pdf")
@@ -122,8 +122,8 @@ import PaperNestStore
         ], assets: [asset])
         let app = XCUIApplication()
         func launch(opening name: String) {
-            app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                                   "-PaperNestDebugOpenItem", name, "-AppleLanguages", "(en)"]
+            app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                                   "-PaperTackDebugOpenItem", name, "-AppleLanguages", "(en)"]
             app.launch()
             XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
             XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))

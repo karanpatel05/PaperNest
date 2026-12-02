@@ -1,7 +1,7 @@
 import QuickLookThumbnailing
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Pictures of file items on iPhone and iPad: what this Simulator's own Quick
 /// Look draws for each kind of file when asked the way the app asks (a hard
@@ -113,7 +113,7 @@ import PaperNestStore
     }
 
     private func seed() async throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-filepictures-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-filepictures-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -129,7 +129,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, layout: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-libraryLayout", layout]
         app.launch()
         return app

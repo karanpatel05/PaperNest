@@ -4,11 +4,11 @@
 
 Context: [FEATURE_EXPANSION.md](FEATURE_EXPANSION.md) (F2), [REFERENCE_FEATURE_INVENTORY.md](REFERENCE_FEATURE_INVENTORY.md) (rows 8–14, 35, 41), [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## 1. What the reference app does, and what PaperNest does today
+## 1. What the reference app does, and what PaperTack does today
 
-`docs/design/reference/09-manage-files.png` shows a library holding things PaperNest cannot hold: a `.txt` of 2 KB, PDFs of 4 MB and 24 MB, a 350 MB video with a duration badge, audio tracks, a Photos-backed folder and a system Inbox — each with its real size and a type-appropriate preview. `04-work-with-files-actions.png` adds per-file actions: Show Info, Copy to, Compress, Convert to MP3, Transcribe.
+`docs/design/reference/09-manage-files.png` shows a library holding things PaperTack cannot hold: a `.txt` of 2 KB, PDFs of 4 MB and 24 MB, a 350 MB video with a duration badge, audio tracks, a Photos-backed folder and a system Inbox — each with its real size and a type-appropriate preview. `04-work-with-files-actions.png` adds per-file actions: Show Info, Copy to, Compress, Convert to MP3, Transcribe.
 
-Before F2, PaperNest's library held **only page-based items** (`document`, `notebook`). An import is turned into pages; anything that is not a PDF, JPEG or PNG is rejected. Every row in `items` is assumed to have pages: `ItemSummary` carries `pageCount` and a `coverPage`, the grid cell renders that cover, export renders pages, and composition (merge/extract/split) copies pages.
+Before F2, PaperTack's library held **only page-based items** (`document`, `notebook`). An import is turned into pages; anything that is not a PDF, JPEG or PNG is rejected. Every row in `items` is assumed to have pages: `ItemSummary` carries `pageCount` and a `coverPage`, the grid cell renders that cover, export renders pages, and composition (merge/extract/split) copies pages.
 
 So F2 is not "import more types". It is: **a library item that is a file, not a sequence of pages**, living beside the page-based ones in the same library, folders, trash, labels and search.
 

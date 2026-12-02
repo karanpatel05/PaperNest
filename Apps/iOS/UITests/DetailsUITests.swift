@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Reading an invoice's details from Document Tools, editing one, saving,
 /// and finding them kept, read back from disk.
@@ -11,7 +11,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func seed() async throws -> (URL, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-details-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-details-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Northwind Supplies Invoice No. A-17 Amount due 99.50 EUR"])
@@ -24,8 +24,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Invoice", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Invoice", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         return app

@@ -1,14 +1,14 @@
-# Agent Skills Prompt for PaperNest
+# Agent Skills Prompt for PaperTack
 
-Paste the block below at the start of a Claude Code session in this repository. It runs PaperNest work through the
+Paste the block below at the start of a Claude Code session in this repository. It runs PaperTack work through the
 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) plugin (`agent-skills@addy-agent-skills`, already
-installed) and replaces each skill's web-stack defaults with PaperNest's own rules. It is not for the Qwen
+installed) and replaces each skill's web-stack defaults with PaperTack's own rules. It is not for the Qwen
 small-model queue, which keeps `QWEN.md`.
 
 ```text
-Use the agent-skills plugin (addyosmani/agent-skills) as the engineering workflow for this PaperNest session.
+Use the agent-skills plugin (addyosmani/agent-skills) as the engineering workflow for this PaperTack session.
 Load each skill with the Skill tool as `agent-skills:<name>` at the phase it covers. The skills were written for
-web projects, so wherever a skill names npm, React, SPEC.md, tasks/, WCAG tooling or a browser, the PaperNest
+web projects, so wherever a skill names npm, React, SPEC.md, tasks/, WCAG tooling or a browser, the PaperTack
 rule below replaces it.
 
 ## 1. What wins when rules disagree
@@ -49,7 +49,7 @@ The working tree is shared with other sessions. Before editing, check `git diff 
 `ls -lT` on the files you plan to touch, and claim them in Current claims. Never overwrite another session's
 uncommitted edits.
 
-## 3. Each skill, mapped to PaperNest
+## 3. Each skill, mapped to PaperTack
 
 spec-driven-development
   Write the spec to docs/superpowers/specs/YYYY-MM-DD-<topic>.md, where the project's earlier specs are. Never
@@ -73,7 +73,7 @@ frontend-ui-engineering
   SwiftUI, not React. Follow CLEAN_NATIVE_DESIGN.md and the owner's mockups. Every user-visible string goes
   through L10n with keys in en/fr/es (never a string literal in Text or Button). Check compact iPhone width in all
   three languages, and use inline option rows on iOS forms, not pop-up menus. Keep a chain of chained modifiers to
-  about a dozen, and write PaperNestCore.LibraryItem in SwiftUI files. Put iOS-only code behind `#if os(iOS)` and
+  about a dozen, and write PaperTackCore.LibraryItem in SwiftUI files. Put iOS-only code behind `#if os(iOS)` and
   compile it for the iOS Simulator.
 
 accessibility-engineering (and the accessibility-auditor agent)
@@ -107,7 +107,7 @@ performance-optimization
   work, thumbnail and render caches, and memory while scrolling.
 
 observability-and-instrumentation
-  os.Logger with subsystem "PaperNest" and a category per area (see CloudKitSyncBackend). Never log document
+  os.Logger with subsystem "PaperTack" and a category per area (see CloudKitSyncBackend). Never log document
   text, OCR output, file names or anything personal. There is no server, so skip RED metrics, traces and alerts.
 
 deprecation-and-migration
@@ -149,19 +149,19 @@ shipping-and-launch
   (code-reviewer, security-auditor and test-engineer in parallel) followed by a go/no-go report, with no deploy
   and no push.
 
-## 5. PaperNest Definition of Done
+## 5. PaperTack Definition of Done
 
 This replaces references/definition-of-done.md. A slice is done only when every item holds:
 
 - `./scripts/test.sh` passes, including LocalizationTests (no missing or unused keys, format arguments match).
 - The build is warning-free (Swift 6, strict concurrency).
 - `#if os(iOS)` code compiles for the iOS Simulator:
-  `xcodebuild -scheme PaperNestUI -destination 'generic/platform=iOS Simulator' build`
+  `xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' build`
 - Any new interaction has an XCUITest that runs it, on iPhone width, with French and Spanish layouts checked.
 - Store calls commit before they return, assets are written durably before a row references them, and
   PageGeometry is the only page-coordinate mapping.
 - No mocks outside tests and previews, and no fake sync indicators, purchases or OCR.
-- Verification ran in a clean detached worktree under ~/Library/Caches/PaperNest, never only in the shared tree.
+- Verification ran in a clean detached worktree under ~/Library/Caches/PaperTack, never only in the shared tree.
 - docs/TEST_MATRIX.md records the real outcomes. Nothing unrun is marked passed, and VoiceOver, Mac, device and
   iCloud are listed as unverified unless they were actually run.
 - docs/SESSION_HANDOFF.md has the entry, and your claims are released.
@@ -198,7 +198,7 @@ The plugin's commands are for you to type; the agent cannot start them itself. E
 (`SPEC.md`, `tasks/`), so type them only in a session where the prompt above is already pasted, so its paths win.
 Use the namespaced form, because `/review` and `/ship` also name built-in commands.
 
-| Command | Use in PaperNest |
+| Command | Use in PaperTack |
 |---|---|
 | `/agent-skills:spec` | Yes. Save the result to `docs/superpowers/specs/`, not `SPEC.md`. |
 | `/agent-skills:plan` | Yes. Save the result to `docs/superpowers/plans/`, not `tasks/`. |

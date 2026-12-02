@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Filled shapes in the app: Shapes → Fill: Light, a rectangle dragged out
 /// and saved with its fill, its inside tinted on the page — still tinted with
@@ -18,7 +18,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-shapefill-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-shapefill-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Shapes", pages: [
@@ -26,8 +26,8 @@ import PaperNestStore
         ], assets: [])
         let page = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Shapes",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Shapes",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 30), "the notebook did not open")

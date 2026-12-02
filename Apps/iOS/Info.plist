@@ -11,7 +11,7 @@
 		<string>es</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>PaperNest</string>
+	<string>PaperTack</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,14 +30,14 @@
 	<true/>
 	<!-- English base text; translations live in <lang>.lproj/InfoPlist.strings. -->
 	<key>NSCameraUsageDescription</key>
-	<string>PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.</string>
+	<string>PaperTack uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
+	<string>PaperTack uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.</string>
+	<string>PaperTack uses Face ID to unlock your library when you turn on the lock in Settings.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>PaperNest adds the pages, pictures and videos you choose to save to Photos.</string>
-	<!-- Files other apps send ("Open in PaperNest", Copy to PaperNest, AirDrop)
+	<string>PaperTack adds the pages, pictures and videos you choose to save to Photos.</string>
+	<!-- Files other apps send ("Open in PaperTack", Copy to PaperTack, AirDrop)
 	     are copied into Documents/Inbox and land in the library's Inbox
 	     folder (ReceivedFiles.swift). Any file: what does not become pages is
 	     kept as the file it is. -->
@@ -64,11 +64,11 @@
 			</array>
 		</dict>
 	</array>
-	<!-- PaperNest's folder in the Files app and in Finder over a cable
+	<!-- PaperTack's folder in the Files app and in Finder over a cable
 	     (2026-11-26): the app's Documents folder, which holds only what the
 	     person puts there and the system's Inbox copies; the library itself
 	     is in Application Support. Files put there are added to the library
-	     (ReceivedFiles). With documents opened in place, "Open in PaperNest"
+	     (ReceivedFiles). With documents opened in place, "Open in PaperTack"
 	     hands over the original, which is imported and left where it is. -->
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
@@ -77,19 +77,19 @@
 	<!-- Import → Wi-Fi Transfer…: a computer on the same network opens a page
 	     served by the app while its screen is open (2026-11-26). -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>PaperNest uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.</string>
+	<string>PaperTack uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.</string>
 	<!-- Google ads in the free version (owner, 2026-11-29; docs/PRO_SUBSCRIPTIONS.md).
 	     The AdMob app ID comes from Config/Base.xcconfig (Google's sample ID until
 	     the owner's AdMob app exists). Tracking is asked for only for a free user,
 	     after Google's consent form, never at launch (GoogleAds.swift). -->
 	<key>GADApplicationIdentifier</key>
-	<string>$(PAPERNEST_ADMOB_APP_ID)</string>
-	<key>PaperNestAdMobBannerUnit</key>
-	<string>$(PAPERNEST_ADMOB_BANNER_UNIT)</string>
-	<key>PaperNestAdMobInterstitialUnit</key>
-	<string>$(PAPERNEST_ADMOB_INTERSTITIAL_UNIT)</string>
+	<string>$(PAPERTACK_ADMOB_APP_ID)</string>
+	<key>PaperTackAdMobBannerUnit</key>
+	<string>$(PAPERTACK_ADMOB_BANNER_UNIT)</string>
+	<key>PaperTackAdMobInterstitialUnit</key>
+	<string>$(PAPERTACK_ADMOB_INTERSTITIAL_UNIT)</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>PaperNest is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads.</string>
+	<string>PaperTack is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads.</string>
 	<!-- Google and the ad buyers it works with, as listed in Google's iOS examples
 	     (googleads-mobile-ios-examples, BannerExample/Info.plist, 2026-11-29). -->
 	<key>SKAdNetworkItems</key>
@@ -297,8 +297,8 @@
 	</array>
 	<!-- iCloud sync: the container this build uses (empty = sync not set up),
 	     and permission to be woken by iCloud's silent "something changed" push. -->
-	<key>PaperNestICloudContainer</key>
-	<string>$(PAPERNEST_ICLOUD_CONTAINER)</string>
+	<key>PaperTackICloudContainer</key>
+	<string>$(PAPERTACK_ICLOUD_CONTAINER)</string>
 	<!-- audio: a recording keeps playing while the player is open and the app
 	     is in the background or the screen is locked (MediaPlayback, NowPlaying). -->
 	<key>UIBackgroundModes</key>

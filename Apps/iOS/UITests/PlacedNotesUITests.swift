@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Notes placed at a spot, end to end: Comments → Place on Page, a tap on the
 /// page, words, Save; the note is on the page where it was tapped, a drag
@@ -19,7 +19,7 @@ import PaperNestStore
 
     /// "Journal": one blank 600 × 800 page.
     private func seed() async throws -> Seeded {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-placednote-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-placednote-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let blank = LibraryStore.NewPage(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -30,8 +30,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Journal", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Journal", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
         return app

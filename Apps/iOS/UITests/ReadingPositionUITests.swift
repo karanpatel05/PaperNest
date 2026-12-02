@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A document, and a notebook, open again at the page they were left at —
 /// across a relaunch of the app.
@@ -17,8 +17,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, opening name: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", name, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", name, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "\(name) did not open")
         return app
@@ -60,7 +60,7 @@ import PaperNestStore
     }
 
     func testADocumentOpensAgainAtThePageLeft() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reading-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reading-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Chapter one", "Chapter two", "Chapter three"])
@@ -84,7 +84,7 @@ import PaperNestStore
     }
 
     func testANotebookOpensAgainAtThePageLeft() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reading-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reading-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Lectures", pages: (0..<3).map { _ in

@@ -4,15 +4,15 @@ import XCTest
 /// Word and Excel files are laid out as pages on iPhone and iPad, so they open
 /// in the editor to be marked up. `scripts/ui-test-ios.sh` makes the files.
 @MainActor final class OfficeImportUITests: XCTestCase {
-    private static let fixtures = "/tmp/papernest-office-fixtures"
+    private static let fixtures = "/tmp/papertack-office-fixtures"
 
     /// Imports one file through the same path as the file picker and answers
     /// the destination sheet.
     private func importFile(_ name: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-office-import-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugImportFile", "\(Self.fixtures)/\(name)"]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-office-import-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugImportFile", "\(Self.fixtures)/\(name)"]
         app.launch()
         XCTAssertTrue(app.buttons["import-location-save"].waitForExistence(timeout: 20), "no destination sheet for \(name)")
         app.buttons["import-location-save"].tap()

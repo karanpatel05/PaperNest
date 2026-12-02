@@ -1,6 +1,6 @@
 # PDF forms, signatures and page tools
 
-Owner selected this group after the inline-text work, using Goodnotes and Adobe Acrobat as capability references. Preserve PaperNest styling and existing product brief; this slice does not claim complete product parity.
+Owner selected this group after the inline-text work, using Goodnotes and Adobe Acrobat as capability references. Preserve PaperTack styling and existing product brief; this slice does not claim complete product parity.
 
 ## Implementation
 
@@ -24,8 +24,8 @@ Reference feature descriptions: [Goodnotes content selection](https://support.go
 
 ## Files in this slice
 
-- UI: `Sources/PaperNestUI/PDFFormSheet.swift`, `SignatureSheet.swift`, `DocumentPagesSheet.swift`, editor integration in `DocumentView.swift` and `DocumentModel.swift`; `Localization.swift` and en/fr/es resources.
-- Existing engines: `Sources/PaperNestExport/PDFForm.swift`, `Sources/PaperNestCore/SavedSignature.swift`, `Sources/PaperNestStore/LibraryComposition.swift`; new `Sources/PaperNestStore/SignaturePlacement.swift`. No schema migration.
+- UI: `Sources/PaperTackUI/PDFFormSheet.swift`, `SignatureSheet.swift`, `DocumentPagesSheet.swift`, editor integration in `DocumentView.swift` and `DocumentModel.swift`; `Localization.swift` and en/fr/es resources.
+- Existing engines: `Sources/PaperTackExport/PDFForm.swift`, `Sources/PaperTackCore/SavedSignature.swift`, `Sources/PaperTackStore/LibraryComposition.swift`; new `Sources/PaperTackStore/SignaturePlacement.swift`. No schema migration.
 - Tests: `PDFFormTests.swift`, `SavedSignatureTests.swift`, `PageDuplicationTests.swift`, `SignaturePlacementTests.swift`, `PDFFormWorkflowTests.swift`, `SignatureWorkflowTests.swift`, `PageToolsWorkflowTests.swift`, `Tests/Support/SyntheticDocuments.swift`, `Apps/iOS/UITests/AppUITests.swift`; synthetic `Tests/Fixtures/Interactive Form.pdf` and `scripts/seed-pdf-workspace-ui.sh`.
 - Documentation: this plan, inline-text plan, CLEAN_NATIVE_DESIGN, UNIFIED_STUDIO_REDESIGN, TEST_MATRIX, SESSION_HANDOFF and verification screenshots. Other dirty files in the shared checkout are preserved and are not attributed to this slice.
 

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Redact and Compress are Pro (the owner's Free/Pro list): with products
 /// configured and no subscription, each Document Tools button opens the
@@ -11,7 +11,7 @@ import PaperNestStore
 /// failure either left the runner idle in tear-down.
 @MainActor final class ProToolGateUITests: XCTestCase {
     private func seed() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-pro-tools-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-pro-tools-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["ACCOUNT 55512345 SECRET"])
@@ -24,10 +24,10 @@ import PaperNestStore
 
     private func launchAsFreeUser(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statement", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statement", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                // Turns the Free/Pro boundary on; nothing is bought, so this is a free user.
-                               "-PaperNestDebugProProducts", "test.papernest.pro.monthly,test.papernest.pro.yearly"]
+                               "-PaperTackDebugProProducts", "test.papertack.pro.monthly,test.papertack.pro.yearly"]
         app.launch()
         return app
     }

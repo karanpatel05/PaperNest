@@ -1,9 +1,9 @@
 /* Valeurs localisées d’Info.plist (iOS/iPadOS). */
-"CFBundleDisplayName" = "PaperNest";
-"NSCameraUsageDescription" = "PaperNest utilise l’appareil photo pour numériser des documents et ajouter des photos aux notes. Les captures sont enregistrées dans votre bibliothèque sur cet appareil.";
-"NSFaceIDUsageDescription" = "PaperNest utilise Face ID pour déverrouiller votre bibliothèque lorsque vous activez le verrouillage dans les réglages.";
+"CFBundleDisplayName" = "PaperTack";
+"NSCameraUsageDescription" = "PaperTack utilise l’appareil photo pour numériser des documents et ajouter des photos aux notes. Les captures sont enregistrées dans votre bibliothèque sur cet appareil.";
+"NSFaceIDUsageDescription" = "PaperTack utilise Face ID pour déverrouiller votre bibliothèque lorsque vous activez le verrouillage dans les réglages.";
 "Documents and files" = "Documents et fichiers";
-"NSPhotoLibraryAddUsageDescription" = "PaperNest ajoute à Photos les pages, images et vidéos que vous choisissez d’y enregistrer.";
-"NSLocalNetworkUsageDescription" = "PaperNest utilise le réseau local pour le transfert Wi-Fi, afin qu’un ordinateur du même réseau puisse ajouter des fichiers à votre bibliothèque et en télécharger tant que l’écran de transfert est ouvert.";
-"NSUserTrackingUsageDescription" = "PaperNest est gratuit avec des publicités. Autoriser le suivi permet à Google d’afficher des publicités plus pertinentes pour vous. Vos documents ne servent jamais à la publicité.";
-"NSMicrophoneUsageDescription" = "PaperNest utilise le micro lorsque vous choisissez Enregistrer l’audio dans un carnet ou un document. Les enregistrements sont conservés dans votre bibliothèque sur cet appareil.";
+"NSPhotoLibraryAddUsageDescription" = "PaperTack ajoute à Photos les pages, images et vidéos que vous choisissez d’y enregistrer.";
+"NSLocalNetworkUsageDescription" = "PaperTack utilise le réseau local pour le transfert Wi-Fi, afin qu’un ordinateur du même réseau puisse ajouter des fichiers à votre bibliothèque et en télécharger tant que l’écran de transfert est ouvert.";
+"NSUserTrackingUsageDescription" = "PaperTack est gratuit avec des publicités. Autoriser le suivi permet à Google d’afficher des publicités plus pertinentes pour vous. Vos documents ne servent jamais à la publicité.";
+"NSMicrophoneUsageDescription" = "PaperTack utilise le micro lorsque vous choisissez Enregistrer l’audio dans un carnet ou un document. Les enregistrements sont conservés dans votre bibliothèque sur cet appareil.";

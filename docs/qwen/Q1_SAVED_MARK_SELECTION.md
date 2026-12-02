@@ -5,7 +5,7 @@ Status lives in PROGRESS.md. Run this card before Q2. No product implementation 
 **Goal:** In More → Manage Markup, select every saved mark or clear the selection with one tap. Existing recolor/removal works on that selection.
 
 **Allowed code files:**
-- `Sources/PaperNestUI/MarkupManagerSheet.swift` — one new local-selection control.
+- `Sources/PaperTackUI/MarkupManagerSheet.swift` — one new local-selection control.
 - `Apps/iOS/UITests/AppUITests.swift` — append `testSavedMarkupBulkSelection`; retain all existing tests.
 - `scripts/ui-test-ios.sh` — add only the dedicated synthetic library copies below.
 
@@ -28,7 +28,7 @@ The manager already has `objects: [PageObject]` (filtered to ink), `selected: Se
 ## Work in order
 
 - [ ] Read this sheet and the existing `testSavedMarkupSupportsColorsSelectionRemovalAndRelaunch` method as the interaction pattern.
-- [ ] In the seed script, immediately after MARKUP_LIBRARY is seeded, copy it to `/tmp/papernest-qwen-bulk-marks-en`, `-fr`, `-es`. Reset only those exact test paths using the existing loop pattern. Do not reuse another test's mutable library.
+- [ ] In the seed script, immediately after MARKUP_LIBRARY is seeded, copy it to `/tmp/papertack-qwen-bulk-marks-en`, `-fr`, `-es`. Reset only those exact test paths using the existing loop pattern. Do not reuse another test's mutable library.
 - [ ] Append `testSavedMarkupBulkSelection`. Use the existing launch helper and `Markup target`; loop en/fr/es. Create two green marks using the existing Annotate Text UI. Then assert the behaviors below.
 - [ ] Run the focused test before adding the button; it must fail because `markup-toggle-all` does not exist, not due to setup.
 - [ ] Implement only the Button and local selection logic specified above.
@@ -46,7 +46,7 @@ The manager already has `objects: [PageObject]` (filtered to ink), `selected: Se
 Menu labels: en `Annotate Text` / `Manage Markup`; fr `Annoter le texte` / `Gérer les annotations`; es `Anotar texto` / `Gestionar anotaciones`. Bulk labels already exist in localization files; read them rather than inventing translations. Reuse stable IDs for other controls from the existing test. Scroll the Form if needed; after scrolling down, scroll back up to reach the bulk row. Do not use screen coordinates or unbounded retries.
 
 ```bash
-./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperNest-iOSUITests/AppUITests/testSavedMarkupBulkSelection > /tmp/papernest-qwen/q1-iphone.log 2>&1
+./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperTack-iOSUITests/AppUITests/testSavedMarkupBulkSelection > /tmp/papertack-qwen/q1-iphone.log 2>&1
 ```
 
 Create the log directory first. Expected green: the named test executed and passed, `TEST SUCCEEDED`, exit 0. Preserve a separate red-run log. At queue end, both tasks also run on iPad as specified in the handoff. A small view-only change does not need unit tests that merely repeat Set operations.

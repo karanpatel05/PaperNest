@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The export sheet says how large the export will be before it is made —
 /// exact for a couple of pages, "about" for more, following the format — and
@@ -12,7 +12,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func openExport(pages count: Int, language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-export-size-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-export-size-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let report = try store.assets.store(SyntheticDocuments.textPDF(pages: (1...count).map {
@@ -22,8 +22,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(report.id, index: $0))
         }, assets: [report])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["export-format-pdf"].waitForExistence(timeout: 30), "the export sheet did not open")

@@ -11,7 +11,7 @@
 		<string>es</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>PaperNest</string>
+	<string>PaperTack</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -31,18 +31,18 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<!-- iCloud sync: the container this build uses (empty = sync not set up). -->
-	<key>PaperNestICloudContainer</key>
-	<string>$(PAPERNEST_ICLOUD_CONTAINER)</string>
+	<key>PaperTackICloudContainer</key>
+	<string>$(PAPERTACK_ICLOUD_CONTAINER)</string>
 	<!-- Import → Wi-Fi Transfer…: other devices on the local network open a
 	     page served by the app while its window is open (2026-11-26). -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
+	<string>PaperTack uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>PaperNest uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
+	<string>PaperTack uses the local network for Wi-Fi Transfer, so another device on the same network can add files to your library and download from it while the transfer window is open.</string>
 	<!-- Finder's Open With, a file dropped on the Dock icon, `open -a`
 	     (2026-12-01): what is sent lands in the library's Inbox folder
 	     (ReceivedFiles.swift), pages where it can be, the file as it is
-	     otherwise. Alternate, so PaperNest is offered, never made the default.
+	     otherwise. Alternate, so PaperTack is offered, never made the default.
 	     The same list as iOS's. -->
 	<key>CFBundleDocumentTypes</key>
 	<array>

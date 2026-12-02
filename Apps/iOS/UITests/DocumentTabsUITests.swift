@@ -1,11 +1,11 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 @MainActor final class DocumentTabsUITests: XCTestCase {
     func testOpenSwitchCloseAndReopenDocuments() async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-tabs-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-tabs-\(UUID().uuidString)")
         let store = try LibraryStore(directory: directory)
         let first = try await store.createItem(kind: .notebook, name: "Tab Alpha", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -14,8 +14,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-            "-PaperNestDebugOpenItem", "Tab Alpha", "-AppleLanguages", "(en)", "-libraryLayout", "list"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+            "-PaperTackDebugOpenItem", "Tab Alpha", "-AppleLanguages", "(en)", "-libraryLayout", "list"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["document-tab-add"].waitForExistence(timeout: 20))

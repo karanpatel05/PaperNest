@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The redesigned notes editor toolbar, driven the way a hand drives it.
 ///
@@ -22,14 +22,14 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-notes-toolbar-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-notes-toolbar-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Toolbar", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Toolbar", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Toolbar", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-lasso"].waitForExistence(timeout: 30))
         return (app, store, item.id)

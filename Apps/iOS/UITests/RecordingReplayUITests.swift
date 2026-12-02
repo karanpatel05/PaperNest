@@ -1,7 +1,7 @@
 import AVFoundation
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A recording played with the notes: three lines written 1, 3 and 15 seconds
 /// into a 30-second recording. Play with Notes closes the list and shows the
@@ -23,7 +23,7 @@ import PaperNestStore
 
     /// `seconds` of a quiet tone, as AAC in an M4A.
     private func tone(seconds: Double) throws -> Data {
-        let url = URL(fileURLWithPath: "/tmp/papernest-replay-tone-\(UUID().uuidString).m4a")
+        let url = URL(fileURLWithPath: "/tmp/papertack-replay-tone-\(UUID().uuidString).m4a")
         defer { try? FileManager.default.removeItem(at: url) }
         let rate = 44_100.0
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
@@ -43,7 +43,7 @@ import PaperNestStore
     /// A notebook with three lines across it, at a quarter, a half and three
     /// quarters of the way down, saved 1, 3 and 15 seconds into its recording.
     private func open() async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-replay-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-replay-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Lecture", pages: [
@@ -60,8 +60,8 @@ import PaperNestStore
         // Thirty seconds: time to spare while a busy Simulator answers.
         _ = try await store.addRecording(try tone(seconds: 30), duration: 30, named: "Recording 1", startedAt: began, to: item.id)
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lecture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lecture", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the notebook did not open")
         return app

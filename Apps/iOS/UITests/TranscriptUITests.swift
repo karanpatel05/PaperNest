@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The player's transcript, end to end on the Simulator.
 ///
@@ -22,7 +22,7 @@ import PaperNestStore
 
     /// A library with one recording, and `transcript` kept for it if given.
     private func seed(_ transcript: Transcript?) async throws -> (URL, ItemID) {
-        let base = URL(fileURLWithPath: "/tmp/papernest-transcript-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-transcript-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -37,7 +37,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

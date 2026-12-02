@@ -1,12 +1,12 @@
-# PaperNest landing page (Figma) Implementation Plan
+# PaperTack landing page (Figma) Implementation Plan
 
 > **Superseded 2026-11-30.** Task 1 stopped at its first `use_figma` call: the owner's Figma Starter plan had no MCP calls left this month. The owner chose "Live web page" instead; it is `website/index.html`, published at https://claude.ai/artifact/KypdLAhW3mQEVky5vCMqn8. Tasks 2–5 below still describe the Figma rebuild for when the limit resets.
 
 > **For agentic workers:** executed natively in the session that wrote it (owner: "Yes, build it"). Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A desktop (1440 wide) landing page for PaperNest in a new Figma design file, built from the approved spec.
+**Goal:** A desktop (1440 wide) landing page for PaperTack in a new Figma design file, built from the approved spec.
 
-**Architecture:** One Figma file, "PaperNest — Landing page". Page "Landing" holds one top-level frame "Desktop 1440" in vertical auto layout; each section is a child frame named after the spec's section table. Colours and type are local variables and text styles so the owner can retheme in one place.
+**Architecture:** One Figma file, "PaperTack — Landing page". Page "Landing" holds one top-level frame "Desktop 1440" in vertical auto layout; each section is a child frame named after the spec's section table. Colours and type are local variables and text styles so the owner can retheme in one place.
 
 **Tech Stack:** Figma via the official Figma MCP server (`use_figma` Plugin API scripts), Plus Jakarta Sans and Instrument Serif (Google Fonts, available in Figma), the brand mark PNG uploaded with `upload_assets`.
 
@@ -36,8 +36,8 @@
 ### Task 1: File, tokens and logo
 
 - [ ] Create the design file in the owner's drafts (`create_new_file`), then `create_session`.
-- [ ] Create a variable collection "PaperNest" with the colours above and text styles: Display 72/76 Bold, H2 44/52 SemiBold, H3 22/28 SemiBold, Body L 18/28 Regular, Body 16/24 Regular, Small 14/20 Medium, Eyebrow 13/16 SemiBold.
-- [ ] Upload `Sources/PaperNestUI/Resources/Brand.xcassets/BrandMarkLarge.imageset/brand-mark-large.png` as the logo.
+- [ ] Create a variable collection "PaperTack" with the colours above and text styles: Display 72/76 Bold, H2 44/52 SemiBold, H3 22/28 SemiBold, Body L 18/28 Regular, Body 16/24 Regular, Small 14/20 Medium, Eyebrow 13/16 SemiBold.
+- [ ] Upload `Sources/PaperTackUI/Resources/Brand.xcassets/BrandMarkLarge.imageset/brand-mark-large.png` as the logo.
 - [ ] Check: the variables and styles are listed by a `use_figma` read-back script (no screenshot spent).
 
 ### Task 2: Nav and hero

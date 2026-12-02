@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Document Tools → Layers in the app: a plan's layers listed as the file
 /// has them, a layer hidden and another shown and the page redrawn without
@@ -19,7 +19,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-layers-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-layers-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.layeredPDF(.direct), kind: .pdf, originalFilename: "Plan.pdf")
@@ -27,8 +27,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 300, height: 100), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Plan",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Plan",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")
@@ -128,7 +128,7 @@ import PaperNestStore
     }
 
     func testAPDFWithoutLayersSaysSo() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-layers-none-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-layers-none-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Lease"]), kind: .pdf, originalFilename: "Lease.pdf")
@@ -136,8 +136,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lease", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lease", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))

@@ -5,12 +5,12 @@ import XCTest
 @MainActor final class HomeToolsUITests: XCTestCase {
     func testHomeHasOneBrandAndProfileRemainsReachable() {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-home-brand-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-home-brand-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 20))
-        let brand = app.staticTexts.matching(NSPredicate(format: "label == %@", "PaperNest"))
+        let brand = app.staticTexts.matching(NSPredicate(format: "label == %@", "PaperTack"))
         XCTAssertEqual(brand.allElementsBoundByIndex.filter(\.isHittable).count, 1,
                        "Home should show the brand once across the sidebar and dashboard")
         // Home is named once in navigation on every platform: the phone's
@@ -35,8 +35,8 @@ import XCTest
         for language in languages {
             let largestText = language == "es"
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-home-tools-\(UUID().uuidString)",
-                "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_US",
+            app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-home-tools-\(UUID().uuidString)",
+                "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_US",
                 "-UIPreferredContentSizeCategoryName", largestText ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
             app.launch()
             let newNote = app.buttons["home-new-note"]
@@ -85,12 +85,12 @@ extension HomeToolsUITests {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad sidebar") }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-sidebar-brand-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-sidebar-brand-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 20))
-        let brand = app.staticTexts.matching(NSPredicate(format: "label == %@", "PaperNest"))
+        let brand = app.staticTexts.matching(NSPredicate(format: "label == %@", "PaperTack"))
         XCTAssertEqual(brand.allElementsBoundByIndex.filter(\.isHittable).count, 1)
         for title in ["Notes", "All Documents", "Favorites"] {
             let row = app.cells.containing(.staticText, identifier: title).firstMatch

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A folder of recordings played as a list, end to end on the Simulator:
 /// the order shown, Previous and Next, repeat and shuffle, on to the next at
@@ -24,7 +24,7 @@ import PaperNestStore
     /// A folder "Talks" with three short recordings and a text file, and one
     /// more recording outside it. Alpha and Bravo have transcripts.
     private func seed() async throws -> (URL, [String: ItemID]) {
-        let base = URL(fileURLWithPath: "/tmp/papernest-playlist-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-playlist-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -50,7 +50,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

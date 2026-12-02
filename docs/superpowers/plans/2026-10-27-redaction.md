@@ -34,12 +34,12 @@ So a true redaction is: render redacted bytes → `replacePageContent` → **for
 
 ## Task 1 — redacted bytes
 - [x] Failing adversarial tests: after redacting a word, the text is not extractable from the new content and the pixels where it was are black.
-- [x] `PageRedaction` in `PaperNestRender`: page + rectangles in source space → PNG bytes, flattened and painted.
+- [x] `PageRedaction` in `PaperTackRender`: page + rectangles in source space → PNG bytes, flattened and painted.
 
 ## Task 2 — leaving nothing behind
 - [x] Failing tests: the recognised words are gone from the store; a search for them finds nothing; the old asset is swept; a **shared** original is kept and reported.
 - [x] `LibraryStore.forgetReplacedContent(for:)` and `deleteRecognition(for:)`.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, update row 26 with what is and is not true, release the claim.
 
 ## Execution ledger

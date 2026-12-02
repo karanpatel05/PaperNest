@@ -3,7 +3,7 @@
 Requested by the owner on 2026-11-04; planning only in this redesign. No new chat, repository or workspace is created.
 
 ## Goal and boundary
-Implement a real encrypted Vault inside PaperNest before exposing a Vault tab. Keep ordinary library files and notebooks unchanged. Reuse SQLite as metadata authority; do not make a second truth store. A hidden folder or biometric-only UI gate is not an encrypted vault.
+Implement a real encrypted Vault inside PaperTack before exposing a Vault tab. Keep ordinary library files and notebooks unchanged. Reuse SQLite as metadata authority; do not make a second truth store. A hidden folder or biometric-only UI gate is not an encrypted vault.
 
 ## Work order
 1. Threat model and recovery design: device theft, unlocked-device access, backups, key loss, account changes, screenshots and preview caches. Decide whether recovery is supported and how a user verifies it before moving originals.

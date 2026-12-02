@@ -1,34 +1,34 @@
 // Shared build settings for the Xcode project generated from project.yml.
 //
-// PLACEHOLDER IDENTITY. `com.example.papernest` is not a registered bundle
+// PLACEHOLDER IDENTITY. `com.example.papertack` is not a registered bundle
 // identifier. Before any signed build, create Config/Signing.local.xcconfig
 // (git-ignored) with your own values; see docs/APPLE_SETUP.md:
 //
-//   PAPERNEST_BUNDLE_ID = com.yourcompany.papernest
-//   PAPERNEST_TEAM_ID = ABCDE12345
+//   PAPERTACK_BUNDLE_ID = com.yourcompany.papertack
+//   PAPERTACK_TEAM_ID = ABCDE12345
 //
 // iOS and macOS use the SAME bundle identifier so App Store Connect can
 // offer them as one universal purchase.
-PAPERNEST_BUNDLE_ID = com.example.papernest
-PAPERNEST_TEAM_ID =
+PAPERTACK_BUNDLE_ID = com.example.papertack
+PAPERTACK_TEAM_ID =
 
 // iCloud sync is OFF in a build until a container exists for it. To turn it
 // on, create the container in the developer portal (docs/APPLE_SETUP.md,
 // section 2) and add these three lines to Config/Signing.local.xcconfig:
 //
-//   PAPERNEST_ICLOUD_CONTAINER = iCloud.$(PAPERNEST_BUNDLE_ID)
-//   PAPERNEST_IOS_ENTITLEMENTS = Apps/iOS/PaperNest.iCloud.entitlements
-//   PAPERNEST_MAC_ENTITLEMENTS = Apps/Mac/PaperNest.iCloud.entitlements
+//   PAPERTACK_ICLOUD_CONTAINER = iCloud.$(PAPERTACK_BUNDLE_ID)
+//   PAPERTACK_IOS_ENTITLEMENTS = Apps/iOS/PaperTack.iCloud.entitlements
+//   PAPERTACK_MAC_ENTITLEMENTS = Apps/Mac/PaperTack.iCloud.entitlements
 //
 // With the container left empty the app has no iCloud entitlement, never
 // creates a CKContainer, and Settings says sync is not available in this
 // build. That keeps unsigned, Simulator and Command Line Tools builds working.
-PAPERNEST_ICLOUD_CONTAINER =
-PAPERNEST_IOS_ENTITLEMENTS =
-PAPERNEST_MAC_ENTITLEMENTS = Apps/Mac/PaperNest.entitlements
+PAPERTACK_ICLOUD_CONTAINER =
+PAPERTACK_IOS_ENTITLEMENTS =
+PAPERTACK_MAC_ENTITLEMENTS = Apps/Mac/PaperTack.entitlements
 // development while testing; Xcode switches it to production when archiving
 // for distribution.
-PAPERNEST_APS_ENVIRONMENT = development
+PAPERTACK_APS_ENVIRONMENT = development
 
 // Google ads (iPhone and iPad, free version only; docs/PRO_SUBSCRIPTIONS.md).
 // The app ID goes into Info.plist as GADApplicationIdentifier, which Google's
@@ -37,11 +37,11 @@ PAPERNEST_APS_ENVIRONMENT = development
 // empty, and with either one empty no ad is requested and the SDK is never
 // started. Put your own in Config/Signing.local.xcconfig (or here):
 //
-//   PAPERNEST_ADMOB_APP_ID = ca-app-pub-XXXXXXXXXXXXXXXX~NNNNNNNNNN
-//   PAPERNEST_ADMOB_BANNER_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
-//   PAPERNEST_ADMOB_INTERSTITIAL_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
-PAPERNEST_ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
-PAPERNEST_ADMOB_BANNER_UNIT =
-PAPERNEST_ADMOB_INTERSTITIAL_UNIT =
+//   PAPERTACK_ADMOB_APP_ID = ca-app-pub-XXXXXXXXXXXXXXXX~NNNNNNNNNN
+//   PAPERTACK_ADMOB_BANNER_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
+//   PAPERTACK_ADMOB_INTERSTITIAL_UNIT = ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
+PAPERTACK_ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+PAPERTACK_ADMOB_BANNER_UNIT =
+PAPERTACK_ADMOB_INTERSTITIAL_UNIT =
 
 #include? "Signing.local.xcconfig"

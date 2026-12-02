@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Insert → Callout in the app: a tap marks the spot, the words are typed
 /// beside it and saved with it, the spot is dragged somewhere else, and the
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-callout-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-callout-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Lease agreement"]), kind: .pdf,
@@ -27,8 +27,8 @@ import PaperNestStore
         ], assets: [asset])
         let page = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lease",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lease",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

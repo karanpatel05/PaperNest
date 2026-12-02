@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Correcting recognized text, from the OCR panel to Find.
 ///
@@ -22,7 +22,7 @@ import PaperNestStore
     private let engineVersion = "vision.accurate.1"
 
     private func seed() async throws -> (URL, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-ocr-correction-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-ocr-correction-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let png = SyntheticDocuments.image(width: 1200, height: 1600, type: .png)
@@ -44,8 +44,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Receipt scan", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Receipt scan", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         return app

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Handwriting to text, end to end: the lasso selects the writing, ⋯ →
 /// Convert to Text reads it on the device, the words are corrected in the
@@ -13,7 +13,7 @@ import PaperNestStore
     private static let blue = RGBAColor(red: 0.1, green: 0.15, blue: 0.55)
 
     private func seed(_ text: String? = nil, scribble: Bool = false) async throws -> (URL, LibraryStore, PageID, Int) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-handwriting-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-handwriting-\(UUID().uuidString)")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Journal", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
@@ -38,8 +38,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en", largest: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Journal",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Journal",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         if largest { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()

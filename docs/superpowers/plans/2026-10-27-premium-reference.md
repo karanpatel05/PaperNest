@@ -11,7 +11,7 @@ RootView owns adaptive NavigationSplitView; LibraryModel holds per-window scopes
 5. Run bounded units, Mac build and targeted iPhone/iPad navigation/screenshots. Inspect screenshots against reference; record failures and genuine service/device blockers.
 
 ## Existing audit debt
-Previous polish: 360 units and Mac passed; localized phone/iPad annotation flows passed. iPad automated audit still fails Dynamic Type/Style contrast/comment clipping. Final maximum-type run failed after thick-width tap dismissed the sheet; investigate test hit targeting before declaring that flow passed. No native Mac/VoiceOver/device camera verification available. Logs: /private/tmp/papernest-polish-*.log.
+Previous polish: 360 units and Mac passed; localized phone/iPad annotation flows passed. iPad automated audit still fails Dynamic Type/Style contrast/comment clipping. Final maximum-type run failed after thick-width tap dismissed the sheet; investigate test hit targeting before declaring that flow passed. No native Mac/VoiceOver/device camera verification available. Logs: /private/tmp/papertack-polish-*.log.
 
 ## Acceptance
 Real library items open; creation/import/folder actions work; no fabricated security state; localized labels fit, desktop and phone differ appropriately; no compiler warnings. Service integration and real-device checks are explicit blockers rather than claimed complete.

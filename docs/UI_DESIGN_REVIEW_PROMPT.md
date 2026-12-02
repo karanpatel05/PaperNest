@@ -1,13 +1,13 @@
 # Claude Code UI Design Review Prompt
 
-Copy this prompt into Claude Code to verify that the implemented PaperNest UI matches the approved design direction.
+Copy this prompt into Claude Code to verify that the implemented PaperTack UI matches the approved design direction.
 
 ```text
-Perform a UI design-implementation review for PaperNest.
+Perform a UI design-implementation review for PaperTack.
 
 Design references:
 
-- docs/design/mockups/papernest-feature-atlas.png
+- docs/design/mockups/papertack-feature-atlas.png
 - docs/FEATURE_UI_SAMPLES.md
 - docs/CLAUDE_CODE_STATUS.md
 - docs/CLEAN_NATIVE_DESIGN.md
@@ -33,7 +33,7 @@ Review the currently implemented UI on the supported surfaces:
 For each implemented feature, verify:
 
 - The layout hierarchy matches the design sample.
-- The correct PaperNest lavender, navy, white, and semantic status colors are used.
+- The correct PaperTack lavender, navy, white, and semantic status colors are used.
 - SF/native typography, spacing, corner radii, borders, and control sizes are consistent.
 - The UI uses the correct platform presentation: sheet, inspector, navigation screen, or full-screen view.
 - All controls fit without clipping, overlap, truncation, or inaccessible off-screen content.
@@ -42,7 +42,7 @@ For each implemented feature, verify:
 - Loading, empty, error, cancel, success, and save-failure states are usable.
 - Buttons perform real actions and are not decorative placeholders.
 - The editable original remains unchanged when the design calls for a derived export.
-- The PaperNest watermark uses the real existing PaperNest brand asset, not a generated substitute.
+- The PaperTack watermark uses the real existing PaperTack brand asset, not a generated substitute.
 
 Run real interactions, not only static screenshots. At minimum verify:
 
@@ -71,7 +71,7 @@ Use the repository’s commands where applicable:
 - ./scripts/test.sh
 - ./scripts/build-mac-app.sh
 - ./scripts/ui-test-ios.sh
-- xcodebuild -scheme PaperNestUI -destination 'generic/platform=iOS Simulator' build
+- xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' build
 
 Record actual command results in docs/TEST_MATRIX.md. Preserve existing uncommitted work and never use `git add -A`.
 

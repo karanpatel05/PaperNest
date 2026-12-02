@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use superpowers:executing-plans to implement inline; final fresh-context review.
 
-**Goal:** F4's outstanding TXT deliverable, and row 34's "PDF to Text". A document's words can be searched inside PaperNest but cannot be got *out* as text: every export is a PDF or an image.
+**Goal:** F4's outstanding TXT deliverable, and row 34's "PDF to Text". A document's words can be searched inside PaperTack but cannot be got *out* as text: every export is a PDF or an image.
 **Architecture:** `ExportFormat` gains `.txt`, because plain text genuinely is an export format and `ExportOptions.format` is its natural home. A page's text comes from the best source it has: current completed recognition first, because those lines keep their structure; failing that the text a digital PDF already carries, which the vector-PDF indexing slice records. Pages are separated by a form feed (U+000C), the conventional ASCII page break — deliberately not a worded separator, which would need a localized string and therefore a file another session owns.
 **Tech Stack:** Swift 6, Swift Testing; no dependencies.
 **Spec:** Engine only. Codex's queue is F3 interface work; the export sheet's format tiles are hand-written one per format, so a new case appears in no UI until someone adds a tile — which is the honest state for an engine slice.
@@ -22,7 +22,7 @@
 ## Task 2 — the writer
 - [ ] Add failing tests: a scanned document exports its recognized words; a digital PDF exports its own text with no recognition present; recognition wins when a page has both; pages are separated by a form feed in page order; a page with no text contributes nothing without breaking its neighbours; a document with no text anywhere throws `noTextToExport` and writes nothing; the file is valid UTF-8.
 - [ ] Add `ExportFormat.txt`, its extension, and the writer behind the existing `export` switch.
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record honest results in TEST_MATRIX, release the claim. No commit unless the owner asks.
 
 ## Execution ledger

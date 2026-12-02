@@ -4,7 +4,7 @@ The brief is `CLAUDE_CODE_PROMPT.md`. This file records how features behave and 
 
 ## Positioning
 
-PaperNest is a scanner and notebook for people who capture paper on iPhone, organize and annotate on iPad, and finish on Mac. The priorities are scan quality, reliable storage, responsive writing, simple navigation and honest behavior. Matching every feature of Adobe Scan, CamScanner or Goodnotes is not a launch goal. The branding and interface are original.
+PaperTack is a scanner and notebook for people who capture paper on iPhone, organize and annotate on iPad, and finish on Mac. The priorities are scan quality, reliable storage, responsive writing, simple navigation and honest behavior. Matching every feature of Adobe Scan, CamScanner or Goodnotes is not a launch goal. The branding and interface are original.
 
 Launch markets are the United States and Canada. English, French and Spanish ship together on all three platforms.
 
@@ -54,7 +54,7 @@ Export never changes the library. Users choose the format, the pages (all, curre
 - A PDF export can be given a password that is required to open it (2026-10-27). It is encrypted with **AES-128** — the standard security handler, revision 4 — which is what Apple's APIs produce. The cipher is sound; the key derivation is fast, so the protection is only as good as the password. It is not AES-256. Say that plainly wherever it is offered: never "secure" or "military-grade". The password is not stored anywhere.
 - Known limitations: a password-protected PDF cannot be compressed; permissions (allow printing, allow copying) cannot be set, only whether a password is needed to open; the password must be **ASCII**, so an accented one is refused — measured, as even a Latin-1 password failed to write; and only its first 32 bytes are honoured.
 
-- A signature can be drawn once, kept and placed on any page (2026-10-27, engine only). **It is a picture of a handwritten signature and nothing more.** PaperNest does not sign documents: there is no certificate, no timestamp and no tamper-evidence, the placed ink proves nothing about who put it there, and anyone with the file can copy it onto another. Never describe a document as "signed", "verified" or "secure" because a signature was placed on it.
+- A signature can be drawn once, kept and placed on any page (2026-10-27, engine only). **It is a picture of a handwritten signature and nothing more.** PaperTack does not sign documents: there is no certificate, no timestamp and no tamper-evidence, the placed ink proves nothing about who put it there, and anyone with the file can copy it onto another. Never describe a document as "signed", "verified" or "secure" because a signature was placed on it.
 
 ## Settings
 
@@ -94,7 +94,7 @@ Sync is optional, uses the user's private iCloud database, and needs no separate
 
 Documents are processed on the device. Their contents are never sent to an ad network, used for ads or tracked. There is no analytics SDK. Document content, images, handwriting and account identifiers are never logged.
 
-**Ads (owner, 2026-11-13; built 2026-11-29).** The free version on iPhone and iPad shows Google ads, and Pro shows none. The ads are a banner under Home and the library lists, plus a full-screen ad after a finished export, at most once every five minutes. They are personalised only if the person allows tracking in Apple's prompt, which comes after Google's consent form where the law requires one (EU, UK, Switzerland). The Mac has no ad network, because Google's ad SDK does not run there. A free user on the Mac sees a PaperNest Pro card in the same place instead. Nobody sees ads while Pro cannot be bought. This supersedes the brief's "No advertising SDK or behavioral tracking in the first implementation" (`CLAUDE_CODE_PROMPT.md`, left unchanged). Details: `docs/PRO_SUBSCRIPTIONS.md`. Tests and screenshots use synthetic documents. Encryption beyond the platform's file protection is not claimed.
+**Ads (owner, 2026-11-13; built 2026-11-29).** The free version on iPhone and iPad shows Google ads, and Pro shows none. The ads are a banner under Home and the library lists, plus a full-screen ad after a finished export, at most once every five minutes. They are personalised only if the person allows tracking in Apple's prompt, which comes after Google's consent form where the law requires one (EU, UK, Switzerland). The Mac has no ad network, because Google's ad SDK does not run there. A free user on the Mac sees a PaperTack Pro card in the same place instead. Nobody sees ads while Pro cannot be bought. This supersedes the brief's "No advertising SDK or behavioral tracking in the first implementation" (`CLAUDE_CODE_PROMPT.md`, left unchanged). Details: `docs/PRO_SUBSCRIPTIONS.md`. Tests and screenshots use synthetic documents. Encryption beyond the platform's file protection is not claimed.
 
 ## Reviews and feedback
 

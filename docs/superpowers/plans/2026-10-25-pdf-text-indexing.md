@@ -3,7 +3,7 @@
 > **For agentic workers:** Use superpowers:executing-plans to implement inline; final fresh-context review.
 
 **Goal:** Make digital (vector) PDFs findable by their own body text. Today only Vision-recognized text and titles reach the search index, so an imported text PDF is findable by title alone.
-**Architecture:** A fourth `search_index` field value, `pdfText`, alongside the existing `title`, `ocr` and `text`. No migration: `search_index` is an FTS5 virtual table whose `field` column is `UNINDEXED` and unconstrained, and the index is derived and rebuildable. Extraction uses PDFKit in `PaperNestImport` (which already owns PDF reading); the store gains a guarded write. Indexed text is **not** keyed to `page.revision`, because it comes from the immutable asset bytes: crop, rotate and ink must not invalidate it. Only content replacement does.
+**Architecture:** A fourth `search_index` field value, `pdfText`, alongside the existing `title`, `ocr` and `text`. No migration: `search_index` is an FTS5 virtual table whose `field` column is `UNINDEXED` and unconstrained, and the index is derived and rebuildable. Extraction uses PDFKit in `PaperTackImport` (which already owns PDF reading); the store gains a guarded write. Indexed text is **not** keyed to `page.revision`, because it comes from the immutable asset bytes: crop, rotate and ink must not invalidate it. Only content replacement does.
 **Tech Stack:** Swift 6, SQLite/FTS5, PDFKit, Swift Testing; no dependencies.
 **Spec:** Engine-only slice of the remaining F4 work (IMPLEMENTATION_PLAN M4; SESSION_HANDOFF "Next for Claude" item 2). Deliberately excludes the recognition status UI, automatic post-scan recognition and the user language override, all of which need `DocumentModel.swift`, `DocumentView.swift` and `Localization.swift` — files held by Codex's open shape-annotation claim. No new user-visible strings, so no localization change.
 
@@ -17,7 +17,7 @@
 ## Task 1 — extractor and store write
 - [ ] Add failing tests: per-page extraction from a synthetic vector text PDF; `nil` for an image-only PDF and for an out-of-range index; whitespace-only treated as no text.
 - [ ] Add failing store tests: indexed body text is found by `search`; the empty marker is written and never matches; a mismatched `expecting:` is rejected without writing; indexing leaves `modified_at`, `revision` and library order unchanged.
-- [ ] Implement `PDFTextExtractor.text(in:pageIndex:)` in `PaperNestImport`.
+- [ ] Implement `PDFTextExtractor.text(in:pageIndex:)` in `PaperTackImport`.
 - [ ] Implement `LibraryStore.indexEmbeddedText(_:for:expecting:)` in a new `EmbeddedText.swift`.
 - [ ] Add an image-only PDF fixture to `Tests/Support/SyntheticDocuments.swift`.
 - [ ] Run focused tests and record red/green results.
@@ -26,9 +26,9 @@
 - [ ] Add failing tests: rescan clears the old words at once and the new words match after indexing; rescan then undo restores the original words; page delete and item delete remove the rows; duplicate/merge/extract carry the text and the marker; crop/rotate/ink preserve it; a second `indexMissing` pass over an image-only PDF has nothing to do.
 - [ ] Clear `field = 'pdfText'` in `replacePage` beside the existing `ocr` clearing (the single page-content write path; rescan undo and redo both re-enter it).
 - [ ] Add `pagesMissingEmbeddedText(limit:)` and the composition copy helper.
-- [ ] Implement `EmbeddedTextIndexer.indexMissing(store:)` in `PaperNestImport`: single-flight, batched, low priority, skipping deleted pages and items.
+- [ ] Implement `EmbeddedTextIndexer.indexMissing(store:)` in `PaperTackImport`: single-flight, batched, low priority, skipping deleted pages and items.
 - [ ] Hook it from `LibrarySession` **after** `state = .ready(env)` so launch is not delayed, and debounced when `changeToken` advances. Claim `AppEnvironment.swift` as the thin layer on the other side, per the handoff convention.
-- [ ] Full `./scripts/test.sh`, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh`, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Fresh independent review, fix significant findings with regressions, then update TEST_MATRIX and SESSION_HANDOFF in new sections of my own. No commit unless the owner asks.
 
 ## Execution ledger

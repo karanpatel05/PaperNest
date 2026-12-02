@@ -13,4 +13,4 @@ Prepared 2026-10-24. No implementation has started.
 - Last command/result: documentation links and paths checked by Codex; no application tests rerun for this documentation-only handoff.
 - Current blocker: none for preparation. Execution requires an agent host with file/shell access and a selected model.
 
-For each task record: files changed, exact command, exit/result, log path, remaining acceptance checks, and one concrete next action. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_NEEDS_CHECKS, VERIFIED, or BLOCKED. Never call a task VERIFIED when a required check was skipped. Keep this file short; place long output in /tmp/papernest-qwen.
+For each task record: files changed, exact command, exit/result, log path, remaining acceptance checks, and one concrete next action. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_NEEDS_CHECKS, VERIFIED, or BLOCKED. Never call a task VERIFIED when a required check was skipped. Keep this file short; place long output in /tmp/papertack-qwen.

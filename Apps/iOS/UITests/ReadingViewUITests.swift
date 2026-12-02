@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The reading view: the title menu's Reading View shows the document's words
 /// reflowed, opening at the page being read; the text size goes up and down;
@@ -18,7 +18,7 @@ import PaperNestStore
 
     /// A three-page digital PDF, opened.
     private func openReport(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-readingview-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-readingview-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Quarterly budget review", "Nothing much on this one", "Final budget figures"])
@@ -27,10 +27,10 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
         app.launch()
-        // `-PaperNestDebugOpenItem` is skipped when it runs before the library
+        // `-PaperTackDebugOpenItem` is skipped when it runs before the library
         // is ready (`RootView.openDebugItemIfRequested`), which happened on
         // iPhone on 2026-11-23: the document is then opened from Recent, as a
         // person would.

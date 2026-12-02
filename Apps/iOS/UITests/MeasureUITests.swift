@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Measuring a drawing: Document Tools → Measure, a scale of 1 in = 10 ft,
 /// a distance from two taps and an area from three corners, each saved as
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func openPlan(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-measure-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-measure-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Ground floor plan"]),
@@ -27,8 +27,8 @@ import PaperNestStore
         ], assets: [asset])
         let page = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Plan",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Plan",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Document Properties from the title menu: the document's pages and page
 /// size, and its original PDF's title, author, version and security — and
@@ -34,7 +34,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-properties-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-properties-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(try describedPDF(), kind: .pdf, originalFilename: "Quarterly.pdf")
@@ -42,8 +42,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Quarterly", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Quarterly", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the document did not open")

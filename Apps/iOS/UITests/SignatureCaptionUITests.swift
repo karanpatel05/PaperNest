@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Today's date and a printed name placed with a signature, end to end: the
 /// switches under the placement preview, the name starting as the saved
@@ -11,7 +11,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func seed() async throws -> (URL, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-sigcaption-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-sigcaption-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let lease = try await store.createItem(kind: .notebook, name: "Lease", pages: [
@@ -26,8 +26,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lease", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lease", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
         return app

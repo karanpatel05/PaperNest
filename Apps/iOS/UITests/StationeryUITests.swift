@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Adding a page of the new papers from the Insert tool: the page is the
 /// paper chosen, a meeting page arrives with its headings in the reader's
@@ -14,15 +14,15 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func open(language: String, region: String? = nil) async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-stationery-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-stationery-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Stationery", pages: [
             .init(sourceSize: LibraryStore.notebookPageSize, content: .template(.lined))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Stationery", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Stationery", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", region ?? (language == "en" ? "en_US" : language)]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-lasso"].waitForExistence(timeout: 30))

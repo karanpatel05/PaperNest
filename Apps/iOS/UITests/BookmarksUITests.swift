@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The reader's bookmarks: mark the page being read, see the list, go to
 /// one, rename one, remove one.
@@ -16,7 +16,7 @@ import PaperNestStore
 
     /// A three-page digital PDF.
     private func openReport(language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-bookmarks-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-bookmarks-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Quarterly budget review", "Nothing on this one", "Final budget"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
@@ -24,8 +24,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         // The page as well as the toolbar, before the title menu is opened:

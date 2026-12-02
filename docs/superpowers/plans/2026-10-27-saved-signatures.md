@@ -28,7 +28,7 @@ A signature is stored as ink in **its own unit box**, not in the coordinates of 
 ## Task 2 — keeping it
 - [x] Failing tests: a signature round-trips through the store with its strokes intact; listing returns what was saved; deleting removes it.
 - [x] Schema **v9** and the store API.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, update row 23, put the vocabulary in CODEX_BRIEF and PRODUCT_SPEC, release the claim, commit.
 
 ## Execution ledger

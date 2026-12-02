@@ -4,10 +4,10 @@
 # checkout may sit in an iCloud Drive-synced folder (Desktop & Documents),
 # where the file provider adds Finder-info attributes to bundles that make
 # `codesign` fail, and syncing hundreds of MB of build output creates
-# conflict copies ("debug 2"). Override with PAPERNEST_SCRATCH.
+# conflict copies ("debug 2"). Override with PAPERTACK_SCRATCH.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 REPO_HASH="$(printf '%s' "$REPO_ROOT" | shasum | cut -c1-12)"
-SCRATCH="${PAPERNEST_SCRATCH:-$HOME/Library/Caches/PaperNest/build-$REPO_HASH}"
+SCRATCH="${PAPERTACK_SCRATCH:-$HOME/Library/Caches/PaperTack/build-$REPO_HASH}"
 # Built .app bundles too: iCloud re-tags bundles after signing, which then
 # fails `codesign --verify --strict`.
 DIST="$SCRATCH/dist"

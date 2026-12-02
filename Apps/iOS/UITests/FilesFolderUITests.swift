@@ -1,8 +1,8 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
-/// PaperNest's folder in the Files app, end to end on the Simulator: files
+/// PaperTack's folder in the Files app, end to end on the Simulator: files
 /// put in the app's real Documents folder (found from the test runner by the
 /// app's container metadata) arrive in the library's Inbox while the app is
 /// open, and Settings' Show in Files opens the Files app at that folder.
@@ -12,7 +12,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func emptyLibrary() throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-files-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-files-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         _ = try LibraryStore(directory: library)
@@ -21,7 +21,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
@@ -145,7 +145,7 @@ import PaperNestStore
         XCTAssertEqual(again[""], ["Harbour report", "minutes"], "something was added again: \(again)")
     }
 
-    func testShowInFilesOpensPaperNestsFolder() async throws {
+    func testShowInFilesOpensPaperTacksFolder() async throws {
         continueAfterFailure = false
         let library = try emptyLibrary()
         let app = launch(library)
@@ -165,7 +165,7 @@ import PaperNestStore
         // The Files app's first launch can be slow.
         XCTAssertTrue(files.wait(for: .runningForeground, timeout: 30), "the Files app did not open")
         let named = files.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "minutes")).firstMatch
-        XCTAssertTrue(named.waitForExistence(timeout: 15), "the Files app does not show PaperNest's folder with its file")
+        XCTAssertTrue(named.waitForExistence(timeout: 15), "the Files app does not show PaperTack's folder with its file")
         snap(files, "files-app")
         files.terminate()
     }

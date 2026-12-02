@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Two-page view in the running app: a document a spread at a time on an
 /// iPad, the page beside the one being read a tap away, the cover on its own
@@ -17,7 +17,7 @@ import PaperNestStore
 
     /// Four portrait pages, each with its number written large.
     private func open(language: String = "en") async throws -> (XCUIApplication, [PageID]) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-two-page-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-two-page-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Page one", "Page two", "Page three", "Page four"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Book.pdf")
@@ -26,8 +26,8 @@ import PaperNestStore
         }, assets: [asset])
         let ids = try await store.pages(of: item.id).map(\.id)
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Book", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Book", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))

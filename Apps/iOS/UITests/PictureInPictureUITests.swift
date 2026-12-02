@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A video floating in picture in picture, end to end, through the system's
 /// own floating window (springboard's "PIP-SBInteractionPassThroughView",
@@ -24,7 +24,7 @@ import PaperNestStore
     /// with two 12-second videos and a 3-second recording; and a folder
     /// "Pair" with a 20-second video and a 60-second one.
     private func seed() async throws -> Seeded {
-        let base = URL(fileURLWithPath: "/tmp/papernest-pip-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-pip-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -53,7 +53,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

@@ -1,6 +1,6 @@
 # Approved redesign implementation — November 7, 2026
 
-Implemented in the existing shared PaperNest checkout, with separate Home/library, editor and scanner agents and root integration. Existing persistence, immutable library assets, document operations and subscription authority remain in place. No database migration, replacement app, staging or commits.
+Implemented in the existing shared PaperTack checkout, with separate Home/library, editor and scanner agents and root integration. Existing persistence, immutable library assets, document operations and subscription authority remain in place. No database migration, replacement app, staging or commits.
 
 ## Changes
 

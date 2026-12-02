@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Fill Form with radio buttons and dropdowns, end to end: the options are
 /// rows with a tick (no pop-up menu), a long dropdown folds and says its
@@ -64,7 +64,7 @@ import PaperNestStore
     }
 
     private func seed() async throws -> Seeded {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-formchoice-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-formchoice-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let staged = try store.assets.store(Self.formPDF(), kind: .pdf, originalFilename: "Order.pdf")
@@ -78,8 +78,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Order", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Order", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
     }
@@ -112,7 +112,7 @@ import PaperNestStore
     /// The value another reader stores for each of the copy's fields: a
     /// name for a radio group, text for the rest.
     private func storedValues(_ store: LibraryStore, besides original: ItemID) async throws -> [String: String] {
-        var copies: [PaperNestCore.LibraryItem] = []
+        var copies: [PaperTackCore.LibraryItem] = []
         for _ in 0..<150 {
             copies = try await store.items(in: .all).map(\.item).filter { $0.id != original }
             if !copies.isEmpty { break }

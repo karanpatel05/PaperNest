@@ -36,9 +36,9 @@ Stale editor snapshots must not erase or overwrite unseen edits; mixed invalid s
 
 ## Execution record
 
-- Plan created before implementation. Tests will target real store/model/render behavior, with logs under `/tmp/papernest-f3b-*`.
+- Plan created before implementation. Tests will target real store/model/render behavior, with logs under `/tmp/papertack-f3b-*`.
 
-- Task 1/2: APIs ran red (missing color/edit APIs); green focused store/core tests, then full suite 233 passed (46 UI +75 Store +47 Import +26 Export +39 Core), no compiler warnings. Logs `/tmp/papernest-f3b-store-red.log`, `-store-green.log`, `-model-red.log`, `-unit-first.log`. Model workflow covers persistence, undo/redo and actual exported blue pixels.
+- Task 1/2: APIs ran red (missing color/edit APIs); green focused store/core tests, then full suite 233 passed (46 UI +75 Store +47 Import +26 Export +39 Core), no compiler warnings. Logs `/tmp/papertack-f3b-store-red.log`, `-store-green.log`, `-model-red.log`, `-unit-first.log`. Model workflow covers persistence, undo/redo and actual exported blue pixels.
 - Implemented colors and saved-ink manager without schema or PencilKit changes. The manager includes older annotation/freehand strokes; selection never infers OCR identities. Initial iPhone UI checks passed; independent reviewer James found the two issues below.
 
 - Review fixes: atomically validate ink inverse snapshots and absent IDs, preserve unrelated edits, reject conflicting undo/redo with refresh/error and discard invalid history. Manager now observes session changes and guards cancelled/overlapping loads. Conflict tests reproduced the three overwrites before the fix, then passed. Final suite: 235 tests; final Mac build passes. iPhone manager passed again after fixes. Independent reviewer follow-up hit a usage limit; no final independent sign-off claimed. iPad manager/color flow in en/fr/es and existing drawing/undo/redo/reopen both pass (2/2). Manager screenshots inspected on iPhone/iPad in all three languages. TEST_MATRIX, README, roadmap and handoff updated; claims released. No commit or push made.

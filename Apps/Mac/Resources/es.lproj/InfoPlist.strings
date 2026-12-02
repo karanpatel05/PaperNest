@@ -1,5 +1,5 @@
 /* Localized Info.plist values (macOS). */
-"CFBundleName" = "PaperNest";
-"CFBundleDisplayName" = "PaperNest";
-"NSLocalNetworkUsageDescription" = "PaperNest usa la red local para la transferencia por Wi-Fi, para que otro dispositivo de la misma red pueda añadir archivos a tu biblioteca y descargarlos mientras la ventana de transferencia está abierta.";
-"NSMicrophoneUsageDescription" = "PaperNest usa el micrófono cuando eliges Grabar audio en un cuaderno o un documento. Las grabaciones se guardan en tu biblioteca en este dispositivo.";
+"CFBundleName" = "PaperTack";
+"CFBundleDisplayName" = "PaperTack";
+"NSLocalNetworkUsageDescription" = "PaperTack usa la red local para la transferencia por Wi-Fi, para que otro dispositivo de la misma red pueda añadir archivos a tu biblioteca y descargarlos mientras la ventana de transferencia está abierta.";
+"NSMicrophoneUsageDescription" = "PaperTack usa el micrófono cuando eliges Grabar audio en un cuaderno o un documento. Las grabaciones se guardan en tu biblioteca en este dispositivo.";

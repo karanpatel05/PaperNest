@@ -1,8 +1,8 @@
 import CoreImage
 import Network
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Wi-Fi transfer end to end on the Simulator: the screen's address and
 /// code read from it, then HTTP from this runner, through a raw TCP client
@@ -19,7 +19,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func seed() async throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-wifi-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-wifi-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -32,7 +32,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
@@ -105,7 +105,7 @@ import PaperNestStore
     private func send(_ method: String, _ path: String, host: String, port: UInt16, cookie: String? = nil,
                       body: Data = Data()) async -> Answer {
         var text = "\(method) \(path) HTTP/1.1\r\nHost: \(host):\(port)\r\n"
-        if let cookie { text += "Cookie: papernest=\(cookie)\r\n" }
+        if let cookie { text += "Cookie: papertack=\(cookie)\r\n" }
         if method == "POST" { text += "Content-Length: \(body.count)\r\n" }
         let request = Data((text + "\r\n").utf8) + body
         let connection = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: .tcp)

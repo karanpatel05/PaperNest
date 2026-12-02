@@ -8,14 +8,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
 
-LIBRARY="/tmp/papernest-dev-library"
+LIBRARY="/tmp/papertack-dev-library"
 if [[ $# -gt 0 && "$1" != "--" ]]; then LIBRARY="$1"; shift; fi
 [[ "${1:-}" == "--" ]] && shift
 
 ./scripts/build-mac-app.sh
 if [[ ! -e "$LIBRARY/Library.sqlite" ]]; then
-    swift run --scratch-path "$SCRATCH" papernest-seed "$LIBRARY" \
+    swift run --scratch-path "$SCRATCH" papertack-seed "$LIBRARY" \
         Samples/*.pdf Samples/*.jpg Samples/*.png --password sample
 fi
-open -n "$DIST/PaperNest.app" --args -PaperNestLibraryPath "$LIBRARY" "$@"
-echo "Opened $DIST/PaperNest.app with library $LIBRARY"
+open -n "$DIST/PaperTack.app" --args -PaperTackLibraryPath "$LIBRARY" "$@"
+echo "Opened $DIST/PaperTack.app with library $LIBRARY"

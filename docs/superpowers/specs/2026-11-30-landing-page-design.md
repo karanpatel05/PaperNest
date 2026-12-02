@@ -1,18 +1,18 @@
-# PaperNest landing page: design
+# PaperTack landing page: design
 
 Status: approved by the owner, 2026-11-30 ("Yes, build it"). Built the same day as a live web page,
 `website/index.html`, published as a private Artifact (https://claude.ai/artifact/KypdLAhW3mQEVky5vCMqn8).
 
 **Change of medium (owner, 2026-11-30: "Live web page").** The plan was a Figma design, but the owner's Figma
 account (Starter plan, View seat) had already used its 20 MCP calls for the month, and `use_figma` counts toward
-them. The empty file "PaperNest — Landing page" (key `OLfcNyo0mu6RArz8zDLVL8`) is in the owner's drafts. Once the
+them. The empty file "PaperTack — Landing page" (key `OLfcNyo0mu6RArz8zDLVL8`) is in the owner's drafts. Once the
 limit resets, the page can be rebuilt there in about 6–8 calls with the live page as the reference.
 
 ## Intent
 
 A launch landing page whose one job is to get visitors to **Download on the App Store**. Visitors are people in the
 US and Canada who handle paper (students, freelancers, small-office workers) and use an iPhone, and often an iPad or
-a Mac. In under a minute the page should tell them three things: PaperNest turns paper into tidy, searchable
+a Mac. In under a minute the page should tell them three things: PaperTack turns paper into tidy, searchable
 documents; it moves with them from iPhone to iPad to Mac; and it's free to start.
 
 ## Choices made with the owner
@@ -61,8 +61,8 @@ documents; it moves with them from iPhone to iPad to Mac; and it's free to start
     for soft tints.
   - Corners 10 (controls), 14 (cards), 18 (panels); spacing on a 4-point grid.
   - Signature: stacked sheet edges behind multi-page documents.
-- **Logo:** the real brand mark (`Sources/PaperNestUI/Resources/Brand.xcassets/BrandMarkLarge.imageset`).
-- **Working name:** "PaperNest" isn't a cleared trademark, so all text stays editable in Figma.
+- **Logo:** the real brand mark (`Sources/PaperTackUI/Resources/Brand.xcassets/BrandMarkLarge.imageset`).
+- **Working name:** "PaperTack" isn't a cleared trademark, so all text stays editable in Figma.
 - **Prices** are proposals from the brief: US $3.99/month, $24.99/year. Label them "USD; prices may vary by region".
 - **App Store badge:** a placeholder drawn in Figma. Apple's official badge artwork must replace it before
   publishing.
@@ -77,7 +77,7 @@ documents; it moves with them from iPhone to iPad to Mac; and it's free to start
 
 | # | Section | Aceternity part | Content |
 |---|---|---|---|
-| 1 | Nav | Resizable Navbar (full bar that shrinks to a floating pill on scroll) | Logo + PaperNest · Features · How it works · Pricing · FAQ · App Store button |
+| 1 | Nav | Resizable Navbar (full bar that shrinks to a floating pill on scroll) | Logo + PaperTack · Features · How it works · Pricing · FAQ · App Store button |
 | 2 | Hero | Hero section + Grid and Dot Background (faint dot grid, like dotted notebook paper) + Container Scroll Animation for the device frame | Eyebrow pill "For iPhone, iPad and Mac". Centered headline, one accent word in serif italic (e.g. "Paper in. *Notes* out."). One-line subhead. App Store button + "Free to start · English, Français, Español". Below: the Mac in the middle, iPad and iPhone overlapping it, showing one document |
 | 3 | How it works | Feature section, 3 columns (Sticky Scroll Reveal in code) | 1 Scan on iPhone · 2 Write on iPad · 3 Export from Mac, each with a small app screen |
 | 4 | Features | Bento Grid | Mixed-size tiles: Scan with edge detection (large), Before/after cleanup (Compare slider), Apple Pencil ink, Text recognition and search (Pro mark), PDF tools (merge, split, sign, fill forms), Export formats (PDF, JPEG, PNG, TXT, Word), Wi-Fi transfer by QR code |
@@ -95,7 +95,7 @@ documents; it moves with them from iPhone to iPad to Mac; and it's free to start
 - Hero headline: "Scan it. Write on it. *Keep it.*" (Plus Jakarta Sans 700 with Instrument Serif italic). Handwriting in the mocks uses Caveat.
 - The before/after tile shows the scanner's real filters (original vs black and white), not the concept board's "remove shadows".
 - iCloud sync appears only as one line in the devices section and in two FAQ answers, never in a pricing column.
-- The Free column lists the PaperNest mark on exports and ads on iPhone and iPad. Pro lists only `ProFeature` items plus "no ads".
+- The Free column lists the PaperTack mark on exports and ads on iPhone and iPad. Pro lists only `ProFeature` items plus "no ads".
 - App Store buttons are plain text linking to the page's own download section until the real listing URL exists.
 - Below 720px the hero drops the Mac and shows the iPad and iPhone larger.
 

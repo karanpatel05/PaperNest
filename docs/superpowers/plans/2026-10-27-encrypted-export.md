@@ -5,7 +5,7 @@
 **Goal:** Ledger row 27 is Partial — protected PDFs *import*, but nothing can write one. Yesterday's compression slice had to refuse protected PDFs outright, which made the gap concrete. Give the exporter an optional password so a PDF can be written that requires it to open.
 **Architecture:** `CGPDFContext` takes `kCGPDFContextUserPassword` / `kCGPDFContextOwnerPassword` in its info dictionary, and `PDFDocument.write(to:withOptions:)` takes the same two as options. The password is a parameter of `export`, **not** a field of `ExportOptions`.
 **Tech Stack:** Swift 6, Core Graphics, PDFKit, Swift Testing; no dependencies.
-**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperNestUI`; nothing here touches it.
+**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperTackUI`; nothing here touches it.
 
 ## What the encryption actually is — measured before designing
 Probed on this machine, reading the `/Encrypt` dictionary out of the raw bytes. **Both** `CGPDFContext` and `PDFDocument.write(to:withOptions:)` produce the same thing:
@@ -36,7 +36,7 @@ Probed on this machine, reading the `/Encrypt` dictionary out of the raw bytes. 
 ## Task 2 — keep it encrypted through pass-through
 - [x] Failing test: a document with an untouched PDF page exported with a password is still encrypted, and still has its link once unlocked.
 - [x] Carry the password into `replaceWithSourcePages`' staged write.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX with the exact handler, update row 27 and the brief, release the claim.
 
 ## Execution ledger

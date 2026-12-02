@@ -10,7 +10,7 @@ This is **not** user-created bookmarks. Those need a place to live and a screen 
 Probed on this machine: an outline written with `PDFOutline`, serialized and reopened, comes back with its labels and page indices intact (`Beginning`→0, `Middle`→1, `End`→2), and a PDF with no outline returns `outlineRoot == nil` — so "this file has no contents page" is distinguishable from "nobody looked". That makes a synthetic fixture possible, which is what decides whether this can be tested honestly at all.
 
 ## The part that is not bookkeeping
-A PDF's outline points at **pages of that file**. A PaperNest document is a list of pages that may have been reordered, cropped, deleted, or drawn from several PDFs at once. So the outline cannot be handed over as-is:
+A PDF's outline points at **pages of that file**. A PaperTack document is a list of pages that may have been reordered, cropped, deleted, or drawn from several PDFs at once. So the outline cannot be handed over as-is:
 
 - Every entry is resolved through the document's **current** pages, by (asset, source page index) — never by trusting the index.
 - An entry whose page has been **deleted** is dropped. An outline that leads somewhere the document no longer has is worse than no outline.
@@ -30,7 +30,7 @@ A PDF's outline points at **pages of that file**. A PaperNest document is a list
 
 ## Task 2 — the document is not the file
 - [x] Failing tests: an entry whose page was deleted is dropped; a document built from two outlined PDFs yields both; reordering pages does not invent or lose entries.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, update row 36 to say which half is done, release the claim.
 
 ## Execution ledger

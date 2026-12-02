@@ -1,0 +1,2029 @@
+/* PaperTack — English (source language). Keys are referenced from Localization.swift. */
+
+/* Sidebar */
+"sidebar.library" = "Library";
+"sidebar.allDocuments" = "All Documents";
+"sidebar.favorites" = "Favorites";
+"sidebar.recentlyDeleted" = "Recently Deleted";
+
+/* Library */
+"library.empty.title" = "No Documents Yet";
+"library.empty.message.mac" = "Import PDFs or images with File > Import, or drag files into this window.";
+"library.empty.message.touch" = "Scan a document with the camera, or import PDFs and images.";
+"library.empty.favorites.title" = "No Favorites";
+"library.empty.favorites.message" = "Documents you mark as favorites appear here.";
+"library.empty.deleted.title" = "Recently Deleted Is Empty";
+"library.empty.deleted.message" = "Deleted documents stay here for %d days, then they’re removed permanently.";
+"library.search.prompt" = "Search titles";
+"library.search.noResults.title" = "No Results";
+"library.search.noResults.message" = "No document titles match “%@”.";
+"library.loading" = "Opening library…";
+"library.importing" = "Importing…";
+"item.deletedOn" = "Deleted %@";
+"accessibility.itemSummary" = "%1$@, %2$@";
+
+/* Actions */
+"action.import" = "Import…";
+"action.scan" = "Scan";
+"action.paste" = "Paste";
+"action.open" = "Open";
+"action.rename" = "Rename…";
+"action.favorite" = "Add to Favorites";
+"action.unfavorite" = "Remove from Favorites";
+"action.delete" = "Delete";
+"action.recover" = "Recover";
+"action.deletePermanently" = "Delete Permanently…";
+"action.cancel" = "Cancel";
+"action.ok" = "OK";
+"action.done" = "Done";
+"action.export" = "Export…";
+"rename.title" = "Rename Document";
+"rename.placeholder" = "Name";
+"deletePermanently.title" = "Delete “%@” permanently?";
+"deletePermanently.message" = "This can’t be undone.";
+"paste.defaultName" = "Pasted Image %@";
+"scan.defaultName" = "Scan %@";
+"scan.unsupported" = "Document scanning isn’t available on this device. You can still import photos and files.";
+"scan.failed" = "The document couldn’t be captured. Make sure %@ is allowed to use the camera in Settings, then try again.";
+
+/* Document */
+"document.pages" = "Pages";
+"document.empty.title" = "No Pages";
+"document.empty.message" = "Add pages by importing PDFs or images.";
+"page.rotateLeft" = "Rotate Left";
+"page.rotateRight" = "Rotate Right";
+"page.filter" = "Filter";
+"filter.original" = "Original";
+"filter.grayscale" = "Grayscale";
+"filter.blackAndWhite" = "Black & White";
+"page.adjustments" = "Adjustments";
+"page.brightness" = "Brightness";
+"page.contrast" = "Contrast";
+"page.resetAdjustments" = "Reset";
+"page.revert" = "Revert to Original";
+"page.crop" = "Crop";
+"page.cropMenuItem" = "Crop…";
+"crop.reset" = "Reset";
+"crop.area" = "Crop area";
+"crop.hint" = "Drag the corners or edges to change what’s kept. Drag inside to move it.";
+"crop.kept" = "%1$@ wide by %2$@ tall";
+"page.delete" = "Delete Page";
+"page.moveUp" = "Move Page Up";
+"page.moveDown" = "Move Page Down";
+"page.addPages" = "Add Pages…";
+"page.scanPages" = "Scan Pages";
+"page.rescan" = "Rescan Page";
+"page.replaceWithFile" = "Replace Page with File…";
+"page.addOrReplace" = "Add or Replace Pages";
+"page.label" = "Page %1$lld of %2$lld";
+"page.unavailable" = "This page’s original isn’t available on this device.";
+"page.loadFailed" = "This page couldn’t be displayed.";
+"page.zoomIn" = "Zoom In";
+"page.zoomOut" = "Zoom Out";
+"page.zoomToFit" = "Zoom to Fit";
+"menu.page" = "Page";
+"undo.rotate" = "Rotate Page";
+"undo.filter" = "Change Filter";
+"undo.adjust" = "Adjust Page";
+"undo.crop" = "Crop Page";
+"undo.replacePage" = "Replace Page";
+"undo.deletePage" = "Delete Page";
+"undo.movePage" = "Move Page";
+
+/* Export */
+"export.title" = "Export";
+"export.format" = "Format";
+"export.pages" = "Pages";
+"export.pages.all" = "All Pages";
+"export.pages.current" = "Current Page";
+"export.pages.range" = "Range";
+"export.pages.from" = "From";
+"export.pages.to" = "To";
+"export.paperSize" = "Paper Size";
+"paper.original" = "Original Size";
+"paper.usLetter" = "US Letter";
+"paper.a4" = "A4";
+"export.paperSize.note" = "Pages are scaled to fit the paper. Nothing is cropped.";
+"export.quality" = "Image Quality";
+"quality.best" = "Best (largest file)";
+"quality.balanced" = "Balanced";
+"quality.compact" = "Smaller File";
+"export.resolution" = "Resolution";
+"export.resolution.dpi" = "%lld dpi";
+"export.jpegQuality" = "JPEG Quality";
+"export.packaging" = "Multiple Pages";
+"packaging.zip" = "One ZIP Archive";
+"packaging.separate" = "Separate Files";
+"export.progress" = "Exporting page %1$lld of %2$lld…";
+"export.ready" = "Ready: %@";
+"export.save" = "Save…";
+"export.share" = "Share…";
+"export.vectorNote" = "Imported PDF pages keep their selectable text. Pages with a filter are exported as images.";
+"export.failed" = "The export couldn’t be completed.";
+"export.invalidRange" = "Choose a page range within the document.";
+
+/* Settings */
+"settings.title" = "Settings";
+"settings.storage" = "Storage";
+"settings.documents" = "Documents";
+"settings.spaceUsed" = "Space Used";
+"settings.storage.footer" = "Your library is stored on this device. Deleted documents stay in Recently Deleted for %d days.";
+"settings.exportAll" = "Export All Documents…";
+"settings.exportAll.footer" = "Creates a ZIP file with every document as a PDF, including your edits, and every other file exactly as you added it. Keep a copy somewhere safe as a backup.";
+"settings.backup.archiveName" = "%1$@ Backup %2$@";
+"settings.language" = "Language";
+"settings.language.change" = "Change Language…";
+"settings.language.mac" = "To use a different language in %@, choose it in System Settings > General > Language & Region > Applications.";
+"settings.about" = "About";
+"settings.version" = "Version";
+"settings.privacy" = "%@ processes your documents on this device. Their contents are never used for ads or tracking.";
+
+/* Ads */
+"ads.proCard.message" = "Text recognition, signing, page tools and unlimited notebooks.";
+"ads.privacyChoices" = "Ad Privacy Choices";
+
+/* Errors */
+"error.import.title" = "Couldn’t Import “%@”";
+"error.import.multiple.title" = "Some Files Couldn’t Be Imported";
+"error.import.line" = "%1$@: %2$@";
+"error.import.unsupported" = "Only PDF, JPEG and PNG files can be imported.";
+"error.import.unreadable" = "The file couldn’t be read. It may have moved, or you may not have permission to open it.";
+"error.import.damaged" = "The file appears to be damaged or incomplete.";
+"error.import.empty" = "The file is empty.";
+"error.import.incorrectPassword" = "The password is incorrect.";
+"error.import.protectedUnsupported" = "This password-protected PDF can’t be imported.";
+"error.import.restricted" = "This PDF needs a password and its author restricted copying or printing, so it can’t be imported.";
+"error.import.tooLarge" = "This image is too large to import.";
+"password.title" = "“%@” Is Password-Protected";
+"password.message" = "Enter the password to open it. %@ keeps an unlocked copy in your library and doesn’t store the password.";
+"password.field" = "Password";
+"password.open" = "Open";
+"error.generic.title" = "Something Went Wrong";
+"error.save" = "Your change couldn’t be saved. Please try again.";
+"error.library.title" = "Library Unavailable";
+"error.library.newer" = "This library was created by a newer version of %@. Update the app to open it.";
+"error.library.open" = "The library couldn’t be opened.";
+
+// Clean & Native workspace
+"library.layout" = "Library view";
+"library.layout.grid" = "Grid";
+"library.layout.list" = "List";
+"page.rotate" = "Rotate";
+"action.more" = "More";
+"page.selected" = "Selected";
+
+// Design pass 2: folders and sorting
+"sidebar.folders" = "Folders";
+"folder.new" = "New Folder";
+"folder.rename.title" = "Rename Folder";
+"folder.delete" = "Delete Folder…";
+"folder.delete.title" = "Delete the folder “%@”?";
+"folder.delete.message" = "Only the folder is removed. The documents in it stay in your library.";
+"folder.delete.confirm" = "Delete Folder";
+"folder.moveTo" = "Move to Folder";
+"folder.none" = "No Folder";
+"library.empty.folder.title" = "This Folder Is Empty";
+"library.empty.folder.message" = "Import files here, or use Move to Folder on any document.";
+"sort.title" = "Sort By";
+"sort.dateModified" = "Date Modified";
+"sort.dateAdded" = "Date Added";
+"sort.name" = "Name";
+"library.home.title" = "Home";
+"library.home.recent" = "Recent";
+"library.home.seeAll" = "See All";
+
+// Design pass 3: export sheet
+"export.destination" = "Export To";
+"export.destination.files" = "Save to Files";
+"export.destination.disk" = "Save to Disk";
+"export.destination.copy" = "Copy";
+"export.destination.share" = "Share";
+"export.copy.unavailable" = "A ZIP archive can’t be copied. Save or share it instead.";
+"export.copied" = "Copied to the clipboard.";
+
+// Pass 7: Apple Pencil
+"undo.ink" = "Ink";
+"page.markup" = "Markup";
+"page.drawWithFinger" = "Draw with Finger";
+
+/* File tools */
+"tools.select" = "Select";
+"tools.selectAll" = "Select All";
+"tools.deselectAll" = "Deselect All";
+"tools.duplicate" = "Duplicate";
+"tools.merge" = "Merge Documents";
+"tools.extract" = "Extract Pages";
+"tools.create" = "Create";
+"tools.name" = "Document Name";
+"tools.mergedName" = "Merged Document";
+"tools.order" = "Document Order";
+"tools.preserve" = "A new editable document is created. Your originals stay unchanged.";
+"tools.choosePages" = "Select pages to copy. They keep their original order.";
+"tools.colorLabel" = "Color Label";
+"tools.color.none" = "No Label";
+"tools.color.red" = "Red";
+"tools.color.orange" = "Orange";
+"tools.color.yellow" = "Yellow";
+"tools.color.green" = "Green";
+"tools.color.blue" = "Blue";
+"tools.color.purple" = "Purple";
+"tools.color.gray" = "Gray";
+"tools.selected" = "Selected";
+"tools.notSelected" = "Not selected";
+"tools.selectionCount" = "%d selected";
+"tools.extractedName" = "%@ — Pages";
+"tools.moveUp" = "Move %@ up";
+"tools.moveDown" = "Move %@ down";
+"tools.mergeTitle" = "Merge";
+/* File items */
+"file.extract" = "Extract";
+"file.extract.failed" = "This archive couldn’t be opened safely, so nothing was added.";
+"file.details.title" = "File Details";
+"file.details.footer" = "Your copy in PaperTack stays where it is.";
+"file.details.show" = "Show Info";
+"file.kind" = "Kind";
+"file.kind.unknown" = "Unknown";
+"file.originalName" = "Original Name";
+"file.size" = "Size";
+"file.added" = "Added";
+"file.modified" = "Modified";
+"file.saveCopy" = "Save a Copy…";
+
+/* Text recognition */
+"document.recognizeText" = "Recognize Text";
+"document.recognizeProgress" = "Reading page %1$lld of %2$lld…";
+
+/* Tools screen */
+"tools.photos" = "Photos…";
+"tools.screen.title" = "Tools";
+"tools.screen.create" = "Create";
+"tools.screen.documents" = "Documents";
+"tools.screen.empty" = "No documents yet.";
+"tools.screen.continue" = "Continue";
+"tools.pick.merge" = "Choose two or more documents. You can put them in order next.";
+"tools.pick.extract" = "Choose the document to take pages from.";
+"tools.pick.split" = "Choose a document with more than one page.";
+"tools.pick.archive" = "Choose the documents to put in the ZIP file.";
+
+/* Document tools: export a selection as one ZIP */
+"tools.exportZip" = "Export as ZIP…";
+"tools.exportZip.title" = "Export Selected";
+"tools.exportZip.footer" = "Every selected document becomes a PDF inside one ZIP file. Documents without pages are left out.";
+"tools.exportZip.archiveName" = "%1$@ Documents %2$@";
+
+/* Document tools: split */
+"tools.split" = "Split into Pages";
+"tools.splitName" = "%@ — Page %d";
+
+"tools.extractTitle" = "Extract";
+
+"file.preview.failed" = "Unable to Preview";
+"file.preview.failedDescription" = "The file could not be opened. Close the preview or open Show Info for file details.";
+
+/* F3a: recognized-line annotations */
+"annotation.title" = "Annotate Text";
+"annotation.style" = "Style";
+"annotation.highlight" = "Highlight";
+"annotation.underline" = "Underline";
+"annotation.strikethrough" = "Strikethrough";
+"annotation.lines" = "Recognized Lines";
+"annotation.noText" = "No current recognized text. Recognize this page to choose its lines.";
+"annotation.help" = "Select whole recognized lines. Marks remain editable ink; choose a preset or custom color.";
+"annotation.apply" = "Apply";
+"annotation.changed" = "This page or its recognized text changed. Review the refreshed lines and select them again.";
+
+/* F3b: colors and managing saved ink. */
+"markup.manage" = "Manage Markup";
+"markup.color" = "Color";
+"markup.customColor" = "Custom Color";
+"markup.saved" = "Saved Marks";
+"markup.empty" = "No marks on this page.";
+"markup.help" = "Select anything on this page to remove it. Color applies to highlights and drawn strokes only. Each action can be undone in the document.";
+"markup.recolor" = "Apply Color";
+"markup.remove" = "Remove Selected";
+"markup.changed" = "This page or its marks changed. Review the updated page and select the marks again.";
+"markup.mark" = "Mark %d";
+
+/* Notebook creation */
+"notebook.new" = "New Notebook";
+"notebook.paper" = "Paper";
+"notebook.blank" = "Blank";
+"notebook.lined" = "Lined";
+"notebook.grid" = "Grid";
+"notebook.footer" = "Creates one A4 page. Write or draw using the document’s markup tools.";
+
+/* Additional notebook pages */
+"notebook.addPage" = "Add Notebook Page…";
+"notebook.addPage.footer" = "Adds one A4 page after the selected page.";
+"notebook.pageChanged" = "The notebook changed. Your latest pages were kept. The previous action can no longer be undone or redone.";
+"notebook.undo" = "Undo";
+"notebook.redo" = "Redo";
+"notebook.pageTitle" = "New Page";
+
+/* Page comments */
+"comments.title" = "Comments";
+"comments.add" = "Add Comment";
+"comments.body" = "Comment";
+"comments.empty" = "No comments on this page.";
+"comments.privacy" = "Comments stay in PaperTack. A PDF export includes them only when “Include Comments” is on. Image exports never do.";
+"comments.save" = "Save";
+"comments.changed" = "Your draft is unchanged. Save it as a new comment to keep both versions.";
+"comments.limit" = "Enter 1–10,000 characters.";
+"comments.action" = "Change Comment";
+"comments.saveAsNew" = "Save as New Comment";
+"comments.historyChanged" = "The comment changed. The latest comments were kept; the previous action can no longer be undone or redone.";
+"comments.pageUnavailable" = "This page is no longer available. Any open draft is kept so you can copy its text.";
+
+// Shape annotations
+"shape.title" = "Shape";
+"shape.add" = "Add";
+"shape.rectangle" = "Rectangle";
+"shape.ellipse" = "Ellipse";
+"shape.line" = "Line";
+"shape.arrow" = "Arrow";
+"shape.position" = "Position";
+"shape.startX" = "Start: horizontal";
+"shape.startY" = "Start: vertical";
+"shape.endX" = "End: horizontal";
+"shape.endY" = "End: vertical";
+"shape.width" = "Line width";
+"shape.thin" = "Thin";
+"shape.medium" = "Medium";
+"shape.thick" = "Thick";
+"shape.style" = "Style";
+"shape.preview" = "Shape preview";
+"shape.drag" = "Drag on the page to place your shape, or use the position controls.";
+"shape.invalid" = "Make the shape larger to add it.";
+"shape.help" = "Shapes are saved as ink and included in exports. Use Manage Markup to recolor or remove them.";
+"shape.saveFailed" = "Couldn’t save this shape. If the page changed, close this sheet and try again.";
+"shape.coordinates" = "Start: %d%%, %d%%. End: %d%%, %d%%.";
+
+// Symbol stamps
+"stamp.title" = "Symbol Stamp";
+"stamp.checkmark" = "Checkmark";
+"stamp.cross" = "Cross";
+"stamp.star" = "Star";
+"stamp.preview" = "Stamp preview";
+"stamp.drag" = "Drag on the page to place your stamp, or use the position controls.";
+"stamp.invalid" = "Make the stamp larger to add it.";
+"stamp.help" = "Symbol stamps are saved as ink and included in exports. Use Manage Markup to recolor or remove them.";
+"stamp.saveFailed" = "Couldn’t save this stamp. If the page changed, close this sheet and try again.";
+
+// Premium reference dashboard
+"premium.morning" = "Good morning";
+"premium.afternoon" = "Good afternoon";
+"premium.evening" = "Good evening";
+"premium.welcome" = "A little space for everything that matters.";
+"premium.new" = "New";
+"premium.notesHint" = "Write and draw";
+"premium.scanHint" = "Paper to PDF";
+"premium.importHint" = "PDF, images and files";
+"premium.folderHint" = "Make room for ideas";
+"premium.search" = "Search";
+"premium.empty" = "Your next idea starts here";
+"premium.emptyDetail" = "Create a notebook or import a file to begin.";
+
+"premium.notes" = "Notes";
+
+"premium.note" = "Note";
+"premium.scan" = "Scan";
+"premium.import" = "Import";
+"premium.folder" = "Folder";
+
+/* First-launch welcome */
+"welcome.brand" = "PaperTack";
+"welcome.title" = "A home for your ideas and documents.";
+"welcome.subtitle" = "Capture a page, start a note, and keep everything together.";
+"welcome.capture.title" = "Bring your pages in";
+"welcome.capture.detail" = "Scan with your camera or import existing files.";
+"welcome.note.title" = "Make room for ideas";
+"welcome.note.detail" = "Create notebooks and add shapes and comments.";
+"welcome.organize.title" = "Find what matters";
+"welcome.organize.detail" = "Organize with folders and search your library.";
+"welcome.continue" = "Get started";
+"welcome.noAccount" = "No account needed.";
+"welcome.import.detail" = "Import PDFs, images and other files.";
+"welcome.mac.subtitle" = "Import a document, start a note, and keep everything together.";
+
+/* Document outline */
+"outline.title" = "Contents";
+"outline.empty" = "This document doesn’t carry contents of its own.";
+
+/* Text box tool */
+"textBox.title" = "Text Box";
+"textBox.text" = "Text";
+"textBox.size" = "Size";
+"textBox.alignment" = "Alignment";
+"textBox.align.left" = "Left";
+"textBox.align.center" = "Center";
+"textBox.align.right" = "Right";
+"textBox.add" = "Add";
+
+/* Moving a placed mark */
+"object.move" = "Move";
+"object.move.hint" = "Drag to move. Tap elsewhere to deselect.";
+
+/* Drawing on a Mac */
+"ink.pen" = "Pen";
+"ink.highlighter" = "Highlighter";
+
+/* Placing an image */
+"image.insert" = "Image";
+
+/* The Mac eraser */
+"ink.eraser" = "Eraser";
+
+/* The Mac lasso */
+"ink.lasso" = "Lasso";
+"ink.move" = "Move Handwriting";
+
+/* Removing a text box or an image from the markup manager */
+"markup.image" = "Image";
+
+/* Changing a text box that is already on a page */
+"textBox.save" = "Save";
+"textBox.edit" = "Edit Text Box";
+
+/* Resizing a text box or an image by a corner */
+"object.resize" = "Resize";
+
+/* Choosing which languages text recognition reads in */
+"settings.recognitionLanguages" = "Text Recognition";
+"settings.recognitionLanguagesFooter" = "Recognition reads in these languages. Choosing none uses English, French and Spanish. Each extra language makes the others a little less accurate, so choose only what you need.";
+"settings.recognitionUnavailable" = "This Mac cannot read %@.";
+
+/* Exporting as plain text or Word */
+"export.wordsOnlyNote" = "This format keeps the words, not the layout: no pictures, no ink, no marks and no page design. A page with no text of its own is left out, and a document with none cannot be exported this way.";
+"export.noTextToExport" = "None of these pages carry any text, so there is nothing to write. Recognize Text first, or export as PDF or an image instead.";
+
+/* A password on an exported PDF */
+"export.password.title" = "Password";
+"export.password.field" = "Password (optional)";
+"export.password.footer" = "A PDF with a password cannot be opened without it. Leave this empty to export without one. The password is not stored anywhere: lose it and the file cannot be opened.";
+"export.password.notRepresentable" = "This password cannot be written into a PDF. Only unaccented letters, digits and ordinary punctuation can be stored.";
+"export.password.notSupported" = "Only a PDF can carry a password. Choose PDF, or clear the password.";
+"export.password.empty" = "The password is empty, which would protect nothing.";
+"export.password.truncated" = "Only the first 32 characters will be needed to open the file.";
+
+/* Unified studio redesign */
+"studio.shared" = "Shared";
+"studio.shared.detail" = "Shared collections are not available yet. You can export and share copies of your documents.";
+"studio.localStorage" = "Stored on this device";
+"studio.sync.detail" = "Cloud synchronization is not connected.";
+"studio.mySpace" = "My Space";
+"studio.toolSettings" = "Tool settings";
+"studio.opacity" = "Opacity";
+
+// Import destination
+"import.location.title" = "Save in PaperTack";
+"import.location.home" = "Home (no folder)";
+"import.location.save" = "Save and Open";
+
+/* Notes camera capture */
+"image.take_photo" = "Take Photo";
+"image.camera_permission" = "Camera access is unavailable. Allow camera access in Settings to take a photo.";
+"image.capture_failed" = "The photo could not be captured. Please try again.";
+
+/* Pro and Profile */
+"pro.profile" = "Profile";
+"pro.proTitle" = "PaperTack Pro";
+"pro.proHeadline" = "More room for your ideas.";
+"pro.proSubtitle" = "A little more power for your everyday paperwork.";
+"pro.proNotebooks" = "Unlimited notebooks";
+"pro.feature.recognition" = "Text recognition and search inside scans";
+"pro.feature.textExport" = "Searchable PDF, text and Word export";
+"pro.feature.password" = "Password-protected PDFs";
+"pro.feature.pageTools" = "Merge, split and extract pages";
+"pro.feature.markup" = "Shapes and text markup";
+"pro.feature.signature" = "Sign documents";
+"pro.feature.forms" = "Fill in and save PDF forms";
+"pro.feature.locked" = "Included in PaperTack Pro: %@";
+"pro.proMonthly" = "Monthly";
+"pro.proYearly" = "Yearly";
+"pro.proMonthPrice" = "%@ per month";
+"pro.proYearPrice" = "%@ per year, billed annually";
+"pro.proTrialCTA" = "Start 7-day free trial";
+"pro.proSubscribe" = "Subscribe to Pro";
+"pro.proUpgrade" = "Upgrade to Pro";
+"pro.proContinueFree" = "Continue with Free";
+"pro.proFreeDetail" = "Keep scanning, viewing and sharing your documents for free.";
+"pro.proTrialBilling" = "7 days free, then %@.";
+"pro.proRenewalTerms" = "Automatically renews unless canceled. Cancel in your Apple subscription settings at least 24 hours before the trial or billing period ends. Payment is confirmed by Apple.";
+"pro.proRestore" = "Restore Purchases";
+"pro.proManage" = "Manage Subscription";
+"pro.proTerms" = "Terms of Use";
+"pro.proPrivacy" = "Privacy Policy";
+"pro.proSupport" = "Support";
+"pro.proUnavailable" = "Subscriptions are unavailable right now. You can continue with Free.";
+"pro.proLegalUnavailable" = "Purchase information and legal links must be available before subscribing.";
+"pro.proLoadError" = "Couldn’t refresh subscription information. Try again when connected.";
+"pro.proVerificationError" = "Apple’s purchase could not be verified. Restore purchases or try again.";
+"pro.proPending" = "Your purchase is awaiting approval. Pro will unlock when Apple confirms it.";
+"pro.proPurchaseError" = "The purchase couldn’t be completed. Please try again.";
+"pro.proRestored" = "Your Pro access has been restored.";
+"pro.proNothingToRestore" = "No active Pro subscription was found for your Apple Account.";
+"pro.proRestoreError" = "Purchases couldn’t be restored. Please try again.";
+"pro.proFree" = "Free";
+"pro.proTrial" = "Pro Trial";
+"pro.proActive" = "Pro active";
+"pro.proCanceled" = "Canceled · access remaining";
+"pro.proExpired" = "Subscription expired";
+"pro.proBillingIssue" = "Billing issue";
+"pro.proTrialEnds" = "Trial ends %@ · %@ days remaining";
+"pro.proRenews" = "Renews on %@";
+"pro.proAccessEnds" = "Access ends on %@";
+"pro.proContentSafe" = "Your documents stay yours. You can always view and export your existing work.";
+"pro.proLoading" = "Checking subscription…";
+"pro.proRetry" = "Try Again";
+"pro.close" = "Close";
+
+/* Notes library */
+"notes.empty.title" = "No Notebooks Yet";
+"notes.empty.message" = "Create a notebook to start writing, drawing, or collecting ideas.";
+
+/* Compact notebook writing controls */
+"studio.strokePreview" = "Stroke Preview";
+"studio.eraserDetail" = "Erase a stroke by touching it. Undo restores erased strokes.";
+"studio.widthValue" = "%@ points";
+
+/* Inline text editing */
+"inline.inlinePlace" = "Tap the page to place text";
+"inline.inlineFont" = "Font";
+"inline.inlineBold" = "Bold";
+"inline.inlineItalic" = "Italic";
+"inline.inlineSans" = "Sans Serif";
+"inline.inlineSerif" = "Serif";
+"inline.inlineMono" = "Monospaced";
+"inline.inlineRetry" = "Retry";
+"inline.inlineLarger" = "Larger text";
+"inline.inlineSmaller" = "Smaller text";
+"inline.inlineMoveLeft" = "Move left";
+"inline.inlineMoveRight" = "Move right";
+"inline.inlineMoveUp" = "Move up";
+"inline.inlineMoveDown" = "Move down";
+"inline.inlineWider" = "Wider box";
+"inline.inlineNarrower" = "Narrower box";
+"inline.inlineTaller" = "Taller box";
+"inline.inlineShorter" = "Shorter box";
+"inline.inlineGeometryHint" = "Drag this handle, or use the More menu for position and size controls.";
+
+"inline.back" = "Back";
+
+/* Reusable handwritten signatures */
+"signature.title" = "Signature";
+"signature.saved" = "Saved Signatures";
+"signature.new" = "New Signature";
+"signature.draw" = "Draw Your Signature";
+"signature.drawHint" = "Draw your signature in this area.";
+"signature.name" = "Name";
+"signature.clear" = "Clear Drawing";
+"signature.save" = "Save Signature";
+"signature.place" = "Place Signature";
+"signature.help" = "Place your handwriting as editable ink. Saved signatures can be reused.";
+"signature.position" = "Position and Size";
+"signature.horizontal" = "Horizontal Position";
+"signature.vertical" = "Vertical Position";
+"signature.width" = "Width";
+"signature.height" = "Height";
+"signature.preview" = "Placement Preview";
+"signature.drag" = "Tap or drag on the page to position your signature.";
+"signature.saveFailed" = "Your changes could not be saved. Your drawing is still here; try again.";
+"signature.refreshPreview" = "Refresh Preview";
+"signature.noSaved" = "No saved signatures yet";
+"signature.deleteNamed" = "Delete saved signature %@";
+
+/* PDF form workspace */
+"form.formTitle" = "Fill PDF Form";
+"form.formCopyName" = "%@ — Filled copy";
+"form.formSaved" = "Saved to Documents";
+"form.formLoadFailed" = "Couldn’t read this form";
+"form.formNoFields" = "No interactive form fields";
+"form.formNoFieldsHelp" = "This version has no editable PDF fields. Use Text Box to write directly on the page. Page edits or rearrangement can remove interactive fields from exported PDFs.";
+"form.formCopyHelp" = "Save a filled copy in Documents. Your original stays unchanged, and supported fields remain editable.";
+"form.formExportHelp" = "Adding ink, signatures or other page edits, or changing page order, produces a visual PDF on export; interactive form fields are not retained in that output.";
+"form.formUnsupported" = "Read-only or unsupported field. Its current value is preserved.";
+"form.formSaveCopy" = "Save Filled Copy";
+
+/* Inline draft conflict recovery */
+"inline.recover" = "Recovery options";
+"inline.saveAsNew" = "Save as New Text Box";
+"inline.discardDraft" = "Discard Unsaved Changes";
+"inline.discardHelp" = "Discard only this unsaved draft? Saved text, including changes from another window, stays unchanged.";
+"inline.copyText" = "Copy Draft Text";
+
+/* Lasso interaction guidance */
+"ink.lasso.help" = "Draw around handwriting, text boxes and images to select them together, then drag the group. Tap or click an object to select it. Double-tap text to edit it.";
+
+/* Mixed page selection */
+"selection.mode" = "Selection Shape";
+"selection.freehand" = "Freehand";
+"selection.rectangle" = "Rectangle";
+"selection.edit" = "Edit Selected Object";
+
+/* Round eraser controls */
+"eraser.size" = "Size";
+"eraser.small" = "Small";
+"eraser.medium" = "Medium";
+"eraser.large" = "Large";
+"eraser.mode" = "Erase";
+"eraser.precision" = "Parts of Strokes";
+"eraser.stroke" = "Whole Strokes";
+"eraser.precision.detail" = "Rub out only the part of a line inside the round eraser. Undo restores erased ink.";
+
+/* PDF tools sidebar */
+"pdfTools.title" = "PDF Tools";
+/* Editor side panels (Claude, merged panel control 2026-11-10) */
+"studio.panels" = "Panels";
+"pdfTools.hide" = "Hide PDF tools";
+
+/* Signature save validation */
+"signature.nameRequired" = "Enter a name to save your signature.";
+
+// Approved studio redesign
+"studio.showPages" = "Show page thumbnails";
+"studio.hidePages" = "Hide page thumbnails";
+"studio.closeTab" = "Close document tab";
+"studio.openAnother" = "Open another document";
+"studio.openTabs" = "Open documents (%d)";
+
+// Scanner workspace
+"scanner.flash" = "Flash";
+"scanner.on" = "On";
+"scanner.off" = "Off";
+"scanner.native" = "System scanner";
+"scanner.cameraUnavailable" = "Camera unavailable. Allow camera access in Settings, or import photos.";
+"scanner.retry" = "Retry";
+"scanner.review" = "Review scan";
+
+"scanner.auto" = "Auto";
+"scanner.manual" = "Manual";
+"scanner.edit" = "Scan Edit";
+"scanner.moveEarlier" = "Move earlier";
+"scanner.moveLater" = "Move later";
+
+"studio.closeDraftTitle" = "Close this document?";
+"studio.closeDraftMessage" = "There are unfinished signature or form drafts. Keep the documents open to finish, or discard the drafts. Saved document content is kept.";
+"studio.keepOpen" = "Keep open";
+
+"scanner.enhance" = "Enhance";
+
+/* Notebook scroll continuation */
+"notebook.scrollAdd" = "Scroll down to add a page with the same paper style";
+
+/* iPad capture decision */
+"scanner.keepScan" = "Keep Scan";
+"scanner.reviewCapture" = "Review Scan";
+"scanner.reviewCaptureHint" = "Keep this scan to add it to your queue, or delete it and scan again.";
+
+/* Notes Editor toolbar redesign (Claude, 2026-11-12) */
+"editorTools.shapes" = "Shapes";
+"editorTools.text" = "Text";
+"editorTools.image" = "Image";
+"editorTools.sticker" = "Sticker";
+"editorTools.insert" = "Insert";
+"editorTools.restoreDefaults" = "Restore Defaults";
+"editorTools.decrease" = "Decrease %@";
+"editorTools.increase" = "Increase %@";
+"editorTools.pointsShort" = "%@ pt";
+"editorTools.advanced" = "Advanced";
+"editorTools.fingerDetail" = "When off, only Apple Pencil draws and a finger scrolls the page.";
+"tools.color.black" = "Black";
+"tools.color.sky" = "Sky Blue";
+"tools.color.pink" = "Pink";
+"tools.color.recent" = "Recent";
+"tools.color.favorites" = "Favorites";
+"tools.color.addFavorite" = "Add to Favorites";
+"tools.color.removeFavorite" = "Remove from Favorites";
+"tools.color.customNumbered" = "Color %d";
+"pen.fountain" = "Fountain";
+"pen.ballpoint" = "Ballpoint";
+"pen.gel" = "Gel";
+"pen.pencil" = "Pencil";
+"pen.marker" = "Marker";
+"pen.brush" = "Brush";
+"pen.type" = "Pen Type";
+"pen.strokeAndSize" = "Stroke & Size";
+"pen.pressure" = "Pressure Sensitivity";
+"pen.pressure.detail" = "Pressing harder with Apple Pencil draws a wider line.";
+"pen.snap" = "Hold to Straighten";
+"pen.snap.detail" = "Pause at the end of a stroke to turn it into a straight line, circle, rectangle or triangle.";
+"pen.smoothing" = "Stroke Smoothing";
+"highlighter.standard" = "Standard";
+"highlighter.flat" = "Flat";
+"highlighter.underline" = "Underline";
+"highlighter.marker" = "Marker";
+"highlighter.straight" = "Straight";
+"highlighter.style" = "Style";
+"highlighter.preview" = "Preview";
+"highlighter.sample" = "Highlight sample text";
+"highlighter.readable" = "Highlights are blended into the page, so the text underneath stays readable.";
+"highlighter.strength" = "Strength";
+"highlighter.snapToText" = "Highlight Recognized Text";
+"highlighter.snapToText.detail" = "Marks whole lines exactly, using the text recognized on this page.";
+"eraser.target" = "Erases";
+"eraser.target.all" = "All Ink";
+"eraser.target.handwriting" = "Handwriting";
+"eraser.target.highlights" = "Highlights";
+"eraser.protected" = "Text boxes, images and the page itself are never erased.";
+"lasso.handwriting" = "Handwriting";
+"lasso.highlights" = "Highlights";
+"lasso.textBoxes" = "Text Boxes";
+"lasso.images" = "Images and Stickers";
+"lasso.content" = "Select Content";
+"lasso.actions" = "Actions";
+"lasso.actions.detail" = "Drag a selection to move it. Double-tap a text box or an image to edit it.";
+"shape.roundedRectangle" = "Rounded";
+"shape.triangle" = "Triangle";
+"shape.diamond" = "Diamond";
+"shape.pentagon" = "Pentagon";
+"shape.hexagon" = "Hexagon";
+"shape.speechBubble" = "Bubble";
+"shape.dragToDraw" = "Drag on the page to draw the shape.";
+"shape.lockAspect" = "Lock Proportions";
+"shape.lockAspect.detail" = "Draws a square, a circle or an even polygon.";
+"textTool.selected" = "Selected text box";
+"textTool.new" = "New text boxes";
+"textTool.place" = "Place a Text Box";
+"imageTool.onPage" = "On the Page";
+"imageTool.onPage.detail" = "Drag a placed image to move it and pull a corner to resize it. Use Lasso to move it together with other content.";
+"sticker.all" = "All";
+"sticker.search" = "Search stickers";
+"sticker.noFavorites" = "Touch and hold or right-click a sticker to keep it here.";
+"sticker.noMatches" = "No stickers match.";
+"sticker.hint" = "Choose a sticker to place it on the page. It moves and resizes like an image.";
+"sticker.category.productivity" = "Productivity";
+"sticker.category.planning" = "Planning";
+"sticker.category.education" = "Education";
+"sticker.category.decorative" = "Decorative";
+"sticker.name.check" = "Check mark";
+"sticker.name.star" = "Star";
+"sticker.name.flag" = "Flag";
+"sticker.name.important" = "Important";
+"sticker.name.idea" = "Idea";
+"sticker.name.calendar" = "Calendar";
+"sticker.name.clock" = "Clock";
+"sticker.name.target" = "Target";
+"sticker.name.note" = "Sticky note";
+"sticker.name.book" = "Book";
+"sticker.name.pencil" = "Pencil";
+"sticker.name.grade" = "Top grade";
+"sticker.name.heart" = "Heart";
+"sticker.name.arrow" = "Arrow";
+"sticker.name.ribbon" = "Ribbon";
+"sticker.name.bubble" = "Speech bubble";
+"insert.page.detail" = "Added after the current page.";
+"insert.onPage" = "On This Page";
+"insert.dateTime" = "Date & Time";
+"insert.divider" = "Divider";
+"insert.fromFiles" = "PDF or Images";
+"insert.duplicatePage" = "Duplicate Page";
+"insert.organize" = "Organize Pages";
+
+/* Document Utilities sidebar and viewport bar (Claude, 2026-11-12) */
+"utilities.title" = "Document Tools";
+"utilities.subtitle" = "Pages & PDF Tools";
+"utilities.close" = "Close Document Tools";
+"utilities.pages" = "Pages (%d)";
+"utilities.expanded" = "Expanded";
+"utilities.collapsed" = "Collapsed";
+"utilities.addPage" = "Add Page";
+/* Document Tools review (Claude, 2026-11-26) */
+"utilities.editPages" = "Edit Pages";
+"utilities.needsTwoPages" = "Needs at least two pages.";
+"utilities.proMark" = "Pro";
+"display.title" = "Display";
+"display.zoom" = "Zoom";
+"display.fitWidth" = "Fit to Width";
+"display.drawingMode" = "Drawing Mode";
+
+/* Find in document (Claude, 2026-11-12) */
+"find.title" = "Find";
+"find.menu" = "Find…";
+"find.placeholder" = "Find in Document";
+"find.next" = "Find Next";
+"find.previous" = "Find Previous";
+"find.clear" = "Clear Search";
+"find.count" = "%1$lld of %2$lld";
+"find.noResults" = "No Results";
+"find.noText" = "No Text";
+"find.noText.detail" = "This document has no text to search yet. Recognize Text, in Document Utilities, reads scanned pages.";
+"find.searching" = "Searching";
+"find.onPage" = "Search results on this page";
+
+/* Select and copy text (Claude, 2026-11-12) */
+"textSelection.title" = "Selected Text";
+"textSelection.copied" = "Copied";
+
+/* Links and Go to Page (Claude, 2026-11-12) */
+"link.open.title" = "Open this link?";
+"link.open" = "Open";
+"link.copy" = "Copy Link";
+"link.address" = "Link: %@";
+"link.page" = "Go to page %lld";
+"goToPage.title" = "Go to Page…";
+"goToPage.message" = "This document has %lld pages.";
+"goToPage.field" = "Page Number";
+"goToPage.go" = "Go";
+
+/* Print (Claude, 2026-11-13) */
+"print.menu" = "Print…";
+"print.preparing" = "Preparing to print…";
+"print.failed" = "This document couldn’t be printed.";
+
+/* Night mode (Claude, 2026-11-13) */
+"display.reading" = "Reading";
+"display.nightMode" = "Night Mode";
+"display.nightMode.detail" = "Shows pages light on dark. The document and anything exported or printed from it stay as they are.";
+
+/* Bookmarks (Claude, 2026-11-13) */
+"bookmark.add" = "Add Bookmark";
+"bookmark.remove" = "Remove Bookmark";
+"bookmark.list" = "Bookmarks…";
+"bookmark.title" = "Bookmarks";
+"bookmark.empty" = "No Bookmarks";
+"bookmark.empty.detail" = "Bookmark the page you are reading to come back to it later.";
+"bookmark.rename.title" = "Rename Bookmark";
+"bookmark.rename.message" = "Leave the name empty to show the page number.";
+"bookmark.page" = "Page %lld";
+"bookmark.actions" = "Actions for %@";
+"bookmark.marked" = "Bookmarked page";
+"bookmark.failed" = "The bookmark couldn’t be saved.";
+"bookmark.localOnly" = "Bookmarks stay on this device. They are not synced with iCloud.";
+
+/* Restricted PDFs (Claude, 2026-11-13) */
+"restricted.copy.refused" = "The author of this PDF doesn’t allow copying its text.";
+"restricted.export.note" = "The author of this PDF doesn’t allow copying its contents. It can be exported only as a PDF, and the copy keeps that protection.";
+"restricted.export.refused" = "The author of this PDF doesn’t allow copying its contents, so it can’t be exported in this format.";
+"restricted.print.refused" = "The author of this PDF doesn’t allow printing it.";
+
+/* iCloud sync (Claude, 2026-11-13) */
+"sync.status.savedLocally" = "Saved on this device";
+"sync.status.waiting" = "Waiting to sync";
+"sync.status.syncing" = "Syncing";
+"sync.status.upToDate" = "Up to date";
+"sync.status.offline" = "Offline";
+"sync.status.cloudUnavailable" = "iCloud unavailable";
+"sync.status.conflict" = "Review changes";
+"sync.status.needsAttention" = "Sync needs attention";
+"sync.settings.title" = "iCloud Sync";
+"sync.settings.toggle" = "Sync with iCloud";
+"sync.settings.footer" = "Documents are always saved on this device first. With sync on, they are also kept in your private iCloud storage and appear on your other devices signed in to the same Apple Account. The system decides part of the timing, so changes may take a moment to arrive.";
+"sync.settings.notConfigured" = "This build of %@ was made without iCloud, so sync is not available in it.";
+"sync.settings.account" = "iCloud Account";
+"sync.account.ready" = "Available";
+"sync.account.checking" = "Checking…";
+"sync.account.noAccount" = "Not signed in. Sign in to iCloud in Settings to sync.";
+"sync.account.restricted" = "iCloud is restricted on this device.";
+"sync.account.temporarilyUnavailable" = "iCloud is temporarily unavailable. Sync will resume by itself.";
+"sync.account.unknown" = "iCloud could not be reached.";
+"sync.account.changed.title" = "A different iCloud account is signed in";
+"sync.account.changed.message" = "This library was syncing with another iCloud account. Nothing has been sent to the account that is signed in now. Your documents are still on this device.";
+"sync.account.useCurrent" = "Sync with This Account";
+"sync.account.useCurrent.confirm" = "Every document on this device will be uploaded to the iCloud account that is signed in now.";
+"sync.account.stop" = "Stop Syncing";
+"sync.settings.status" = "Status";
+"sync.settings.lastSynced" = "Last Synced";
+"sync.settings.never" = "Not yet";
+"sync.settings.pending" = "Changes Waiting";
+"sync.settings.pendingUploads" = "Files Waiting to Upload";
+"sync.settings.pendingDownloads" = "Files Only in iCloud";
+"sync.settings.syncNow" = "Sync Now";
+"sync.settings.onDemand" = "Download Files Only When Opened";
+"sync.settings.onDemand.footer" = "When this is off, everything in iCloud is also downloaded to this device so it works offline.";
+"sync.issue.quota" = "Your iCloud storage is full. Your changes are safe on this device and will upload when there is room.";
+"sync.issue.cloudDeleted" = "The data %@ kept in iCloud was removed, so sync was turned off. Your documents are still on this device. Turn sync on to upload them again.";
+"sync.issue.newerApp" = "Another device has a newer version of %@. Update this device to see everything it has synced.";
+"sync.issue.general" = "Some changes could not be synced yet. They are safe on this device and will be tried again.";
+"sync.conflict.title" = "Changes to Review";
+"sync.conflict.page" = "A page in “%@” was changed on two devices. Both versions were kept, one after the other.";
+"sync.conflict.object" = "Something on a page in “%@” was changed on two devices. Both versions were kept on the page.";
+"sync.conflict.someDocument" = "a document";
+"sync.conflict.keepBoth" = "Keep Both";
+"sync.conflict.removeCopy" = "Remove This Device’s Version";
+"sync.trouble.title" = "Troubleshooting";
+"sync.trouble.text" = "Turning sync off only stops syncing on this device. It does not delete anything here or in iCloud. Deleting iCloud data removes only the copies in iCloud.";
+"sync.deleteCloud" = "Delete iCloud Data…";
+"sync.deleteCloud.title" = "Delete the data %@ keeps in iCloud?";
+"sync.deleteCloud.message" = "This removes the copies stored in iCloud and turns sync off. Documents on this device, and on your other devices, are not deleted. This cannot be undone.";
+"sync.deleteCloud.confirm" = "Delete from iCloud";
+"sync.item.download" = "Download";
+"sync.item.removeDownload" = "Remove Download";
+"sync.item.cloudOnly" = "In iCloud, not downloaded";
+"sync.enableFailed" = "iCloud Sync could not be turned on. Check that you are signed in to iCloud and try again.";
+"sync.actionFailed" = "That could not be completed. Nothing was deleted. Try again when iCloud is reachable.";
+
+/* Home and scanner redesign */
+"home.subtitle" = "A little space for what matters.";
+"home.newNote" = "New Note";
+"home.importFile" = "Import File";
+"home.recentDocuments" = "Recent Documents";
+"home.files" = "Files";
+"home.sync.notSetUp" = "Not set up in this build";
+"folders.empty" = "No folders yet";
+"folders.emptyDetail" = "Create a folder to keep related documents together.";
+"scanner.kind" = "Scan mode";
+"scanner.kind.document" = "Document";
+"scanner.kind.photo" = "Photo";
+"scanner.pages" = "Pages";
+"scanner.tools" = "Page tools";
+
+/* Read aloud (Claude, 2026-11-14) */
+"readAloud.menu" = "Read Aloud";
+"readAloud.stop" = "Stop Reading";
+"readAloud.pause" = "Pause";
+"readAloud.resume" = "Resume";
+"readAloud.speed" = "Reading Speed";
+"readAloud.noText" = "There’s no text to read from this page to the end. Recognize Text, in Document Utilities, reads scanned pages.";
+"readAloud.status" = "Reading page %1$lld of %2$lld";
+
+/* Document Tools, Option 6 (Claude, 2026-11-14) */
+"tools2.editPDF" = "Edit PDF";
+"tools2.annotate" = "Annotate";
+"tools2.insert" = "Insert";
+"tools2.process" = "Process";
+"tools2.exportSave" = "Export / Save";
+"tools2.organize" = "Organize";
+"tools2.highlightText" = "Highlight Text";
+"tools2.underlineText" = "Underline Text";
+"tools2.strikeText" = "Strike Through";
+"tools2.draw" = "Draw";
+"tools2.replacePage" = "Replace Page";
+"tools2.split" = "Split";
+"tools2.compress" = "Compress";
+"tools2.convert" = "Convert to Word";
+"tools2.fillForm" = "Fill Form";
+"tools2.splitDone.title" = "Split into Pages";
+"tools2.splitDone.message" = "%d new documents are in your library, one per page. This document is unchanged.";
+"compress.title" = "Compress PDF";
+"compress.level" = "Level";
+"compress.light" = "Light";
+"compress.strong" = "Strong";
+"compress.smallest" = "Smallest";
+"compress.current" = "This document is %@.";
+"compress.rule" = "Only scanned pages without text are made smaller. Pages with text keep their text, so they are left as they are. Your document is not changed; you get a copy to save or share.";
+"compress.action" = "Compress";
+"compress.result" = "%1$@ → %2$@ (%3$@ smaller)";
+"compress.noGain" = "This document cannot be made smaller at this level. The copy is the original size.";
+"pageNav.previous" = "Previous Page";
+"pageNav.next" = "Next Page";
+"pageNav.counter" = "%1$d / %2$d";
+"utilities.toggleHelp" = "Show or Hide Document Tools (⌥⌘0)";
+"drawer.expand" = "Expand";
+"drawer.collapse" = "Make Smaller";
+
+/* Two-page view (Claude, 2026-11-14) */
+"display.twoPages" = "Two Pages";
+"display.twoPages.detail" = "Shows a document two pages side by side. A wide page is shown on its own.";
+"display.twoPages.cover" = "Cover Page Alone";
+"display.twoPages.cover.detail" = "Shows the first page on its own, so the pages after it pair as a printed book does.";
+
+/* Approved OCR and Signature panels */
+"ocr.panel.languages" = "Languages";
+"ocr.panel.languagesHelp" = "Choose languages used in this document.";
+"ocr.panel.moreLanguages" = "More languages";
+"ocr.panel.chooseLanguage" = "Select at least one language.";
+"ocr.panel.rangeHint" = "For example: 1–3, 5";
+"ocr.panel.invalidRange" = "Enter page numbers within this document, such as 1–3, 5.";
+"ocr.panel.outputHelp" = "Extract text for search and copying. Searchable PDF is a separate export option.";
+"signature.saveThenPlace" = "Save first, then place it on your page.";
+"ocr.panel.selected" = "Selected pages: %d";
+"ocr.panel.start" = "Recognize %@";
+"ocr.panel.completed" = "Pages recognized: %d of %d";
+"ocr.panel.incomplete" = "Some pages could not be recognized or saved. Try again.";
+
+/* Spacious Home */
+"home.searchLibrary" = "Search your library";
+"home.myFolders" = "My Folders";
+
+/* Scan Studio visual preview */
+"scanner.mode.whiteboard" = "Whiteboard";
+"scanner.mode.card" = "ID / Card";
+"scanner.presets" = "Page presets";
+"scanner.preset.original" = "Original";
+"scanner.preset.auto" = "Auto";
+"scanner.preset.enhanced" = "Enhanced";
+"scanner.preset.highContrast" = "High Contrast";
+"scanner.cleanup" = "Cleanup";
+"scanner.cleanup.shadows" = "Remove shadows";
+"scanner.cleanup.whiten" = "Whiten background";
+"scanner.cleanup.sharpen" = "Sharpen text";
+"scanner.cleanup.applyPage" = "Apply to this page";
+"scanner.cleanup.applyAll" = "Apply to all pages";
+"scanner.selectPages" = "Select pages";
+
+/* Scan Studio functionality */
+"scanner.cleanup.before" = "Before";
+"scanner.cleanup.after" = "After";
+"scanner.cleanup.compare" = "Compare";
+"scanner.cleanup.recommended" = "Recommended";
+"scanner.cleanup.applySelected" = "Apply to selected pages";
+"scanner.batch.selected" = "Selected: %d";
+"scanner.batch.deleteTitle" = "Delete %d pages?";
+"scanner.batch.deleteMessage" = "These pages will be removed from this scan.";
+
+/* Scan Studio capture modes */
+"scanner.card.front" = "Front";
+"scanner.card.back" = "Back";
+"scanner.card.frontSaved" = "Front saved";
+"scanner.card.backPrompt" = "Capture the back of the card, or continue with the front only.";
+"scanner.card.scanBack" = "Scan back";
+"scanner.card.continue" = "Continue";
+"scanner.settings" = "Scan settings";
+"scanner.settings.defaultMode" = "Default mode";
+"scanner.settings.defaultFilter" = "Default filter";
+"scanner.settings.autoOnEntry" = "Start with Auto capture";
+"scanner.settings.note" = "The default filter is used for Document and ID / Card captures. Pages already scanned keep their look.";
+
+/* Word page images */
+"export.docxLayout" = "Word Layout";
+"export.docxLayout.text" = "Editable Text";
+"export.docxLayout.text.detail" = "Words you can change";
+"export.docxLayout.images" = "Page Images";
+"export.docxLayout.images.detail" = "Looks like the page";
+"export.docxImagesNote" = "Each page goes into the Word file as one picture, so it keeps its look, ink and marks. Its words are part of the picture: they can’t be edited or searched in Word. Choose Editable Text for that.";
+
+/* Export watermark */
+"export.watermark.title" = "Watermark";
+"export.watermark.none" = "None";
+"export.watermark.preset.confidential" = "Confidential";
+"export.watermark.preset.draft" = "Draft";
+"export.watermark.preset.approved" = "Approved";
+"export.watermark.preset.custom" = "Custom";
+"export.watermark.word.confidential" = "CONFIDENTIAL";
+"export.watermark.word.draft" = "DRAFT";
+"export.watermark.word.approved" = "APPROVED";
+"export.watermark.text" = "Watermark text";
+"export.watermark.text.placeholder" = "Your text";
+"export.watermark.text.missing" = "Enter the text to show on each page.";
+"export.watermark.text.undrawable" = "These characters can’t be drawn in a watermark. Use letters or numbers.";
+"export.watermark.placement.bottomLeft" = "Bottom left";
+"export.watermark.mark" = "%@ mark";
+"export.watermark.mark.free" = "Free exports carry a small %1$@ mark in the corner of each page. Remove it with %1$@ Pro.";
+"export.watermark.mark.pro" = "Adds a small %@ mark in the corner of each page.";
+"export.watermark.preview.markOnly" = "%@ mark in the corner";
+"export.watermark.preview.valueWithMark" = "%1$@, %2$@, opacity %3$@, and the %4$@ mark";
+"pro.feature.removeWatermark" = "Exports without the %@ mark";
+"export.watermark.freeRedrawNote" = "Free exports carry the %@ mark, so every PDF page is redrawn to hold it: links and fillable form fields aren’t kept, and a copy may not be smaller.";
+"export.watermark.compressNoGainMarked" = "This copy is no smaller: it carries the %@ mark, which redraws every page.";
+"export.watermark.placement" = "Placement";
+"export.watermark.placement.center" = "Center";
+"export.watermark.placement.topRight" = "Top right";
+"export.watermark.placement.bottomRight" = "Bottom right";
+"export.watermark.placement.tiled" = "Tiled";
+"export.watermark.opacity" = "Opacity";
+"export.watermark.rotation" = "Rotation";
+"export.watermark.includeDate" = "Include today’s date";
+"export.watermark.preview" = "Watermark preview";
+"export.watermark.preview.value" = "%1$@, %2$@, opacity %3$@";
+"export.watermark.note" = "The watermark becomes part of the exported file and can’t be removed from it. Your original document doesn’t change.";
+"export.watermark.pdfNote" = "Pages with a watermark are redrawn, so links and fillable form fields from the original PDF aren’t kept on them.";
+"export.watermark.notSupported" = "A watermark can be added only to a PDF or an image.";
+
+/* OCR correction */
+"ocr.correct.section" = "Recognized Text";
+"ocr.correct.open" = "Correct Text…";
+"ocr.correct.title" = "Correct Text";
+"ocr.correct.help" = "Each field is one line as it was read. Correct it against the page above, or clear it to remove the line. Search, find, read aloud and exports use the corrected words.";
+"ocr.correct.line" = "Line %lld";
+"ocr.correct.unsure" = "Recognition was unsure of this line";
+"ocr.correct.changed" = "Changed";
+"ocr.correct.changedCount" = "Lines changed: %lld";
+"ocr.correct.save" = "Save";
+"ocr.correct.discardTitle" = "Discard your corrections?";
+"ocr.correct.discard" = "Discard Changes";
+"ocr.correct.keepEditing" = "Keep Editing";
+"ocr.correct.changedElsewhere" = "This page’s text changed while you were correcting it (it was recognized again), so nothing was saved. Close and open Correct Text again to correct the new text.";
+"ocr.correct.historyChanged" = "This page’s text has changed since, so the correction can’t be undone.";
+"ocr.status.none" = "Page %lld hasn’t been recognized yet.";
+"ocr.status.failed" = "Page %lld couldn’t be read. Try again, perhaps with other languages.";
+"ocr.status.ownText" = "Page %lld carries its own text, so there’s nothing recognized to correct.";
+"ocr.status.recognized" = "Page %lld has recognized text.";
+"ocr.status.corrected" = "Page %lld has text you corrected.";
+"ocr.replacesCorrections" = "Some of these pages have text you corrected. Recognizing them again replaces it.";
+
+/* Search snippets */
+"search.inPages" = "In Pages";
+"search.hitPlace" = "%1$@ · Page %2$lld";
+"search.hitHint" = "Opens the document at this page.";
+"search.source.recognized" = "Recognized text";
+"search.source.pageText" = "Text in the PDF";
+"search.source.typed" = "Typed text";
+"search.source.title" = "Document name";
+"search.source.handwritten" = "Handwriting";
+"search.source.handwrittenUnsure" = "Handwriting · may be misread";
+
+/* Scanner capture feedback */
+"scanner.feedback.lighting" = "Improve lighting";
+"scanner.feedback.moveBack" = "Move back";
+"scanner.feedback.moveCloser" = "Move closer";
+"scanner.feedback.holdSteady" = "Hold steady";
+"scanner.feedback.ready" = "Ready";
+
+/* Redact screen */
+"redact.title" = "Redact";
+"redact.pageLabel" = "Page to redact";
+"redact.hint" = "Drag across anything you want removed. Each drag marks one area.";
+"redact.count" = "Areas: %lld";
+"redact.removeLast" = "Remove Last Area";
+"redact.review" = "Review";
+"redact.preparing" = "Preparing the redacted page…";
+"redact.previewLabel" = "The page as it will be after redaction";
+"redact.warning.flatten" = "The page becomes a picture of itself with these areas painted black. What is under them is gone from the page, its text and the file.";
+"redact.warning.wholePage" = "This page’s words can no longer be selected, copied or searched — on the whole page, not only under the black areas — until text recognition reads the page again, and then it finds only the words still showing.";
+"redact.warning.undo" = "This can’t be undone.";
+"redact.marks" = "Also remove the marks over these areas (%lld)";
+"redact.marksStay" = "Marks you keep are drawn over the black and show in every export.";
+"redact.commentsKept" = "Private comments on this page are kept; they are never exported.";
+"redact.shared" = "Another page, saved template or saved image stamp uses the same original. What you redact stays in your library until those pages are redacted or deleted and those templates or image stamps are deleted.";
+"redact.sync" = "iCloud sync is on: copies of this page already in iCloud or on your other devices are not removed by this.";
+"redact.restricted" = "The author of this PDF limits copying or printing, so its pages can’t be redacted.";
+"redact.back" = "Edit Areas";
+"redact.apply" = "Redact Page";
+"redact.applying" = "Redacting…";
+"redact.doneShared" = "The page is redacted here, but another page or a saved template still uses the original. Redact or delete that page, or delete the template, too.";
+"redact.failed" = "The page couldn’t be redacted.";
+
+/* Pro tools */
+"pro.feature.compress" = "Compress documents";
+"pro.feature.redact" = "Redact pages";
+
+/* Compare */
+"compare.title" = "Compare";
+"compare.original" = "Original";
+"compare.new" = "New";
+"compare.choose" = "Choose a Document";
+"compare.chooseTitle" = "Compare With";
+"compare.noDocuments" = "There is no other document to compare with.";
+"compare.swap" = "Swap";
+"compare.comparing" = "Comparing…";
+"compare.mode.sideBySide" = "Side by Side";
+"compare.mode.overlay" = "Overlay";
+"compare.mode.text" = "Text";
+"compare.position" = "%lld of %lld";
+"compare.pages" = "Original page %lld · New page %lld";
+"compare.onlyOriginal" = "Original page %lld";
+"compare.onlyNew" = "New page %lld";
+"compare.kind.same" = "Same";
+"compare.kind.changed" = "Changed";
+"compare.kind.added" = "Added";
+"compare.kind.removed" = "Removed";
+"compare.moved" = "Moved";
+"compare.summary.text" = "Text changes: %lld";
+"compare.summary.picture" = "Picture differences: %lld";
+"compare.summary.pages" = "Pages added: %lld · removed: %lld · moved: %lld";
+"compare.identical" = "The two documents are the same: the same words and the same look on every page.";
+"compare.identicalByLook" = "The two documents look the same on every page. Pages without text were compared only by how they look, and a very small or faint mark can be missed.";
+"compare.method.text" = "Compared by its words, and by how it looks away from them.";
+"compare.method.recognized" = "Compared by words read from a scan: a misread word shows as a change.";
+"compare.method.pictureBoth" = "Compared by how it looks only: neither page has text, so changed words can’t be named.";
+"compare.method.pictureOld" = "Compared by how it looks only: the original page has no text. If it’s a scan, recognize its text first.";
+"compare.method.pictureNew" = "Compared by how it looks only: the new page has no text. If it’s a scan, recognize its text first.";
+"compare.sizesDiffer" = "The pages are different sizes, so one was stretched onto the other to compare how they look.";
+"compare.legend.removed" = "Only in the original";
+"compare.legend.added" = "Only in the new";
+"compare.legend.picture" = "Looks different";
+"compare.missing" = "Not in this document";
+"compare.removedWords" = "Removed: %@";
+"compare.addedWords" = "Added: %@";
+"compare.noTextChanges" = "No text changes on this page.";
+"compare.previous" = "Previous";
+"compare.next" = "Next";
+"compare.limits" = "Pages are compared by their words and by how they look. Two separate scans of the same paper look different everywhere, and a file that stores its words in another order shows changes where none can be seen.";
+"compare.failed" = "The documents couldn’t be compared.";
+
+/* Stationery */
+"notebook.dotted" = "Dotted";
+"notebook.cornell" = "Cornell";
+"notebook.checklist" = "Checklist";
+"notebook.meeting" = "Meeting";
+"notebook.planner" = "Weekly Planner";
+"notebook.form" = "Form";
+"template.meetingTitle" = "Meeting";
+"template.date" = "Date";
+"template.attendees" = "Attendees";
+"template.notes" = "Notes";
+"template.actionItems" = "Action Items";
+"template.weekOf" = "Week of";
+
+/* Saved templates */
+"templates.mine" = "My Templates";
+"templates.saveAsTemplate" = "Save as Template";
+"templates.namePrompt" = "Save Page as Template";
+"templates.nameField" = "Template name";
+"templates.saveDetail" = "This page, with what is drawn and typed on it, can then be added to any notebook from Insert. Private comments are left out.";
+"templates.save" = "Save";
+"templates.renameTitle" = "Rename Template";
+"templates.deleteTitle" = "Delete “%@”?";
+"templates.deleteDetail" = "Pages already made from it are kept.";
+
+/* Structured capture */
+"details.extract" = "Extract Details";
+"details.title" = "Review Details";
+"details.kind" = "This Page Is";
+"details.kind.receipt" = "A Receipt";
+"details.kind.businessCard" = "A Business Card";
+"details.kind.invoice" = "An Invoice";
+"details.fields" = "Details";
+"details.field.merchant" = "Merchant";
+"details.field.date" = "Date";
+"details.field.total" = "Total";
+"details.field.tax" = "Tax";
+"details.field.currency" = "Currency";
+"details.field.name" = "Name";
+"details.field.company" = "Company";
+"details.field.phone" = "Phone";
+"details.field.email" = "Email";
+"details.field.address" = "Address";
+"details.field.website" = "Website";
+"details.field.supplier" = "Supplier";
+"details.field.invoiceNumber" = "Invoice Number";
+"details.field.dueDate" = "Due Date";
+"details.check" = "Check this";
+"details.lineItems" = "Line Items";
+"details.lineItemsNote" = "Read from the page’s layout: check each row.";
+"details.addRow" = "Add Row";
+"details.description" = "Description";
+"details.amount" = "Amount";
+"details.onDevice" = "Read on this device from the text of the page on screen. A field that was not found is left empty.";
+"details.stale" = "These were read from an earlier version of the page.";
+"details.noText" = "This page has no text to read details from yet. Use Recognize Text first, then come back.";
+"details.readAgain" = "Read the Page Again";
+"details.save" = "Save";
+"details.shareCard" = "Share Contact Card";
+"details.shareCSV" = "Share as CSV";
+"details.failed" = "The details couldn’t be read or saved.";
+"details.replaces" = "Saving replaces the details kept from page %lld.";
+
+/* Cleanup */
+"cleanup.button" = "Clean Up Pages";
+"cleanup.title" = "Clean Up";
+"cleanup.looking" = "Looking through the pages…";
+"cleanup.suggestions" = "Suggestions";
+"cleanup.none" = "No blank or repeated pages were found.";
+"cleanup.blank" = "Page %lld: blank";
+"cleanup.looksBlank" = "Page %lld: looks blank (check it)";
+"cleanup.duplicate" = "Page %lld: duplicate of page %lld";
+"cleanup.similar" = "Page %lld: similar to page %lld (check it)";
+"cleanup.with.comment" = "Its private comment goes with it.";
+"cleanup.with.bookmark" = "Its bookmark goes with it.";
+"cleanup.with.keptDetails" = "The details kept from it go with it.";
+"cleanup.selected" = "Selected: %lld";
+"cleanup.review" = "Review";
+"cleanup.allPages" = "A document keeps at least one page: leave one unselected.";
+"cleanup.confirmTitle" = "Delete the selected pages?";
+"cleanup.confirmDetail" = "Undo brings them back until PaperTack quits.";
+"cleanup.delete" = "Delete Pages";
+"cleanup.copies" = "Copies of This Document";
+"cleanup.copiesNote" = "These documents have the same pages and marks. A copy moved to Recently Deleted stays there for 30 days, with its bookmarks and details.";
+"cleanup.moveCopy" = "Move to Recently Deleted";
+"cleanup.moveCopyTitle" = "Move “%@” to Recently Deleted?";
+"cleanup.onDevice" = "Looked for on this device. Nothing is deleted until you confirm. Scans whose text has not been recognized are compared only by how they look.";
+"cleanup.failed" = "The pages couldn’t be looked through.";
+"cleanup.with.correctedText" = "Its corrected text goes with it.";
+"cleanup.lookedAgain" = "The document changed after it was looked through, so nothing was deleted and it was looked through again.";
+
+/* Text stamps */
+"stamp.text.title" = "Text or Image Stamp";
+"stamp.text.presets" = "Stamps";
+"stamp.text.word.paid" = "PAID";
+"stamp.text.word.received" = "RECEIVED";
+"stamp.text.word.reviewed" = "REVIEWED";
+"stamp.text.word.rejected" = "REJECTED";
+"stamp.text.saved" = "Your Stamps";
+"stamp.text.custom" = "Your Own Words";
+"stamp.text.customRow" = "Type Your Own";
+"stamp.text.custom.placeholder" = "Words on the stamp";
+"stamp.text.style" = "Style";
+"stamp.text.outlined" = "Outlined";
+"stamp.text.filled" = "Filled";
+"stamp.text.keep" = "Keep in Your Stamps";
+"stamp.text.date" = "Add Today’s Date";
+"stamp.text.size" = "Size";
+"stamp.text.small" = "Small";
+"stamp.text.medium" = "Medium";
+"stamp.text.large" = "Large";
+"stamp.text.placement" = "Position";
+"stamp.text.place" = "Place";
+"stamp.text.note" = "A stamp becomes part of the page: you can move, edit or delete it later, and every export and printout includes it. Its words and date are written in when you place it. An export watermark marks only the exported copy.";
+"stamp.text.missing" = "Type the words for your stamp.";
+"stamp.text.failed" = "The stamp couldn’t be placed.";
+"stamp.text.keepFailed" = "The stamp couldn’t be kept in Your Stamps, so it wasn’t placed.";
+
+/* Export size estimate and preview */
+"export.size.working" = "Working out the size…";
+"export.size.exact" = "Size: %@";
+"export.size.about" = "Size: about %@, worked out from a few pages";
+"export.preview.title" = "Preview";
+"export.preview.caption" = "Page %d as it will be exported.";
+"export.preview.working" = "Making the preview…";
+"export.preview.noWords" = "This page has no words to export.";
+
+/* Picture stamps */
+"stamp.picture.section" = "Your Images";
+"stamp.picture.row" = "Image %d";
+"stamp.picture.note" = "Kept on this device to place again. An image keeps its own background.";
+"stamp.picture.fromPhotos" = "Add from Photos";
+"stamp.picture.fromFiles" = "Add from Files";
+"stamp.picture.notImage" = "That file isn’t an image that can be placed.";
+"stamp.picture.failed" = "The image couldn’t be kept.";
+
+/* Form fields on export */
+"export.formFields.kept" = "This form’s fillable fields are kept: it can still be filled in after exporting.";
+"export.formFields.lost" = "This form’s fillable fields won’t be kept: its pages are redrawn, so the answers stay visible but can’t be changed. They’re kept only when every page goes out unchanged, at its original size, without a watermark or mark.";
+
+/* Scan quality after capture */
+"scanner.quality.blurry" = "Looks blurry";
+"scanner.quality.steepAngle" = "Taken at a steep angle";
+"scanner.quality.tooDark" = "Too dark";
+"scanner.quality.sameAs" = "Same as page %d";
+"scanner.quality.glare" = "Glare on the page";
+
+/* Book mode */
+"scanner.mode.book" = "Book";
+"scanner.book.twoPages" = "Two pages";
+
+/* Presentation */
+"presentation.start" = "Present";
+"presentation.exit" = "Exit";
+"presentation.laser" = "Laser Pointer";
+"presentation.pen" = "Pen";
+"presentation.noPointer" = "No Pointer";
+"presentation.pointer" = "Pointer";
+
+/* Speaker notes */
+"speakerNotes.title" = "Speaker Notes";
+"speakerNotes.none" = "No notes for this page.";
+"speakerNotes.placeholder" = "Notes only you see while presenting";
+
+/* Handwriting to text */
+"handwriting.convert" = "Convert to Text";
+"handwriting.title" = "Convert Handwriting";
+"handwriting.reading" = "Reading your handwriting…";
+"handwriting.nothing" = "No words could be read in this handwriting. Try writing larger or more clearly, then select it again.";
+"handwriting.failed" = "This handwriting couldn’t be read.";
+"handwriting.review" = "Check and correct the words before inserting them. Read on this device.";
+"handwriting.keep" = "Keep Original Ink";
+"handwriting.keep.on" = "The text goes below your handwriting.";
+"handwriting.keep.off" = "The text takes your handwriting’s place. Undo brings the handwriting back.";
+"handwriting.insert" = "Insert Text";
+"handwriting.unread" = "Not read in: %@";
+"handwriting.replace" = "Replace Selection";
+"handwriting.recognized" = "Recognized Text";
+"handwriting.preview" = "Selected handwriting";
+
+/* Lasso editing */
+"selection.cut" = "Cut";
+"selection.copy" = "Copy";
+"selection.duplicate" = "Duplicate";
+"selection.resize" = "Resize";
+"selection.larger" = "Make Larger";
+"selection.smaller" = "Make Smaller";
+"selection.resize.handle" = "Resize Selection";
+"selection.rotate.handle" = "Rotate Selection";
+
+/* App lock */
+"applock.section" = "Privacy";
+"applock.require.faceid" = "Require Face ID";
+"applock.require.touchid" = "Require Touch ID";
+"applock.require.opticid" = "Require Optic ID";
+"applock.require.passcode" = "Require Passcode";
+"applock.footer" = "PaperTack asks before showing your library: when it opens, and when you come back after the time chosen below. This hides your library on screen; it does not encrypt it.";
+"applock.unavailable" = "To use this, set a passcode for this device in the Settings app.";
+"applock.unchanged" = "The lock was not changed.";
+"applock.grace.header" = "Ask Again";
+"applock.grace.immediately" = "Immediately";
+"applock.grace.oneminute" = "After 1 Minute";
+"applock.grace.fiveminutes" = "After 5 Minutes";
+"applock.grace.fifteenminutes" = "After 15 Minutes";
+"applock.locked" = "PaperTack Is Locked";
+"applock.unlock" = "Unlock";
+"applock.stilllocked" = "PaperTack is still locked.";
+"applock.reason.unlock" = "Unlock your PaperTack library.";
+"applock.reason.on" = "Turn on the lock for PaperTack.";
+"applock.reason.off" = "Turn off the lock for PaperTack.";
+
+/* Comments in exported PDFs */
+"export.comments" = "Include Comments";
+"export.comments.note" = "Each page’s comments are added as notes that other PDF apps can open.";
+
+/* Received files */
+"received.inbox" = "Inbox";
+
+/* Save to Photos */
+"photos.destination" = "Photos";
+"photos.added" = "Added to Photos.";
+"photos.denied" = "PaperTack is not allowed to add to Photos. You can allow it in Settings, under Privacy & Security, Photos.";
+"photos.failed" = "Couldn’t add to Photos.";
+"photos.archive" = "To save to Photos, choose separate files: Photos takes one picture per page.";
+
+/* Links on marks */
+"marklink.add" = "Add Link…";
+"marklink.edit" = "Edit Link…";
+"marklink.remove" = "Remove Link";
+"marklink.action" = "Link";
+"marklink.title" = "Link";
+"marklink.kind" = "Link To";
+"marklink.kind.page" = "A Page";
+"marklink.kind.web" = "A Web Address";
+"marklink.document" = "Document";
+"marklink.thisdocument" = "This document";
+"marklink.page" = "Page";
+"marklink.page.number" = "Page %lld";
+"marklink.nopages" = "This document has no pages.";
+"marklink.address" = "Address";
+"marklink.address.placeholder" = "example.com";
+"marklink.address.invalid" = "PaperTack opens web pages, email addresses (mailto:) and phone numbers (tel:).";
+"marklink.save" = "Link";
+"marklink.missing.title" = "Can’t Follow This Link";
+"marklink.missing" = "The page it leads to is no longer in your library.";
+"marklink.documentpage" = "Go to page %1$lld of “%2$@”";
+
+/* Placed notes */
+"notes.placed.add" = "Place on Page";
+"notes.placed.move" = "Move on Page";
+"notes.placed.remove" = "Remove from Page";
+"notes.placed.hint" = "Tap the page where the note goes.";
+"notes.placed.target" = "Where the note goes";
+"notes.placed.target.hint" = "Places the note in the middle of the page.";
+"notes.placed.label" = "Note: %@";
+"notes.placed.onpage" = "On the page";
+"notes.placed.changed" = "The note was changed somewhere else, so it stays where it was.";
+"notes.placed.savefirst" = "Save your changes to place or move the note.";
+
+/* Zoom window */
+"zoomwindow.title" = "Zoom Window";
+"zoomwindow.back" = "Move Back";
+"zoomwindow.next" = "Move On";
+"zoomwindow.newline" = "New Line";
+"zoomwindow.close" = "Close Zoom Window";
+"zoomwindow.area" = "Zoom window area";
+"zoomwindow.move" = "Move the zoom window area";
+"zoomwindow.strip" = "Zoom window writing area";
+
+/* Form choices */
+"form.choice.none" = "Not chosen";
+"form.choice.selected" = "Selected";
+
+/* Reader limits */
+"export.limits.title" = "What Readers May Do";
+"export.limits.printing" = "Allow printing";
+"export.limits.copying" = "Allow copying text and pictures";
+"export.limits.footer" = "Most PDF apps keep these limits, but an app can ignore them. Only a password keeps people out of the file. No one can lift the limits later, PaperTack included, and the document in your library stays as it is.";
+"export.limits.author" = "What is greyed out was already switched off by the document's author.";
+"export.limits.notSupported" = "Only a PDF can carry limits on printing and copying. Choose PDF, or allow both.";
+
+/* Reading view */
+"readingview.title" = "Reading View";
+"readingview.smaller" = "Smaller Text";
+"readingview.larger" = "Larger Text";
+"readingview.page" = "Page %lld";
+"readingview.showpage" = "Shows this page in the document.";
+"readingview.unreadable" = "This page could not be read. Its original may still be in iCloud.";
+"readingview.notext" = "No text on this page. A scanned page shows its text here once the text has been recognized.";
+
+/* Initials */
+"initials.kind" = "Signature or Initials";
+"initials.kind.signature" = "Signature";
+"initials.kind.initials" = "Initials";
+"initials.saved" = "Saved Initials";
+"initials.noSaved" = "No saved initials yet";
+"initials.help" = "Place your initials as editable ink. Saved initials can be reused on every page.";
+"initials.new" = "New Initials";
+"initials.draw" = "Draw Your Initials";
+"initials.drawHint" = "Draw your initials in this area.";
+"initials.nameRequired" = "Enter a name to save your initials.";
+"initials.save" = "Save Initials";
+"initials.place" = "Place Initials";
+"initials.drag" = "Tap or drag on the page to position your initials.";
+"initials.deleteNamed" = "Delete saved initials %@";
+"initials.saveThenPlace" = "Save first, then place them on your page.";
+
+/* PDF notes */
+"pdfnotes.makeEditable" = "Make File’s Notes Editable";
+"pdfnotes.makeEditable.footer" = "Notes another app left in this file can’t be edited here yet. This turns each one into a note you can edit and move, in the same place on the page.";
+"pdfnotes.undo" = "Make Notes Editable";
+"pdfnotes.failed" = "The file’s notes couldn’t be made editable. Try again.";
+
+/* Form dates */
+"form.date.choose" = "Choose a Date";
+"form.date.label" = "Date";
+"form.date.writtenAs" = "Written as %@";
+"form.date.clear" = "Clear";
+"form.date.notADate" = "Not a date in this form's own pattern (%@).";
+"form.scripts.dropped" = "This form formats, checks or adds up its fields with scripts of its own. The filled copy keeps your answers and its fields, but not those scripts.";
+"export.form.scriptsDropped" = "The form's own scripts (date formats, checks, totals) are not kept when it is written with a password or limits.";
+
+/* Signature captions */
+"signature.caption.date" = "Add Today’s Date";
+"signature.caption.name" = "Add Printed Name";
+"signature.caption.nameField" = "Printed name";
+"signature.caption.turned" = "The date and name can’t go on a turned page: they would read sideways.";
+
+/* Media player */
+"media.play" = "Play";
+"media.pause" = "Pause";
+"media.back15" = "Back 15 Seconds";
+"media.forward15" = "Forward 15 Seconds";
+"media.speed" = "Playback Speed";
+"media.fill" = "Fill Screen";
+"media.video" = "Video";
+"media.position" = "Position";
+"media.position.value" = "%1$@ of %2$@";
+"media.elapsed" = "Elapsed";
+"media.remaining" = "Remaining";
+"media.failed" = "Can’t Play This File";
+"media.failed.description" = "Part of this file can’t be read, so it stopped playing. The file itself is unchanged.";
+
+/* Edit PDF text */
+"textedit.edit" = "Edit Text";
+"textedit.action" = "Edit Text";
+
+/* Edit PDF pictures */
+"pictureedit.edit" = "Edit Picture";
+"pictureedit.remove" = "Remove Picture";
+
+/* Tape */
+"tape.style" = "Tape";
+"tape.strip" = "Tape";
+"tape.hidden" = "Hidden";
+"tape.shown" = "Shown";
+
+/* Measure */
+"measure.title" = "Measure";
+"measure.distance" = "Distance";
+"measure.perimeter" = "Perimeter";
+"measure.area" = "Area";
+"measure.scale" = "Scale";
+"measure.finish" = "Finish";
+"measure.undoPoint" = "Undo Point";
+"measure.done" = "Done";
+"measure.onPaper" = "On paper";
+"measure.inReality" = "In reality";
+"measure.metric" = "Metric";
+"measure.imperial" = "Imperial";
+"measure.actualSize" = "Actual Size";
+"measure.hint" = "Tap points on the page to measure.";
+"measure.scale.summary" = "%1$@ = %2$@";
+
+/* Page marks */
+"pagemarks.title" = "Page Numbers & Headers";
+"pagemarks.numbers" = "Page Numbers";
+"pagemarks.none" = "None";
+"pagemarks.plain" = "1, 2, 3";
+"pagemarks.ofTotal" = "1 / 12";
+"pagemarks.bates" = "Bates";
+"pagemarks.position" = "Position";
+"pagemarks.bottomCenter" = "Bottom Center";
+"pagemarks.bottomRight" = "Bottom Right";
+"pagemarks.topRight" = "Top Right";
+"pagemarks.startAt" = "Start at %d";
+"pagemarks.prefix" = "Prefix";
+"pagemarks.digits" = "Digits: %d";
+"pagemarks.header" = "Header";
+"pagemarks.footer" = "Footer";
+"pagemarks.header.placeholder" = "Text at the top of each page";
+"pagemarks.footer.placeholder" = "Text at the bottom of each page";
+"pagemarks.note" = "Written on the exported copy only; the document itself is unchanged.";
+
+/* Photos import */
+"import.files" = "Files…";
+"file.saveToPhotos" = "Save to Photos";
+
+/* Media resume */
+"media.resumedAt" = "Picked up at %@";
+"media.startOver" = "Start Over";
+
+/* Comment replies */
+"comments.replies.title" = "Replies";
+"comments.replies.add" = "Add Reply";
+"comments.replies.reply" = "Reply";
+"comments.replies.delete" = "Delete Reply";
+"comments.replies.count" = "Replies: %d";
+"comments.replies.limit" = "A reply holds 1–10,000 characters, and a comment keeps up to 200 replies.";
+"comments.replies.note" = "Replies stay with their comment. A PDF export with comments writes them in the same note, under the comment.";
+
+/* Audio extraction */
+"audio.extract" = "Extract Audio";
+"audio.convert" = "Convert to M4A";
+"audio.working" = "Saving the audio…";
+"audio.saved" = "Saved as “%@”, next to this file.";
+"audio.failed" = "Couldn’t save the audio. This file is unchanged.";
+"audio.noSound" = "This file has no sound to save.";
+"audio.extractedName" = "%@ (Audio)";
+
+/* PDF attachments */
+"attachments.title" = "Attachments";
+"attachments.empty" = "No Attached Files";
+"attachments.empty.detail" = "Files attached inside this document’s PDFs, such as a spreadsheet or the original Word file, show here so you can open, share or keep them.";
+"attachments.missing" = "Some of this document’s original files aren’t on this device, so their attachments can’t be listed.";
+"attachments.onFile" = "Attached to the file";
+"attachments.onPage" = "Page %d";
+"attachments.from" = "From %@";
+"attachments.size" = "Size";
+"attachments.modified" = "Modified";
+"attachments.place" = "Where";
+"attachments.source" = "Original File";
+"attachments.open" = "Open";
+"attachments.share" = "Share";
+"attachments.save" = "Save a Copy…";
+"attachments.add" = "Add to Library";
+"attachments.added" = "Added to Library";
+"attachments.addFailed" = "The file couldn’t be added to your library.";
+"attachments.restricted" = "The author of this PDF doesn’t allow its contents to be taken out, so this file can’t be opened or saved.";
+"attachments.notOnDevice" = "The original PDF isn’t on this device yet.";
+"attachments.tooLarge" = "This file is too large to open here.";
+"attachments.unreadable" = "This file can’t be read from the PDF.";
+"attachments.note" = "Attached files stay inside the original PDF. An export of the untouched PDF keeps them; an export with marks, comments, page numbers or a password does not.";
+
+/* Transcripts */
+"transcript.title" = "Transcript";
+"transcript.privacy" = "Turn what’s said in this recording into text. It’s done on this device: the recording isn’t sent anywhere. The first time, Apple’s speech model for the language may be downloaded.";
+"transcript.language" = "Language";
+"transcript.start" = "Transcribe";
+"transcript.preparing" = "Getting the speech model ready…";
+"transcript.working" = "Transcribing…";
+"transcript.unavailable" = "Transcription isn’t available on this device.";
+"transcript.unsupported" = "This language can’t be transcribed on this device.";
+"transcript.modelUnavailable" = "The speech model for this language couldn’t be downloaded. Check the connection and try again.";
+"transcript.noSpeech" = "No speech was found in this recording.";
+"transcript.failed" = "Couldn’t transcribe this recording.";
+"transcript.footer" = "Transcribed on this device in %@.";
+"transcript.edited" = "Corrected by hand.";
+"transcript.again" = "Transcribe Again…";
+"transcript.againConfirm" = "Your corrections will be replaced.";
+"transcript.delete" = "Delete Transcript";
+"transcript.deleteConfirm" = "The recording stays; only its text is deleted.";
+"transcript.share" = "Share Text";
+"transcript.options" = "Transcript Options";
+"transcript.playFrom" = "Play from %@";
+"transcript.lineAt" = "Line at %@";
+"transcript.hide" = "Hide Transcript";
+
+/* Transcript search */
+"search.inRecordings" = "In Recordings";
+"search.source.spoken" = "Said in the recording";
+"search.spoken.hint" = "Plays the recording from there.";
+
+/* Field fill */
+"fieldfill.find" = "Find Fields to Fill";
+"fieldfill.looking" = "Finding fields…";
+"fieldfill.hint" = "Tap a field to fill it in.";
+"fieldfill.none" = "No fields found on this page.";
+"fieldfill.failed" = "Fields couldn’t be found on this page.";
+"fieldfill.field" = "Field";
+"fieldfill.checkbox" = "Checkbox";
+"fieldfill.typeHint" = "Opens a text box on this line.";
+"fieldfill.tickHint" = "Ticks this box.";
+"fieldfill.count" = "Fields: %d";
+
+/* PDF signatures */
+"signatures.title" = "Signatures";
+"signatures.empty" = "No Digital Signatures";
+"signatures.empty.detail" = "This document’s PDFs carry no digital signatures. Drawn signatures, including the ones you place in PaperTack, are pictures, not digital signatures.";
+"signatures.missing" = "Some of this document’s original files aren’t on this device, so their signatures can’t be checked.";
+"signatures.valid" = "Valid: unchanged since it was signed, by a signer this device trusts.";
+"signatures.unconfirmed" = "Unchanged since it was signed. Who signed can’t be confirmed: their certificate isn’t from an authority this device trusts.";
+"signatures.invalid" = "Not valid: the signed part of the file was changed, or the signature doesn’t match.";
+"signatures.uncheckable.format" = "Can’t be checked here: PaperTack doesn’t check this kind of signature.";
+"signatures.uncheckable.algorithm" = "Can’t be checked here: it uses a method PaperTack doesn’t check.";
+"signatures.uncheckable.certificate" = "Can’t be checked: the signer’s certificate isn’t in the signature.";
+"signatures.uncheckable.malformed" = "Can’t be checked: the signature is damaged.";
+"signatures.uncheckable.timestamp" = "A timestamp of the document, not a person’s signature. Not checked here.";
+"signatures.changedAfter" = "The file was saved again after this signature, for example with a later signature or filled-in fields.";
+"signatures.signedAt" = "Signed %@, by the signer’s clock";
+"signatures.reason" = "Reason: %@";
+"signatures.location" = "Place: %@";
+"signatures.from" = "From %@";
+"signatures.unknownSigner" = "Unknown signer";
+"signatures.note" = "Checked in the original PDF as it was imported. Changes made in PaperTack aren’t part of it; a PDF exported with changes is a new file whose signatures no longer hold.";
+
+/* Playlists */
+"queue.previous" = "Previous";
+"queue.next" = "Next";
+"queue.place" = "Place in list";
+"queue.position" = "%1$lld of %2$lld";
+"queue.shuffle" = "Shuffle";
+"queue.repeat" = "Repeat";
+"queue.on" = "On";
+"queue.off" = "Off";
+"queue.repeat.all" = "All";
+"queue.repeat.one" = "This item";
+"queue.plays" = "Plays %@.";
+
+/* Find options */
+"find.options" = "Find Options";
+"find.matchCase" = "Match Case";
+"find.wholeWords" = "Whole Words";
+"find.optionsNone" = "None";
+
+/* Picture in Picture */
+"pip.button" = "Picture in Picture";
+"pip.playing" = "This video is playing in Picture in Picture.";
+"pip.failed" = "Picture in Picture couldn’t start.";
+
+/* Web page */
+"import.webPage" = "Web Page…";
+"webPage.title" = "Web Page";
+"webPage.address" = "Web address";
+"webPage.start" = "Type a web address";
+"webPage.privacy" = "Pages open privately: cookies and site data are not kept, and nothing you type is sent to a search engine. The pages you visit are listed in History, on this device only, until you clear it.";
+"webPage.notAnAddress" = "That isn’t a web address.";
+"webPage.save" = "Save as PDF";
+"webPage.saveFailed" = "The page couldn’t be saved as a PDF.";
+"webPage.failed" = "Couldn’t Open the Page";
+"webPage.notSecure" = "PaperTack opens secure (https) pages only.";
+"webPage.download" = "Downloads";
+"webPage.blocked" = "This address can’t be opened.";
+"webPage.back" = "Back";
+"webPage.forward" = "Forward";
+"webPage.reload" = "Reload";
+"webPage.stop" = "Stop Loading";
+"webPage.clear" = "Clear Address";
+"webPage.untitled" = "Web Page";
+
+/* Callouts */
+"callout.title" = "Callout";
+"callout.place" = "Tap the spot the callout points to.";
+"callout.point" = "Callout Point";
+"callout.pointHint" = "Drag to move where the callout points.";
+
+/* Web downloads */
+"webDownload.ask" = "Download “%@”?";
+"webDownload.askMessage" = "It’s added to the library. Cancel keeps nothing.";
+"webDownload.confirm" = "Download";
+"webDownload.progress" = "%1$@ of %2$@";
+"webDownload.adding" = "Adding to the library…";
+"webDownload.savedIn" = "Saved in “%@”";
+"webDownload.savedLibrary" = "Saved in the library";
+"webDownload.password" = "Locked: asked for its password";
+"webDownload.failed" = "Couldn’t be downloaded";
+"webDownload.notAdded" = "Couldn’t be added to the library";
+"webDownload.cancelled" = "Cancelled";
+"webDownload.cancel" = "Cancel Download";
+"webDownload.open" = "Open";
+"webDownload.untitled" = "Download";
+
+/* Archival PDF */
+"archival.title" = "Archival Copy (PDF/A)";
+"archival.note" = "Made for keeping: each page is saved as a picture with its words still searchable, in standard color. It has no password, reader limits, comments or links, and is checked before it is saved.";
+"archival.restricted" = "This PDF’s author limited printing or copying, which an archival copy cannot keep.";
+"archival.notPossible" = "An archival copy can’t have a password or reader limits. Turn them off, or export an ordinary PDF.";
+"archival.checkFailed" = "The archival copy didn’t pass its own check, so it wasn’t saved. Try an ordinary PDF.";
+
+/* PDF layers */
+"layers.title" = "Layers";
+"layers.empty" = "No Layers";
+"layers.empty.detail" = "This document’s PDFs have no layers to show or hide.";
+"layers.missing" = "Some of this document’s files aren’t on this device, so their layers can’t be listed.";
+"layers.unnamed" = "Layer %d";
+"layers.locked" = "Locked";
+"layers.reset" = "Show as the File Has Them";
+"layers.cannotChange" = "This PDF is protected or can’t be read whole, so its layers can’t be shown or hidden here.";
+"layers.failed" = "That change couldn’t be made.";
+"layers.note" = "Layers are shown or hidden on screen only, while this document is open. Exports and prints show them as the file has them.";
+
+/* Files folder */
+"filesFolder.title" = "Files App";
+"filesFolder.explain" = "Files you put in PaperTack’s folder in the Files app, or copy there from a computer over a cable, are added to the library’s Inbox. A file the library keeps exactly as it is then leaves that folder; one laid out as pages, such as a Word file, stays there.";
+"filesFolder.show" = "Show in Files";
+
+/* Wi-Fi transfer */
+"import.wifi" = "Wi-Fi Transfer…";
+"wifi.title" = "Wi-Fi Transfer";
+"wifi.open" = "On a computer on the same network, open this address in a web browser:";
+"wifi.address" = "Address";
+"wifi.code" = "Then enter this code:";
+"wifi.codeLabel" = "Code";
+"wifi.starting" = "Starting…";
+"wifi.noNetwork" = "Join a Wi-Fi network to transfer files.";
+"wifi.failed" = "The transfer couldn’t start.";
+"wifi.notice" = "Keep this screen open while you transfer. Use a network you trust: transfers are not encrypted, so others on the network could read them.";
+"wifi.wrongCodes" = "Wrong codes entered: %lld";
+"wifi.activity" = "Activity";
+"wifi.received" = "Added “%@”";
+"wifi.notAdded" = "Couldn’t add “%@”";
+"wifi.sent" = "Sent “%@”";
+"wifi.untitled" = "File";
+"wifi.web.title" = "PaperTack Wi-Fi Transfer";
+"wifi.web.enterCode" = "Enter the code shown on your device.";
+"wifi.web.codeLabel" = "Code";
+"wifi.web.connect" = "Connect";
+"wifi.web.wrong" = "That code isn’t right.";
+"wifi.web.locked" = "Too many tries. Wait 30 seconds.";
+"wifi.web.upload" = "Add Files to PaperTack";
+"wifi.web.choose" = "Choose Files…";
+"wifi.web.drop" = "Or drop files here. They go to the Inbox.";
+"wifi.web.sending" = "Sending…";
+"wifi.web.added" = "Added to the Inbox";
+"wifi.web.failed" = "Couldn’t be added";
+"wifi.web.library" = "In the Library";
+"wifi.web.download" = "Download";
+"wifi.web.empty" = "The library is empty.";
+"wifi.web.notice" = "Transfers are not encrypted. Use a network you trust.";
+"wifi.web.ended" = "The transfer has ended. Open Wi-Fi Transfer again on your device.";
+"wifi.web.document" = "Document";
+"wifi.web.file" = "File";
+
+/* Transfer and web, QR transfer */
+"transferWeb.title" = "Transfer & Web";
+"transferWeb.wifi.detail" = "Send and receive files by scanning a QR code.";
+"transferWeb.browser" = "Web Browser";
+"transferWeb.browser.detail" = "Open a web page and save it as a PDF.";
+"wifi.scan" = "Scan this code with the camera of a phone or tablet on the same network to connect.";
+"wifi.qrLabel" = "QR code to connect";
+"wifi.web.stale" = "That code is no longer current. Scan the code again, or enter the one shown on your device.";
+
+/* Wi-Fi transfer (Mac) */
+"wifi.open.mac" = "On another computer, a phone or a tablet on the same network, open this address in a web browser:";
+"wifi.notice.mac" = "Keep this window open while you transfer. Use a network you trust: transfers are not encrypted, so others on the network could read them.";
+
+/* App lock (Mac) */
+"applock.require.password" = "Require Password";
+"applock.footer.mac" = "PaperTack asks before showing your library: when it opens, when this Mac sleeps or locks its screen, and once PaperTack has not been the app in front for the time chosen below. This hides your library on screen; it does not encrypt it. Wi-Fi Transfer stops while it is locked.";
+"applock.unavailable.mac" = "To use this, set a login password for this Mac in System Settings.";
+"applock.reason.unlock.mac" = "unlock your library";
+"applock.reason.on.mac" = "turn on the lock";
+"applock.reason.off.mac" = "turn off the lock";
+
+/* Select tool */
+"editorTools.select" = "Select";
+
+/* Pencil shortcuts */
+"pencil.palette" = "Pencil Tools";
+"pencil.palette.settings" = "Tool Settings";
+
+/* My stickers */
+"myStickers.save" = "Save as Sticker";
+"myStickers.saved" = "Saved to My Stickers";
+"myStickers.title" = "My Stickers";
+"myStickers.empty" = "Lasso something on a page, then choose Save as Sticker in its ⋯ menu.";
+"myStickers.item" = "My sticker %d";
+"myStickers.delete" = "Delete Sticker";
+
+/* Shape fill */
+"shapeFill.title" = "Fill";
+"shapeFill.none" = "None";
+"shapeFill.light" = "Light";
+"shapeFill.solid" = "Solid";
+
+/* Automatic backup */
+"autoBackup.title" = "Automatic Backup";
+"autoBackup.off" = "Off";
+"autoBackup.daily" = "Daily";
+"autoBackup.weekly" = "Weekly";
+"autoBackup.folder" = "Folder";
+"autoBackup.noFolder" = "None chosen";
+"autoBackup.chooseFolder" = "Choose Folder…";
+"autoBackup.now" = "Back Up Now";
+"autoBackup.running" = "Backing up…";
+"autoBackup.last" = "Last backup: %@";
+"autoBackup.never" = "No backup yet";
+"autoBackup.failed" = "The last backup could not be saved. PaperTack will try again later.";
+"autoBackup.folderMissing" = "The backup folder can’t be reached. Choose it again.";
+"autoBackup.footer" = "While PaperTack is open, it saves the same ZIP as Export All Documents into this folder on the schedule you choose, and keeps the five most recent backups it made there.";
+
+/* Audio recording */
+"recording.record" = "Record Audio";
+"recording.stopMenu" = "Stop Recording";
+"recording.list" = "Recordings…";
+"recording.title" = "Recordings";
+"recording.empty.title" = "No Recordings";
+"recording.empty.message" = "Choose Record Audio in the title menu to record while you read or write.";
+"recording.name" = "Recording %d";
+"recording.live" = "Recording %@";
+"recording.stop" = "Stop";
+"recording.play" = "Play";
+"recording.pause" = "Pause";
+"recording.playing" = "Playing";
+"recording.paused" = "Paused";
+"recording.delete" = "Delete Recording";
+"recording.delete.title" = "Delete “%@”?";
+"recording.delete.message" = "The recording is deleted for good. This can’t be undone.";
+"recording.microphoneDenied" = "PaperTack can’t use the microphone. Allow it in Settings to record audio.";
+"recording.failed" = "The recording could not be saved.";
+"recording.cannotPlay" = "The recording could not be played.";
+
+/* Document properties */
+"properties.menu" = "Properties…";
+"properties.title" = "Document Properties";
+"properties.document" = "Document";
+"properties.name" = "Name";
+"properties.pageSize" = "Page Size";
+"properties.pageSize.varies" = "Varies";
+"properties.pictures" = "Pages from Pictures";
+"properties.paper" = "Pages of Paper";
+"properties.librarySize" = "Size in Library";
+"properties.added" = "Added";
+"properties.modified" = "Modified";
+"properties.source" = "Original PDF";
+"properties.source.numbered" = "Original PDF %d";
+"properties.file" = "File";
+"properties.fileSize" = "File Size";
+"properties.pdfTitle" = "Title";
+"properties.author" = "Author";
+"properties.subject" = "Subject";
+"properties.keywords" = "Keywords";
+"properties.creator" = "Application";
+"properties.producer" = "PDF Producer";
+"properties.created" = "Created";
+"properties.version" = "PDF Version";
+"properties.security" = "Security";
+"properties.security.none" = "None";
+"properties.security.encrypted" = "Encrypted";
+"properties.printing" = "Printing";
+"properties.copying" = "Copying Text";
+"properties.allowed" = "Allowed";
+"properties.notAllowed" = "Not Allowed";
+"properties.noPDF" = "No PDF in this document. Its pages are pictures or paper.";
+"properties.notOnDevice" = "This PDF isn’t on this device yet, so its properties can’t be read.";
+"properties.unreadable" = "This PDF’s properties can’t be read.";
+"properties.locked" = "This PDF needs a password to open, so only its version is shown.";
+
+/* Find and redact */
+"findRedact.title" = "Find & Redact";
+"findRedact.query" = "Word or phrase";
+"findRedact.patterns" = "Also Find";
+"findRedact.emails" = "Email Addresses";
+"findRedact.phones" = "Phone Numbers";
+"findRedact.search" = "Find";
+"findRedact.searching" = "Looking through page %1$lld of %2$lld…";
+"findRedact.summary" = "Matches: %1$lld · Pages: %2$lld";
+"findRedact.page" = "Page %lld";
+"findRedact.pageMatches" = "Matches: %lld";
+"findRedact.preview" = "Preview";
+"findRedact.none" = "Nothing found.";
+"findRedact.noText" = "This document has no text to look in. Run text recognition on scanned pages first.";
+"findRedact.marks" = "Also remove marks over the matches";
+"findRedact.apply" = "Redact Chosen Pages (%lld)…";
+"findRedact.confirm.title" = "Redact the chosen pages (%lld)?";
+"findRedact.confirm" = "Redact";
+"findRedact.applying" = "Redacting page %1$lld of %2$lld…";
+"findRedact.done" = "Pages redacted: %lld";
+"findRedact.failed" = "Redacting stopped. Pages already redacted stay redacted.";
+
+/* Recording replay */
+"replay.withNotes" = "Play with Notes";
+"replay.ink" = "Ink";
+"replay.written" = "Written so far: %1$lld of %2$lld";
+
+/* Archive size */
+"archive.size.title" = "Size";
+"archive.size.original" = "Original";
+"archive.size.rule" = "A smaller size re-encodes scanned pages without text, and pictures, where that makes them smaller; pages with text keep it, and other files go in as they are. Nothing in your library is changed.";
+"archive.size.nogain" = "This selection cannot be made smaller at this size. The archive is no smaller than the original.";
+
+/* Recording sync */
+"recording.inICloud" = "This recording hasn’t downloaded from iCloud yet. Try again in a moment.";
+
+/* Web browser window */
+"webPage.savedIn" = "Saved “%1$@” in “%2$@”.";
+"webPage.savedLibrary" = "Saved “%@” in the library.";
+
+/* Web browser tabs */
+"webTab.new" = "New Tab";
+"webTab.untitled" = "New Tab";
+"webTab.close" = "Close %@";
+"webSection.tab" = "Browser";
+
+/* Web browser history */
+"webHistory.title" = "History";
+"webHistory.empty" = "Pages you open are listed here, on this device only.";
+"webHistory.clear" = "Clear History";
+"webHistory.clearAsk" = "Clear History?";
+"webHistory.clearMessage" = "Every page listed in History on this device is removed. Open tabs stay as they are.";
+"webHistory.remove" = "Remove";
+"webHistory.today" = "Today";
+"webHistory.yesterday" = "Yesterday";
+
+/* Document description */
+"properties.description" = "Description";
+"properties.description.footer" = "Written into the PDFs you export from this document. With no title, an export takes the document’s name.";
+"properties.notSet" = "Not set";
+"properties.keywords.prompt" = "Separated by commas";
+"properties.saveFailed" = "The description could not be saved.";
+
+/* Find and redact: more patterns */
+"findRedact.dates" = "Dates";
+"findRedact.cards" = "Credit Card Numbers";
+"findRedact.socialSecurity" = "US Social Security Numbers";
+
+/* More papers */
+"notebook.margin" = "Lined with Margin";
+"notebook.dashedGrid" = "Dashed Grid";
+"notebook.engineering" = "Engineering";
+"notebook.isometric" = "Isometric Dots";
+"notebook.music" = "Music Staff";
+"notebook.daily" = "Daily Planner";
+"notebook.monthly" = "Monthly Calendar";
+"notebook.projectPlan" = "Project Plan";
+"notebook.storyboard" = "Storyboard";
+"notebook.group.planning" = "Planning";
+"notebook.group.creative" = "Creative";
+"template.schedule" = "Schedule";
+"template.priorities" = "Top Priorities";
+"template.month" = "Month";
+"template.project" = "Project";
+"template.task" = "Task";
+"template.owner" = "Owner";
+"template.due" = "Due";
+"template.done" = "Done";

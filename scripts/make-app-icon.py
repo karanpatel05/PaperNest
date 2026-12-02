@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the app icon set from the brand mark.
 
-Source of truth is `docs/brand/papernest-instagram-profile.png`, which holds
+Source of truth is `docs/brand/papertack-instagram-profile.png`, which holds
 the approved mark: the leaf-in-a-ring in brand purple on near-white. The icon
 inverts that — a **white mark on brand purple** — which is how the approved
 redesign board (docs/design/approved-2026-11-07/studio-board.png) draws it,
@@ -32,7 +32,7 @@ import tempfile
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "docs" / "brand" / "papernest-instagram-profile.png"
+SOURCE = ROOT / "docs" / "brand" / "papertack-instagram-profile.png"
 CATALOGUE = ROOT / "Apps" / "Shared" / "Assets.xcassets"
 ICON_SET = CATALOGUE / "AppIcon.appiconset"
 # The development Mac app is assembled by hand from the Swift package
@@ -40,7 +40,7 @@ ICON_SET = CATALOGUE / "AppIcon.appiconset"
 # carries this instead, referenced by CFBundleIconFile. Kept out of
 # Apps/Mac/Resources so the Xcode target, which takes its icon from the
 # catalogue, does not also copy it.
-ICNS = ROOT / "Apps" / "Mac" / "PaperNest.icns"
+ICNS = ROOT / "Apps" / "Mac" / "PaperTack.icns"
 
 # The sizes macOS wants drawn, as points. Both the catalogue and the .icns
 # are built from these, at 1x and 2x, so the two can never drift apart.
@@ -52,13 +52,13 @@ MAC_POINTS = (16, 32, 128, 256, 512)
 # `Theme.accent` and it follows light and dark mode instead of being a fixed
 # purple. It comes out of this script rather than being drawn by hand so the
 # lockup and the Home-screen icon cannot drift apart.
-BRAND_CATALOGUE = ROOT / "Sources" / "PaperNestUI" / "Resources" / "Brand.xcassets"
+BRAND_CATALOGUE = ROOT / "Sources" / "PaperTackUI" / "Resources" / "Brand.xcassets"
 BRAND_MARK_SET = BRAND_CATALOGUE / "BrandMark.imageset"
 # Points at 1x. The lockup draws it near text size; this is generous enough
 # to stay crisp if a later design uses it larger.
 BRAND_MARK_POINTS = 48
 # The mark again at its own size in the brand art, never scaled up, for the
-# PaperNest watermark: the large branded preset draws it about 85 points
+# PaperTack watermark: the large branded preset draws it about 85 points
 # across, which on a page printed at 300 dpi takes about 354 pixels, and the
 # 144-pixel @3x rendition above printed soft. One universal image, so no
 # device thins it away.
@@ -216,7 +216,7 @@ def write_icns(tiles: dict[tuple[int, int], Image.Image]) -> None:
     project builds against, and it wants a directory of exactly-named PNGs.
     """
     with tempfile.TemporaryDirectory() as scratch:
-        iconset = pathlib.Path(scratch) / "PaperNest.iconset"
+        iconset = pathlib.Path(scratch) / "PaperTack.iconset"
         iconset.mkdir()
         for (points, factor), image in tiles.items():
             suffix = "@2x" if factor == 2 else ""

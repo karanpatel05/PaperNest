@@ -1,31 +1,31 @@
-# PaperNest Watermark Design
+# PaperTack Watermark Design
 
 ## Intent
 
-Watermarks should make a document's status or ownership obvious without making the page difficult to read. They must be applied as an explicit export/edit action, never silently. The editable PaperNest original remains unchanged; the watermark belongs to a reversible document operation or a derived export.
+Watermarks should make a document's status or ownership obvious without making the page difficult to read. They must be applied as an explicit export/edit action, never silently. The editable PaperTack original remains unchanged; the watermark belongs to a reversible document operation or a derived export.
 
 ## Recommended visual styles
 
-### 1. PaperNest — branded watermark
+### 1. PaperTack — branded watermark
 
 ```text
 ┌──────────────────────────────────────┐
 │                                      │
-│              PaperNest               │  ← diagonal brand mark
-│                                      │     existing PaperNest logo/mark
+│              PaperTack               │  ← diagonal brand mark
+│                                      │     existing PaperTack logo/mark
 │             document content         │     plus wordmark
 │                                      │
 └──────────────────────────────────────┘
 ```
 
-- Text: `PaperNest`
-- Asset: reuse the real PaperNest brand mark/logo from the project; do not generate a substitute logo.
-- Color: PaperNest lavender/deep accent, with a quiet neutral fallback for dense pages.
+- Text: `PaperTack`
+- Asset: reuse the real PaperTack brand mark/logo from the project; do not generate a substitute logo.
+- Color: PaperTack lavender/deep accent, with a quiet neutral fallback for dense pages.
 - Opacity: 0.10–0.16 by default.
 - Rotation: −32°.
 - Position: centered across the page.
 - Purpose: optional product attribution for exports, never a forced watermark on ordinary free exports unless product policy explicitly changes.
-- The export preview must make it obvious when PaperNest branding is enabled.
+- The export preview must make it obvious when PaperTack branding is enabled.
 
 ### 2. Confidential — security style
 
@@ -58,7 +58,7 @@ Watermarks should make a document's status or ownership obvious without making t
 ```
 
 - Text: `DRAFT`
-- Color: PaperNest lavender accent with a tinted background
+- Color: PaperTack lavender accent with a tinted background
 - Shape: rounded capsule with 8–10 pt internal padding
 - Position: top-right safe area
 - Size: 11–13 pt semibold
@@ -85,13 +85,13 @@ Watermarks should make a document's status or ownership obvious without making t
 ```text
 ┌──────────────────────────────────────┐
 │                                      │
-│        PaperNest · 2026              │  ← repeated light tile
+│        PaperTack · 2026              │  ← repeated light tile
 │             document content         │     or single footer mark
 │        Company Name · 2026           │
 └──────────────────────────────────────┘
 ```
 
-- User enters text, optional logo image, color, opacity, scale, rotation, and position. Pre-fill the custom example with `PaperNest` when the branded preset is selected.
+- User enters text, optional logo image, color, opacity, scale, rotation, and position. Pre-fill the custom example with `PaperTack` when the branded preset is selected.
 - Limit custom text length and image dimensions.
 - Offer `Center`, `Top right`, `Bottom right`, and `Tiled` placement.
 - Warn that a watermark added to a flattened export cannot be removed from that export.
@@ -111,7 +111,7 @@ Watermark belongs in the existing export inspector/sheet, not the main editor to
 │ └──────────────────────────────────┘ │
 │                                      │
 │ Watermark                            │
-│ [ None ] [ PaperNest ] [ Confidential ]│
+│ [ None ] [ PaperTack ] [ Confidential ]│
 │ [ Draft ] [ Approved ] [ Custom ]     │
 │                                      │
 │ Text             CONFIDENTIAL        │
@@ -155,7 +155,7 @@ Rules:
 ## Suggested acceptance tests
 
 1. Export with `None` matches the current output byte/visual behavior where deterministic.
-2. PaperNest, Confidential, Draft, Approved, and Custom render in the correct position, opacity, rotation, and color.
+2. PaperTack, Confidential, Draft, Approved, and Custom render in the correct position, opacity, rotation, and color.
 3. Canceling the export leaves the original unchanged.
 4. Save, Copy, and Share all use the same watermark configuration.
 5. Watermarks survive PDF reopen and image export.
@@ -168,7 +168,7 @@ Rules:
 ## Claude Code prompt
 
 ```text
-Implement the PaperNest watermark feature described in docs/WATERMARK_DESIGN_CLAUDE.md.
+Implement the PaperTack watermark feature described in docs/WATERMARK_DESIGN_CLAUDE.md.
 
 Before editing, read:
 
@@ -184,11 +184,11 @@ First inspect the existing export inspector/sheet, ExportOptions, PDF/image rend
 
 Implement one coherent slice:
 
-1. Add a real watermark model/configuration with presets: None, PaperNest, Confidential, Draft, Approved, and Custom. The PaperNest preset uses the existing real brand asset/wordmark.
+1. Add a real watermark model/configuration with presets: None, PaperTack, Confidential, Draft, Approved, and Custom. The PaperTack preset uses the existing real brand asset/wordmark.
 2. Add a localized export UI with a live preview, placement, opacity, rotation, optional date, and Save/Copy/Share integration.
-3. Keep the editable PaperNest original unchanged unless the existing architecture explicitly supports a reversible document operation; derived exports must never overwrite originals.
+3. Keep the editable PaperTack original unchanged unless the existing architecture explicitly supports a reversible document operation; derived exports must never overwrite originals.
 4. Render watermarks correctly in PDF and JPEG/PNG output, preserving searchable/selectable PDF text where supported.
-5. Use PaperNest semantic colors, native controls, existing export layouts, and the approved Mac/iPad trailing inspector plus iPhone sheet behavior.
+5. Use PaperTack semantic colors, native controls, existing export layouts, and the approved Mac/iPad trailing inspector plus iPhone sheet behavior.
 6. Add accessibility identifiers and values for preset selection, preview, placement, opacity, rotation, date toggle, and export actions.
 7. Localize all user-visible strings through L10n in English, French, and Spanish. Check long translations and Dynamic Type.
 8. Add unit tests for configuration and rendering, plus iOS UI tests for selecting a preset, changing placement/opacity, canceling, saving, and sharing.

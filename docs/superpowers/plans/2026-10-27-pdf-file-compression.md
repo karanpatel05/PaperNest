@@ -5,7 +5,7 @@
 **Goal:** `Exporter.compress(fileNamed:data:preset:)` refuses a PDF outright with `unsupportedFormat`, on the grounds that shrinking one means rasterizing its pages and destroying selectable text. Since 2026-10-26 that reason is only half true: a page with **no text of its own** can be re-encoded safely, and the document path already does exactly that. Row 35 names PDF file items as the remainder.
 **Architecture:** The document path works on library `Page` models through `PageRenderer` and a store. A loose file has none of those, so this is a standalone PDF→PDF pass: for each page, keep it as it is when it carries text, and otherwise re-encode it as a JPEG at the preset — keeping the re-encode **only when it beats the page it would replace**, the same rule and the same `carriesText` / `byteCount(of:)` helpers.
 **Tech Stack:** Swift 6, PDFKit, Core Graphics, Swift Testing; no dependencies.
-**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperNestUI`; nothing here touches it.
+**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperTackUI`; nothing here touches it.
 
 ## Constraints and review focus
 - **Never rasterize a page that has text.** Same rule as the document path, same helper. Most scanner apps embed an invisible OCR layer, which counts as text, so only image-only scans benefit — that bound is real and gets recorded, not glossed.
@@ -21,7 +21,7 @@
 - [x] Add the PDF branch to `compress(fileNamed:data:preset:)`.
 
 ## Task 2 — verify and record
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record measured before/after bytes in TEST_MATRIX, update row 35 and the PRODUCT_SPEC line that says a PDF file item is deliberately refused, release the claim.
 
 ## Execution ledger

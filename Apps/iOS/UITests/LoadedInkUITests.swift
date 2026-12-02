@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Saved ink stays on the page when a pen is picked up. The PencilKit canvas
 /// that comes up with the pen is handed the page's strokes before it is on
@@ -44,7 +44,7 @@ import PaperNestStore
     }
 
     func testSavedInkStaysOnThePageEachTimeThePenIsPickedUp() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-loadedink-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-loadedink-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Saved Ink", pages: [
@@ -59,8 +59,8 @@ import PaperNestStore
         try await store.saveObject(PageObject(pageID: pageID, zKey: "a", payload: .ink(line), modifiedAt: Date()))
 
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Saved Ink", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Saved Ink", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 30), "the notebook did not open")

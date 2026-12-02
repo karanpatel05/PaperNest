@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The export sheet's limits on readers. XCUITest cannot read the file a Copy
 /// hands over, so what the file carries is proved by the engine
@@ -13,7 +13,7 @@ import PaperNestStore
     private var formFrame: CGRect?
 
     private func openExport(_ name: String, document: Data, language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reader-limits-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reader-limits-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(document, kind: .pdf, originalFilename: "\(name).pdf")
@@ -21,8 +21,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", name, "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", name, "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         // The launch options that open the document and its export sheet

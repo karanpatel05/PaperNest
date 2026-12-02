@@ -3,7 +3,7 @@
 # removes them.
 #
 # scripts/env.sh gives every checkout its own scratch folder,
-# build-<hash of the checkout path>, under ~/Library/Caches/PaperNest. When a
+# build-<hash of the checkout path>, under ~/Library/Caches/PaperTack. When a
 # throwaway copy made for verification is deleted, its 1-2.5 GB folder stays
 # behind. Nothing can reuse it, because the hash names a path that is gone.
 # Xcode derived-data folders made there with -derivedDataPath also record
@@ -20,10 +20,10 @@
 #
 # Usage: scripts/prune-caches.sh            # list only
 #        scripts/prune-caches.sh --delete   # remove what it lists
-# PAPERNEST_CACHE_ROOT overrides the cache root.
+# PAPERTACK_CACHE_ROOT overrides the cache root.
 set -euo pipefail
 
-ROOT="${PAPERNEST_CACHE_ROOT:-$HOME/Library/Caches/PaperNest}"
+ROOT="${PAPERTACK_CACHE_ROOT:-$HOME/Library/Caches/PaperTack}"
 MIN_AGE="${PRUNE_MIN_AGE:-60}"
 DELETE=0
 case "${1:-}" in

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Handwriting search, end to end: words written in a notebook (synthetic
 /// single-stroke print, `SyntheticHandwriting`, nobody's real hand) are read
@@ -11,7 +11,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func seed(_ writing: String) async throws -> (URL, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-handwriting-search-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-handwriting-search-\(UUID().uuidString)")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Journal", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
@@ -30,7 +30,7 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         return app

@@ -21,7 +21,7 @@
 - [x] A `format` parameter on `compress(fileNamed:data:preset:)`, defaulting to JPEG.
 
 ## Task 2 — verify and record
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX with measured sizes, update row 35 to name only archive compression as remaining, release the claim.
 
 ## Execution ledger

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The export sheet's page numbers, header and footer. What the written file
 /// holds is proved by `PageMarksTests`; this proves the choices are offered
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func openExport(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-page-marks-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-page-marks-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: "Notes", pages: [
@@ -25,8 +25,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Notes", "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Notes", "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         let pdf = app.buttons["export-format-pdf"]

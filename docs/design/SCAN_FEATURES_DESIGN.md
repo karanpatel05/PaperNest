@@ -180,7 +180,7 @@ Document name
 Biology notes
 
 Save to
-PaperNest Library  >
+PaperTack Library  >
 ```
 
 The destination row opens the existing import-location workflow. The final action remains a single Save button. Do not add a second “Export” action to the Scan review screen; exporting is a post-save document action.

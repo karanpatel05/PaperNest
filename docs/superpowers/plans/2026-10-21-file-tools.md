@@ -30,7 +30,7 @@
 
 ### 1. Durable composition (worker)
 
-Files: create `Sources/PaperNestStore/LibraryComposition.swift`, `Tests/PaperNestStoreTests/DocumentCompositionTests.swift`.
+Files: create `Sources/PaperTackStore/LibraryComposition.swift`, `Tests/PaperTackStoreTests/DocumentCompositionTests.swift`.
 
 Interfaces: `duplicateItems(_ ids: [ItemID]) throws -> [LibraryItem]`; `mergeItems(_ ids: [ItemID], named: String, folderID: FolderID?) throws -> LibraryItem`; `extractPages(_ pageIDs: [PageID], from: ItemID, named: String) throws -> LibraryItem`.
 
@@ -65,7 +65,7 @@ Follow-up F1: ~~per-page splitting~~ and ~~bulk archive/share~~ — **both done 
 Tasks 1–3 are implemented in the working tree. The checkboxes above are left as Codex set them; this records what was actually run, and the full detail is in `docs/TEST_MATRIX.md` ("F1 document tools" row).
 
 - Task 1 and 2 test gates: covered by the full run — `./scripts/test.sh` **passed, 144 tests**, 0 failures, 0 compiler warnings, including `DocumentCompositionTests` and `ColorLabelTests`.
-- Task 3: `./scripts/build-mac-app.sh` and the `PaperNestUI` iOS Simulator build **passed with 0 warnings**; `scripts/ui-test-ios.sh 63992C10-…` on iPhone 17 Pro **succeeded, 11 tests** (Markup skipped as designed); the nine en/fr/es screenshots the localized test captures were exported and inspected (no truncation).
+- Task 3: `./scripts/build-mac-app.sh` and the `PaperTackUI` iOS Simulator build **passed with 0 warnings**; `scripts/ui-test-ios.sh 63992C10-…` on iPhone 17 Pro **succeeded, 11 tests** (Markup skipped as designed); the nine en/fr/es screenshots the localized test captures were exported and inspected (no truncation).
 - Both new UI tests failed on iPad at first (iPhone-only `page-thumbnail-1`; app-wide `staticTexts` matching the library grid behind a form sheet). **Fixed on the owner's instruction and re-verified: iPad `TEST SUCCEEDED`, both tests**, and everything above was re-run green afterwards. **Open question:** the grid's tile name texts should not have been matchable under `.accessibilityElement(children: .ignore)`, so selection mode still deserves a VoiceOver check.
 - **Review focus not covered:** a long document name in the merge and selection UI; a failed save keeping the sheet open (code-inspected only); the whole feature on the Mac.
 

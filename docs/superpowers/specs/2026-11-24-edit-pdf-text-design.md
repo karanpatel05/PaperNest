@@ -4,7 +4,7 @@ Owner, 2026-11-24, choosing between cover-and-retype, a licensed PDF engine, and
 
 ## Intent
 
-Acrobat users fix a typo or change a figure in a PDF in place. PaperNest could mark up a PDF but not change its words. This adds that without an engine licence, keeping originals unmodified.
+Acrobat users fix a typo or change a figure in a PDF in place. PaperTack could mark up a PDF but not change its words. This adds that without an engine licence, keeping originals unmodified.
 
 ## What the person does
 

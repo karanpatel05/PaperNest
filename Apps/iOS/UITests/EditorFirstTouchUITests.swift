@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The first thing you touch in a freshly opened document must actually happen.
 ///
@@ -16,14 +16,14 @@ import PaperNestStore
 /// never affected.
 @MainActor final class EditorFirstTouchUITests: XCTestCase {
     private func openNotebook(_ name: String) async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-firsttouch-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-firsttouch-\(UUID())")
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: name, pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", name, "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", name, "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-lasso"].waitForExistence(timeout: 20))
         return app

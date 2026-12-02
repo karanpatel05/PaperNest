@@ -1,7 +1,7 @@
 import AVFoundation
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Audio in a notebook: Record Audio from the title menu shows the capsule,
 /// Stop keeps the recording in the library, Recordings… lists it, it plays
@@ -24,7 +24,7 @@ import PaperNestStore
     /// Six seconds of a quiet 440 Hz tone, as AAC in an M4A: long enough to
     /// be seen playing between two looks on a busy iPad.
     private func tone(seconds: Double = 6) throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-tone-\(UUID().uuidString).m4a")
+        let url = URL(fileURLWithPath: "/tmp/papertack-tone-\(UUID().uuidString).m4a")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let rate = 44_100.0
         let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
@@ -43,15 +43,15 @@ import PaperNestStore
     }
 
     private func open(language: String = "en", recordingFile: URL) async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-recording-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-recording-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Lectures", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.lined)),
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lectures", "-PaperNestDebugRecordingFile", recordingFile.path,
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lectures", "-PaperTackDebugRecordingFile", recordingFile.path,
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

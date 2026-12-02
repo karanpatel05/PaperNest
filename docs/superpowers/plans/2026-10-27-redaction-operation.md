@@ -3,7 +3,7 @@
 > **For agentic workers:** Use superpowers:executing-plans to implement inline; final fresh-context review.
 
 **Goal:** The redaction engine landed earlier today and **nothing calls it**. `PageRedaction.redactedPNG` produces redacted bytes and the store can forget the original, but composing those into one durable operation was left out. Until that exists, a screen cannot redact anything without reimplementing the sequence — and getting any step of it wrong leaves the words in the library.
-**Architecture:** A `PageRedactor` in `PaperNestRender`, which already depends on Core and Store and already hosts `PageRedaction`. It renders, stages the new asset, replaces the page's content, deletes the recognised words, forgets the undo history, and then reports — truthfully — whether the old paper is gone.
+**Architecture:** A `PageRedactor` in `PaperTackRender`, which already depends on Core and Store and already hosts `PageRedaction`. It renders, stages the new asset, replaces the page's content, deletes the recognised words, forgets the undo history, and then reports — truthfully — whether the old paper is gone.
 **Tech Stack:** Swift 6, Swift Testing; no dependencies.
 **Spec:** Backend only, my lane. The screen and its wording stay out: `DocumentModel` is Codex's, and the required wording is already in `docs/CODEX_BRIEF.md`.
 
@@ -22,7 +22,7 @@
 ## Task 2 — the operation
 - [x] Failing tests: after redacting, the page's content is the new image, the words are not findable, the recognition row is gone, and the old file is off disk; a **shared** original survives and is reported; the page keeps its sort key and transform.
 - [x] `PageRedactor.redact(_:rectangles:)` returning `RedactionOutcome`.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, update row 26, release the claim.
 
 ## Execution ledger

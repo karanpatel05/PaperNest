@@ -1,12 +1,12 @@
-// Imports files into a PaperNest library directory using the app's own
+// Imports files into a PaperTack library directory using the app's own
 // importer, so dev builds and Simulator runs can start with real content.
-// Usage: swift run papernest-seed <library-dir> <file>... [--password <pw>] [--crop x,y,w,h] [--folder <name>]
+// Usage: swift run papertack-seed <library-dir> <file>... [--password <pw>] [--crop x,y,w,h] [--folder <name>]
 // --crop applies a normalized source-space crop to every imported page.
 // --folder imports into that folder, creating it if needed.
 import Foundation
-import PaperNestCore
-import PaperNestImport
-import PaperNestStore
+import PaperTackCore
+import PaperTackImport
+import PaperTackStore
 
 var args = Array(CommandLine.arguments.dropFirst())
 var password: String?
@@ -30,7 +30,7 @@ if let i = args.firstIndex(of: "--folder"), i + 1 < args.count {
     args.removeSubrange(i...(i + 1))
 }
 guard args.count >= 2 else {
-    FileHandle.standardError.write(Data("usage: papernest-seed <library-dir> <file>... [--password <pw>] [--crop x,y,w,h] [--folder <name>]\n".utf8))
+    FileHandle.standardError.write(Data("usage: papertack-seed <library-dir> <file>... [--password <pw>] [--crop x,y,w,h] [--folder <name>]\n".utf8))
     exit(64)
 }
 let library = URL(fileURLWithPath: args[0], isDirectory: true)

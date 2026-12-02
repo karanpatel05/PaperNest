@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Export as ZIP made smaller: a selection with a scanned page is exported at
 /// the original size, then made again at Smallest, and the sheet says what
@@ -10,7 +10,7 @@ import PaperNestStore
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
 
     private func seed() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-zipsize-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-zipsize-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let raster = SyntheticDocuments.textImage(lines: Array(repeating: "Invoice total 1234 EUR", count: 20),
@@ -27,7 +27,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

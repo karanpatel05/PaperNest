@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Your own stickers in the app: a drawing lassoed and saved as a sticker
 /// from the selection's ⋯ menu, kept in the library, then placed on another
@@ -19,7 +19,7 @@ import PaperNestStore
 
     /// A two-page notebook with a red scribble on its first page.
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, [PageID]) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-mystickers-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-mystickers-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Sketches", pages: (0..<2).map { _ in
@@ -30,8 +30,8 @@ import PaperNestStore
                                  points: [InkPoint(x: 150, y: 200), InkPoint(x: 260, y: 260), InkPoint(x: 380, y: 210)])
         try await store.saveObject(PageObject(pageID: pages[0], zKey: "a", payload: .ink(scribble), modifiedAt: Date()))
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Sketches",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Sketches",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 30), "the notebook did not open")

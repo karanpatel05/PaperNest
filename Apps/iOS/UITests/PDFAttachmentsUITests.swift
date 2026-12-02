@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Document Tools → Attachments: the files inside a PDF listed with where
 /// they are attached, one opened in the system preview and one added to the
@@ -24,7 +24,7 @@ import PaperNestStore
     ])
 
     private func open(_ data: Data, language: String = "en") async throws -> (XCUIApplication, LibraryStore) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-attachments-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-attachments-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
@@ -32,8 +32,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

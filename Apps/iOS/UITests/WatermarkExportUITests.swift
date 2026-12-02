@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Export watermarks, as someone adding one to an export meets them.
 ///
@@ -13,7 +13,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func openExport(language: String = "en", extra: [String] = []) async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-watermark-export-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-watermark-export-\(UUID())")
         // A plain teardown block, not an async main-actor `tearDown`: when a
         // query finds nothing, XCTest interrupts the test and waits on the
         // main thread for an async tearDown, which needs the main thread
@@ -24,8 +24,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))
         }, assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Contract", "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Contract", "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
             + extra
         app.launch()
@@ -246,11 +246,11 @@ import PaperNestStore
     }
 
     /// The branded preset shows the brand's name and offers nothing to retype.
-    func testThePaperNestPresetHasNoTextToChange() async throws {
+    func testThePaperTackPresetHasNoTextToChange() async throws {
         let app = try await openExport()
         defer { app.terminate() }
-        _ = choose("paperNest", in: app)
-        XCTAssertTrue(previewValue(app).contains("PaperNest"), "the preview does not say PaperNest")
+        _ = choose("paperTack", in: app)
+        XCTAssertTrue(previewValue(app).contains("PaperTack"), "the preview does not say PaperTack")
         XCTAssertFalse(app.textFields["export-watermark-text"].exists, "the brand's name can be retyped")
         let center = app.buttons["export-watermark-placement-center"]
         reveal(center, in: app)
@@ -261,16 +261,16 @@ import PaperNestStore
     /// in every language and cannot be retyped, and the controls fit. Named
     /// by the Simulator's appearance, so one run covers light and another
     /// (after `simctl ui … appearance dark`) dark.
-    func testThePaperNestPresetInFrenchAndSpanish() async throws {
+    func testThePaperTackPresetInFrenchAndSpanish() async throws {
         let appearance = UIScreen.main.traitCollection.userInterfaceStyle == .dark ? "dark" : "light"
         for language in ["fr", "es"] {
             let app = try await openExport(language: language)
             defer { app.terminate() }
-            let tile = choose("paperNest", in: app)
-            XCTAssertTrue(tile.isSelected, "\(language): the PaperNest tile is not chosen")
-            XCTAssertTrue(previewValue(app).contains("PaperNest"), "\(language): the preview does not say PaperNest")
+            let tile = choose("paperTack", in: app)
+            XCTAssertTrue(tile.isSelected, "\(language): the PaperTack tile is not chosen")
+            XCTAssertTrue(previewValue(app).contains("PaperTack"), "\(language): the preview does not say PaperTack")
             XCTAssertFalse(app.textFields["export-watermark-text"].exists, "\(language): the brand's name can be retyped")
-            snap(app, "paperNest-\(language)-\(appearance)")
+            snap(app, "paperTack-\(language)-\(appearance)")
             let center = app.buttons["export-watermark-placement-center"]
             reveal(center, in: app)
             XCTAssertTrue(center.isSelected && center.isHittable, "\(language): placement out of reach")
@@ -279,13 +279,13 @@ import PaperNestStore
     }
 
     /// With no App Store products configured nobody is held to Free, so the
-    /// PaperNest mark starts off and switches on and off freely.
+    /// PaperTack mark starts off and switches on and off freely.
     func testWithoutProductsTheMarkStartsOff() async throws {
         let app = try await openExport()
         defer { app.terminate() }
         let mark = app.switches["export-watermark-brand-mark"]
         reveal(mark, in: app)
-        XCTAssertTrue(mark.waitForExistence(timeout: 5), "the export sheet has no PaperNest mark switch")
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), "the export sheet has no PaperTack mark switch")
         XCTAssertEqual(mark.value as? String, "0", "the mark is on in a build with no products")
         XCTAssertFalse(app.descendants(matching: .any)["export-watermark-preview"].exists)
         (mark.switches.firstMatch.exists ? mark.switches.firstMatch : mark).tap()
@@ -293,13 +293,13 @@ import PaperNestStore
         // push the switch below the bottom bar and out of the form's rows.
         reveal(mark, in: app)
         XCTAssertEqual(mark.value as? String, "1", "the mark could not be switched on")
-        XCTAssertTrue(previewValue(app).contains("PaperNest"), "the preview does not show the mark")
+        XCTAssertTrue(previewValue(app).contains("PaperTack"), "the preview does not show the mark")
     }
 
     /// A free user's export carries the mark: the switch starts on, and
     /// switching it off opens the paywall for that feature and leaves it on.
     func testAFreeUserKeepsTheMarkUntilPro() async throws {
-        let app = try await openExport(extra: ["-PaperNestDebugProProducts", "test.papernest.pro.monthly"])
+        let app = try await openExport(extra: ["-PaperTackDebugProProducts", "test.papertack.pro.monthly"])
         defer { app.terminate() }
         let mark = app.switches["export-watermark-brand-mark"]
         reveal(mark, in: app)
@@ -316,7 +316,7 @@ import PaperNestStore
         XCTAssertTrue(locked.waitForNonExistence(timeout: 10))
         reveal(mark, in: app)
         XCTAssertEqual(mark.value as? String, "1", "the mark came off without Pro")
-        XCTAssertTrue(previewValue(app).contains("PaperNest"), "the preview does not show the free mark")
+        XCTAssertTrue(previewValue(app).contains("PaperTack"), "the preview does not show the free mark")
         snap(app, "free-mark-en")
     }
 

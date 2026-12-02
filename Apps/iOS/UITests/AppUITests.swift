@@ -1,20 +1,20 @@
 import XCTest
 import SQLite3
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Drives the real app in the iOS Simulator. Run with `scripts/ui-test-ios.sh`,
 /// which seeds the library at `libraryPath` with a page named "Crop target".
 @MainActor
 final class AppUITests: XCTestCase {
-    /// `TEST_RUNNER_PAPERNEST_UITEST_LIBRARY=<dir> xcodebuild test …` points a run
+    /// `TEST_RUNNER_PAPERTACK_UITEST_LIBRARY=<dir> xcodebuild test …` points a run
     /// at its own seeded copy, so two sessions testing at once do not wipe
     /// each other's library. Without it, the one `scripts/ui-test-ios.sh` seeds.
-    static let libraryPath = ProcessInfo.processInfo.environment["PAPERNEST_UITEST_LIBRARY"] ?? "/tmp/papernest-uitest-library"
+    static let libraryPath = ProcessInfo.processInfo.environment["PAPERTACK_UITEST_LIBRARY"] ?? "/tmp/papertack-uitest-library"
 
     private func launch(_ extra: [String], libraryPath: String = AppUITests.libraryPath, language: String = "en", skipWelcome: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", libraryPath, "-AppleLanguages", "(\(language))", "-AppleLocale", "en_US", "-libraryLayout", "grid", "-PaperNestDebugSkipWelcome", skipWelcome ? "YES" : "NO"] + extra
+        app.launchArguments = ["-PaperTackLibraryPath", libraryPath, "-AppleLanguages", "(\(language))", "-AppleLocale", "en_US", "-libraryLayout", "grid", "-PaperTackDebugSkipWelcome", skipWelcome ? "YES" : "NO"] + extra
         app.launch()
         return app
     }
@@ -68,7 +68,7 @@ final class AppUITests: XCTestCase {
     }
 
     func testPremiumFolderActionCreatesARealFolder() throws {
-        let app = launch([], libraryPath: "/tmp/papernest-premium-folder-\(UUID().uuidString)")
+        let app = launch([], libraryPath: "/tmp/papertack-premium-folder-\(UUID().uuidString)")
         XCTAssertTrue(app.buttons["home-new-folder"].waitForExistence(timeout: 15))
         app.buttons["home-new-folder"].tap()
         let name = app.alerts.textFields.firstMatch
@@ -103,7 +103,7 @@ final class AppUITests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 15))
         if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertLessThan(app.staticTexts["PaperNest"].firstMatch.frame.height, 130,
+            XCTAssertLessThan(app.staticTexts["PaperTack"].firstMatch.frame.height, 130,
                               "The brand must not wrap into character fragments")
             XCTAssertTrue(app.buttons["home-navigation-menu"].isHittable)
         }
@@ -159,7 +159,7 @@ final class AppUITests: XCTestCase {
 
     func testDraggingTheTopLeftCornerCropsThePageAndTheCropIsSaved() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowCrop", "YES"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowCrop", "YES"])
         let area = app.descendants(matching: .any)["crop-area"]
         XCTAssertTrue(area.waitForExistence(timeout: 15), "crop editor did not open")
         let start = try keptPercentages(area.value)
@@ -323,7 +323,7 @@ final class AppUITests: XCTestCase {
     /// exports and confirms in one tap (no Export button since 2026-11-13).
     func testExportTilesSelectOneAtATimeAndCopyConfirms() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "YES"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "YES"])
         let pdf = app.buttons["export-format-pdf"], jpeg = app.buttons["export-format-jpeg"]
         XCTAssertTrue(pdf.waitForExistence(timeout: 15), "export sheet did not open")
         XCTAssertTrue(pdf.isSelected)
@@ -359,7 +359,7 @@ final class AppUITests: XCTestCase {
     /// again; on an iPad, saving closes the export sheet.
     func testExportSaveOpensTheSaveDialogAndClosingItKeepsTheExport() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "YES"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "YES"])
         let save = app.buttons["export-destination-save"]
         XCTAssertTrue(save.waitForExistence(timeout: 15), "export sheet did not open")
         // The system dialog's own Save button: it opens on "Save as" or on
@@ -399,7 +399,7 @@ final class AppUITests: XCTestCase {
     /// the export, and sharing through it closes the export sheet.
     func testExportShareOpensTheShareSheetInOneTap() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "YES"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "YES"])
         let share = app.buttons["export-destination-share"]
         XCTAssertTrue(share.waitForExistence(timeout: 15), "export sheet did not open")
         share.tap()
@@ -431,7 +431,7 @@ final class AppUITests: XCTestCase {
     /// Edit PDF card, and the page's filter is read back from the library.
     func testFilterStripAndTitleMenu() async throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target"])
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("compact-width behaviour") }
         XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15), "document did not open")
         let store = try LibraryStore(directory: URL(fileURLWithPath: AppUITests.libraryPath))
@@ -477,7 +477,7 @@ final class AppUITests: XCTestCase {
     /// Markup and after a relaunch. The Pencil itself needs a real device.
     func testMarkupWithFingerDrawingSavesAStroke() throws {
         continueAfterFailure = false
-        var app = launch(["-PaperNestDebugOpenItem", "Crop target"])
+        var app = launch(["-PaperTackDebugOpenItem", "Crop target"])
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad: Apple Pencil markup") }
         let markup = app.descendants(matching: .any)["editor-markup"]
         XCTAssertTrue(markup.waitForExistence(timeout: 15), "no Markup button")
@@ -530,7 +530,7 @@ final class AppUITests: XCTestCase {
         XCTAssertEqual(strokes(), "1 stroke")
 
         app.terminate()
-        app = launch(["-PaperNestDebugOpenItem", "Crop target"])
+        app = launch(["-PaperTackDebugOpenItem", "Crop target"])
         let markupAgain = app.descendants(matching: .any)["editor-markup"]
         XCTAssertTrue(markupAgain.waitForExistence(timeout: 15))
         markupAgain.tap()
@@ -541,7 +541,7 @@ final class AppUITests: XCTestCase {
 
     func testDocumentToolsDuplicateMergeExtractAndKeepOriginals() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-file-tools-uitest-library"
+        let library = "/tmp/papertack-file-tools-uitest-library"
         var app = launch([], libraryPath: library)
         showAllDocuments(app)
         let select = app.buttons["library-select"]
@@ -606,7 +606,7 @@ final class AppUITests: XCTestCase {
 
     func testDocumentToolsLocalizedSelectionOrderAndCancellation() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-file-tools-layout-library"
+        let library = "/tmp/papertack-file-tools-layout-library"
         var app = launch([], libraryPath: library)
         showAllDocuments(app)
         XCTAssertTrue(app.buttons["item-more"].firstMatch.waitForExistence(timeout: 10))
@@ -676,7 +676,7 @@ final class AppUITests: XCTestCase {
 
     func testDocumentToolsSplitMakesOneDocumentPerPageAndKeepsTheSource() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-file-tools-split-library"
+        let library = "/tmp/papertack-file-tools-split-library"
         var app = launch([], libraryPath: library)
         showAllDocuments(app)
         let source = app.descendants(matching: .any)["Split target, 3 pages"].firstMatch
@@ -705,7 +705,7 @@ final class AppUITests: XCTestCase {
         continueAfterFailure = false
         // Exporting only reads the library, so this test shares the split
         // test's library without changing what that test finds.
-        let app = launch([], libraryPath: "/tmp/papernest-file-tools-split-library")
+        let app = launch([], libraryPath: "/tmp/papertack-file-tools-split-library")
         showAllDocuments(app)
         XCTAssertTrue(app.buttons["library-select"].waitForExistence(timeout: 15))
         app.buttons["library-select"].tap()
@@ -722,10 +722,10 @@ final class AppUITests: XCTestCase {
 
     func testToolsScreenPicksTwoDocumentsAndMergesThem() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-tools-screen-library"
+        let library = "/tmp/papertack-tools-screen-library"
         // Home has no Tools button any more (owner, 2026-11-13). The screen is
         // still in the app, so this opens it by its debug hook.
-        var app = launch(["-PaperNestDebugShowTools", "YES"], libraryPath: library)
+        var app = launch(["-PaperTackDebugShowTools", "YES"], libraryPath: library)
 
         // Counted from launch now, not from a tap on a screen already loaded.
         XCTAssertTrue(app.buttons["tool-notebook"].waitForExistence(timeout: 20), "the Tools screen did not open")
@@ -766,7 +766,7 @@ final class AppUITests: XCTestCase {
 
     func testRecognizeTextMakesAWordOnThePageSearchable() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "OCR target"], libraryPath: "/tmp/papernest-ocr-library")
+        let app = launch(["-PaperTackDebugOpenItem", "OCR target"], libraryPath: "/tmp/papertack-ocr-library")
         defer { app.terminate() }
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
         revealEditorTool(app, identifier: "editor-recognize")
@@ -790,7 +790,7 @@ final class AppUITests: XCTestCase {
     func testMissingFilePreviewCanBeClosedInEveryLanguage() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let app = launch([], libraryPath: "/tmp/papernest-missing-file-preview-library", language: language)
+            let app = launch([], libraryPath: "/tmp/papertack-missing-file-preview-library", language: language)
             let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Budget notes")).firstMatch
             XCTAssertTrue(cell.waitForExistence(timeout: 15))
             cell.tap()
@@ -810,7 +810,7 @@ final class AppUITests: XCTestCase {
 
     func testAFileItemPreviewsAndShowsItsTypeSizeAndACopy() throws {
         continueAfterFailure = false
-        let app = launch([], libraryPath: "/tmp/papernest-file-items-library")
+        let app = launch([], libraryPath: "/tmp/papertack-file-items-library")
         // Recent must route files to the same viewer as the full library.
         if UIDevice.current.userInterfaceIdiom == .phone {
             let recent = app.descendants(matching: .any)["Budget notes, 18 bytes"].firstMatch
@@ -865,11 +865,11 @@ final class AppUITests: XCTestCase {
 
     func testRecognizedLinesCanBeMarkedAndKeptAfterRelaunch() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-text-markup-library"
+        let library = "/tmp/papertack-text-markup-library"
         for (index, entry) in [("en", "Annotate Text", "highlight"), ("fr", "Annoter le texte", "underline"),
                                ("es", "Anotar texto", "strikethrough")].enumerated() {
             let (language, title, style) = entry
-            var app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: library, language: language)
+            var app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: library, language: language)
             let page = app.descendants(matching: .any)["document-page-image"].firstMatch
             XCTAssertTrue(page.waitForExistence(timeout: 15))
             func openAnnotations(_ app: XCUIApplication) {
@@ -923,7 +923,7 @@ final class AppUITests: XCTestCase {
             expectation(for: count, evaluatedWith: page)
             waitForExpectations(timeout: 5)
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: library, language: language)
             let reopened = app.descendants(matching: .any)["document-page-image"].firstMatch
             XCTAssertTrue(reopened.waitForExistence(timeout: 15))
             expectation(for: count, evaluatedWith: reopened)
@@ -954,8 +954,8 @@ final class AppUITests: XCTestCase {
         for (language, annotate, manage) in [("en", "Annotate Text", "Manage Markup"),
                                              ("fr", "Annoter le texte", "Gérer les annotations"),
                                              ("es", "Anotar texto", "Gestionar anotaciones")] {
-            let library = "/tmp/papernest-markup-controls-\(language)"
-            var app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: library, language: language)
+            let library = "/tmp/papertack-markup-controls-\(language)"
+            var app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: library, language: language)
             // Annotate Text and Manage Markup are in Document Tools since the
             // studio redesign, not the ⋯ menu.
             func open(_ title: String) {
@@ -1012,7 +1012,7 @@ final class AppUITests: XCTestCase {
             expectColor(rows().element(boundBy: 1), "#00A640")
             app.buttons["markup-done"].tap()
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: library, language: language)
             open(manage)
             XCTAssertTrue(rows().firstMatch.waitForExistence(timeout: 10))
             expectColor(rows().element(boundBy: 0), "#1A59CC")
@@ -1027,7 +1027,7 @@ final class AppUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["markup-empty"].waitForExistence(timeout: 10))
             app.buttons["markup-done"].tap()
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: library, language: language)
             open(manage)
             XCTAssertTrue(app.staticTexts["markup-empty"].waitForExistence(timeout: 10))
             app.terminate()
@@ -1036,7 +1036,7 @@ final class AppUITests: XCTestCase {
 
     func testNotebookCreationOpensAndSurvivesRelaunch() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-notebook-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-notebook-ui-\(UUID().uuidString)"
         var app = launch([], libraryPath: library)
         showAllDocuments(app)
         XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
@@ -1063,7 +1063,7 @@ final class AppUITests: XCTestCase {
             ("fr", "Sélectionné", "Page 1 sur 1", "Page 2 sur 2"),
             ("es", "Seleccionado", "Página 1 de 1", "Página 2 de 2")
         ] {
-            let library = "/tmp/papernest-pages-ui-\(UUID().uuidString)"
+            let library = "/tmp/papertack-pages-ui-\(UUID().uuidString)"
             let title = "Notebook \(language)"
             var app = launch([], libraryPath: library, language: language)
             XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
@@ -1104,7 +1104,7 @@ final class AppUITests: XCTestCase {
             redo.tap()
             XCTAssertTrue(app.descendants(matching: .any)[two].firstMatch.waitForExistence(timeout: 10))
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", title], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", title], libraryPath: library, language: language)
             // Reopening opens at the page last read, the second (since 2026-11-30); it
             // exists either way, in the strip and on the page.
             XCTAssertTrue(app.descendants(matching: .any)[two].firstMatch.waitForExistence(timeout: 15))
@@ -1114,7 +1114,7 @@ final class AppUITests: XCTestCase {
     func testPageCommentsEditCancelDeleteUndoAndReopenInAllLanguages() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let library = "/tmp/papernest-comments-ui-\(UUID().uuidString)"
+            let library = "/tmp/papertack-comments-ui-\(UUID().uuidString)"
             let title = "Comments \(language)"
             var app = launch([], libraryPath: library, language: language)
             XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
@@ -1176,7 +1176,7 @@ final class AppUITests: XCTestCase {
             try XCTUnwrap(app.buttons.matching(identifier: "notebook-undo").allElementsBoundByIndex.first { $0.isHittable }).tap()
             XCTAssertTrue(row(app).waitForExistence(timeout: 5))
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", title], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", title], libraryPath: library, language: language)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15))
             openComments(app)
             XCTAssertTrue(row(app).waitForExistence(timeout: 5))
@@ -1190,7 +1190,7 @@ final class AppUITests: XCTestCase {
     func testShapesPlaceCancelUndoRedoAndReopenInAllLanguages() throws {
         continueAfterFailure = false
         for (language, selected) in [("en", "Selected"), ("fr", "Sélectionné"), ("es", "Seleccionado")] {
-            let library = "/tmp/papernest-shapes-ui-\(UUID().uuidString)"
+            let library = "/tmp/papertack-shapes-ui-\(UUID().uuidString)"
             let title = "Shapes \(language)"
             var app = launch([], libraryPath: library, language: language)
             XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
@@ -1259,7 +1259,7 @@ final class AppUITests: XCTestCase {
             app.buttons["notebook-redo"].tap()
             checkMarkup(empty: false)
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", title], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", title], libraryPath: library, language: language)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15))
             checkMarkup(empty: false)
             app.terminate()
@@ -1268,7 +1268,7 @@ final class AppUITests: XCTestCase {
 
     func testShapeUndoOnImportedDocument() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Markup target"], libraryPath: "/tmp/papernest-text-markup-library")
+        let app = launch(["-PaperTackDebugOpenItem", "Markup target"], libraryPath: "/tmp/papertack-text-markup-library")
         XCTAssertTrue(app.navigationBars["Markup target"].waitForExistence(timeout: 15))
         revealEditorTool(app, identifier: "editor-shapes")
         app.buttons["editor-shapes"].tap()
@@ -1307,7 +1307,7 @@ final class AppUITests: XCTestCase {
     private func checkSymbolStampLifecycle(language: String, selected: String) throws {
         continueAfterFailure = false
         do {
-            let library = "/tmp/papernest-stamps-ui-\(UUID().uuidString)"
+            let library = "/tmp/papertack-stamps-ui-\(UUID().uuidString)"
             let title = "Stamps \(language)"
             var app = launch([], libraryPath: library, language: language)
             XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
@@ -1384,7 +1384,7 @@ final class AppUITests: XCTestCase {
             app.buttons["notebook-redo"].tap()
             checkMarkup(empty: false)
             app.terminate()
-            app = launch(["-PaperNestDebugOpenItem", title], libraryPath: library, language: language)
+            app = launch(["-PaperTackDebugOpenItem", title], libraryPath: library, language: language)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 15))
             checkMarkup(empty: false)
             app.terminate()
@@ -1395,14 +1395,14 @@ final class AppUITests: XCTestCase {
     func testLargeTextNotebookCreationFromNotes() throws {
         continueAfterFailure = false
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
-                         libraryPath: "/tmp/papernest-notes-accessibility-\(UUID().uuidString)")
+                         libraryPath: "/tmp/papertack-notes-accessibility-\(UUID().uuidString)")
         createInlineTestNotebook(app, named: "Accessible Notes notebook")
     }
 
     // Verification backlog: exercise controls not covered by the preset flows.
     func testLargeTextShapeSlidersAndSystemColorPicker() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-accessibility-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-accessibility-ui-\(UUID().uuidString)"
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
                          libraryPath: library)
         // Home Tools was removed; exercise the supported Notes creation route.
@@ -1495,7 +1495,7 @@ final class AppUITests: XCTestCase {
     /// the draft after SQLite refuses its save, then allow retry after release.
     func testShapeSaveFailureKeepsDraftAndCanRetry() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-save-failure-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-save-failure-ui-\(UUID().uuidString)"
         let app = launch([], libraryPath: library)
         createInlineTestNotebook(app, named: "Save failure")
         revealEditorTool(app, identifier: "editor-shapes")
@@ -1528,8 +1528,8 @@ final class AppUITests: XCTestCase {
 
     func testAnnotationSheetsAccessibilityAudit() throws {
         continueAfterFailure = true
-        let app = launch(["-PaperNestDebugOpenItem", "Markup target"],
-                         libraryPath: "/tmp/papernest-text-markup-library")
+        let app = launch(["-PaperTackDebugOpenItem", "Markup target"],
+                         libraryPath: "/tmp/papertack-text-markup-library")
         XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15))
         for (entry, close) in [("editor-shapes", "shape-cancel"),
                                ("editor-stamps", "stamp-cancel"),
@@ -1554,8 +1554,8 @@ final class AppUITests: XCTestCase {
     func testAnnotationStyleLayoutInAllLanguages() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let app = launch(["-PaperNestDebugOpenItem", "Markup target"],
-                             libraryPath: "/tmp/papernest-text-markup-library", language: language)
+            let app = launch(["-PaperTackDebugOpenItem", "Markup target"],
+                             libraryPath: "/tmp/papertack-text-markup-library", language: language)
             XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15))
             for (entry, prefix) in [("editor-shapes", "shape"), ("editor-stamps", "stamp")] {
                 revealEditorTool(app, identifier: entry)
@@ -1628,7 +1628,7 @@ final class AppUITests: XCTestCase {
     func testNotebookToolsAreSideBySide() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let app = launch([], libraryPath: "/tmp/papernest-note-bar-\(UUID().uuidString)", language: language)
+            let app = launch([], libraryPath: "/tmp/papertack-note-bar-\(UUID().uuidString)", language: language)
             XCTAssertTrue(app.buttons["home-see-all"].waitForExistence(timeout: 15))
             homeNewNote(app).tap()
             let name = app.textFields["notebook-name"]
@@ -1686,8 +1686,8 @@ final class AppUITests: XCTestCase {
     func testFirstLaunchWelcomeAndRelaunchInAllLanguages() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let library = "/tmp/papernest-welcome-\(UUID().uuidString)"
-            let args = ["-PaperNestDebugWelcomeKey", "WelcomeTest-\(UUID().uuidString)"]
+            let library = "/tmp/papertack-welcome-\(UUID().uuidString)"
+            let args = ["-PaperTackDebugWelcomeKey", "WelcomeTest-\(UUID().uuidString)"]
             var app = launch(args, libraryPath: library, language: language, skipWelcome: false)
             let start = app.buttons["welcome-continue"]
             XCTAssertTrue(start.waitForExistence(timeout: 15))
@@ -1710,9 +1710,9 @@ final class AppUITests: XCTestCase {
 
     func testWelcomeLargestTextKeepsContinueReachable() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugWelcomeKey", "WelcomeLargeTest-\(UUID().uuidString)",
+        let app = launch(["-PaperTackDebugWelcomeKey", "WelcomeLargeTest-\(UUID().uuidString)",
                           "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
-                         libraryPath: "/tmp/papernest-welcome-large-\(UUID().uuidString)",
+                         libraryPath: "/tmp/papertack-welcome-large-\(UUID().uuidString)",
                          language: "fr", skipWelcome: false)
         let start = app.buttons["welcome-continue"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
@@ -1730,8 +1730,8 @@ final class AppUITests: XCTestCase {
 
     func testVisibleAnnotationStyleContrast() throws {
         continueAfterFailure = true
-        let app = launch(["-PaperNestDebugOpenItem", "Markup target"],
-                         libraryPath: "/tmp/papernest-text-markup-library")
+        let app = launch(["-PaperTackDebugOpenItem", "Markup target"],
+                         libraryPath: "/tmp/papertack-text-markup-library")
         XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 15))
         for (entry, prefix) in [("editor-shapes", "shape"), ("editor-stamps", "stamp")] {
             revealEditorTool(app, identifier: entry)
@@ -1768,7 +1768,7 @@ final class AppUITests: XCTestCase {
         guard UIDevice.current.userInterfaceIdiom == .phone else {
             throw XCTSkip("Compact iPhone home navigation")
         }
-        let app = launch([], libraryPath: "/tmp/papernest-bottom-folders-\(UUID().uuidString)")
+        let app = launch([], libraryPath: "/tmp/papertack-bottom-folders-\(UUID().uuidString)")
         defer { app.terminate() }
         let folders = app.buttons["home-files"]
         XCTAssertTrue(folders.waitForExistence(timeout: 15))
@@ -1837,7 +1837,7 @@ final class AppUITests: XCTestCase {
     /// New Note on Home makes a real notebook and opens it.
     func testHomeNewNoteCreatesAndOpensANotebook() throws {
         continueAfterFailure = false
-        let app = launch([], libraryPath: "/tmp/papernest-home-new-note-\(UUID().uuidString)")
+        let app = launch([], libraryPath: "/tmp/papertack-home-new-note-\(UUID().uuidString)")
         defer { app.terminate() }
         let newNote = app.buttons["home-new-note"]
         XCTAssertTrue(newNote.waitForExistence(timeout: 15))
@@ -1851,7 +1851,7 @@ final class AppUITests: XCTestCase {
 
     func testStudioPenSavesAndReopensWithFloatingHistory() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-studio-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-studio-ui-\(UUID().uuidString)"
         var app = launch([], libraryPath: library)
         XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
         homeNewNote(app).tap()
@@ -1889,7 +1889,7 @@ final class AppUITests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "studio-notebook"; shot.lifetime = .keepAlways; add(shot)
         app.terminate()
-        app = launch(["-PaperNestDebugOpenItem", "Studio test"], libraryPath: library)
+        app = launch(["-PaperTackDebugOpenItem", "Studio test"], libraryPath: library)
         XCTAssertTrue(app.buttons["studio-tool-pen"].waitForExistence(timeout: 15))
         let page = app.descendants(matching: .any)["document-page-image"]
         XCTAssertTrue(page.waitForExistence(timeout: 5))
@@ -1925,15 +1925,15 @@ final class AppUITests: XCTestCase {
     }
 
     func testImportDestinationCreatesFolderAndOpensDocument() throws {
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-import-location-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-import-location-\(UUID().uuidString).png")
         let image = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 80)).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 60, height: 80))
         }
         try XCTUnwrap(image.pngData()).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
-        let library = "/tmp/papernest-import-location-ui-\(UUID().uuidString)"
-        let app = launch(["-PaperNestDebugImportFile", fixture.path], libraryPath: library)
+        let library = "/tmp/papertack-import-location-ui-\(UUID().uuidString)"
+        let app = launch(["-PaperTackDebugImportFile", fixture.path], libraryPath: library)
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["import-location-save"].waitForExistence(timeout: 15))
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "import-location-picker", "New Folder")).firstMatch.tap()
@@ -1948,11 +1948,11 @@ final class AppUITests: XCTestCase {
     /// Owner, 2026-11-15: imported files should open ready to mark up. A text
     /// file becomes pages and opens in the editor, not in a read-only preview.
     func testATextFileImportsAsPagesAndOpensInTheEditor() throws {
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-text-import-\(UUID().uuidString).txt")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-text-import-\(UUID().uuidString).txt")
         try XCTUnwrap("Meeting notes\nBuy more paper\n".data(using: .utf8)).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
-        let app = launch(["-PaperNestDebugImportFile", fixture.path],
-                         libraryPath: "/tmp/papernest-text-import-ui-\(UUID().uuidString)")
+        let app = launch(["-PaperTackDebugImportFile", fixture.path],
+                         libraryPath: "/tmp/papertack-text-import-ui-\(UUID().uuidString)")
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["import-location-save"].waitForExistence(timeout: 15))
         app.buttons["import-location-save"].tap()
@@ -1973,7 +1973,7 @@ final class AppUITests: XCTestCase {
     }
 
     private func checkImportDestinationLocales(auditTextClipping: Bool) throws {
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-import-accessibility-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-import-accessibility-\(UUID().uuidString).png")
         let image = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 80)).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 60, height: 80))
@@ -1981,11 +1981,11 @@ final class AppUITests: XCTestCase {
         try XCTUnwrap(image.pngData()).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
         for language in ["en", "fr", "es"] {
-            var arguments = ["-PaperNestDebugImportFile", fixture.path]
+            var arguments = ["-PaperTackDebugImportFile", fixture.path]
             if language == "es" {
                 arguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
             }
-            let app = launch(arguments, libraryPath: "/tmp/papernest-import-accessibility-\(UUID().uuidString)", language: language)
+            let app = launch(arguments, libraryPath: "/tmp/papertack-import-accessibility-\(UUID().uuidString)", language: language)
             defer { app.terminate() }
             let save = app.buttons["import-location-save"]
             let cancel = app.buttons["import-location-cancel"]
@@ -2005,7 +2005,7 @@ final class AppUITests: XCTestCase {
 
     func testNoteImageMenuOffersCameraPhotosAndFiles() throws {
         continueAfterFailure = false
-        let app = launch([], libraryPath: "/tmp/papernest-note-camera-\(UUID().uuidString)")
+        let app = launch([], libraryPath: "/tmp/papertack-note-camera-\(UUID().uuidString)")
         defer { app.terminate() }
         XCTAssertTrue(homeNewNote(app).waitForExistence(timeout: 15))
         homeNewNote(app).tap()
@@ -2031,7 +2031,7 @@ extension AppUITests {
     func testHomeSidebarSelectionFollowsNavigation() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("wide sidebar") }
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         let home = app.cells.containing(.any, identifier: "sidebar-home").firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 15))
@@ -2070,7 +2070,7 @@ extension AppUITests {
     func testNotesSidebarCreatesAndReopensOnlyNotebooks() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("wide sidebar") }
         continueAfterFailure = false
-        let library = "/tmp/papernest-notes-library-\(UUID().uuidString)"
+        let library = "/tmp/papertack-notes-library-\(UUID().uuidString)"
         try FileManager.default.copyItem(atPath: Self.libraryPath, toPath: library)
         let app = launch([], libraryPath: library)
         defer { app.terminate() }
@@ -2115,7 +2115,7 @@ extension AppUITests {
     func testNotesPlusCreatesAndReopensNotebookOnDevice() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad") }
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         let notes = app.cells.containing(.any, identifier: "sidebar-notes").firstMatch
         XCTAssertTrue(notes.waitForExistence(timeout: 20)); notes.tap()
@@ -2141,7 +2141,7 @@ extension AppUITests {
 extension AppUITests {
     func testCompactNotebookToolsAndPenControls() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         if UIDevice.current.userInterfaceIdiom == .pad {
             let notes = app.cells.containing(.any, identifier: "sidebar-notes").firstMatch
@@ -2235,7 +2235,7 @@ extension AppUITests {
     func testInlineTextPlacementFormattingAndReopen() throws {
         continueAfterFailure = false
         let token = UUID().uuidString
-        let app = launch(["-PaperNestDebugTemporaryLibrary", token])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", token])
         defer { app.terminate() }
         if UIDevice.current.userInterfaceIdiom == .pad {
             let notes = app.cells.containing(.any, identifier: "sidebar-notes").firstMatch
@@ -2286,7 +2286,7 @@ extension AppUITests {
 extension AppUITests {
     func testInlineTextHandlesMoveResizeAndOutsideTapSaves() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         createInlineTestNotebook(app, named: "Inline geometry")
         placeInlineTestText(app, text: "Move and resize")
@@ -2337,7 +2337,7 @@ extension AppUITests {
 
     func testInlineTextContextualControlsDeletionHistoryAndMorePDFTool() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         createInlineTestNotebook(app, named: "Inline controls")
         placeInlineTestText(app, text: "Styled paper")
@@ -2507,7 +2507,7 @@ extension AppUITests {
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("compact iPhone layout") }
         continueAfterFailure = false
         for language in ["fr", "es"] {
-            var arguments = ["-PaperNestDebugTemporaryLibrary", UUID().uuidString]
+            var arguments = ["-PaperTackDebugTemporaryLibrary", UUID().uuidString]
             if language == "es" {
                 arguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
             }
@@ -2552,14 +2552,14 @@ extension AppUITests {
 extension AppUITests {
     func testPDFFormFilledCopyReopensWithFields() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-pdf-workspace-ui"
-        let app = launch(["-PaperNestDebugOpenItem", "Interactive Form"], libraryPath: library)
+        let library = "/tmp/papertack-pdf-workspace-ui"
+        let app = launch(["-PaperTackDebugOpenItem", "Interactive Form"], libraryPath: library)
         defer { app.terminate() }
         XCTAssertTrue(toolsEntryPoint(app).waitForExistence(timeout: 20))
         revealEditorTool(app, identifier: "editor-fill-form")
         app.buttons["editor-fill-form"].tap()
         let customer = app.textFields["form-field-customer"]
-        XCTAssertTrue(customer.waitForExistence(timeout: 15)); customer.tap(); customer.typeText("PaperNest Test")
+        XCTAssertTrue(customer.waitForExistence(timeout: 15)); customer.tap(); customer.typeText("PaperTack Test")
         let approved = app.switches["form-field-approved"]
         XCTAssertTrue(approved.exists)
         approved.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
@@ -2575,14 +2575,14 @@ extension AppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["form-saved"].firstMatch.waitForExistence(timeout: 20))
         app.buttons["form-close"].tap()
         app.terminate()
-        app.launchArguments = ["-PaperNestLibraryPath", library, "-PaperNestDebugOpenItem", copyName,
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", library, "-PaperTackDebugOpenItem", copyName,
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(toolsEntryPoint(app).waitForExistence(timeout: 20))
         revealEditorTool(app, identifier: "editor-fill-form")
         app.buttons["editor-fill-form"].tap()
         XCTAssertTrue(customer.waitForExistence(timeout: 15))
-        XCTAssertEqual(customer.value as? String, "PaperNest Test")
+        XCTAssertEqual(customer.value as? String, "PaperTack Test")
         XCTAssertEqual(approved.value as? String, "1")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "pdf-form-filled-copy"; screenshot.lifetime = .keepAlways; add(screenshot)
@@ -2590,7 +2590,7 @@ extension AppUITests {
 
     func testSavedSignaturePlacesAndSurvivesReopen() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         createInlineTestNotebook(app, named: "Signature notebook")
         revealEditorTool(app, identifier: "editor-signature")
@@ -2636,7 +2636,7 @@ extension AppUITests {
 extension AppUITests {
     func testDocumentPagesDuplicateReorderDeleteAndExtract() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugTemporaryLibrary", UUID().uuidString])
+        let app = launch(["-PaperTackDebugTemporaryLibrary", UUID().uuidString])
         defer { app.terminate() }
         createInlineTestNotebook(app, named: "Page tools")
         placeInlineTestText(app, text: "Keep this editable")
@@ -2681,7 +2681,7 @@ extension AppUITests {
     /// other window. Recovery creates a second durable text object on request.
     func testInlineTextConflictCanSaveAsNewBoxAndReopen() throws {
         continueAfterFailure = false
-        let library = "/tmp/papernest-inline-conflict-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-inline-conflict-ui-\(UUID().uuidString)"
         let app = launch([], libraryPath: library)
         defer { app.terminate() }
         createInlineTestNotebook(app, named: "Conflict recovery")
@@ -2711,7 +2711,7 @@ extension AppUITests {
         wait(for: [expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: boxes)], timeout: 10)
         XCTAssertEqual(Set(boxes.allElementsBoundByIndex.compactMap { $0.value as? String }), Set([retained, "Other window text"]))
         app.terminate()
-        app.launchArguments += ["-PaperNestDebugOpenItem", "Conflict recovery"]
+        app.launchArguments += ["-PaperTackDebugOpenItem", "Conflict recovery"]
         app.launch()
         XCTAssertTrue(boxes.firstMatch.waitForExistence(timeout: 20))
         XCTAssertEqual(Set(boxes.allElementsBoundByIndex.compactMap { $0.value as? String }), Set([retained, "Other window text"]))
@@ -2721,7 +2721,7 @@ extension AppUITests {
 extension AppUITests {
     func testMixedLassoDefaultsToSelectionAndMovesAllObjectKinds() async throws {
         continueAfterFailure = false
-        let root = URL(fileURLWithPath: "/tmp/papernest-mixed-lasso-ui-\(UUID().uuidString)")
+        let root = URL(fileURLWithPath: "/tmp/papertack-mixed-lasso-ui-\(UUID().uuidString)")
         let store = try LibraryStore(directory: root)
         let item = try await store.createItem(kind: .notebook, name: "Mixed lasso", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -2736,7 +2736,7 @@ extension AppUITests {
         let staged = try store.assets.store(SyntheticDocuments.image(width: 100, height: 100, type: .png), kind: .png, originalFilename: nil)
         _ = try await store.placeImage(staged, on: page.id, frame: CGRect(x: 130, y: 270, width: 120, height: 100))
         let before = try await store.objects(on: page.id)
-        let app = launch(["-PaperNestDebugOpenItem", "Mixed lasso"], libraryPath: root.path)
+        let app = launch(["-PaperTackDebugOpenItem", "Mixed lasso"], libraryPath: root.path)
         defer { app.terminate() }
         let lasso = app.buttons["studio-tool-lasso"]
         XCTAssertTrue(lasso.waitForExistence(timeout: 20))
@@ -2828,7 +2828,7 @@ private func - (lhs: CGPoint, rhs: CGPoint) -> CGPoint { CGPoint(x: lhs.x - rhs.
 extension AppUITests {
     func testRoundEraserSizesPartialEraseUndoAndReopen() async throws {
         continueAfterFailure = false
-        let root = URL(fileURLWithPath: "/tmp/papernest-eraser-ui-\(UUID())")
+        let root = URL(fileURLWithPath: "/tmp/papertack-eraser-ui-\(UUID())")
         let store = try LibraryStore(directory: root)
         let item = try await store.createItem(kind: .notebook, name: "Round eraser", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -2841,7 +2841,7 @@ extension AppUITests {
             frame: CGRect(x: 100, y: 500, width: 250, height: 80), text: "Keep this text")), modifiedAt: Date())
         _ = try await store.applyObjectChanges(on: page.id, saving: [ink, text], deleting: [])
         let before = try await store.objects(on: page.id)
-        let app = launch(["-PaperNestDebugOpenItem", "Round eraser"], libraryPath: root.path)
+        let app = launch(["-PaperTackDebugOpenItem", "Round eraser"], libraryPath: root.path)
         defer { app.terminate() }
         let eraser = app.buttons["studio-tool-eraser"]
         XCTAssertTrue(eraser.waitForExistence(timeout: 20)); eraser.tap(); eraser.tap()
@@ -2909,7 +2909,7 @@ extension AppUITests {
         continueAfterFailure = false
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         for language in ["en", "fr", "es"] {
-            let app = launch([], libraryPath: "/tmp/papernest-pdf-sidebar-\(UUID().uuidString)", language: language)
+            let app = launch([], libraryPath: "/tmp/papertack-pdf-sidebar-\(UUID().uuidString)", language: language)
             homeNewNote(app).tap()
             let name = app.textFields["notebook-name"]
             XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -2964,7 +2964,7 @@ extension AppUITests {
     // Tool-panel redesign: the inspector and compact sheet share one close contract.
     func testUtilityExportPanelClosesAndReopens() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "YES"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "YES"])
         let close = app.buttons["export-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 15))
         XCTAssertTrue(close.isHittable)
@@ -2987,7 +2987,7 @@ extension AppUITests {
 extension AppUITests {
     func testCaptureUpdatedToolPanels() throws {
         continueAfterFailure = false
-        let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "NO", "-PaperNestDebugShowCompress", "NO"])
+        let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "NO", "-PaperTackDebugShowCompress", "NO"])
         defer { app.terminate() }
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 20))
         func capture(_ name: String) {
@@ -3017,8 +3017,8 @@ extension AppUITests {
     func testOCRPanelSelectionAndRecognition() throws {
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
-            let app = launch(["-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "NO",
-                              "-PaperNestDebugShowCompress", "NO", "-recognitionLanguages", "en-US"], language: language)
+            let app = launch(["-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "NO",
+                              "-PaperTackDebugShowCompress", "NO", "-recognitionLanguages", "en-US"], language: language)
             XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 20))
             revealEditorTool(app, identifier: "editor-recognize")
             app.buttons["editor-recognize"].tap()
@@ -3088,7 +3088,7 @@ extension AppUITests {
 extension AppUITests {
     func testApprovedHomeWithRecentItemsAndFolders() async throws {
         continueAfterFailure = false
-        let root = URL(fileURLWithPath: "/tmp/papernest-home-sample-\(UUID())")
+        let root = URL(fileURLWithPath: "/tmp/papertack-home-sample-\(UUID())")
         let store = try LibraryStore(directory: root)
         for name in ["Study", "Work"] { _ = try await store.createFolder(named: name) }
         for name in ["Biology Notes", "Project Plan", "Meeting Notes"] {

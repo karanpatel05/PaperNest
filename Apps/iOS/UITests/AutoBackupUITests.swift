@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Automatic backup in Settings: choosing Weekly backs up at once (none yet),
 /// Back Up Now adds another, a relaunch does not add one before it is due,
@@ -20,8 +20,8 @@ import PaperNestStore
     /// A library with one notebook, and an empty folder for the backups.
     private func prepare() async throws -> (library: URL, folder: URL) {
         let id = UUID().uuidString
-        let library = URL(fileURLWithPath: "/tmp/papernest-autobackup-\(id)")
-        let folder = URL(fileURLWithPath: "/tmp/papernest-autobackup-folder-\(id)", isDirectory: true)
+        let library = URL(fileURLWithPath: "/tmp/papertack-autobackup-\(id)")
+        let folder = URL(fileURLWithPath: "/tmp/papertack-autobackup-folder-\(id)", isDirectory: true)
         addTeardownBlock {
             try? FileManager.default.removeItem(at: library)
             try? FileManager.default.removeItem(at: folder)
@@ -36,9 +36,9 @@ import PaperNestStore
 
     private func launch(_ library: URL, folder: URL, language: String = "en", reset: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugBackupFolder", folder.path,
-                               "-PaperNestDebugResetAutoBackup", reset ? "YES" : "NO",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugBackupFolder", folder.path,
+                               "-PaperTackDebugResetAutoBackup", reset ? "YES" : "NO",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
@@ -110,7 +110,7 @@ import PaperNestStore
         weekly.tap()
         var made = waitForZips(1, in: folder)
         XCTAssertEqual(made.count, 1, "choosing Weekly did not back up")
-        XCTAssertTrue(made.first?.hasPrefix("PaperNest Backup ") == true, "\(made)")
+        XCTAssertTrue(made.first?.hasPrefix("PaperTack Backup ") == true, "\(made)")
         let status = app.descendants(matching: .any)["auto-backup-status"].firstMatch
         for _ in 0..<50 where !status.label.contains("Last backup") { usleep(200_000) }
         XCTAssertTrue(status.label.contains("Last backup"), "the status does not say when: \(status.label)")

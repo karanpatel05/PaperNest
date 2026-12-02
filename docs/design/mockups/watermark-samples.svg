@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
-  <title id="title">PaperNest watermark samples</title>
-  <desc id="desc">Four PaperNest document watermark styles: branded PaperNest, Draft, Approved, and custom ownership.</desc>
+  <title id="title">PaperTack watermark samples</title>
+  <desc id="desc">Four PaperTack document watermark styles: branded PaperTack, Draft, Approved, and custom ownership.</desc>
   <rect width="1200" height="760" fill="#f6f4fb"/>
-  <text x="64" y="70" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="700" fill="#1c1b22">PaperNest watermark samples</text>
+  <text x="64" y="70" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="700" fill="#1c1b22">PaperTack watermark samples</text>
   <text x="64" y="104" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="17" fill="#6e6a78">Derived-export marks — the editable original stays unchanged.</text>
 
   <g transform="translate(64 150)">
     <rect width="510" height="250" rx="18" fill="#ffffff" stroke="#ded9e8"/>
-    <text x="28" y="40" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="650" fill="#1c1b22">PaperNest branded watermark</text>
+    <text x="28" y="40" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="650" fill="#1c1b22">PaperTack branded watermark</text>
     <rect x="28" y="62" width="454" height="158" rx="6" fill="#fcfcfd" stroke="#e7e4ec"/>
     <g transform="translate(252 145) rotate(-32)">
-      <text text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="750" letter-spacing="3" fill="#7545f8" fill-opacity="0.15">PaperNest</text>
+      <text text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="750" letter-spacing="3" fill="#7545f8" fill-opacity="0.15">PaperTack</text>
     </g>
     <text x="28" y="238" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" fill="#7a7485">Centered · −32° · 15% opacity · reuse the real brand mark</text>
   </g>
@@ -38,8 +38,8 @@
     <text x="28" y="40" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="650" fill="#1c1b22">Custom ownership</text>
     <rect x="28" y="62" width="454" height="158" rx="6" fill="#fcfcfd" stroke="#e7e4ec"/>
     <g opacity="0.22" fill="#4a4654" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="650">
-      <text x="54" y="111" transform="rotate(-20 54 111)">PaperNest · 2026</text>
-      <text x="245" y="180" transform="rotate(-20 245 180)">PaperNest · 2026</text>
+      <text x="54" y="111" transform="rotate(-20 54 111)">PaperTack · 2026</text>
+      <text x="245" y="180" transform="rotate(-20 245 180)">PaperTack · 2026</text>
     </g>
     <text x="28" y="238" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" fill="#7a7485">Tiled or single footer mark · user-defined text/logo</text>
   </g>

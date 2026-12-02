@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Search results that say where the match is.
 ///
@@ -19,7 +19,7 @@ import PaperNestStore
     private let engineVersion = "vision.accurate.1"
 
     private func seed() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-search-hits-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-search-hits-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let png = SyntheticDocuments.image(width: 1200, height: 1600, type: .png)
@@ -39,7 +39,7 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         return app
@@ -106,8 +106,8 @@ import PaperNestStore
     func testAHitTakesAnAlreadyOpenDocumentToThePage() async throws {
         let directory = try await seed()
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statements", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statements", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
         waitForPage(app, "Page 1 of 3")

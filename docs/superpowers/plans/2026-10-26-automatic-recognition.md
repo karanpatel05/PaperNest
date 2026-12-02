@@ -22,9 +22,9 @@
 
 ## Task 2 — the pass and its trigger
 - [ ] Add failing tests: an imported scan becomes findable by a word on it with no manual action; a digital PDF is left to the embedded-text path and gets no OCR row; a rescanned page's old words stop matching and its new words match; a second pass has nothing to do; recognition does not reorder the library or change `modified_at`.
-- [ ] Implement `AutomaticTextRecognizer` (actor) in `PaperNestRender`, beside `TextRecognizer`. Note in the file that the planned Recognition module in ARCHITECTURE should absorb both when it is created; do not move `TextRecognizer` in this slice, since `PaperNestUI` and `PaperNestExport` both import it from here.
+- [ ] Implement `AutomaticTextRecognizer` (actor) in `PaperTackRender`, beside `TextRecognizer`. Note in the file that the planned Recognition module in ARCHITECTURE should absorb both when it is created; do not move `TextRecognizer` in this slice, since `PaperTackUI` and `PaperTackExport` both import it from here.
 - [ ] Trigger it from `LibrarySession` after `state = .ready(env)` and on each change, coalesced, exactly as the embedded-text pass is.
-- [ ] Full `./scripts/test.sh`, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh`, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record honest results in TEST_MATRIX, including what was not run, and release the claim. No commit unless the owner asks.
 
 ## Execution ledger

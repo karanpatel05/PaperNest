@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Wi-Fi Transfer and the web browser outside Import's menu (owner,
 /// 2026-11-29): on iPad two rows of the left sidebar, on iPhone, which has no
@@ -13,7 +13,7 @@ import PaperNestStore
     /// A library with one note and one folder, so Home has its Recent
     /// Documents and My Folders above the phone's section.
     private func seed() async throws -> URL {
-        let library = URL(fileURLWithPath: "/tmp/papernest-transferweb-\(UUID().uuidString)")
+        let library = URL(fileURLWithPath: "/tmp/papertack-transferweb-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: library) }
         let store = try LibraryStore(directory: library)
         _ = try await store.createItem(kind: .notebook, name: "Field notes", pages: [
@@ -25,7 +25,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en", largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())",
                                "-UIPreferredContentSizeCategoryName",

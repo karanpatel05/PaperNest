@@ -22,8 +22,8 @@
 ## Task 1: Transactional source-space marks
 
 - [x] Add Core geometry tests and Store tests before implementation: all three styles, thin/narrow rectangles, invalid bounds, stale/replaced OCR, multiple-line rollback and persistence without altering originals.
-- [x] Implement `TextMarkupStyle.stroke(for:in:) throws -> InkStroke` in `Sources/PaperNestCore/TextMarkup.swift`.
-- [x] Implement `LibraryStore.addTextMarkup(_:lineIndices:style:) throws -> (page: Page, objects: [PageObject])` in `Sources/PaperNestStore/TextMarkupStore.swift`; compare current page revision and full recognition snapshot, then insert all objects in one transaction above existing z-order.
+- [x] Implement `TextMarkupStyle.stroke(for:in:) throws -> InkStroke` in `Sources/PaperTackCore/TextMarkup.swift`.
+- [x] Implement `LibraryStore.addTextMarkup(_:lineIndices:style:) throws -> (page: Page, objects: [PageObject])` in `Sources/PaperTackStore/TextMarkupStore.swift`; compare current page revision and full recognition snapshot, then insert all objects in one transaction above existing z-order.
 - [x] Run focused Core/Store tests and inspect results.
 
 ## Task 2: Accessible native annotation sheet and undo

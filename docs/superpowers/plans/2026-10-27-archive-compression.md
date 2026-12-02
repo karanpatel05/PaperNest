@@ -21,7 +21,7 @@ The earlier slice deferred this because a `CompressionResult` needs an honest "b
 - [x] `preset:` on `exportArchive`, threaded to documents via `rasterQuality` and to image files via `compress(fileNamed:)`, keeping the original whenever compression refuses or loses.
 
 ## Task 2 — verify and record
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, close row 35, note the extension change in CODEX_BRIEF, release the claim.
 
 ## Execution ledger

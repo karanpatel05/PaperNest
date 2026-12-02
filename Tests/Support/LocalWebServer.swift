@@ -26,7 +26,7 @@ public final class LocalWebServer: @unchecked Sendable {
     }
 
     private let listener: NWListener
-    private let queue = DispatchQueue(label: "PaperNest.LocalWebServer")
+    private let queue = DispatchQueue(label: "PaperTack.LocalWebServer")
     private let pages: [String: Page]
     /// Paths asked for, in order: what the app actually loaded.
     private let lock = NSLock()

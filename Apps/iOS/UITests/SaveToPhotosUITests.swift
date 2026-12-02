@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The export sheet's Photos destination, through the real photo library of
 /// the Simulator. Add-only access is granted before the run
@@ -12,7 +12,7 @@ import PaperNestStore
 
     func testTwoPagesGoToPhotosAsTwoPictures() async throws {
         continueAfterFailure = false
-        let base = URL(fileURLWithPath: "/tmp/papernest-photos-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-photos-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let store = try LibraryStore(directory: base)
         let pdf = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Receipt 1042", "Receipt 1043"]),
@@ -23,8 +23,8 @@ import PaperNestStore
         ], assets: [pdf])
 
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", base.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Receipts", "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", base.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Receipts", "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Apple Pencil's double-tap and squeeze in the editor (iPad). XCUITest
 /// cannot touch an Apple Pencil, so debug builds give four keys that stand
@@ -23,7 +23,7 @@ import PaperNestStore
 
     private func open(pdf: Bool = false, language: String = "en") async throws -> XCUIApplication {
         try XCTSkipUnless(isPad, "Apple Pencil is an iPad's")
-        let directory = URL(fileURLWithPath: "/tmp/papernest-pencil-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-pencil-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         if pdf {
@@ -38,8 +38,8 @@ import PaperNestStore
             ], assets: [])
         }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Pencil",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Pencil",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 30), "the document did not open")

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Document Utilities: one panel for pages and tools, one control to show it.
 @MainActor final class DocumentUtilitiesUITests: XCTestCase {
@@ -13,14 +13,14 @@ import PaperNestStore
     }
 
     private func open(pages: Int = 3) async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-utilities-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-utilities-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Utilities", pages: (0..<pages).map { _ in
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         }, assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Utilities", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Utilities", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-panels"].waitForExistence(timeout: 30))
         return (app, store, item.id)

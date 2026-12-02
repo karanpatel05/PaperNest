@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Redacting a page from Document Tools: drag across a line, review the page
 /// as it will be written and what goes with it, apply, and find the words
@@ -14,7 +14,7 @@ import PaperNestStore
     /// A one-page digital statement whose line "ACCOUNT 55512345 SECRET" sits
     /// about 0.15 of the way down the page.
     private func seed() async throws -> (URL, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-redact-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-redact-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["ACCOUNT 55512345 SECRET"])
@@ -27,10 +27,10 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en", showingRedact: Bool = false, largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
-        if showingRedact { app.launchArguments += ["-PaperNestDebugShowRedact", "YES"] }
+        if showingRedact { app.launchArguments += ["-PaperTackDebugShowRedact", "YES"] }
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         return app
@@ -258,7 +258,7 @@ import PaperNestStore
 
     func testSavedPictureStampWarningNamesTheRetainedOriginal() async throws {
         for language in ["en", "fr", "es"] {
-            let directory = URL(fileURLWithPath: "/tmp/papernest-stamp-redact-\(UUID())")
+            let directory = URL(fileURLWithPath: "/tmp/papertack-stamp-redact-\(UUID())")
             addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
             let store = try LibraryStore(directory: directory)
             let bytes = SyntheticDocuments.image(width: 612, height: 792, type: .png)

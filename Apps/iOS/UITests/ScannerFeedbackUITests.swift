@@ -3,7 +3,7 @@ import XCTest
 /// The scanner's live advice, on a simulator, which has no camera.
 ///
 /// A recorded run of looks is played through the camera's own processing
-/// (`-PaperNestDebugScannerFrames`), so what is tested is the real guide, the
+/// (`-PaperTackDebugScannerFrames`), so what is tested is the real guide, the
 /// real callback and the real label — everything but the camera and its
 /// brightness reading, which unit tests cover. Each phase lasts about four
 /// seconds, so a busy machine cannot skip one before it is read.
@@ -26,7 +26,7 @@ import XCTest
     }
 
     private func recording(_ looks: [Look]) throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-scanner-looks-\(UUID().uuidString).json")
+        let url = URL(fileURLWithPath: "/tmp/papertack-scanner-looks-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let json: [String: Any] = ["interval": 0.25, "looks": looks.map { look -> [String: Any] in
             var entry: [String: Any] = ["corners": look.corners]
@@ -39,10 +39,10 @@ import XCTest
 
     private func launch(_ recording: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scanner-feedback-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scanner-feedback-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language,
-                               "-PaperNestDebugScannerFrames", recording.path] + defaults
+                               "-PaperTackDebugScannerFrames", recording.path] + defaults
         app.launch()
         return app
     }

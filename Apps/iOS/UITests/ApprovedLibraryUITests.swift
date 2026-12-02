@@ -48,8 +48,8 @@ import XCTest
     private func launch() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-approved-library-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-approved-library-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
                                "-notebookLibraryLayout", "grid", "-libraryLayout", "list"]
         app.launch()
         XCTAssertTrue(app.buttons["home-profile"].waitForExistence(timeout: 20))

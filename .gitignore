@@ -14,7 +14,7 @@ xcuserdata/
 *.xcarchive
 
 # The Xcode project is generated from project.yml (see README).
-PaperNest.xcodeproj/
+PaperTack.xcodeproj/
 
 # Local tooling output
 dist/

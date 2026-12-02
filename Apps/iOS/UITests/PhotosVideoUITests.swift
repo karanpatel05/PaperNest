@@ -1,7 +1,7 @@
 import UniformTypeIdentifiers
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Import → Files… or Photos… (owner, 2026-11-24), a video brought in from
 /// the photo library, and a video saved back to it, end to end.
@@ -17,7 +17,7 @@ import PaperNestStore
 
     /// A library holding `files`, each stored as an import stores it.
     private func seed(_ files: [(Data, String)]) async throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-photos-video-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-photos-video-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -34,7 +34,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

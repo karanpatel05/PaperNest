@@ -1,7 +1,7 @@
-# PaperNest
+# PaperTack
 
 <p align="center">
-  <img src="docs/images/readme/mac-document.png" alt="PaperNest on Mac: a lecture PDF open with highlights, page thumbnails and the Document Tools panel" width="720">
+  <img src="docs/images/readme/mac-document.png" alt="PaperTack on Mac: a lecture PDF open with highlights, page thumbnails and the Document Tools panel" width="720">
 </p>
 
 <p align="center">
@@ -12,9 +12,9 @@
   Scan paper on iPhone, organize and annotate on iPad, then edit and export wherever you work.
 </p>
 
-PaperNest is designed around a simple promise: your documents should feel as easy to work with as a notebook, without giving up the power of a serious PDF tool. It is built with SwiftUI and Apple frameworks, with shared document logic across iOS, iPadOS and macOS. The interface is localized in English, French and Spanish.
+PaperTack is designed around a simple promise: your documents should feel as easy to work with as a notebook, without giving up the power of a serious PDF tool. It is built with SwiftUI and Apple frameworks, with shared document logic across iOS, iPadOS and macOS. The interface is localized in English, French and Spanish.
 
-"PaperNest" is a placeholder working name, not a cleared trademark. Branding lives in `Sources/PaperNestCore/Brand.swift` and `Config/Base.xcconfig`.
+"PaperTack" is a placeholder working name, not a cleared trademark. Branding lives in `Sources/PaperTackCore/Brand.swift` and `Config/Base.xcconfig`.
 
 **Status:** active development. Core scanning, import, library, notebook, annotation, recognition and export workflows are implemented and covered by unit and Simulator UI tests. The app is not production-ready yet; see [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md) for the current scope and evidence.
 
@@ -23,8 +23,8 @@ PaperNest is designed around a simple promise: your documents should feel as eas
 The design is calm and native: familiar Apple navigation, generous spacing, focused tool panels and a workspace that adapts between phone, tablet and Mac. These are screenshots of the current build, taken with a library of made-up sample documents.
 
 <p align="center">
-  <img src="docs/images/readme/iphone-home.png" alt="PaperNest Home on iPhone with recent documents and folders" width="30%">
-  <img src="docs/images/readme/iphone-document.png" alt="A recipe PDF open in the PaperNest editor on iPhone" width="30%">
+  <img src="docs/images/readme/iphone-home.png" alt="PaperTack Home on iPhone with recent documents and folders" width="30%">
+  <img src="docs/images/readme/iphone-document.png" alt="A recipe PDF open in the PaperTack editor on iPhone" width="30%">
   <img src="docs/images/readme/iphone-export.png" alt="The Export sheet on iPhone with PDF, JPEG, PNG, HEIC, TXT and Word formats" width="30%">
 </p>
 
@@ -37,7 +37,7 @@ The design is calm and native: familiar Apple navigation, generous spacing, focu
   <img src="docs/images/readme/mac-library-dark.png" alt="All Documents on Mac in Dark Mode" width="720">
 </p>
 
-## What PaperNest can do
+## What PaperTack can do
 
 - **Scan and import:** capture paper with the native camera flow, review each capture before saving, or import PDFs and images from Files and Photos.
 - **Organize a library:** use folders, recent documents, search, selection actions, merge, duplicate, move, color labels and page extraction.
@@ -74,17 +74,17 @@ The design is calm and native: familiar Apple navigation, generous spacing, focu
 | Path | What |
 |---|---|
 | `Package.swift` | Swift package with all shared code, tests, a dev Mac executable and the sample generator |
-| `Sources/PaperNestCore` | Domain model, page geometry, sort keys, branding |
-| `Sources/PaperNestStore` | SQLite metadata store, content-addressed asset files, migrations, recovery |
-| `Sources/PaperNestImport` | PDF/JPEG/PNG import, validation, password-protected PDFs |
-| `Sources/PaperNestRender` | Page rendering (vector PDF, upright images, filters) |
-| `Sources/PaperNestExport` | PDF, JPEG, PNG and ZIP export |
-| `Sources/PaperNestUI` | Shared SwiftUI views, view models, localization (en/fr/es) |
+| `Sources/PaperTackCore` | Domain model, page geometry, sort keys, branding |
+| `Sources/PaperTackStore` | SQLite metadata store, content-addressed asset files, migrations, recovery |
+| `Sources/PaperTackImport` | PDF/JPEG/PNG import, validation, password-protected PDFs |
+| `Sources/PaperTackRender` | Page rendering (vector PDF, upright images, filters) |
+| `Sources/PaperTackExport` | PDF, JPEG, PNG and ZIP export |
+| `Sources/PaperTackUI` | Shared SwiftUI views, view models, localization (en/fr/es) |
 | `Apps/Mac` | Native macOS app entry point, Info.plist, entitlements |
 | `Apps/iOS` | iPhone/iPad app entry point and Info.plist |
 | `project.yml` | XcodeGen spec for the iOS and macOS app targets |
 | `Tests/` | Swift Testing suites and synthetic fixtures (`Tests/Support`) |
-| `Samples/` | Synthetic sample documents (regenerate with `swift run papernest-samples Samples`) |
+| `Samples/` | Synthetic sample documents (regenerate with `swift run papertack-samples Samples`) |
 | `docs/` | Spec, architecture, plan, test matrix, Apple setup, release checklist, handoff |
 
 ## Requirements
@@ -100,7 +100,7 @@ No third-party dependencies. Everything uses Apple frameworks and the system SQL
 
 In **All Documents** or a folder, use **Select** to choose several documents, then **More** for merge, duplicate, color label, move or delete. Merge opens a sheet where you name the new document and arrange the source documents. A document’s **⋯** menu also offers **Duplicate**, **Extract Pages**, and **Color Label**. Extraction copies the pages you select in their original order. The source documents remain unchanged and the new documents remain editable.
 
-PaperNest also keeps general files with their original bytes and filename. Tap a file in the library or Recent to open the system Quick Look viewer; use Info for file details, Share and Save a Copy. Previews use disposable copies, and supported formats depend on the operating system. Page-based documents keep the editable document view.
+PaperTack also keeps general files with their original bytes and filename. Tap a file in the library or Recent to open the system Quick Look viewer; use Info for file details, Share and Save a Copy. Previews use disposable copies, and supported formats depend on the operating system. Page-based documents keep the editable document view.
 
 Open a document’s **More → Annotate Text** to highlight, underline or strike through whole recognized lines on the current page. If necessary, use **Recognize Text** in the sheet first. Select a style and one or more lines, then **Apply**. Marks are editable ink, support document undo/redo, and survive reopening and export. Choose a preset or custom color before applying. Use **More → Manage Markup** to select saved highlights or drawn strokes, apply a new color or remove them. Each action supports document undo/redo. Whole-line selection is supported; word-level selection remains planned.
 
@@ -110,13 +110,13 @@ Use **More → Shape** to add an outlined rectangle, ellipse, line or arrow. Dra
 
 Use **More → Stamp** for checkmark, cross, and star symbols. Drag or use Position to place and size the symbol, then choose its ink color and line width. Stamps support the same export, recoloring, removal, and Undo/Redo as shapes. Text and custom-image stamps are not included yet.
 
-Use **More → Comments** to add private comments to the current page. Tap a comment to edit or delete it; the sheet’s More menu offers Undo and Redo. Comments survive reopening and document duplication. They stay in PaperNest and are not included in PDF or image exports.
+Use **More → Comments** to add private comments to the current page. Tap a comment to edit or delete it; the sheet’s More menu offers Undo and Redo. Comments survive reopening and document duplication. They stay in PaperTack and are not included in PDF or image exports.
 
 Real text recognition (English, French and Spanish), recognized-text search and searchable PDF export are implemented. The broader feature request is tracked in [the expansion roadmap](docs/FEATURE_EXPANSION.md): ZIP extraction/creation and Photos/HEIC import are also implemented; richer PDF editing, additional conversions, cloud providers, media, browser and VPN remain future workstreams.
 
 ## Build and test
 
-The scripts keep build output in `~/Library/Caches/PaperNest/build-<hash>`, not in the checkout (`scripts/env.sh`). This checkout lives on an iCloud-synced Desktop, where iCloud adds attributes that make `codesign` fail and syncs hundreds of MB of build output. For ad-hoc SwiftPM commands use `scripts/swift.sh <command> …`, for example `scripts/swift.sh build`.
+The scripts keep build output in `~/Library/Caches/PaperTack/build-<hash>`, not in the checkout (`scripts/env.sh`). This checkout lives on an iCloud-synced Desktop, where iCloud adds attributes that make `codesign` fail and syncs hundreds of MB of build output. For ad-hoc SwiftPM commands use `scripts/swift.sh <command> …`, for example `scripts/swift.sh build`.
 
 ```bash
 ./scripts/test.sh
@@ -128,22 +128,22 @@ This runs every test suite. Add `--sanitize=thread` or `--sanitize=address` for 
 ./scripts/build-mac-app.sh
 ```
 
-This builds an ad-hoc-signed development `PaperNest.app` and prints its path under `~/Library/Caches/PaperNest/`. Add `release` for an optimized build or `--sandbox` to sign with the App Sandbox entitlements. To run it, `run-mac-app.sh` builds the app, seeds a throwaway library with the samples (the first time) and opens it, so your real data is never touched:
+This builds an ad-hoc-signed development `PaperTack.app` and prints its path under `~/Library/Caches/PaperTack/`. Add `release` for an optimized build or `--sandbox` to sign with the App Sandbox entitlements. To run it, `run-mac-app.sh` builds the app, seeds a throwaway library with the samples (the first time) and opens it, so your real data is never touched:
 
 ```bash
-./scripts/run-mac-app.sh /tmp/papernest-dev-library
+./scripts/run-mac-app.sh /tmp/papertack-dev-library
 ```
 
-The `-PaperNestLibraryPath` argument only works in debug builds. Otherwise the library lives in `~/Library/Application Support/PaperNest/Library`, inside the app's container when sandboxed.
+The `-PaperTackLibraryPath` argument only works in debug builds. Otherwise the library lives in `~/Library/Application Support/PaperTack/Library`, inside the app's container when sandboxed.
 
 ```bash
-scripts/swift.sh run papernest-samples Samples
+scripts/swift.sh run papertack-samples Samples
 ```
 
 This regenerates the synthetic sample documents.
 
 ```bash
-scripts/swift.sh run papernest-seed /tmp/papernest-dev-library Samples/*.pdf Samples/*.png Samples/*.jpg --password sample
+scripts/swift.sh run papertack-seed /tmp/papertack-dev-library Samples/*.pdf Samples/*.png Samples/*.jpg --password sample
 ```
 
 This imports files into a library folder through the real importer, so a dev app or Simulator run starts with content. Add `--crop x,y,w,h` (fractions of the original) to crop every imported page.
@@ -154,7 +154,7 @@ This imports files into a library folder through the real importer, so a dev app
 ./scripts/ui-test-ios.sh
 ```
 
-This seeds `/tmp/papernest-uitest-library`, regenerates the Xcode project and runs the `PaperNest-iOSUITests` XCUITests headless in the Simulator. Pass a simulator UDID to choose the device.
+This seeds `/tmp/papertack-uitest-library`, regenerates the Xcode project and runs the `PaperTack-iOSUITests` XCUITests headless in the Simulator. Pass a simulator UDID to choose the device.
 
 ### iOS Simulator app
 
@@ -162,7 +162,7 @@ This seeds `/tmp/papernest-uitest-library`, regenerates the Xcode project and ru
 ./scripts/build-ios-sim-app.sh
 ```
 
-This regenerates the Xcode project, builds the `PaperNest-iOS` app for the Simulator and prints its path. (A hand-assembled bundle lacks the entitlements section the Files picker needs.) Install and launch it with `xcrun simctl install <device> <printed path>` and `xcrun simctl launch <device> com.example.papernest`. Debug builds accept `-PaperNestDebugOpenItem <document name>`, `-PaperNestDebugShowExport YES` and `-PaperNestDebugShowCrop YES` to open screens without tapping, and `-AppleLanguages "(fr)"` to switch language. Screenshots of a dual-display simulator need `--display=primary`.
+This regenerates the Xcode project, builds the `PaperTack-iOS` app for the Simulator and prints its path. (A hand-assembled bundle lacks the entitlements section the Files picker needs.) Install and launch it with `xcrun simctl install <device> <printed path>` and `xcrun simctl launch <device> com.example.papertack`. Debug builds accept `-PaperTackDebugOpenItem <document name>`, `-PaperTackDebugShowExport YES` and `-PaperTackDebugShowCrop YES` to open screens without tapping, and `-AppleLanguages "(fr)"` to switch language. Screenshots of a dual-display simulator need `--display=primary`.
 
 ## Xcode project
 
@@ -171,24 +171,24 @@ The Xcode project is generated from `project.yml` and is not checked in:
 ```bash
 brew install xcodegen
 xcodegen generate
-open PaperNest.xcodeproj
+open PaperTack.xcodeproj
 ```
 
-Schemes: `PaperNest-iOS` (iPhone and iPad, one target) and `PaperNest-macOS` (native AppKit/SwiftUI app, not Catalyst). Both share the bundle identifier `$(PAPERNEST_BUNDLE_ID)` so they can be sold as one universal purchase.
+Schemes: `PaperTack-iOS` (iPhone and iPad, one target) and `PaperTack-macOS` (native AppKit/SwiftUI app, not Catalyst). Both share the bundle identifier `$(PAPERTACK_BUNDLE_ID)` so they can be sold as one universal purchase.
 
 To check that the shared code compiles for iOS without the app project:
 
 ```bash
-xcodebuild -scheme PaperNestUI -destination 'generic/platform=iOS Simulator' build
+xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' build
 ```
 
 ## Signing placeholders
 
-`Config/Base.xcconfig` uses the placeholder `com.example.papernest` and an empty team. Put real values in `Config/Signing.local.xcconfig`, which is git-ignored:
+`Config/Base.xcconfig` uses the placeholder `com.example.papertack` and an empty team. Put real values in `Config/Signing.local.xcconfig`, which is git-ignored:
 
 ```
-PAPERNEST_BUNDLE_ID = com.yourcompany.papernest
-PAPERNEST_TEAM_ID = ABCDE12345
+PAPERTACK_BUNDLE_ID = com.yourcompany.papertack
+PAPERTACK_TEAM_ID = ABCDE12345
 ```
 
 The remaining manual Apple setup (App IDs, iCloud container, StoreKit products) is listed in [docs/APPLE_SETUP.md](docs/APPLE_SETUP.md).

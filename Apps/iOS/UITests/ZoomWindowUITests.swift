@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The zoom window for handwriting, end to end: the strip along the foot
 /// shows the box on the page magnified; a stroke written in it is stored
@@ -13,7 +13,7 @@ import PaperNestStore
 
     /// "Journal": one empty lined page, 600 × 800 points.
     private func seed() async throws -> (URL, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-zoomwindow-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-zoomwindow-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Journal", pages: [
@@ -24,8 +24,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Journal", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Journal", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
     }
@@ -159,7 +159,7 @@ import PaperNestStore
     /// In a notebook of two pages the box goes down page 1 line by line and
     /// stays on page 1, though the page scrolls to keep it in view.
     func testTheBoxStaysOnItsPageAsItGoesDown() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-zoomwindow-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-zoomwindow-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let lined = LibraryStore.NewPage(sourceSize: CGSize(width: 600, height: 800), content: .template(.lined))

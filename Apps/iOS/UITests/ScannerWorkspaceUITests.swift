@@ -11,7 +11,7 @@ import UIKit
 
     func testReviewEditsSaveAndReopen() throws {
         continueAfterFailure = false
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-scanner-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
@@ -20,11 +20,11 @@ import UIKit
         }
         try XCTUnwrap(image.pngData()).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
-        let library = "/tmp/papernest-scanner-ui-\(UUID().uuidString)"
+        let library = "/tmp/papertack-scanner-ui-\(UUID().uuidString)"
         let app = XCUIApplication()
-        let base = ["-PaperNestLibraryPath", library, "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
+        let base = ["-PaperTackLibraryPath", library, "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
                     "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
-        app.launchArguments = base + ["-PaperNestDebugScannerImages", fixture.path + ";" + fixture.path]
+        app.launchArguments = base + ["-PaperTackDebugScannerImages", fixture.path + ";" + fixture.path]
         app.launchArguments += Self.standardScanDefaults
         app.launch()
         defer { app.terminate() }
@@ -114,7 +114,7 @@ import UIKit
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scanner workflow, 2 pages")).firstMatch
             .waitForExistence(timeout: 15), "the saved scan is in Home's recent documents")
         app.terminate()
-        app.launchArguments = base + ["-PaperNestDebugOpenItem", "Scanner workflow"]
+        app.launchArguments = base + ["-PaperTackDebugOpenItem", "Scanner workflow"]
         app.launchArguments += Self.standardScanDefaults
         app.launch()
         // The editor's Back button says the saved scan opens; which toolbar
@@ -128,7 +128,7 @@ import UIKit
     /// and closing Export without exporting lands on Home.
     func testSavingAScanOpensExportAndClosingItReturnsHome() throws {
         continueAfterFailure = false
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-scanner-export-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-export-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
@@ -138,9 +138,9 @@ import UIKit
         try XCTUnwrap(image.pngData()).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scanner-export-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugScannerImages", fixture.path]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scanner-export-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugScannerImages", fixture.path]
         app.launchArguments += Self.standardScanDefaults
         app.launch()
         defer { app.terminate() }
@@ -168,7 +168,7 @@ import UIKit
     /// takes the test's fixture bytes through the same path a camera still takes.
     func testPhotoModeKeepsTheWholeFrameAndTurnsAutoOff() throws {
         continueAfterFailure = false
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-scanner-photo-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scanner-photo-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
@@ -178,9 +178,9 @@ import UIKit
         try XCTUnwrap(image.pngData()).write(to: fixture)
         defer { try? FileManager.default.removeItem(at: fixture) }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scanner-photo-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugScannerImages", fixture.path, "-PaperNestDebugScannerPendingCapture", "YES"]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scanner-photo-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugScannerImages", fixture.path, "-PaperTackDebugScannerPendingCapture", "YES"]
         app.launchArguments += Self.standardScanDefaults
         app.launch()
         defer { app.terminate() }
@@ -237,7 +237,7 @@ import UIKit
     /// iPhone as on iPad (owner, 2026-11-13).
     func testCaptureIsKeptOrDeletedBeforeQueueing() throws {
         continueAfterFailure = false
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-capture-decision-\(UUID()).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-capture-decision-\(UUID()).png")
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
             UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 240, height: 320))
@@ -248,10 +248,10 @@ import UIKit
         let app = XCUIApplication()
         defer { app.terminate() }
         for keep in [false, true] {
-            app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-capture-review-\(UUID())",
-                "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
-                "-PaperNestDebugScannerImages", fixture.path + ";" + fixture.path,
-                "-PaperNestDebugScannerPendingCapture", "YES"]
+            app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-capture-review-\(UUID())",
+                "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)",
+                "-PaperTackDebugScannerImages", fixture.path + ";" + fixture.path,
+                "-PaperTackDebugScannerPendingCapture", "YES"]
             app.launchArguments += Self.standardScanDefaults
             app.launch()
             let keepButton = app.buttons["scanner.capture-keep"]
@@ -296,7 +296,7 @@ import UIKit
 
     /// Opens the review screen on `pageCount` copies of one synthetic page.
     private func launchReview(pageCount: Int, named name: String) throws -> XCUIApplication {
-        let fixture = URL(fileURLWithPath: "/tmp/papernest-scan-studio-\(name)-\(UUID().uuidString).png")
+        let fixture = URL(fileURLWithPath: "/tmp/papertack-scan-studio-\(name)-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 320), format: format).image { context in
@@ -306,9 +306,9 @@ import UIKit
         try XCTUnwrap(image.pngData()).write(to: fixture)
         addTeardownBlock { try? FileManager.default.removeItem(at: fixture) }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scan-studio-\(name)-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugScannerImages", Array(repeating: fixture.path, count: pageCount).joined(separator: ";")]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scan-studio-\(name)-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugScannerImages", Array(repeating: fixture.path, count: pageCount).joined(separator: ";")]
         app.launchArguments += Self.standardScanDefaults
         app.launch()
         return app
@@ -573,7 +573,7 @@ import UIKit
 
     /// A picture `size` with one light rectangle on a dark ground, written to a file.
     private func fixture(_ name: String, size: CGSize, shape: CGRect) throws -> URL {
-        let url = URL(fileURLWithPath: "/tmp/papernest-scan-mode-\(name)-\(UUID().uuidString).png")
+        let url = URL(fileURLWithPath: "/tmp/papertack-scan-mode-\(name)-\(UUID().uuidString).png")
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
@@ -589,9 +589,9 @@ import UIKit
     /// shutter then delivers the same picture, as a camera still would.
     private func launchCapture(_ picture: URL, named name: String, pinningDefaults: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scan-mode-\(name)-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugScannerImages", picture.path, "-PaperNestDebugScannerPendingCapture", "YES"]
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scan-mode-\(name)-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugScannerImages", picture.path, "-PaperTackDebugScannerPendingCapture", "YES"]
         if pinningDefaults { app.launchArguments += Self.standardScanDefaults }
         app.launch()
         return app
@@ -852,10 +852,10 @@ import UIKit
         continueAfterFailure = false
         let picture = try fixture("\(language)-settings", size: CGSize(width: 600, height: 800), shape: CGRect(x: 150, y: 320, width: 300, height: 189))
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/pn-\(language)-scanner-\(UUID().uuidString)",
-            "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/pn-\(language)-scanner-\(UUID().uuidString)",
+            "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-            "-PaperNestDebugScannerImages", picture.path, "-PaperNestDebugScannerPendingCapture", "YES"] + Self.standardScanDefaults
+            "-PaperTackDebugScannerImages", picture.path, "-PaperTackDebugScannerPendingCapture", "YES"] + Self.standardScanDefaults
         app.launch()
         defer { app.terminate() }
         keepCapture(app)

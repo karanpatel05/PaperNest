@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Presenting a document in the running app: Present from the title menu
 /// opens the page being read full screen; ‹ ›, swipes and keys turn pages;
@@ -25,7 +25,7 @@ import PaperNestStore
     private var item: ItemID?
 
     private func open(language: String = "en", largestText: Bool = false) async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-presentation-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-presentation-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         self.store = store
@@ -35,8 +35,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset]).id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Review",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Review",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()

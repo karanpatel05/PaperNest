@@ -24,16 +24,16 @@ Everything here is manual, and it all needs your Apple Developer account. Claude
 
 ## 1. Identity
 
-- Pick the real bundle identifier, for example `com.yourcompany.papernest`. iOS and macOS **must use the same one** for universal purchase.
+- Pick the real bundle identifier, for example `com.yourcompany.papertack`. iOS and macOS **must use the same one** for universal purchase.
 - Create `Config/Signing.local.xcconfig` (it's git-ignored) with:
   ```
-  PAPERNEST_BUNDLE_ID = com.yourcompany.papernest
-  PAPERNEST_TEAM_ID = ABCDE12345
+  PAPERTACK_BUNDLE_ID = com.yourcompany.papertack
+  PAPERTACK_TEAM_ID = ABCDE12345
   ```
 - Certificates, Identifiers & Profiles: register the App ID with these capabilities:
   - **iCloud** (CloudKit), once M2 starts
   - **In-App Purchase**
-- Confirm the product name "PaperNest" is available and cleared. It's a placeholder.
+- Confirm the product name "PaperTack" is available and cleared. It's a placeholder.
 
 ## 2. iCloud / CloudKit (M2)
 
@@ -43,7 +43,7 @@ iCloud entitlement, never creates a `CKContainer`, and Settings says sync is not
 **In the developer portal (or Xcode → Signing & Capabilities), once:**
 
 1. Certificates, Identifiers & Profiles → Identifiers → **iCloud Containers** → add `iCloud.<bundle id>`. With the
-   current local identity that is `iCloud.com.karanpatel.papernest.dev48u7v37436`. Container IDs cannot be deleted
+   current local identity that is `iCloud.com.karanpatel.papertack.dev48u7v37436`. Container IDs cannot be deleted
    or renamed, so use the real bundle ID before doing this for a release.
 2. On the **App ID** for the bundle ID, enable **iCloud** (CloudKit, with that container ticked) and **Push
    Notifications**. iOS and macOS share the bundle ID, so this is one App ID.
@@ -53,9 +53,9 @@ iCloud entitlement, never creates a `CKContainer`, and Settings says sync is not
 **In this repository:** add three lines to `Config/Signing.local.xcconfig` (git-ignored), then `xcodegen generate`:
 
 ```
-PAPERNEST_ICLOUD_CONTAINER = iCloud.$(PAPERNEST_BUNDLE_ID)
-PAPERNEST_IOS_ENTITLEMENTS = Apps/iOS/PaperNest.iCloud.entitlements
-PAPERNEST_MAC_ENTITLEMENTS = Apps/Mac/PaperNest.iCloud.entitlements
+PAPERTACK_ICLOUD_CONTAINER = iCloud.$(PAPERTACK_BUNDLE_ID)
+PAPERTACK_IOS_ENTITLEMENTS = Apps/iOS/PaperTack.iCloud.entitlements
+PAPERTACK_MAC_ENTITLEMENTS = Apps/Mac/PaperTack.iCloud.entitlements
 ```
 
 That gives both apps `icloud-services = CloudKit`, the container, `aps-environment` (silent pushes), and on the Mac

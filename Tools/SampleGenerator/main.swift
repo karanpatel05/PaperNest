@@ -1,7 +1,7 @@
 // Writes the synthetic sample documents in Samples/ (see Samples/README.md).
-// Usage: swift run papernest-samples [output-directory]
+// Usage: swift run papertack-samples [output-directory]
 import Foundation
-import PaperNestTestSupport
+import PaperTackTestSupport
 import UniformTypeIdentifiers
 
 let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "Samples", isDirectory: true)

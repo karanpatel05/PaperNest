@@ -31,7 +31,7 @@ line                      x=0.080 w=0.412
 
 ## Task 2 — do not break what is stored
 - [x] Failing tests: recognition JSON written before this change decodes with no words rather than failing; a result round-trips through the store keeping its words.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, update row 20, release the claim, commit.
 
 ## Execution ledger

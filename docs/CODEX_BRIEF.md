@@ -10,7 +10,7 @@ now.
 
 ## Your lane
 
-`PaperNestUI`, `Apps/iOS/UITests`, `docs/CLEAN_NATIVE_DESIGN.md`, and the app-level rows of `docs/TEST_MATRIX.md`.
+`PaperTackUI`, `Apps/iOS/UITests`, `docs/CLEAN_NATIVE_DESIGN.md`, and the app-level rows of `docs/TEST_MATRIX.md`.
 
 **"Testing the whole app" means the things I cannot do.** Whether a feature works for a person using it: on
 iPhone, iPad and native Mac, in English, French and Spanish, with VoiceOver and large Dynamic Type, in dark mode,
@@ -104,7 +104,7 @@ about the wording are not negotiable, because they are claims about security:
 
 The password is a parameter, never part of `ExportOptions`. **Do not put it in anything that gets persisted**, and
 do not keep it after the export. There is no password recovery: a lost password means a lost file, and the screen
-should say so before writing, not after. Note also that PaperNest cannot *compress* a protected PDF — it refuses
+should say so before writing, not after. Note also that PaperTack cannot *compress* a protected PDF — it refuses
 one — so if both actions are offered, the combination needs an explanation rather than a silent failure.
 
 ### Compressing an archive (engine done 2026-10-27)
@@ -254,11 +254,11 @@ The four screens: first launch (empty library), reaching a Pro feature, the payw
 **Non-negotiable, from `CLAUDE.md` and the capability inventory — not stylistic preferences:**
 
 - **Prices come from StoreKit. Never hard-code one.** The reference app's $9.99 is its price and explicitly not a
-  decision for PaperNest. Every price in the mockup is a placeholder for that reason.
+  decision for PaperTack. Every price in the mockup is a placeholder for that reason.
 - **A trial reminder on the screen is a promise to schedule one.** The inventory is blunt: it needs a real local
   notification, or the screen must not claim it. The timeline mockup shows a Day-N reminder step — if nobody
   builds the notification, that step comes off.
-- **Restore must really restore**, and PaperNest has no account, so restore is the *only* way a subscription
+- **Restore must really restore**, and PaperTack has no account, so restore is the *only* way a subscription
   follows someone to a new device. It belongs on the paywall **and** in Settings.
 - **Documents stay readable and exportable after a subscription lapses.** Already a stated rule. Say it on the
   paywall rather than burying it; it is the most trust-building sentence available.
@@ -298,7 +298,7 @@ outlined shapes, symbol stamps, whole-line marks, preset and custom colours and 
 
 ## 5. What I will not touch
 
-`PaperNestUI` views, `Apps/iOS/UITests`, `Localization.swift`, the three `Localizable.strings`, and
+`PaperTackUI` views, `Apps/iOS/UITests`, `Localization.swift`, the three `Localizable.strings`, and
 `docs/CLEAN_NATIVE_DESIGN.md`. If a backend slice needs a thin layer on your side, I will say so in Current claims
 and describe it rather than build it.
 

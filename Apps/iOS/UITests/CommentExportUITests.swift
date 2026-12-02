@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The export sheet's Include Comments switch. XCUITest cannot read the file
 /// a Copy or Save hands over, so the notes in the written PDF are proved by
@@ -10,7 +10,7 @@ import PaperNestStore
 /// No `async` `tearDown`: clean-up goes through `addTeardownBlock`.
 @MainActor final class CommentExportUITests: XCTestCase {
     private func openExport(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-comment-export-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-comment-export-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Notes", pages: [
@@ -19,8 +19,8 @@ import PaperNestStore
         let page = try await store.pages(of: item.id)[0]
         _ = try await store.setPageComment(on: page.id, replacing: nil, text: "Check the total")
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Notes", "-PaperNestDebugShowExport", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Notes", "-PaperTackDebugShowExport", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         let pdf = app.buttons["export-format-pdf"]

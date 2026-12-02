@@ -23,7 +23,7 @@
 - [ ] Add failing tests: a scanned document is measurably smaller at `.strong` than at `.light`, and smaller still at `.smallest`; each output is a valid PDF with the original page count; an already-compact source reports `isSmaller == false` and `savedByteCount == 0`; a vector PDF document reports no saving and keeps its text; compression leaves `modified_at`, page revisions and the originals untouched; the output directory is removable and nothing is left behind.
 - [ ] Add `RasterQuality`, `PDFImageQuality.rasterQuality`, and the optional override on the private PDF path.
 - [ ] Implement `CompressionPreset`, `CompressionResult` and `Exporter.compress` in a new `Compression.swift`.
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record honest results in TEST_MATRIX, including what was not run, and release the claim. No commit unless the owner asks.
 
 ## Execution ledger

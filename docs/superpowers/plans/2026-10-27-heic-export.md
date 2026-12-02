@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use superpowers:executing-plans to implement inline; final fresh-context review.
 
-**Goal:** Row 32 says "HEIC export remains planned". HEIC *import* landed in F2c; writing one has never been possible, so a photo exported from PaperNest is a JPEG about three times larger than it needs to be.
+**Goal:** Row 32 says "HEIC export remains planned". HEIC *import* landed in F2c; writing one has never been possible, so a photo exported from PaperTack is a JPEG about three times larger than it needs to be.
 
 ## The verification, done before anything was written
 The WebP slice earlier today found support can be **asymmetric** — ImageIO reads WebP and cannot write it. So HEIC was measured the same way rather than assumed from the import note:
@@ -35,7 +35,7 @@ So HEIC is about **a third of the JPEG** and under half the PNG, it round-trips 
 
 ## Task 2 — verify and record
 - [x] Regression: PDF, JPEG and PNG exports are unchanged, and multi-page HEIC still packages as a ZIP.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX with the measured sizes, update row 32, put the compatibility wording in CODEX_BRIEF, release the claim.
 
 ## Execution ledger

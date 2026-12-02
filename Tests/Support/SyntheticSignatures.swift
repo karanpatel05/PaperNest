@@ -44,7 +44,7 @@ public enum SyntheticSignatures {
                                  tamper: Tamper = .none, subFilter: String = "adbe.pkcs7.detached") throws -> Signed {
         let signer = try Key(kind)
         let authority = issued ? try Key(.p256) : nil
-        let authorityName = DERWriter.name("PaperNest Test Authority")
+        let authorityName = DERWriter.name("PaperTack Test Authority")
         let authorityCert = try authority.map { try certificate(subject: authorityName, key: $0, issuer: authorityName,
                                                                    issuerKey: $0, serial: 1, isAuthority: true) }
         let signerName = DERWriter.name("Ana Lopez")

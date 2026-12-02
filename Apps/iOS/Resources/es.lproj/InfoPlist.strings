@@ -1,9 +1,9 @@
 /* Valores localizados de Info.plist (iOS/iPadOS). */
-"CFBundleDisplayName" = "PaperNest";
-"NSCameraUsageDescription" = "PaperNest usa la cámara para escanear documentos y añadir fotos a las notas. Las capturas se guardan en tu biblioteca en este dispositivo.";
-"NSFaceIDUsageDescription" = "PaperNest usa Face ID para desbloquear tu biblioteca cuando activas el bloqueo en los ajustes.";
+"CFBundleDisplayName" = "PaperTack";
+"NSCameraUsageDescription" = "PaperTack usa la cámara para escanear documentos y añadir fotos a las notas. Las capturas se guardan en tu biblioteca en este dispositivo.";
+"NSFaceIDUsageDescription" = "PaperTack usa Face ID para desbloquear tu biblioteca cuando activas el bloqueo en los ajustes.";
 "Documents and files" = "Documentos y archivos";
-"NSPhotoLibraryAddUsageDescription" = "PaperNest añade a Fotos las páginas, imágenes y vídeos que eliges guardar.";
-"NSLocalNetworkUsageDescription" = "PaperNest usa la red local para la transferencia por Wi-Fi, para que un ordenador de la misma red pueda añadir archivos a tu biblioteca y descargarlos mientras la pantalla de transferencia está abierta.";
-"NSUserTrackingUsageDescription" = "PaperNest es gratis con anuncios. Permitir el rastreo deja que Google muestre anuncios más relevantes para ti. Tus documentos nunca se usan para anuncios.";
-"NSMicrophoneUsageDescription" = "PaperNest usa el micrófono cuando eliges Grabar audio en un cuaderno o un documento. Las grabaciones se guardan en tu biblioteca en este dispositivo.";
+"NSPhotoLibraryAddUsageDescription" = "PaperTack añade a Fotos las páginas, imágenes y vídeos que eliges guardar.";
+"NSLocalNetworkUsageDescription" = "PaperTack usa la red local para la transferencia por Wi-Fi, para que un ordenador de la misma red pueda añadir archivos a tu biblioteca y descargarlos mientras la pantalla de transferencia está abierta.";
+"NSUserTrackingUsageDescription" = "PaperTack es gratis con anuncios. Permitir el rastreo deja que Google muestre anuncios más relevantes para ti. Tus documentos nunca se usan para anuncios.";
+"NSMicrophoneUsageDescription" = "PaperTack usa el micrófono cuando eliges Grabar audio en un cuaderno o un documento. Las grabaciones se guardan en tu biblioteca en este dispositivo.";

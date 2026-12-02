@@ -1,4 +1,4 @@
-# PaperNest — Qwen start here
+# PaperTack — Qwen start here
 
 The owner assigned this queue for a small coding model. Work in `/Users/karanpatel/Desktop/PaperNest`; the old `DOCS PRO` path is gone.
 

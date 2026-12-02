@@ -1,8 +1,8 @@
 import XCTest
 import ImageIO
 import UniformTypeIdentifiers
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Text and image stamps from Document Tools: Approved placed in a corner,
 /// undone, redone and read back from disk after a relaunch; one's own words
@@ -15,7 +15,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func seed() async throws -> (URL, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-stamps-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-stamps-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let invoice = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Invoice 1042 for three hours of work"]),
@@ -28,11 +28,11 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en", free: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Invoice", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Invoice", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
         if free {
-            app.launchArguments += ["-PaperNestDebugProProducts", "test.papernest.pro.monthly,test.papernest.pro.yearly"]
+            app.launchArguments += ["-PaperTackDebugProProducts", "test.papertack.pro.monthly,test.papertack.pro.yearly"]
         }
         app.launch()
         return app

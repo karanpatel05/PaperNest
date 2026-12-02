@@ -24,7 +24,7 @@ The owner authorized routine implementation and testing of this queue. No need t
 ## Working rules
 
 1. Check `git status --short`; inspect the top claims section. Record your actual model/runtime in PROGRESS and claim only the current card's files. If another worker actively owns them, stop instead of overwriting.
-2. Before editing an existing file, keep a copy under a new `/tmp/papernest-qwen-backup-<unique-name>/` and record its path. Do not use `git restore` to undo your edits: that would also remove prior work.
+2. Before editing an existing file, keep a copy under a new `/tmp/papertack-qwen-backup-<unique-name>/` and record its path. Do not use `git restore` to undo your edits: that would also remove prior work.
 3. Work inline, one task and one failing behavior at a time. No helper-agent orchestration or dependency installation is needed.
 4. Swift 6; native SwiftUI forms and semantic colors. Use existing `L10n.selectAll` and `L10n.deselectAll`. Do not add English literals or duplicate localization keys.
 5. Selection is local view state. Only existing Apply Color, Remove Selected or Apply operations may save. Do not call the store, change revision numbers, or register undo in selection handlers.
@@ -39,11 +39,11 @@ Run sequentially, capture logs, check exit codes:
 
 ```bash
 cd /Users/karanpatel/Desktop/PaperNest
-mkdir -p /tmp/papernest-qwen
-./scripts/test.sh > /tmp/papernest-qwen/unit-final.log 2>&1
-./scripts/build-mac-app.sh > /tmp/papernest-qwen/mac-final.log 2>&1
-./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperNest-iOSUITests/AppUITests/testSavedMarkupBulkSelection -only-testing:PaperNest-iOSUITests/AppUITests/testTextAnnotationBulkSelection -only-testing:PaperNest-iOSUITests/AppUITests/testSavedMarkupSupportsColorsSelectionRemovalAndRelaunch > /tmp/papernest-qwen/iphone-final.log 2>&1
-./scripts/ui-test-ios.sh 62328381-19FB-400A-A8FC-4F4AD13EB5C4 -only-testing:PaperNest-iOSUITests/AppUITests/testSavedMarkupBulkSelection -only-testing:PaperNest-iOSUITests/AppUITests/testTextAnnotationBulkSelection -only-testing:PaperNest-iOSUITests/AppUITests/testMarkupWithFingerDrawingSavesAStroke > /tmp/papernest-qwen/ipad-final.log 2>&1
+mkdir -p /tmp/papertack-qwen
+./scripts/test.sh > /tmp/papertack-qwen/unit-final.log 2>&1
+./scripts/build-mac-app.sh > /tmp/papertack-qwen/mac-final.log 2>&1
+./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperTack-iOSUITests/AppUITests/testSavedMarkupBulkSelection -only-testing:PaperTack-iOSUITests/AppUITests/testTextAnnotationBulkSelection -only-testing:PaperTack-iOSUITests/AppUITests/testSavedMarkupSupportsColorsSelectionRemovalAndRelaunch > /tmp/papertack-qwen/iphone-final.log 2>&1
+./scripts/ui-test-ios.sh 62328381-19FB-400A-A8FC-4F4AD13EB5C4 -only-testing:PaperTack-iOSUITests/AppUITests/testSavedMarkupBulkSelection -only-testing:PaperTack-iOSUITests/AppUITests/testTextAnnotationBulkSelection -only-testing:PaperTack-iOSUITests/AppUITests/testMarkupWithFingerDrawingSavesAStroke > /tmp/papertack-qwen/ipad-final.log 2>&1
 git diff --check
 ```
 
@@ -59,7 +59,7 @@ Word-level OCR selection; notebook creation and entitlement policy; text-object/
 
 Assumption: “Qwen 9B” means **Qwen3.5-9B**, not a different fine-tune. The [official model card](https://huggingface.co/Qwen/Qwen3.5-9B) lists 9B parameters, vision input and a native 262,144-token context. The [Ollama listing](https://ollama.com/library/qwen3.5:9b) provides tool/thinking support and quantized packages; total runtime memory also includes context and other overhead. The configured server context may be much smaller than the model maximum.
 
-My engineering recommendation, not a measured PaperNest benchmark: give it local UI logic, existing API wiring, localization and tightly specified tests. A long advertised context does not establish reliable autonomous architecture or migration work. This queue intentionally has one production view file per task, no new engine API and explicit acceptance tests.
+My engineering recommendation, not a measured PaperTack benchmark: give it local UI logic, existing API wiring, localization and tightly specified tests. A long advertised context does not establish reliable autonomous architecture or migration work. This queue intentionally has one production view file per task, no new engine API and explicit acceptance tests.
 
 `ollama list` on 2026-10-24 showed `qwen3.5:4b` (3.3 GB) and `gpt-oss:latest`, but no 9B model in that local Ollama server. Other runtimes were not inventoried. No model was installed, launched or switched. Record the model actually used; do not report the installed 4B as 9B.
 

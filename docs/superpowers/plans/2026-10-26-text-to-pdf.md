@@ -17,13 +17,13 @@
 
 ## Task 1 — the renderer
 - [ ] Add failing tests: short text yields one page whose words extract back; text longer than a page yields several pages with nothing lost across the break; a single over-long line wraps instead of clipping; accents survive; empty and whitespace-only text are refused.
-- [ ] Implement `TextToPDF.render(_:pageSize:margin:)` in `PaperNestImport`.
+- [ ] Implement `TextToPDF.render(_:pageSize:margin:)` in `PaperTackImport`.
 - [ ] Run focused tests, record red/green.
 
 ## Task 2 — becoming a document
 - [ ] Add failing tests: converting a text file produces a **document** with the expected page count, not a file item; its pages are real PDF pages; the words are findable through the existing embedded-text indexing; the original text file is untouched.
 - [ ] Add the conversion entry point on `DocumentImporter`, reusing the existing import path so the store, durability and dedup rules are unchanged.
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record in TEST_MATRIX, note that no UI offers the conversion yet, and release the claim.
 
 ## Execution ledger

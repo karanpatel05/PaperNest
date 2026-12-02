@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Following the links a PDF carries, and going to a page by its number.
 @MainActor final class PageLinksUITests: XCTestCase {
@@ -19,15 +19,15 @@ import PaperNestStore
         // simulator's PDF writer. See `handBuiltLinkedPDF`.
         let data = SyntheticDocuments.handBuiltLinkedPDF()
 
-        let directory = URL(fileURLWithPath: "/tmp/papernest-links-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-links-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
         _ = try await store.createItem(kind: .document, name: "Report", pages: (0..<3).map {
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         return app

@@ -12,7 +12,7 @@ User delegated the next feature. Builder choice: checkmark, cross and five-point
 ## Ledger
 - Started from clean tracked implementation; shared handoff claim recorded before code. Prior feature baseline: 283 passing tests. User's standing preference is to choose the next feature and proceed without reconfirmation.
 
-- RED: `/private/tmp/papernest-stamps-red.log` missing stamp cases/list APIs before implementation. GREEN: `-focused.log`, 6 tests across Core/Store/UI; expanded parameter cases verify every stamp after crop/rotation/reversed drag, PencilKit corner sampling and real model PDF export/reopen/mixed-page undo/redo.
+- RED: `/private/tmp/papertack-stamps-red.log` missing stamp cases/list APIs before implementation. GREEN: `-focused.log`, 6 tests across Core/Store/UI; expanded parameter cases verify every stamp after crop/rotation/reversed drag, PencilKit corner sampling and real model PDF export/reopen/mixed-page undo/redo.
 - Implementation reuses one placement sheet and one guarded store/model path; no new persistence API or schema. Default stamp box is centered at 35–65% page coordinates. Sheet mode defaults to ordinary shapes so existing callers retain behavior.
 - Full unit/Mac build and sequential iPhone/iPad localized UI verification started. Fresh reviewer dispatched read-only while device checks run. No overlap with Claude engine files or Qwen-reserved sheets.
 

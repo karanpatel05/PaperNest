@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Date fields in Fill Form and what is said about a form's own scripts, end
 /// to end: the sheet says the copy will not keep them, Choose a Date writes
@@ -22,7 +22,7 @@ import PaperNestStore
     /// "Lease": `due` (mm/dd/yyyy, empty), `born` (dd-mmm-yyyy, kept as a
     /// stream, 02-Jan-1990) and `customer`.
     private func seed() async throws -> Seeded {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-formdate-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-formdate-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let form = SyntheticDocuments.acroFormPDF(fields: [
@@ -39,8 +39,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lease", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lease", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"] + extra
         app.launch()
         return app
@@ -110,7 +110,7 @@ import PaperNestStore
 
     /// The value another reader stores for each of the copy's fields.
     private func storedValues(_ store: LibraryStore, besides original: ItemID) async throws -> [String: String] {
-        var copies: [PaperNestCore.LibraryItem] = []
+        var copies: [PaperTackCore.LibraryItem] = []
         for _ in 0..<150 {
             copies = try await store.items(in: .all).map(\.item).filter { $0.id != original }
             if !copies.isEmpty { break }
@@ -176,7 +176,7 @@ import PaperNestStore
     /// caveat that the form's own scripts are not.
     func testTheExportSheetSaysTheScriptsAreNotKeptWithALimit() async throws {
         let seeded = try await seed()
-        let app = launch(seeded.directory, extra: ["-PaperNestDebugShowExport", "YES"])
+        let app = launch(seeded.directory, extra: ["-PaperTackDebugShowExport", "YES"])
         defer { app.terminate() }
         XCTAssertTrue(app.buttons["export-format-pdf"].waitForExistence(timeout: 30), "the export sheet did not open")
         let caveat = app.staticTexts["export-form-scripts"]

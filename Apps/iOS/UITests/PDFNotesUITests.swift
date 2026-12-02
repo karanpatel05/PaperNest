@@ -1,10 +1,10 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A PDF with sticky notes in it, sent from another app (the DEBUG seam
-/// `-PaperNestDebugReceive` hands it to the real importer): each note opens
-/// as PaperNest's own placed note where its icon sat, can be edited and
+/// `-PaperTackDebugReceive` hands it to the real importer): each note opens
+/// as PaperTack's own placed note where its icon sat, can be edited and
 /// dragged, and the file's own icon is not left behind on the page. The
 /// library is read back from disk. Screenshots: `/tmp/pn-pdfnotes-shots`.
 @MainActor final class PDFNotesUITests: XCTestCase {
@@ -31,7 +31,7 @@ import PaperNestStore
     /// Pixels of the file's note icon in a box `radius` points around `point`
     /// of the screen. The icon is a yellow square, which some renders draw
     /// black (iPad, iOS 27); both lack blue, unlike the white page and
-    /// PaperNest's purple note.
+    /// PaperTack's purple note.
     private func iconPixels(around point: CGPoint, radius: CGFloat, in screenshot: XCUIScreenshot) -> Int {
         guard let image = screenshot.image.cgImage else { return -1 }
         let scale = CGFloat(image.width) / screenshot.image.size.width
@@ -77,9 +77,9 @@ import PaperNestStore
         return found
     }
 
-    func testAPDFsNotesOpenAsPaperNestNotesThatCanBeEditedAndMoved() async throws {
+    func testAPDFsNotesOpenAsPaperTackNotesThatCanBeEditedAndMoved() async throws {
         continueAfterFailure = false
-        let base = URL(fileURLWithPath: "/tmp/papernest-pdfnotes-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-pdfnotes-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
@@ -92,15 +92,15 @@ import PaperNestStore
         ]).write(to: sent)
 
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugReceive", sent.path, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugReceive", sent.path, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the sent PDF did not open")
 
         // One note, the reply in its thread, where the file's icon sat.
         let note = app.buttons["placed-note"]
-        XCTAssertTrue(note.waitForExistence(timeout: 10), "the file's note is not a PaperNest note")
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "the file's note is not a PaperTack note")
         XCTAssertEqual(app.buttons.matching(identifier: "placed-note").count, 1, "the reply became a note of its own")
         XCTAssertTrue(note.label.hasPrefix("Note: Check the total"), "label: \(note.label)")
         let noteFrame = note.frame
@@ -122,7 +122,7 @@ import PaperNestStore
         XCTAssertEqual(saved.first?.commentReplies.first?.author, "Ben")
         XCTAssertEqual(saved.first?.commentSpot, spot)
 
-        // Editable: the words are PaperNest's now.
+        // Editable: the words are PaperTack's now.
         note.tap()
         let text = app.textViews["comment-text"]
         XCTAssertTrue(text.waitForExistence(timeout: 5), "a tap on the note did not open it")
@@ -160,11 +160,11 @@ import PaperNestStore
 
     /// A PDF imported before notes were taken in at import: its file draws the
     /// note's icon, and Comments offers Make File's Notes Editable. Made
-    /// editable, the note is PaperNest's and the icon goes; Undo gives it back
+    /// editable, the note is PaperTack's and the icon goes; Undo gives it back
     /// to the file and Redo takes it in again.
     func testAnOlderDocumentsNotesAreMadeEditableFromCommentsAndUndone() async throws {
         continueAfterFailure = false
-        let base = URL(fileURLWithPath: "/tmp/papernest-pdfnotes-old-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-pdfnotes-old-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -179,18 +179,18 @@ import PaperNestStore
         let pageID = try XCTUnwrap(seeded.first?.id)
 
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         defer { app.terminate() }
-        // `-PaperNestDebugOpenItem` can run before the library is ready; then
+        // `-PaperTackDebugOpenItem` can run before the library is ready; then
         // the document is opened from Recent, as a person would.
         if !app.buttons["editor-panels"].waitForExistence(timeout: 15) {
             let recent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Report,")).firstMatch
             if recent.waitForExistence(timeout: 5) { recent.tap() }
         }
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the document did not open")
-        XCTAssertFalse(app.buttons["placed-note"].exists, "a note from before is already PaperNest's")
+        XCTAssertFalse(app.buttons["placed-note"].exists, "a note from before is already PaperTack's")
         // The file's icon, once the page has been drawn (a moment longer on iPad).
         let drawn = iconDrawn(app, atLeast: 21)
         snap(app, "older-before")

@@ -1,8 +1,8 @@
 import PDFKit
 import UIKit
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The web browser, end to end against pages served from this machine
 /// (`LocalWebServer`), so nothing depends on the internet: a place of its
@@ -103,7 +103,7 @@ import PaperNestStore
     }
 
     private func emptyLibrary() throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-web-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-web-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         _ = try LibraryStore(directory: library)
@@ -119,7 +119,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()

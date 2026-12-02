@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// The cases night mode and bookmarks were not tried in when they were built
 /// (see their TEST_MATRIX entries of 2026-11-13): typing at night, a filled
@@ -20,8 +20,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL, item: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", item, "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", item, "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
@@ -30,7 +30,7 @@ import PaperNestStore
 
     /// A one-page PDF of `data`, named `name`.
     private func openPDF(_ data: Data, name: String) async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reader-gaps-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reader-gaps-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "\(name).pdf")
         let item = try await store.createItem(kind: .document, name: name, pages: [
@@ -249,7 +249,7 @@ import PaperNestStore
 
     /// The lasso's selection bar, likewise.
     func testTheLassoSelectionBarKeepsItsDayColoursAtNight() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reader-gaps-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reader-gaps-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Sketches", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
@@ -322,7 +322,7 @@ import PaperNestStore
     /// marks its own page, leads back to it from the list, and its ribbon
     /// still reads as red at night.
     func testANotebooksBookmarkMarksItsPageLeadsBackAndShowsAtNight() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-reader-gaps-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-reader-gaps-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Journal", pages: (0..<3).map { _ in
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))

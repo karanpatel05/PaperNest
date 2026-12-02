@@ -5,7 +5,7 @@ Status lives in PROGRESS.md. Start after Q1's focused test passes. Keep Q1 intac
 **Goal:** In More → Annotate Text, select every recognized line or clear the selection with one tap before applying a style/color.
 
 **Allowed code files:**
-- `Sources/PaperNestUI/TextAnnotationSheet.swift` — one new local-selection control.
+- `Sources/PaperTackUI/TextAnnotationSheet.swift` — one new local-selection control.
 - `Apps/iOS/UITests/AppUITests.swift` — append `testTextAnnotationBulkSelection`.
 - `scripts/ui-test-ios.sh` — dedicated synthetic library copies only.
 
@@ -26,7 +26,7 @@ Also update progress/claims/TEST_MATRIX and screenshots. Reuse existing L10n lab
 ## Work in order
 
 - [ ] Read this sheet and existing `testRecognizedLinesCanBeMarkedAndKeptAfterRelaunch` plus Q1's new test for selectors/scrolling.
-- [ ] Add copies of the pristine MARKUP_LIBRARY to `/tmp/papernest-qwen-bulk-lines-en`, `-fr`, `-es`. Keep Q1's libraries separate.
+- [ ] Add copies of the pristine MARKUP_LIBRARY to `/tmp/papertack-qwen-bulk-lines-en`, `-fr`, `-es`. Keep Q1's libraries separate.
 - [ ] Append `testTextAnnotationBulkSelection` looping en/fr/es. Use real OCR on `Markup target`; do not fabricate recognition rows.
 - [ ] Run focused test first. Expected red: missing `annotation-toggle-all` after real recognition.
 - [ ] Add the specified Button/local state logic only.
@@ -44,7 +44,7 @@ Also update progress/claims/TEST_MATRIX and screenshots. Reuse existing L10n lab
 The document image identifier is `document-page-image`; its accessibility value begins with the ink count (see the existing test). Query row identifiers by prefix. Reuse Q1's bounded scroll approach; scroll back up if needed to reach the new row. Match More menu entries by localized label because menu identifiers may be hidden by SwiftUI.
 
 ```bash
-./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperNest-iOSUITests/AppUITests/testTextAnnotationBulkSelection > /tmp/papernest-qwen/q2-iphone.log 2>&1
+./scripts/ui-test-ios.sh 63992C10-33B4-4CE3-91C3-EE23ECC595A5 -only-testing:PaperTack-iOSUITests/AppUITests/testTextAnnotationBulkSelection > /tmp/papertack-qwen/q2-iphone.log 2>&1
 ```
 
 Expected green: named test executed and passed, `TEST SUCCEEDED`, exit 0. Keep the initial red log separately. Do not remove existing recognition or stale-data tests. Native Mac interaction and screenshots cannot be reported as checked merely because the Mac build passes.

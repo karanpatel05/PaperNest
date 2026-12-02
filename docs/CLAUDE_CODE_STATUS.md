@@ -6,7 +6,7 @@ Use this file together with `AGENTS.md`, `docs/SESSION_HANDOFF.md`, `docs/IMPLEM
 
 ## Current product state
 
-PaperNest is feature-rich but not release-ready. Do not claim full parity with Adobe Acrobat, Goodnotes, or CamScanner, and do not call the app production-ready while real sync, subscriptions, release hardening, device capture, and external export checks remain incomplete.
+PaperTack is feature-rich but not release-ready. Do not claim full parity with Adobe Acrobat, Goodnotes, or CamScanner, and do not call the app production-ready while real sync, subscriptions, release hardening, device capture, and external export checks remain incomplete.
 
 ## Implemented or substantially implemented
 
@@ -22,7 +22,7 @@ PaperNest is feature-rich but not release-ready. Do not claim full parity with A
 
 ## Active or incomplete work
 
-- PaperNest-branded watermark preset: the generic watermark architecture/UI exists, but the `PaperNest` preset and real brand asset integration still need completion and verification.
+- PaperTack-branded watermark preset: the generic watermark architecture/UI exists, but the `PaperTack` preset and real brand asset integration still need completion and verification.
 - Scan-quality feedback labels and book-mode capture remain to be implemented or fully verified.
 - PDF forms and signatures require broader end-to-end verification, especially preservation/flattening behavior.
 - Password-protected export and security restrictions need full output verification.
@@ -46,7 +46,7 @@ PaperNest is feature-rich but not release-ready. Do not claim full parity with A
 
 ## Next recommended Claude Code slices
 
-1. Complete and verify the PaperNest watermark preset using the existing export watermark architecture.
+1. Complete and verify the PaperTack watermark preset using the existing export watermark architecture.
 2. Add scanner feedback states and book-mode capture only if the underlying detection behavior is real and testable.
 3. Finish end-to-end forms/signature/security verification and fix export limitations honestly.
 4. Run the remaining current-tree UI verification: Mac, VoiceOver, Dynamic Type, dark mode, French, Spanish, and failure states.

@@ -1,10 +1,10 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A file sent from another app, received as the app receives one. The
-/// system's own hand-over ("Open in PaperNest", the share sheet, AirDrop)
-/// cannot be driven from a test, so the DEBUG seam `-PaperNestDebugReceive`
+/// system's own hand-over ("Open in PaperTack", the share sheet, AirDrop)
+/// cannot be driven from a test, so the DEBUG seam `-PaperTackDebugReceive`
 /// hands the file to the same code instead; from there on it is the real app.
 /// Removing the copies iOS makes in Documents/Inbox is covered by
 /// `ReceivedFilesWorkflowTests` (a test cannot put files there).
@@ -13,7 +13,7 @@ import PaperNestStore
 
     func testASentPDFOpensAndIsKeptInTheInbox() async throws {
         continueAfterFailure = false
-        let base = URL(fileURLWithPath: "/tmp/papernest-received-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-received-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -25,8 +25,8 @@ import PaperNestStore
 
         for language in ["en", "fr"] {
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
-                                   "-PaperNestDebugReceive", sent.path, "-AppleLanguages", "(\(language))"]
+            app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
+                                   "-PaperTackDebugReceive", sent.path, "-AppleLanguages", "(\(language))"]
             app.launch()
             let page = app.descendants(matching: .any)["document-page-image"].firstMatch
             XCTAssertTrue(page.waitForExistence(timeout: 30), "\(language): the sent PDF did not open")

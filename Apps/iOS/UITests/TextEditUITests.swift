@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Edit Text on a PDF's own words: press a word, tap Edit Text, retype it in
 /// the editor that opens in its place, and Undo brings the old word back.
@@ -20,7 +20,7 @@ import PaperNestStore
     /// 18-point Helvetica from x = 72 with its baseline 140 points down a
     /// 612 × 792 page.
     private func openBill(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-text-edit-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-text-edit-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Total due 40\nKeep this line"])
@@ -30,8 +30,8 @@ import PaperNestStore
         ], assets: [asset])
         let pageID = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Bill",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Bill",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")
@@ -123,7 +123,7 @@ import PaperNestStore
     /// A page with a 200 × 150 picture whose centre is 200 points from the
     /// left and 317 down a 612 × 792 page.
     private func openFlyer(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-picture-edit-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-picture-edit-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let data = NSMutableData()
@@ -141,8 +141,8 @@ import PaperNestStore
         ], assets: [asset])
         let pageID = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Flyer",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Flyer",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A PDF whose author switched copying off — every USCIS form is one — in the
 /// running app: it opens, its words can be marked but not copied out, and
@@ -18,7 +18,7 @@ import PaperNestStore
     /// Two pages, copying off, printing on. Page 1's first line is
     /// "Quarterly budget review", where `TextSelectionUITests` expects it.
     private func openForm(language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-restricted-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-restricted-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.restrictedPDF(pages: ["Quarterly budget review\nThe budget grew", "Signature"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Form.pdf")
@@ -26,8 +26,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Form", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Form", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
@@ -45,7 +45,7 @@ import PaperNestStore
         let (app, store, item) = try await openForm()
         defer { app.terminate() }
         let page = app.images["document-page-image"]
-        // It opens: this is the file PaperNest used to turn away.
+        // It opens: this is the file PaperTack used to turn away.
         XCTAssertEqual(page.label, "Page 1 of 2")
         let selection = app.descendants(matching: .any).matching(identifier: "text-selection").firstMatch
         XCTAssertTrue(selection.waitForExistence(timeout: 10), "the page's words were not read")

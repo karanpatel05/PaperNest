@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Saving a page as a template from the Insert tool, making a page from it,
 /// and deleting it, each checked by reading the library back from disk.
@@ -11,7 +11,7 @@ import PaperNestStore
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-templates-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-templates-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let item = try await store.createItem(kind: .notebook, name: "Planning", pages: [
@@ -21,8 +21,8 @@ import PaperNestStore
         try await store.saveObject(PageObject(pageID: page.id, zKey: "V", payload: .text(TextBox(
             frame: CGRect(x: 60, y: 60, width: 260, height: 24), text: "Weekly agenda")), modifiedAt: Date()))
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Planning", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Planning", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["studio-tool-lasso"].waitForExistence(timeout: 30))

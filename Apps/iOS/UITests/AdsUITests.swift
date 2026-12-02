@@ -1,11 +1,11 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Ads in the free version on iPhone and iPad. Google's test ads
-/// (`-PaperNestDebugAds YES`) and the Pro boundary on against product IDs
+/// (`-PaperTackDebugAds YES`) and the Pro boundary on against product IDs
 /// no store has, so StoreKit answers "free" and Pro can be bought in
-/// principle (`-PaperNestDebugProProducts`).
+/// principle (`-PaperTackDebugProProducts`).
 ///
 /// **Needs the network.** Google's consent check and its test ads come from
 /// Google's servers. Where a step depends on them the failure says so.
@@ -15,10 +15,10 @@ import PaperNestStore
 /// No `async` `tearDown`: cleanup goes through `addTeardownBlock`.
 @MainActor final class AdsUITests: XCTestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    private let products = "test.papernest.ads.monthly,test.papernest.ads.yearly"
+    private let products = "test.papertack.ads.monthly,test.papertack.ads.yearly"
 
     private func seed() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-ads-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-ads-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let report = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Quarterly report"]),
@@ -31,10 +31,10 @@ import PaperNestStore
 
     private func launch(_ library: URL, ads: Bool = true, proBoundary: Bool = true, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        var arguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        var arguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                          "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        if ads { arguments += ["-PaperNestDebugAds", "YES"] }
-        if proBoundary { arguments += ["-PaperNestDebugProProducts", products] }
+        if ads { arguments += ["-PaperTackDebugAds", "YES"] }
+        if proBoundary { arguments += ["-PaperTackDebugProProducts", products] }
         app.launchArguments = arguments + extra
         app.launch()
         return app
@@ -138,7 +138,7 @@ import PaperNestStore
 
         // An opened document covers the slot.
         app.terminate()
-        let reopened = launch(try await seed(), extra: ["-PaperNestDebugOpenItem", "Report"])
+        let reopened = launch(try await seed(), extra: ["-PaperTackDebugOpenItem", "Report"])
         XCTAssertTrue(reopened.buttons["editor-export"].waitForExistence(timeout: 30))
         sleep(2)
         XCTAssertFalse(banner(reopened).exists && banner(reopened).isHittable, "a banner over the document")
@@ -189,7 +189,7 @@ import PaperNestStore
     /// state with a privacy law, by Google's debug geography), Profile offers
     /// Ad Privacy Choices, and it opens Google's form over Profile.
     func testProfileOffersAdPrivacyChoicesWhereRequired() async throws {
-        let app = launch(try await seed(), extra: ["-PaperNestDebugAdsGeography", "regulatedUSState"])
+        let app = launch(try await seed(), extra: ["-PaperTackDebugAdsGeography", "regulatedUSState"])
         defer { app.terminate() }
         XCTAssertTrue(banner(app).waitForExistence(timeout: 30))
         XCTAssertNotEqual(bannerStateOnceReady(app), "waiting", "Google's consent never allowed ads (network?)")

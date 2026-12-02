@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Night mode, switched on from Display settings and then *looked at*: these
 /// tests read the colours the simulator's screen is showing.
@@ -18,7 +18,7 @@ import PaperNestStore
     /// pen stroke and a highlight in the default colour.
     private func openStatement(marked: Bool, language: String = "en") async throws
         -> (XCUIApplication, LibraryStore, ItemID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-night-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-night-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Statement"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Statement.pdf")
@@ -39,8 +39,8 @@ import PaperNestStore
                 modifiedAt: Date()))
         }
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 10))

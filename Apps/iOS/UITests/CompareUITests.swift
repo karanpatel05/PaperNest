@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Comparing a document with a newer copy from Document Tools: one changed
 /// word and one added page, shown side by side, laid over each other and as
@@ -14,7 +14,7 @@ import PaperNestStore
     /// "Statement" (two pages) and "Statement v2": its second page says
     /// April where the first said March, and it has a third page.
     private func seed() async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-compare-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-compare-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         func add(_ name: String, _ texts: [String]) async throws {
@@ -32,10 +32,10 @@ import PaperNestStore
 
     private func launch(_ directory: URL, language: String = "en", showingCompare: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Statement", "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : language]
-        if showingCompare { app.launchArguments += ["-PaperNestDebugShowCompare", "YES"] }
+        if showingCompare { app.launchArguments += ["-PaperTackDebugShowCompare", "YES"] }
         app.launch()
         return app
     }

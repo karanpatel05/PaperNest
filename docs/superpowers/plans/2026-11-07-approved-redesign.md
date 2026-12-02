@@ -1,4 +1,4 @@
-# Approved PaperNest redesign implementation plan
+# Approved PaperTack redesign implementation plan
 
 > **For agentic workers:** Use superpowers:subagent-driven-development. Owner authorized phased implementation with multiple agents on November 7.
 

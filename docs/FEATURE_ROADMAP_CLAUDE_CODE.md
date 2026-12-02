@@ -1,12 +1,12 @@
-# PaperNest Feature Roadmap
+# PaperTack Feature Roadmap
 
 ## Purpose
 
-This brief identifies high-value features PaperNest can add when compared with Adobe Acrobat, Goodnotes, and CamScanner. It is intended for Claude Code to use as an implementation input. It does not replace `CLAUDE_CODE_PROMPT.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, or the current session handoff.
+This brief identifies high-value features PaperTack can add when compared with Adobe Acrobat, Goodnotes, and CamScanner. It is intended for Claude Code to use as an implementation input. It does not replace `CLAUDE_CODE_PROMPT.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, or the current session handoff.
 
 For the current implementation truth, read [`docs/CLAUDE_CODE_STATUS.md`](CLAUDE_CODE_STATUS.md) and the Current claims section of `docs/SESSION_HANDOFF.md` before selecting a slice.
 
-PaperNest should not pursue feature-count parity. Its product advantage is a native, local-first, privacy-conscious document workspace that preserves editable originals across scanning, notebooks, PDF editing, and export.
+PaperTack should not pursue feature-count parity. Its product advantage is a native, local-first, privacy-conscious document workspace that preserves editable originals across scanning, notebooks, PDF editing, and export.
 
 ## Current comparison snapshot
 
@@ -26,7 +26,7 @@ Reference pages:
 
 Already substantially implemented: OCR correction/search snippets, DOCX layouts and export preview, PDF comparison, templates/stationery, structured capture, text/image stamps, duplicate cleanup, and redaction warning flows.
 
-Still incomplete or requiring verification: the PaperNest branded watermark preset, scanner feedback/book mode, forms/signatures/security output behavior, device camera capture, Mac/VoiceOver/Dynamic Type/dark-mode/localization coverage, real iCloud sync, subscriptions, and release hardening.
+Still incomplete or requiring verification: the PaperTack branded watermark preset, scanner feedback/book mode, forms/signatures/security output behavior, device camera capture, Mac/VoiceOver/Dynamic Type/dark-mode/localization coverage, real iCloud sync, subscriptions, and release hardening.
 
 Do not restart an implemented feature. Select the next unblocked slice from `docs/CLAUDE_CODE_STATUS.md`, and verify the current tree before editing.
 
@@ -169,7 +169,7 @@ Do not add decorative or disabled navigation tiles for unfinished features. Do n
 Copy the prompt below into Claude Code when starting implementation:
 
 ```text
-You are implementing the next PaperNest feature slice in the shared repository.
+You are implementing the next PaperTack feature slice in the shared repository.
 
 Read these files first:
 
@@ -202,7 +202,7 @@ Implementation requirements:
 - Add accessibility identifiers and accessibility values for interactive views.
 - Keep iOS-only code behind #if os(iOS).
 - Use synthetic fixtures for tests, never real documents.
-- Follow the existing native PaperNest design language and check compact iPhone layouts, iPad layouts, Dynamic Type, dark mode, French, and Spanish.
+- Follow the existing native PaperTack design language and check compact iPhone layouts, iPad layouts, Dynamic Type, dark mode, French, and Spanish.
 
 Testing requirements:
 

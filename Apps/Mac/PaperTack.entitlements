@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App Sandbox with access only to files the user picks or drops. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Print: a sandboxed app may not open the print panel without this. -->
+	<key>com.apple.security.print</key>
+	<true/>
+	<!--
+	Outgoing connections: Import → Web Page… opens web pages and downloads
+	files the person asks for (2026-11-26). A sandboxed WebKit cannot load a
+	page without it. The iCloud variant already has it.
+	-->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Incoming connections: Import → Wi-Fi Transfer… serves a page to other
+	     devices on the local network while its window is open (2026-11-26). -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<!--
+	iCloud sync needs a provisioning profile, so its entitlements live in
+	PaperTack.iCloud.entitlements and are used only when
+	Config/Signing.local.xcconfig turns iCloud on (see Config/Base.xcconfig).
+	-->
+	<!-- Record Audio in a notebook or document (owner, 2026-12-01: "Add microphone"). -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

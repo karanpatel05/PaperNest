@@ -1,6 +1,6 @@
-# PaperNest Feature UI Samples
+# PaperTack Feature UI Samples
 
-These are implementation-oriented UI samples for the feature roadmap. They are wireframes, not final artwork. Preserve PaperNest’s real logo, native SF typography, semantic lavender surfaces, existing navigation, localization, accessibility, and platform-specific presentation.
+These are implementation-oriented UI samples for the feature roadmap. They are wireframes, not final artwork. Preserve PaperTack’s real logo, native SF typography, semantic lavender surfaces, existing navigation, localization, accessibility, and platform-specific presentation.
 
 Global rules:
 
@@ -209,11 +209,11 @@ Use the same pattern for business cards and invoices. Every extracted value is e
 │ Export                       Done │
 ├──────────────────────────────────┤
 │ Watermark                        │
-│ [None] [PaperNest] [Draft]       │
+│ [None] [PaperTack] [Draft]       │
 │ [Confidential] [Approved] [Custom]│
 │                                  │
 │ ┌──────────────────────────────┐ │
-│ │          PaperNest            │ │
+│ │          PaperTack            │ │
 │ │       page preview            │ │
 │ └──────────────────────────────┘ │
 │ Placement  Center            ›   │
@@ -226,7 +226,7 @@ Use the same pattern for business cards and invoices. Every extracted value is e
 └──────────────────────────────────┘
 ```
 
-The `PaperNest` preset uses the real project brand asset and remains optional. The original editable document is never modified.
+The `PaperTack` preset uses the real project brand asset and remains optional. The original editable document is never modified.
 
 ## 11. Duplicate and cleanup assistant
 
@@ -334,7 +334,7 @@ Read docs/FEATURE_UI_SAMPLES.md and implement only the next unblocked UI slice f
 
 Before editing, read AGENTS.md, docs/SESSION_HANDOFF.md, docs/IMPLEMENTATION_PLAN.md, CLAUDE_CODE_PROMPT.md, docs/ARCHITECTURE.md, and docs/CLEAN_NATIVE_DESIGN.md. Check Current claims and do not edit another agent’s active files.
 
-Use the relevant wireframe in docs/FEATURE_UI_SAMPLES.md as the UI contract. Reuse existing PaperNest components, export sheets, trailing inspectors, scanner chrome, localization, and accessibility patterns. Do not create placeholder buttons, fake states, fake sync, fake OCR, or screens for backend capabilities that do not exist.
+Use the relevant wireframe in docs/FEATURE_UI_SAMPLES.md as the UI contract. Reuse existing PaperTack components, export sheets, trailing inspectors, scanner chrome, localization, and accessibility patterns. Do not create placeholder buttons, fake states, fake sync, fake OCR, or screens for backend capabilities that do not exist.
 
 For the chosen slice:
 

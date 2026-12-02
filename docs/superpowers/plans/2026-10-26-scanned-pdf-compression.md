@@ -5,7 +5,7 @@
 **Goal:** Clear the limitation found while measuring the pass-through slice: *compression cannot shrink a scanned PDF.* Import a PDF produced by another scanner app, pick Smallest, and the file comes back the size it started. The preset the user chose does nothing.
 **Architecture:** `PageRenderer.prepareSource` returns `.pdf(document, pageNumber:)` for a `.pdfPage` whose transform needs no pixel processing, and `Exporter.pdfSource` returns early for anything that is not `.image` — so the preset's dpi and JPEG quality never touch a PDF page. The fix is to rasterize and re-encode such a page **when, and only when, it carries no text of its own**. A digital PDF's text pages keep passing through as vector.
 **Tech Stack:** Swift 6, PDFKit, Core Graphics, Swift Testing; no dependencies.
-**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperNestUI`; nothing here touches it.
+**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperTackUI`; nothing here touches it.
 
 ## Constraints and review focus
 - **Never rasterize a page that has text.** Rasterizing a vector text page makes it *bigger* and destroys selectable text — the opposite of what was asked for twice over. `CompressionTests.aVectorPDFKeepsItsTextInsteadOfBeingRasterizedToSaveBytes` already pins this and must stay green. The signal is the page's own extractable text, read with PDFKit: empty means a scan.
@@ -22,7 +22,7 @@
 ## Task 2 — decide per page, and keep pass-through out of the way
 - [x] Failing test: compressing a scanned PDF does **not** copy the page (it is re-encoded), while compressing a text PDF still keeps its link.
 - [x] `writePDF` reads the source document once per asset (the cache pass-through already keeps), asks whether the page has text, and uses that to choose: rasterize, or the existing vector/copy path.
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record in TEST_MATRIX with real before/after bytes, reword the limitation, release the claim.
 
 ## Execution ledger

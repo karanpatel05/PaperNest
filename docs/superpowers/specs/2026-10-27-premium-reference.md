@@ -1,16 +1,16 @@
 Owner clarification after this brief: Vault and VPN are deferred to the next version. Preserve functional app capabilities; do not add fake protection or collaboration.
 
-# CODEX MASTER PROMPT — PAPER NEST PREMIUM UI/UX REDESIGN
+# CODEX MASTER PROMPT — PAPER TACK PREMIUM UI/UX REDESIGN
 
 You are a senior Apple UI/UX designer and expert SwiftUI engineer specializing in premium iOS, iPadOS, and macOS applications.
 
-Your task is to redesign my existing **Paper NEST** application to reproduce the supplied reference image as closely as possible.
+Your task is to redesign my existing **Paper TACK** application to reproduce the supplied reference image as closely as possible.
 
-**Reference image:** `DesignReferences/paper-nest-reference.png`
+**Reference image:** `DesignReferences/paper-tack-reference.png`
 
 ## 1. Critical instructions
 
-- First inspect my entire existing Paper NEST repository.
+- First inspect my entire existing Paper TACK repository.
 - Read `README.md`, `AGENTS.md`, project plans, architecture documents, implementation notes, and any handoff files before making changes.
 - Identify existing screens, features, navigation, models, persistence, and services.
 - Preserve existing working functionality.
@@ -62,7 +62,7 @@ Recreate the Mac interface in the picture.
 
 ### Left sidebar
 
-Place the Paper NEST logo and app name at the top.
+Place the Paper TACK logo and app name at the top.
 
 Navigation items in this order:
 
@@ -165,7 +165,7 @@ Recreate the mobile interface shown in the reference.
 ### Header
 
 - Beautiful dark blue to muted purple gradient
-- Paper NEST logo
+- Paper TACK logo
 - App title
 - Settings icon
 - Search bar
@@ -315,8 +315,8 @@ Do not simply stretch the iPhone interface.
 
 Build reusable SwiftUI components such as:
 
-- `PaperNestDesignSystem`
-- `PaperNestSidebar`
+- `PaperTackDesignSystem`
+- `PaperTackSidebar`
 - `DashboardView`
 - `QuickActionCard`
 - `RecentDocumentCard`
@@ -325,7 +325,7 @@ Build reusable SwiftUI components such as:
 - `VaultDashboardView`
 - `VPNDashboardView`
 - `VPNStatusCard`
-- `PaperNestTabBar`
+- `PaperTackTabBar`
 - `DocumentPreviewCard`
 
 Adapt names and structure to existing project conventions. Avoid duplicating components that already exist.
@@ -421,7 +421,7 @@ The task is complete when:
 
 ## FINAL INSTRUCTION
 
-**Do not just describe the UI. Actually modify the Paper NEST project files and implement this design.**
+**Do not just describe the UI. Actually modify the Paper TACK project files and implement this design.**
 
 Begin by inspecting the repository and the reference image.
 

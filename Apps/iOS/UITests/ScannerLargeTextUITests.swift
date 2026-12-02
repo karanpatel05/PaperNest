@@ -64,11 +64,11 @@ import UIKit
 
     private func launch(_ pages: [URL], language: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-xxxl-library-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-xxxl-library-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language,
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-                               "-PaperNestDebugScannerImages", pages.map(\.path).joined(separator: ";"),
+                               "-PaperTackDebugScannerImages", pages.map(\.path).joined(separator: ";"),
                                "-scanner.defaultMode", "document", "-scanner.defaultPreset", "original",
                                "-scanner.autoOnEntry", "NO"]
         app.launch()
@@ -116,7 +116,7 @@ import UIKit
     }
 
     func testTheAdviceNotesAtTheLargestTextSize() throws {
-        let folder = URL(fileURLWithPath: "/tmp/papernest-xxxl-\(UUID().uuidString)")
+        let folder = URL(fileURLWithPath: "/tmp/papertack-xxxl-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         let sharp = folder.appendingPathComponent("sharp.png"), retaken = folder.appendingPathComponent("retaken.png")

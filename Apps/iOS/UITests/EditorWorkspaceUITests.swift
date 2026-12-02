@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Exercises the shared PDF/notebook chrome against disposable real libraries.
 @MainActor final class EditorWorkspaceUITests: XCTestCase {
@@ -8,14 +8,14 @@ import PaperNestStore
     func testZoomButtonsWithLassoAndPen() async throws { try await checkZoom(pinch: false) }
     private func checkZoom(pinch: Bool) async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-zoom-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-zoom-\(UUID())")
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: "Zoom check", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Zoom check", "-AppleLanguages", "(en)", "-PaperNestDebugZoomTrace", "YES"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Zoom check", "-AppleLanguages", "(en)", "-PaperTackDebugZoomTrace", "YES"]
         app.launch(); defer { app.terminate() }
         XCTAssertTrue(app.buttons["studio-tool-lasso"].waitForExistence(timeout: 20))
         let page = app.images["document-page-image"]
@@ -61,15 +61,15 @@ import PaperNestStore
 
     private func checkWorkspace(kind: ItemKind, language: String) async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-editor-workspace-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-editor-workspace-\(UUID())")
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: kind, name: "Workspace", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path,
-            "-PaperNestDebugSkipWelcome", "YES", "-PaperNestDebugOpenItem", "Workspace",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path,
+            "-PaperTackDebugSkipWelcome", "YES", "-PaperTackDebugOpenItem", "Workspace",
             "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
@@ -182,14 +182,14 @@ import PaperNestStore
 
     func testFrenchSignatureAtLargestTextSize() async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-signature-large-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-signature-large-\(UUID())")
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .document, name: "Signature layout", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path,
-            "-PaperNestDebugSkipWelcome", "YES", "-PaperNestDebugOpenItem", "Signature layout",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path,
+            "-PaperTackDebugSkipWelcome", "YES", "-PaperTackDebugOpenItem", "Signature layout",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
@@ -211,14 +211,14 @@ import PaperNestStore
 
     func testScrollAppendsOneMatchingNotebookPage() async throws {
         continueAfterFailure = false
-        let directory = URL(fileURLWithPath: "/tmp/papernest-scroll-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-scroll-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let id = try await store.createItem(kind: .notebook, name: "Scroll notebook", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.grid))
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path,
-            "-PaperNestDebugSkipWelcome", "YES", "-PaperNestDebugOpenItem", "Scroll notebook",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path,
+            "-PaperTackDebugSkipWelcome", "YES", "-PaperTackDebugOpenItem", "Scroll notebook",
             "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }
@@ -249,15 +249,15 @@ import PaperNestStore
 
     func testNotebookScrollsBetweenExistingPages() async throws {
         continueAfterFailure = false
-        let root = URL(fileURLWithPath: "/tmp/papernest-continuous-\(UUID())")
+        let root = URL(fileURLWithPath: "/tmp/papertack-continuous-\(UUID())")
         let store = try LibraryStore(directory: root)
         let item = try await store.createItem(kind: .notebook, name: "Continuous", pages:
             [PageTemplate.lined, .grid, .blank].map {
                 .init(sourceSize: CGSize(width: 600, height: 800), content: .template($0))
             }, assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", root.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Continuous", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", root.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Continuous", "-AppleLanguages", "(en)"]
         app.launch(); defer { app.terminate() }
         let scroll = app.scrollViews["document-page-scroll"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 20))
@@ -284,15 +284,15 @@ import PaperNestStore
     func testTwoFingerContactDoesNotDrawAndSingleFingerStillWrites() async throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad touch routing") }
         continueAfterFailure = false
-        let root = URL(fileURLWithPath: "/tmp/papernest-touch-routing-\(UUID())")
+        let root = URL(fileURLWithPath: "/tmp/papertack-touch-routing-\(UUID())")
         let store = try LibraryStore(directory: root)
         let item = try await store.createItem(kind: .notebook, name: "Touch routing", pages:
             [PageTemplate.lined, .grid].map {
                 .init(sourceSize: CGSize(width: 600, height: 800), content: .template($0))
             }, assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", root.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Touch routing", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", root.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Touch routing", "-AppleLanguages", "(en)"]
         app.launch(); defer { app.terminate() }
         // A notebook opens with Select in hand; a two-finger contact leaves it there.
         let select = app.buttons["studio-tool-select"]

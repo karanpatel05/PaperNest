@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// How long a document takes to open from Home: the first time after launch,
 /// a second time in the same process, and the first time after 25 seconds on
@@ -16,7 +16,7 @@ import PaperNestStore
 /// `docs/TEST_MATRIX.md` with the load average.
 @MainActor final class FirstOpenTimingUITests: XCTestCase {
     private func makeLibrary(name: String) async throws -> URL {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-firstopen-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-firstopen-\(UUID())")
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: name, pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -33,7 +33,7 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(en)"]
         app.launch()
         return app

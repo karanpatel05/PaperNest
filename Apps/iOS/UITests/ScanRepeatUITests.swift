@@ -69,7 +69,7 @@ import CoreImage
     }
 
     func testASecondPhotographOfAPageIsNamedAsItsRepeat() throws {
-        let folder = URL(fileURLWithPath: "/tmp/papernest-scan-repeat-\(UUID().uuidString)")
+        let folder = URL(fileURLWithPath: "/tmp/papertack-scan-repeat-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         let first = folder.appendingPathComponent("first.png"), retaken = folder.appendingPathComponent("retaken.png")
@@ -82,10 +82,10 @@ import CoreImage
         for language in ["en", "fr", "es"] {
             let sameAs = try XCTUnwrap(words[language])
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scan-repeat-library-\(UUID().uuidString)",
-                                   "-PaperNestDebugSkipWelcome", "YES",
+            app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scan-repeat-library-\(UUID().uuidString)",
+                                   "-PaperTackDebugSkipWelcome", "YES",
                                    "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language,
-                                   "-PaperNestDebugScannerImages", [first, retaken, other, first].map(\.path).joined(separator: ";"),
+                                   "-PaperTackDebugScannerImages", [first, retaken, other, first].map(\.path).joined(separator: ";"),
                                    "-scanner.defaultMode", "document", "-scanner.defaultPreset", "original",
                                    "-scanner.autoOnEntry", "NO"]
             app.launch()
@@ -118,7 +118,7 @@ import CoreImage
     /// naming its sharp retake, and the retake says nothing — marking the
     /// retake would invite deleting the good page.
     func testTheBlurredPageIsMarkedNotItsSharpRetake() throws {
-        let folder = URL(fileURLWithPath: "/tmp/papernest-scan-retake-\(UUID().uuidString)")
+        let folder = URL(fileURLWithPath: "/tmp/papertack-scan-retake-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         let soft = folder.appendingPathComponent("soft.png"), sharp = folder.appendingPathComponent("sharp.png")
@@ -126,9 +126,9 @@ import CoreImage
         try page(seed: 1, shift: CGPoint(x: 12, y: 9), scale: 1.01, degrees: 0.4, paper: 0.9).write(to: sharp)
 
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scan-retake-library-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                               "-PaperNestDebugScannerImages", [soft, sharp].map(\.path).joined(separator: ";"),
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scan-retake-library-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-PaperTackDebugScannerImages", [soft, sharp].map(\.path).joined(separator: ";"),
                                "-scanner.defaultMode", "document", "-scanner.defaultPreset", "original",
                                "-scanner.autoOnEntry", "NO"]
         app.launch()

@@ -4,20 +4,20 @@ import XCTest
 import StoreKit
 import StoreKitTest
 import Testing
-@testable import PaperNestUI
+@testable import PaperTackUI
 
 /// Apple’s local StoreKit environment, never a production entitlement override.
 private final class SubscriptionTestBundle: NSObject {}
 
 @Suite(.serialized) @MainActor struct SubscriptionStoreKitTests {
     @Test func trialCancellationExpiryAndRefundUseVerifiedStoreKitState() async throws {
-        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperNest", withExtension: "storekit"))
+        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperTack", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: fixture)
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
         defer { session.clearTransactions() }
-        let ids = ["test.papernest.pro.monthly", "test.papernest.pro.yearly"]
+        let ids = ["test.papertack.pro.monthly", "test.papertack.pro.yearly"]
         let store = SubscriptionStore(configuration: .init(productIDs: ids,
             privacyURL: URL(string: "https://legal.invalid/privacy"), termsURL: URL(string: "https://legal.invalid/terms")))
         await store.start()
@@ -74,11 +74,11 @@ private final class SubscriptionTestBundle: NSObject {}
     }
 
     @Test func failedPendingAndRestoredPurchases() async throws {
-        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperNest", withExtension: "storekit"))
+        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperTack", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: fixture)
         session.resetToDefaultState(); session.clearTransactions(); session.disableDialogs = true
         defer { session.clearTransactions() }
-        let id = "test.papernest.pro.monthly"
+        let id = "test.papertack.pro.monthly"
         let store = SubscriptionStore(configuration: .init(productIDs: [id],
             privacyURL: URL(string: "https://legal.invalid/privacy"), termsURL: URL(string: "https://legal.invalid/terms")))
         await store.start()
@@ -107,14 +107,14 @@ private final class SubscriptionTestBundle: NSObject {}
 
     @Test(arguments: [false, true])
     func billingRetryOnlyGrantsAccessDuringGrace(_ grace: Bool) async throws {
-        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperNest", withExtension: "storekit"))
+        let fixture = try #require(Bundle(for: SubscriptionTestBundle.self).url(forResource: "PaperTack", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: fixture)
         session.resetToDefaultState(); session.clearTransactions(); session.disableDialogs = true
         session.shouldEnterBillingRetryOnRenewal = true
         session.billingGracePeriodIsEnabled = grace
         session.timeRate = .realTime
         defer { session.resetToDefaultState(); session.clearTransactions() }
-        let id = "test.papernest.pro.monthly"
+        let id = "test.papertack.pro.monthly"
         let store = SubscriptionStore(configuration: .init(productIDs: [id]))
         _ = try await session.buyProduct(identifier: id)
         await store.start()

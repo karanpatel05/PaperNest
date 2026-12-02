@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Tape for studying: a strip over the words, tapped to show what is under it
 /// and tapped again to cover it; and the highlighter's Tape style offered.
@@ -17,7 +17,7 @@ import PaperNestStore
 
     /// A one-page PDF of notes with a strip of tape over its first line.
     private func openNotes(language: String = "en") async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-tape-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-tape-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.textPDF(pages: ["Mitochondria is the powerhouse"]),
@@ -30,8 +30,8 @@ import PaperNestStore
             tool: .highlighter, color: RGBAColor(red: 0.95, green: 0.7, blue: 0.15), width: 30,
             points: [InkPoint(x: 60, y: 134), InkPoint(x: 400, y: 134)], cap: .flat, isTape: true)), modifiedAt: Date()))
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Biology",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Biology",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")
@@ -71,15 +71,15 @@ import PaperNestStore
 
     /// The highlighter offers Tape among its styles, and choosing it sticks.
     func testTheHighlighterOffersTape() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-tape-style-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-tape-style-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         _ = try await store.createItem(kind: .notebook, name: "Study", pages: [
             .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
         ], assets: [])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Study", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Study", "-AppleLanguages", "(en)"]
         app.launch()
         defer { app.terminate() }
         let highlighter = app.buttons["studio-tool-highlighter"]

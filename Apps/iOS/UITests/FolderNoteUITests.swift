@@ -6,8 +6,8 @@ import XCTest
     func testANewFolderOffersNewNoteAndKeepsTheNoteInIt() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-folder-note-\(UUID().uuidString)",
-                               "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-folder-note-\(UUID().uuidString)",
+                               "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-libraryLayout", "list"]
         app.launch()
         defer { app.terminate() }

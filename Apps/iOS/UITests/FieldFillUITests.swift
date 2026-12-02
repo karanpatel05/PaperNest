@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Fill Form on a form printed flat: Find Fields to Fill outlines its
 /// blanks, a tap on a line takes typing there, a tap on a box ticks it, and
@@ -17,7 +17,7 @@ import PaperNestStore
     }
 
     private func open(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-field-fill-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-field-fill-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let asset = try store.assets.store(SyntheticDocuments.flatFormPDF(), kind: .pdf, originalFilename: "Application.pdf")
@@ -26,8 +26,8 @@ import PaperNestStore
         }, assets: [asset])
         let page = try await store.pages(of: item.id)[0].id
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Application",
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Application",
                                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")

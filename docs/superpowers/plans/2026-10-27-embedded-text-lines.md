@@ -3,12 +3,12 @@
 > **For agentic workers:** Use superpowers:executing-plans to implement inline; final fresh-context review.
 
 **Goal:** Clear the limitation recorded with the TXT export slice: *embedded PDF text is stored normalized, so such a page exports as one paragraph rather than its lines.* Export a digital PDF as TXT and a page of twelve lines arrives as one run-on paragraph; as DOCX it arrives as a single `<w:p>`. Both shipped features are degraded by it, and `writeText`'s own doc comment admits it.
-**Architecture:** The cause is that export reads its text from the **search index**. `LibraryStore.embeddedText` returns what was indexed for FTS, which is normalized for matching — right for search, wrong for export. The fix is to read the lines from the page's own source PDF at export time, which `PaperNestExport` can already do: it has `renderer.sourcePDFData(for:)` and PDFKit. The index is left exactly as it is.
+**Architecture:** The cause is that export reads its text from the **search index**. `LibraryStore.embeddedText` returns what was indexed for FTS, which is normalized for matching — right for search, wrong for export. The fix is to read the lines from the page's own source PDF at export time, which `PaperTackExport` can already do: it has `renderer.sourcePDFData(for:)` and PDFKit. The index is left exactly as it is.
 **Tech Stack:** Swift 6, PDFKit, Swift Testing; no dependencies.
-**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperNestUI`; nothing here touches it.
+**Spec:** Backend only, my lane. Codex is on native UI polish in `PaperTackUI`; nothing here touches it.
 
 ## Why not move `PDFTextExtractor`
-The earlier note said this needed `PDFTextExtractor` reachable from `PaperNestExport`, which would mean a module move: it lives in `PaperNestImport`, and `PaperNestExport` depends on Core, Store and Render but **not** Import. That move is unnecessary. `PDFPage.string` gives the text with its line breaks, and `PaperNestExport` already opens source PDFs with PDFKit for pass-through. No module graph change, no new dependency.
+The earlier note said this needed `PDFTextExtractor` reachable from `PaperTackExport`, which would mean a module move: it lives in `PaperTackImport`, and `PaperTackExport` depends on Core, Store and Render but **not** Import. That move is unnecessary. `PDFPage.string` gives the text with its line breaks, and `PaperTackExport` already opens source PDFs with PDFKit for pass-through. No module graph change, no new dependency.
 
 ## Constraints and review focus
 - **Precedence is unchanged.** Current completed recognition still wins; the page's own PDF text is the fallback. Nothing is invented for a page with neither, and a document with no text anywhere still throws `noTextToExport` rather than writing a file of separators.
@@ -19,12 +19,12 @@ The earlier note said this needed `PDFTextExtractor` reachable from `PaperNestEx
 
 ## Task 1 — read the lines from the source
 - [x] Failing tests: a three-line digital PDF exports three lines as TXT, and three paragraphs as DOCX.
-- [x] A shared helper in `PaperNestExport` returning a page's embedded text line by line.
+- [x] A shared helper in `PaperTackExport` returning a page's embedded text line by line.
 - [x] `writeText` and `writeDocx` use it; both doc comments lose the apology.
 
 ## Task 2 — verify and record
 - [x] Regression tests: recognition still takes precedence; a text-free page still contributes nothing; `noTextToExport` still thrown.
-- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperNestUI` iOS Simulator build.
+- [x] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, the `PaperTackUI` iOS Simulator build.
 - [x] Record in TEST_MATRIX, strike the limitation from the handoff and row 34, release the claim.
 
 ## Execution ledger

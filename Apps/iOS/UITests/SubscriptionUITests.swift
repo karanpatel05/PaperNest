@@ -3,8 +3,8 @@ import XCTest
 @MainActor final class SubscriptionUITests: XCTestCase {
     func testWelcomeDoesNotStartTrialOrRepeat() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-pro-welcome-\(UUID().uuidString)",
-            "-PaperNestDebugSkipWelcome", "NO", "-PaperNestDebugWelcomeKey", "pro-welcome-\(UUID().uuidString)",
+        app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-pro-welcome-\(UUID().uuidString)",
+            "-PaperTackDebugSkipWelcome", "NO", "-PaperTackDebugWelcomeKey", "pro-welcome-\(UUID().uuidString)",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
         XCTAssertTrue(app.buttons["welcome-continue"].waitForExistence(timeout: 20))
@@ -25,8 +25,8 @@ import XCTest
         continueAfterFailure = false
         for language in ["en", "fr", "es"] {
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-profile-\(UUID().uuidString)",
-                "-PaperNestDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+            app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-profile-\(UUID().uuidString)",
+                "-PaperTackDebugSkipWelcome", "YES", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
             if language == "es" { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
             app.launch()
             let profile = app.buttons["home-profile"]
@@ -59,10 +59,10 @@ import XCTest
     func testAFreeUserGetsThePaywallNamingTheRefusedFeature() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", AppUITests.libraryPath, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", AppUITests.libraryPath, "-PaperTackDebugSkipWelcome", "YES",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-            "-PaperNestDebugOpenItem", "Crop target", "-PaperNestDebugShowExport", "YES",
-            "-PaperNestDebugProProducts", "test.papernest.pro.monthly,test.papernest.pro.yearly"]
+            "-PaperTackDebugOpenItem", "Crop target", "-PaperTackDebugShowExport", "YES",
+            "-PaperTackDebugProProducts", "test.papertack.pro.monthly,test.papertack.pro.yearly"]
         app.launch()
         let txt = app.buttons["export-format-txt"]
         XCTAssertTrue(txt.waitForExistence(timeout: 20), "export sheet did not open")

@@ -17,8 +17,8 @@ import XCTest
     func testAllDocumentsSearchTakesTheKeyboardAndFinds() throws {
         for (language, title) in [("en", "All Documents"), ("fr", "Tous les documents")] {
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", AppUITests.libraryPath, "-AppleLanguages", "(\(language))",
-                                   "-AppleLocale", language == "en" ? "en_US" : "fr_FR", "-PaperNestDebugSkipWelcome", "YES"]
+            app.launchArguments = ["-PaperTackLibraryPath", AppUITests.libraryPath, "-AppleLanguages", "(\(language))",
+                                   "-AppleLocale", language == "en" ? "en_US" : "fr_FR", "-PaperTackDebugSkipWelcome", "YES"]
             app.launch()
             let seeAll = app.buttons["home-see-all"]
             if seeAll.waitForExistence(timeout: 15) {

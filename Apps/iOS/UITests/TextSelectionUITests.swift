@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Selecting the words on a page: press and hold on one, drag on, then copy
 /// or mark what is selected.
@@ -18,7 +18,7 @@ import PaperNestStore
     /// review", drawn in 18-point Helvetica from x = 72 with its baseline 140
     /// points down a 612 × 792 page.
     private func openReport() async throws -> XCUIApplication {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-select-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-select-\(UUID())")
         let store = try LibraryStore(directory: directory)
         let data = SyntheticDocuments.textPDF(pages: ["Quarterly budget review\nThe budget grew"])
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
@@ -26,8 +26,8 @@ import PaperNestStore
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: 0)),
         ], assets: [asset])
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Report", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(en)"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         return app

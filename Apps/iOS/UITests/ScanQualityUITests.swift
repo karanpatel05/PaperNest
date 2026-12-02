@@ -66,7 +66,7 @@ import CoreImage
     }
 
     func testBlurredDarkAndReflectedPagesAreNamedForWhatIsWrong() throws {
-        let folder = URL(fileURLWithPath: "/tmp/papernest-scan-quality-\(UUID().uuidString)")
+        let folder = URL(fileURLWithPath: "/tmp/papertack-scan-quality-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         let sharp = folder.appendingPathComponent("sharp.png"), blurred = folder.appendingPathComponent("blurred.png")
@@ -87,10 +87,10 @@ import CoreImage
         for language in ["en", "fr", "es"] {
             let (blurry, tooDark, glare) = try XCTUnwrap(words[language])
             let app = XCUIApplication()
-            app.launchArguments = ["-PaperNestLibraryPath", "/tmp/papernest-scan-quality-library-\(UUID().uuidString)",
-                                   "-PaperNestDebugSkipWelcome", "YES",
+            app.launchArguments = ["-PaperTackLibraryPath", "/tmp/papertack-scan-quality-library-\(UUID().uuidString)",
+                                   "-PaperTackDebugSkipWelcome", "YES",
                                    "-AppleLanguages", "(\(language))", "-AppleLocale", language == "en" ? "en_US" : language,
-                                   "-PaperNestDebugScannerImages", [sharp, blurred, dark, glared].map(\.path).joined(separator: ";"),
+                                   "-PaperTackDebugScannerImages", [sharp, blurred, dark, glared].map(\.path).joined(separator: ";"),
                                    "-scanner.defaultMode", "document", "-scanner.defaultPreset", "original",
                                    "-scanner.autoOnEntry", "NO"]
             app.launch()

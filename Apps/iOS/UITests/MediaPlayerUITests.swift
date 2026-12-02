@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Audio and video file items open in the player, end to end: tapped in the
 /// library, played, skipped, scrubbed, sped up, filled, played to the end and
@@ -18,7 +18,7 @@ import PaperNestStore
     /// A library holding each file as the Files picker would leave it: the
     /// bytes stored as an asset, under the type the system gives the name.
     private func seed(_ files: [(Data, String)]) async throws -> URL {
-        let base = URL(fileURLWithPath: "/tmp/papernest-media-\(UUID().uuidString)")
+        let base = URL(fileURLWithPath: "/tmp/papertack-media-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: base) }
         let library = base.appendingPathComponent("Library")
         let store = try LibraryStore(directory: library)
@@ -35,7 +35,7 @@ import PaperNestStore
 
     private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", library.path, "-PaperNestDebugSkipWelcome", "YES",
+        app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
                                "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
         app.launch()
@@ -162,7 +162,7 @@ import PaperNestStore
 
     /// With the app in the background, a recording keeps playing: the time
     /// has moved on when it comes back. **On the Simulator this shows only
-    /// that PaperNest does not stop it itself.** A device suspends an app
+    /// that PaperTack does not stop it itself.** A device suspends an app
     /// without the `audio` background mode and the sound stops; the Simulator
     /// does not: with the mode taken out of the built app, it still played
     /// 30 seconds in the background (measured 2026-11-24). The mode itself is

@@ -22,7 +22,7 @@
 ## Task 2 — compressing image bytes
 - [ ] Add failing tests: a large photo is measurably smaller, and smaller again at a stronger preset; the output decodes as a valid image with reduced pixel dimensions; an already-compact source reports `isSmaller == false` and `savedByteCount == 0`; bytes that are not an image throw `unsupportedFormat` and write nothing; the output directory is removable and leaves nothing behind.
 - [ ] Implement `CompressionError` and `Exporter.compress(fileNamed:data:preset:)`.
-- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperNestUI` iOS Simulator build.
+- [ ] Full `./scripts/test.sh` **under a timeout**, `./scripts/build-mac-app.sh`, and the `PaperTackUI` iOS Simulator build.
 - [ ] Record honest results in TEST_MATRIX, release the claim. No commit unless the owner asks.
 
 ## Execution ledger

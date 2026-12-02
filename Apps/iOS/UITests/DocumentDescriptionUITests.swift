@@ -1,7 +1,7 @@
 import CoreGraphics
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// A document's description typed in Document Properties: Done keeps it in
 /// the library, the sheet shows it when opened again, and it is still there
@@ -30,8 +30,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Lease", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Lease", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 30), "the notebook did not open")
         return app
@@ -62,9 +62,9 @@ import PaperNestStore
     private func value(_ id: String, in app: XCUIApplication) -> String? { field(id, in: app).value as? String }
 
     func testADescriptionTypedIsKeptAndComesBackAfterARelaunch() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-description-\(UUID())")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-description-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        let item: PaperNestCore.LibraryItem
+        let item: PaperTackCore.LibraryItem
         do {
             let store = try LibraryStore(directory: directory)
             item = try await store.createItem(kind: .notebook, name: "Lease", pages: [

@@ -1,9 +1,9 @@
 /* Localized Info.plist values (iOS/iPadOS). Keep in sync with Apps/iOS/Resources/Info.plist. */
-"CFBundleDisplayName" = "PaperNest";
-"NSCameraUsageDescription" = "PaperNest uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.";
-"NSFaceIDUsageDescription" = "PaperNest uses Face ID to unlock your library when you turn on the lock in Settings.";
+"CFBundleDisplayName" = "PaperTack";
+"NSCameraUsageDescription" = "PaperTack uses the camera to scan documents and add photos to notes. Captures are saved in your library on this device.";
+"NSFaceIDUsageDescription" = "PaperTack uses Face ID to unlock your library when you turn on the lock in Settings.";
 "Documents and files" = "Documents and files";
-"NSPhotoLibraryAddUsageDescription" = "PaperNest adds the pages, pictures and videos you choose to save to Photos.";
-"NSLocalNetworkUsageDescription" = "PaperNest uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.";
-"NSUserTrackingUsageDescription" = "PaperNest is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads.";
-"NSMicrophoneUsageDescription" = "PaperNest uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.";
+"NSPhotoLibraryAddUsageDescription" = "PaperTack adds the pages, pictures and videos you choose to save to Photos.";
+"NSLocalNetworkUsageDescription" = "PaperTack uses the local network for Wi-Fi Transfer, so a computer on the same network can add files to your library and download from it while the transfer screen is open.";
+"NSUserTrackingUsageDescription" = "PaperTack is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads.";
+"NSMicrophoneUsageDescription" = "PaperTack uses the microphone when you choose Record Audio in a notebook or document. Recordings are saved in your library on this device.";

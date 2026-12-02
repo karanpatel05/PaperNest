@@ -1,6 +1,6 @@
 import XCTest
-import PaperNestCore
-import PaperNestStore
+import PaperTackCore
+import PaperTackStore
 
 /// Links on marks, end to end: the lasso selects ink, ⋯ → Add Link… links it
 /// to a page of this notebook, another notebook's page or a web address, and
@@ -19,7 +19,7 @@ import PaperNestStore
 
     /// "Journal" with three pages, two strokes on the first; "Reading" with two.
     private func seed() async throws -> Seeded {
-        let directory = URL(fileURLWithPath: "/tmp/papernest-marklink-\(UUID().uuidString)")
+        let directory = URL(fileURLWithPath: "/tmp/papertack-marklink-\(UUID().uuidString)")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
         let blank = LibraryStore.NewPage(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))
@@ -37,8 +37,8 @@ import PaperNestStore
 
     private func launch(_ directory: URL) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-PaperNestLibraryPath", directory.path, "-PaperNestDebugSkipWelcome", "YES",
-                               "-PaperNestDebugOpenItem", "Journal", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Journal", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
     }
@@ -145,7 +145,7 @@ import PaperNestStore
         XCTAssertTrue(onPage3.isEmpty, "the tap drew on page 3")
     }
 
-    /// A web address: one PaperNest will not open is refused in the sheet;
+    /// A web address: one PaperTack will not open is refused in the sheet;
     /// a good one is asked about, with its whole address, before it opens.
     /// Remove Link takes it away and Undo puts it back.
     func testAWebLinkIsAskedAboutFirstAndCanBeRemoved() async throws {
