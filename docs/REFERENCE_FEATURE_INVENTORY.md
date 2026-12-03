@@ -154,7 +154,7 @@ On 2026-11-29 every Partial and Planned row except 22 was checked against the co
 | 12 | Create ZIP from a selection | **Done** (2026-10-22) — documents as PDFs, files byte for byte, from the selection bar, the Tools screen and the Settings backup | F2b |
 | 13 | Extract ZIP | **Done** (2026-10-22) — traversal, symlink, encryption, expansion-ratio and total-size limits, each with an adversarial test | F2b |
 | 14 | Extract RAR | **Planned** — licensing question first; creation is *not* requested | F2 |
-| 15 | PDF/page viewer | **Done** — since 2026-12-03 a flick across a document's page turns it on iPhone and iPad (TEST_MATRIX "Swipe to turn a document's pages") | M1 |
+| 15 | PDF/page viewer | **Done** — since 2026-12-03 a flick across a document's page turns it on iPhone and iPad (TEST_MATRIX "Swipe to turn a document's pages"); the title menu's Hide Toolbars leaves the page alone on the screen (TEST_MATRIX "Hide Toolbars in the document editor") and Read Only puts every tool away until Allow Editing (TEST_MATRIX "Read-only mode in the document editor") | M1 |
 | 16 | Rotate, reorder, delete, add pages | **Done** | M1 |
 | 17 | Crop | **Done** | M1 |
 | 18 | Rescan / replace a page | **Done** (file path; camera path needs a device) | M1 |
