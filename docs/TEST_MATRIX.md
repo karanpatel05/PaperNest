@@ -1,3 +1,24 @@
+## 2026-12-03 — The title menu's Flashcards… tells sync (Claude, core engineer, PM team)
+
+Asked by the PM session. The gap was found during "Flashcards in the library".
+
+**What changed**
+- **The gap:** a document's own Flashcards… (title menu) built its deck with no `changed:`. Cards made, edited, studied or deleted there were saved, but sync only heard of them at its next round. The library's Flashcards and Make Flashcard already told it at once (`LibrarySession.didChange`).
+- **The fix:** `FlashcardDeck(document:)` wires the session's `didChange`. `FlashcardsSheet(model:)` (the title menu) and `SelectionFlashcardSheet` (Make Flashcard) both build their deck through it, so neither can leave sync out again. No schema change, no new strings.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `c2bb37f` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `FlashcardStudyTests.aDocumentsDeckTellsSyncAfterEachChange` (a deck built through `FlashcardDeck(document:)`; a card made, edited, studied, deleted; `session.changeToken` after each) | **Red first, then green.** With the constructor passing no `changed:` (the old call site's behaviour): **4 failures**, one per change. Wired: **passed.** |
+| `./scripts/test.sh --filter "FlashcardStudyTests\|FlashcardStoreTests\|FlashcardSync"` | **Passed:** 8, 9 and 14 tests in three runs, 0 failures. |
+| `./scripts/test.sh`, whole suite | **2,511 tests, 0 failures, 0 warnings** (six bundles: 742, 86, 420, 358, 380, 525). |
+| iOS Simulator compile (`xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build`) | **Built, no warnings or errors.** |
+
+**Not verified:** no UI test opens the title menu's Flashcards… and watches sync. The pretend iCloud is not wired to a running app, and nothing on screen changes. The unit test covers the deck the sheet now builds.
+
 ## 2026-12-03 — Read-only mode in the document editor (Claude, the GoodNotes quick wins)
 
 Owner: "Yes start" (to the GoodNotes quick wins: "read-only mode").

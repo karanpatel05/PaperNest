@@ -121,9 +121,7 @@ struct SelectionFlashcardSheet: View {
     init(model: DocumentModel, request: FlashcardEditorRequest, added: @escaping () -> Void) {
         self.request = request
         self.added = added
-        let session = model.session
-        _deck = State(initialValue: FlashcardDeck(itemID: model.itemID, store: session.environment?.store,
-                                                  changed: { session.didChange() }))
+        _deck = State(initialValue: FlashcardDeck(document: model))
     }
 
     var body: some View {

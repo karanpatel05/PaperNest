@@ -724,9 +724,7 @@ struct DocumentView: View {
             .sheet(isPresented: $isShowingSignatures) { PDFSignaturesSheet(model: model) }
             .sheet(isPresented: $isShowingProperties) { DocumentPropertiesSheet(model: model) }
             .sheet(isPresented: $isShowingFindRedact) { FindRedactSheet(document: model, undoManager: undoManager) }
-            .sheet(isPresented: $isShowingFlashcards) {
-                FlashcardsSheet(itemID: model.itemID, store: model.session.environment?.store)
-            }
+            .sheet(isPresented: $isShowingFlashcards) { FlashcardsSheet(model: model) }
     }
 
     /// The sheet each page tool opens where there is no tools panel to hold it.

@@ -43,6 +43,15 @@ final class FlashcardDeck {
         self.changed = changed
     }
 
+    /// A notebook's or document's deck, from its own screen (the title
+    /// menu's Flashcards…, Make Flashcard): each change tells the session
+    /// (`LibrarySession.didChange`), so sync looks at once. Both start here,
+    /// so neither can forget to.
+    convenience init(document model: DocumentModel) {
+        let session = model.session
+        self.init(itemID: model.itemID, store: session.environment?.store, changed: { session.didChange() })
+    }
+
     /// The notebook or document, for one deck.
     var itemID: ItemID? {
         if case .item(let id) = scope { return id }
@@ -208,6 +217,11 @@ struct FlashcardsSheet: View {
     /// `didChange`, so sync looks at once).
     init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void = {}) {
         _deck = State(initialValue: FlashcardDeck(itemID: itemID, store: store, changed: changed))
+    }
+
+    /// The open document's deck, from its title menu (`FlashcardDeck(document:)`).
+    init(model: DocumentModel) {
+        _deck = State(initialValue: FlashcardDeck(document: model))
     }
 
     var body: some View {
