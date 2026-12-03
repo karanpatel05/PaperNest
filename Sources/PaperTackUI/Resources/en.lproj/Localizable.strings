@@ -409,6 +409,8 @@
 "outline.title" = "Contents";
 "outline.empty" = "This document doesn’t carry contents of its own.";
 "outline.addPage" = "Add This Page…";
+"editor.hideToolbars" = "Hide Toolbars";
+"editor.showToolbars" = "Show Toolbars";
 
 /* Text box tool */
 "textBox.title" = "Text Box";

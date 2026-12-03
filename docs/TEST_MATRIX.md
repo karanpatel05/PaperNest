@@ -1,3 +1,33 @@
+## 2026-12-03 — Hide Toolbars in the document editor (Claude, the GoodNotes quick wins)
+
+Owner: "Yes start" (to the GoodNotes quick wins: "hide the toolbars").
+
+**What it does**
+- **Hiding:** title menu → Hide Toolbars leaves the page alone on the screen on iPhone, iPad and Mac. The navigation bar (the window's toolbar on the Mac), the app's sidebar, the tab strip, the tools and the bottom bar go. Document Tools and find close.
+- **What still works:** a flick turns the page, as before.
+- **What stays:** Read Aloud's bar, while it reads, so it can be stopped. The status bar also stays: inside the navigation stack `statusBarHidden` is not honoured (tried and seen on iPhone 17 Pro, so it was taken out).
+- **Coming back:** one button in the top corner, or Escape, brings everything back. The sidebar returns as it was shown.
+- **The sidebar:** `RootView`'s split view now has a column binding, and a document hides the sidebar through `HideAppSidebarAction`. The binding starts at `.all`: with `.automatic`, an upright iPad opened a document with its sidebar folded away, where before it showed it (both seen on iPad Pro 13).
+- **Strings:** "Hide Toolbars" and "Show Toolbars" (en/fr/es).
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD plus this commit. The UI tests ran on `b40084d`. HEAD then moved to `2d5f8dc` (flashcards in the library, no file shared with this commit), so the suite and builds were run again on it.
+
+| Check | Result |
+|---|---|
+| New iOS `HideToolbarsUITests` (2), iPhone 17 Pro and iPad Pro 13 (M5) | **Passed on both.** Find is opened first. After Hide Toolbars: the navigation bar (its find button), the tools, the bottom bar and the find field are gone, and the page is still there. A swipe goes to page 2. On iPad the sidebar, on show to begin with, is gone too. The corner button brings everything back, the sidebar included, still on page 2. The fr/es words are in the menu, and the corner button follows. Screenshots looked at: the page alone, with the strip under the status bar in the page's colour, on both. |
+| **Mutation** (restored) | The tools not hidden: the first test fails ("the tools stayed"). |
+| Before the fix (looked at) | With `.automatic` the iPad opened the document with its sidebar folded away. With HEAD's `RootView` the sidebar was on show, and stayed when the toolbars were hidden. Both are fixed: the binding starts at `.all` and the document hides the sidebar. |
+| Regressions, iPhone and iPad: `ContentsUITests`, `BookmarksUITests`, `PageSwipeUITests`, `HomeToolsUITests`, `FilesFolderUITests`, `TransferAndWebUITests`, `WebPageUITests` (14), `SearchHitsUITests` | **All passed on both**, including iPad's `testIPadSidebarKeepsTheBrandAndFoldersIsOneDestination`. |
+| Regressions: the 13 `AppUITests` that use the sidebar | **iPhone:** 5 passed and 4 skipped (iPad only). The other 4 failed on the shared `/tmp/papertack-uitest-library`, which another run re-created in the middle of this one; on a fresh seed (`ui-test-one.sh --seed`) all 4 passed. **iPad:** 5 passed and 2 skipped (iPhone only). Of the 6 that failed, 3 passed on the fresh seed (`testDashboardCanReturnToTheSameSidebarScope`, `testNotesSidebarCreatesAndReopensOnlyNotebooks`, `testSpaciousHomeProfileAndSearch`). Three fail on plain HEAD (`2d5f8dc`, fresh seed, same iPad) too, so they are older than this commit: `testCompactNotebookToolsAndPenControls` ("markup-color-blue" not found), `testInlineTextPlacementFormattingAndReopen` and `testInlineTextContextualControlsDeletionHistoryAndMorePDFTool` (the inline text editor does not appear). |
+| `./scripts/test.sh`, whole suite | **2,507 tests on `b40084d` and 2,510 on `2d5f8dc`, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings**, on `b40084d`. On `2d5f8dc` the plain Mac app and the iOS Simulator build again: no warnings. |
+
+**Found on the way:** the strip under the status bar showed white once the bar went. It now takes the page's background, night mode included.
+
+**Not verified:** Hide Toolbars on the Mac by hand (the window toolbar and Escape); a real device.
+
 ## 2026-12-03 — Flashcards in the library (Claude)
 
 Owner: "Continue". GoodNotes keeps its study sets in the library; PaperTack's cards lived inside each notebook or document, so studying everything meant opening each one and its title menu.

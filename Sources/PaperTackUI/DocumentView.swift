@@ -56,6 +56,8 @@ struct DocumentView: View {
     @State private var isShowingAdjustments = false
     @State private var isShowingPageOrganizer = false
     @State private var isShowingOutline = false
+    /// Hide Toolbars: the page alone, until the corner button or Escape.
+    @State private var isHidingChrome = false
     /// The files attached inside this document's PDFs.
     @State private var isShowingAttachments = false
     @State private var isShowingLayers = false
@@ -325,11 +327,11 @@ struct DocumentView: View {
             #endif
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    if let workspaceHeader { workspaceHeader }
+                    if let workspaceHeader, !isHidingChrome { workspaceHeader }
                     // A notebook whose last page was deleted keeps its tool bar,
                     // so Undo and Add Page stay in reach (its page tools turn
                     // off with no page to act on).
-                    if !model.pages.isEmpty || isNotebook { NotebookToolbar(editor: self) }
+                    if (!model.pages.isEmpty || isNotebook) && !isHidingChrome { NotebookToolbar(editor: self) }
                     if find.isPresented && !model.pages.isEmpty {
                         DocumentFindBar(find: find, model: model) { id in
                             Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
@@ -349,7 +351,7 @@ struct DocumentView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // A phone's keyboard leaves little enough of the page; the palette
                 // would cover what is left, including the hit just found.
-                if !model.pages.isEmpty && !(isCompact && (textSession.isSelected || find.isTyping)) {
+                if !model.pages.isEmpty && !isHidingChrome && !(isCompact && (textSession.isSelected || find.isTyping)) {
                     studioPalette.opacity(textSession.isSelected ? 0 : 1)
                         .allowsHitTesting(!textSession.isSelected)
                         .accessibilityHidden(textSession.isSelected)
@@ -383,6 +385,7 @@ struct DocumentView: View {
                     .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
             }
             .navigationBarBackButtonHidden()
+            .modifier(ChromeHiding(isHiding: $isHidingChrome))
     }
 
     /// What the editor does as it comes and goes and as the document loads,
@@ -1082,6 +1085,19 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("document-contents")
+        // Hide Toolbars (the GoodNotes quick wins): the page alone, for
+        // reading; the corner button or Escape brings them back.
+        Button {
+            finishThen {
+                isShowingPDFTools = false
+                find.close()
+                withAnimation { isHidingChrome = true }
+            }
+        } label: {
+            Label(L10n.editorHideToolbars, systemImage: "arrow.up.left.and.arrow.down.right")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("document-hide-toolbars")
         Button { finishThen { isShowingProperties = true } } label: {
             Label(L10n.propertiesMenu, systemImage: "info.circle")
         }
@@ -3167,3 +3183,61 @@ private struct SwipeAttachment<G: Gesture>: ViewModifier {
     }
 }
 #endif
+
+/// Hide Toolbars (owner, 2026-12-03, the GoodNotes quick wins): the
+/// navigation bar (the window's toolbar on the Mac) and the app's sidebar
+/// give the page the screen; the tab strip, the tools and the bottom bar go
+/// with them (`DocumentView.bars`), and find closes. Read Aloud's bar stays
+/// while it reads, to stop it. The status bar stays: inside the navigation
+/// stack `statusBarHidden` is not honoured (seen on iPhone 17 Pro). One
+/// button in the corner, or Escape, brings them all back. A modifier of its
+/// own, so the editor's chains stay short.
+private struct ChromeHiding: ViewModifier {
+    @Binding var isHiding: Bool
+    @Environment(\.hideAppSidebar) private var hideAppSidebar
+    @Environment(\.pageNightMode) private var isNight
+
+    func body(content: Content) -> some View {
+        content
+            #if os(iOS)
+            .toolbar(isHiding ? .hidden : .automatic, for: .navigationBar)
+            #else
+            .toolbar(isHiding ? .hidden : .automatic, for: .windowToolbar)
+            #endif
+            // The strip the bar leaves takes the page's background.
+            .background { if isHiding { (isNight ? NightMode.canvas : Theme.canvas).ignoresSafeArea() } }
+            .onChange(of: isHiding) { _, hiding in hideAppSidebar?(hiding) }
+            .onDisappear { if isHiding { hideAppSidebar?(false) } }
+            .overlay(alignment: .topTrailing) {
+                if isHiding {
+                    Button { withAnimation { isHiding = false } } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.app(.body).weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .background(.regularMaterial, in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .accessibilityLabel(L10n.editorShowToolbars)
+                    .help(L10n.editorShowToolbars)
+                    .accessibilityIdentifier("editor-show-toolbars")
+                    .padding(Theme.Space.md)
+                }
+            }
+    }
+}
+
+/// Hides the app's sidebar while a document's toolbars are hidden, and gives
+/// it back after (`ChromeHiding`).
+struct HideAppSidebarAction: Sendable {
+    let handler: @MainActor @Sendable (Bool) -> Void
+
+    @MainActor func callAsFunction(_ hide: Bool) { handler(hide) }
+}
+
+extension EnvironmentValues {
+    /// Set by `RootView` around its split view; nil where there is no sidebar.
+    @Entry var hideAppSidebar: HideAppSidebarAction?
+}

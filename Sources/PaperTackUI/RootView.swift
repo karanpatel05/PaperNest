@@ -34,6 +34,13 @@ public struct RootView: View {
     /// should have separate section"): the phone's Browser tab, the wide
     /// sidebar's Web Browser row. Shown in the detail column.
     @State private var browserVisible = false
+    /// The split view's columns; a document's Hide Toolbars hides the
+    /// sidebar (`HideAppSidebarAction`) and gives back what was shown.
+    /// `.all` to begin with, as the split view chose before it had a
+    /// binding: with `.automatic` an iPad held upright opened a document
+    /// with its sidebar folded away (seen on iPad Pro 13, 2026-12-03).
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var columnsBeforeHiding: NavigationSplitViewVisibility?
     /// This window's browser tabs, kept while another place is shown. Made
     /// the first time the browser is shown: a tab holds a web view, and a
     /// `@State` initial value is built each time the view is.
@@ -143,6 +150,7 @@ public struct RootView: View {
         }
         .environment(model.session)
         .environment(editingGuard)
+        .environment(\.hideAppSidebar, HideAppSidebarAction { hide in hideSidebar(hide) })
         .disabled(editingGuard.isClosing)
         #if os(macOS)
         .background(WindowTextEditGuard(guardState: editingGuard).frame(width: 0, height: 0))
@@ -188,8 +196,19 @@ public struct RootView: View {
         return !welcomeCompleted
     }
 
+    /// Hide Toolbars in a document: the sidebar goes, and comes back as it was.
+    private func hideSidebar(_ hide: Bool) {
+        if hide {
+            if columnsBeforeHiding == nil { columnsBeforeHiding = columnVisibility }
+            withAnimation { columnVisibility = .detailOnly }
+        } else if let before = columnsBeforeHiding {
+            columnsBeforeHiding = nil
+            withAnimation { columnVisibility = before }
+        }
+    }
+
     private var splitView: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: sidebarBinding) {
                 if showsHome {
                     if compactFiles {

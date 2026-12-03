@@ -409,6 +409,8 @@
 "outline.title" = "Sommaire";
 "outline.empty" = "Ce document ne contient pas de sommaire.";
 "outline.addPage" = "Ajouter cette page…";
+"editor.hideToolbars" = "Masquer les barres d’outils";
+"editor.showToolbars" = "Afficher les barres d’outils";
 
 /* Text box tool */
 "textBox.title" = "Zone de texte";

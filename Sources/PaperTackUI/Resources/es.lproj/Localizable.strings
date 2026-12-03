@@ -409,6 +409,8 @@
 "outline.title" = "Contenido";
 "outline.empty" = "Este documento no incluye un contenido propio.";
 "outline.addPage" = "Añadir esta página…";
+"editor.hideToolbars" = "Ocultar barras de herramientas";
+"editor.showToolbars" = "Mostrar barras de herramientas";
 
 /* Text box tool */
 "textBox.title" = "Cuadro de texto";
