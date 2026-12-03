@@ -22,6 +22,35 @@ All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD pl
 
 **Not verified:** the start page on the Mac by hand; a start page with more than twelve bookmarks (See All).
 
+## 2026-12-02 — A faster Simulator test loop (Claude)
+
+Owner: "can we test features efficiently because each small feature takes too long to test in simulator". No app code changed.
+
+- **Where the time went** (measured). Other sessions' logs from today: one test took 151–180 s from `xcodebuild test-without-building` to the end, about 60 s of it before the first test ran; one `-only-testing` class took 1,441 s. The load average was 135–142 with four simulators booted and the disk 95 % full. One cache's app was built for `x86_64 arm64`, because `build-for-testing` with `generic/platform=iOS Simulator` compiles everything twice. `scripts/ui-test-ios.sh` also re-seeds eleven `/tmp` libraries before every run, through eight `swift run` calls (1.6–2.4 s each, against 0.07 s for the built seeder), and regenerates the project each time.
+- **`scripts/sim-try.sh`** builds only the app for one named simulator (arm64 only) and installs it. It launches the app with `-PaperTackLibraryPath` (a throwaway library seeded from `Samples/` the first time) and `-PaperTackDebugSkipWelcome`, plus `-PaperTackDebugOpenItem` and a language if asked. It then waits until the screen is not the blank launch screen and has stopped changing, and saves a screenshot. `--no-build` relaunches the last build.
+- **`scripts/ui-test-one.sh`** runs `build-for-testing` for one named simulator, then `test-without-building -only-testing` for the named classes or tests.
+  - The project is regenerated only when XcodeGen's cache says `project.yml` or the file list changed. A project written since the cache forces a fresh one.
+  - `/tmp` libraries are re-seeded only with `--seed`, which refuses while any other `xcodebuild test` is running. A test that reads a missing seeded library stops with that hint.
+  - Pass/fail lines show live, then the result bundle.
+- **`scripts/sim-common.sh`**: both scripts take the first booted iPhone that no `xcodebuild test` is using, else boot a shut-down one, and refuse a simulator another run is using.
+- **`scripts/ui-test-ios.sh`**: two lines before the build. With `PAPERTACK_SEED_ONLY=1` it stops after seeding; `ui-test-one.sh --seed` uses it. **CLAUDE.md and AGENTS.md**: a testing ladder in Verify.
+
+| Check (git-free copy of `1782ba4` plus these scripts, iPhone 18 Pro `017A2927`, iOS 27.0) | Result |
+|---|---|
+| Cold `build-for-testing` for that simulator, load 140 falling to 46 | **Built in 102 s**, arm64 only. The UI-test bundle has `Sendable` warnings for QuickLookThumbnailing in `FilePicturesUITests`; they are already at `1782ba4` and not from this change |
+| Before: `xcodebuild test -only-testing:…/FlashcardsUITests/testMakeACardStudyItAndNothingIsDue` (ui-test-ios.sh's last command), one PaperTackUI file touched, load 28 | **Passed, 135 s**: about 42 s building (25 s of that re-emitting the PaperTackUI module), about 30 s installing and starting the runner, and 62 s for the test (14 s of that the app's launch). `ui-test-ios.sh` adds its seeding and project generation on top |
+| After: `scripts/ui-test-one.sh` on the same test, same file touched, load 13–18 | **Passed, 100 s**: 38 s building, 61 s of tests (the test itself 44.6 s). Most of the gain is the lower load, since the test ran 17 s faster. The sure saving over `ui-test-ios.sh` is the seeding (about 16 s) and the project generation, plus the second architecture when the alternative was a generic `build-for-testing` |
+| After: `scripts/sim-try.sh --open "multilingual-letter"`, same file touched | **71 s** at load 14 rising to 39: 49 s building, 4 s installing and launching, 18 s for the screen to settle. The first try took 35 s (25 s building), but its screenshot was the blank launch screen: the settle check now skips a flat frame (1 colour against 37–450 for real screens), and the screenshots afterwards show the document |
+| `scripts/sim-try.sh --no-build --lang es --open …` / `--no-build` to Home | **23 s / 14 s**. The screenshots show the document with "100 %" (Spanish number format) and Home |
+| First `sim-try.sh` run (seeds the throwaway library, nothing to build) | **22 s** |
+| XcodeGen cache (`generate_project`) | **Works as intended.** Unchanged: 0.07 s, project not rewritten. A new UI-test file regenerates (and appears in the project), and so does removing it. After a plain `xcodegen generate` the cache is dropped and the project regenerated |
+| Guards | **Refused, exit 75**: `sim-try.sh` and `ui-test-one.sh` on `63992C10` while another session's `xcodebuild test` used it, and `ui-test-one.sh` on `017A2927` while this check's own run used it. An unknown option exits 64 |
+
+**Not run / limits:**
+- `ui-test-one.sh --seed` was not run: it rewrites the shared `/tmp` libraries, and another session's UI test was running the whole time.
+- One run each, at loads of 13–40. Under the loads of 100+ seen most of today, every step takes several times longer, and no script can change that. The remaining cost of a one-file change is the build (25–49 s here), mostly re-emitting the large PaperTackUI module.
+- `--show` (bringing Simulator.app to the front) was not tried.
+
 ## 2026-12-02 — Make Flashcard from a lasso selection (Claude)
 
 Owner: "Push to main / Continue", after flashcards and their sync. GoodNotes lets you lasso part of a page and add it to a study set; PaperTack's cards hold words, so the lasso's words go on a new card's front.

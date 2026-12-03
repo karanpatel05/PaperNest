@@ -118,6 +118,8 @@ SPLIT_LIBRARY=/tmp/papertack-file-tools-split-library
 rm -rf "$SPLIT_LIBRARY"
 swift run --scratch-path "$SCRATCH" papertack-seed "$SPLIT_LIBRARY" "$FIXTURES/Split target.pdf"
 rm -rf "$FIXTURES"
+# scripts/ui-test-one.sh --seed stops here, before the build and the run.
+[[ "${PAPERTACK_SEED_ONLY:-}" == 1 ]] && exit 0
 
 xcodegen generate --quiet
 xcodebuild test -project PaperTack.xcodeproj -scheme PaperTack-iOS \

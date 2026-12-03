@@ -10,12 +10,19 @@ Design work: follow `docs/CLEAN_NATIVE_DESIGN.md` and the owner's mockups in `do
 ./scripts/test.sh                 # all tests (Swift Testing)
 ./scripts/build-mac-app.sh        # dev PaperTack.app; prints its path (under ~/Library/Caches/PaperTack)
 ./scripts/run-mac-app.sh /tmp/pn-dev   # build + open with a seeded throwaway library; never test against a real library
+./scripts/sim-try.sh --open "<item>"     # iOS: build the app, launch it onto that item in a free Simulator, screenshot
+./scripts/ui-test-one.sh <Class[/test]>  # iOS: run only these UI tests, on one free Simulator
 ```
 
 - Build output and built `.app` bundles live in `~/Library/Caches/PaperTack/build-<hash>` (`scripts/env.sh`), because the checkout is on an iCloud-synced Desktop. iCloud re-tags bundles after signing, which breaks `codesign --verify`. Use `scripts/swift.sh <cmd>` instead of bare `swift build`/`swift run`, and never commit or sync `.build`.
 - iOS: `xcodebuild -scheme PaperTackUI -destination 'generic/platform=iOS Simulator' build`, and `scripts/build-ios-sim-app.sh` for a Simulator app. `scripts/swift.sh run papertack-seed <lib> <files…>` seeds a library. Debug launch args: `-PaperTackDebugOpenItem <name>`, `-PaperTackDebugShowExport YES`, `-PaperTackDebugShowCrop YES`.
 - Sanitizers: `./scripts/test.sh --sanitize=thread` (Xcode only).
 - iOS UI tests: `./scripts/ui-test-ios.sh` (XCUITest, headless). Use it to verify interactions; static screenshots don't count as interaction tests. Give interactive views an `accessibilityIdentifier` and an `accessibilityValue` that tests can assert.
+- Iterate cheaply, prove once. An XCUITest run spends about 30 s installing and starting its runner before the first test, then launches the app again for each test, so don't use it just to look at a change. Go in this order:
+  1. Logic: `./scripts/test.sh --filter <Suite>` on the Mac.
+  2. A screen while you build it: `scripts/sim-try.sh` (`--lang fr`, `--no-build` to relaunch, `-- <debug launch args>`), then tap in the Simulator. Shared UI also shows in `./scripts/run-mac-app.sh`.
+  3. Proof: run the slice's own tests once with `scripts/ui-test-one.sh` (`--seed` if they read `ui-test-ios.sh`'s `/tmp` libraries). Use the whole suite (`./scripts/ui-test-ios.sh`) when a change reaches many screens. Don't rerun passing tests for a clean final pass.
+  - Build for a named simulator. `generic/platform=iOS Simulator` compiles both arm64 and x86_64. Both scripts refuse a simulator that another `xcodebuild test` is using.
 - If Xcode is installed but its license isn't accepted, prefix the commands with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.
 - Under Command Line Tools only, `scripts/test.sh` adds `-F`/rpath flags and `-disable-cross-import-overlays`. Without them Swift Testing fails to import.
 - Record real command outcomes in `docs/TEST_MATRIX.md`. Never mark unrun checks as passed.
