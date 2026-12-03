@@ -1,4 +1,5 @@
 import PaperTackCore
+import PaperTackStore
 import SwiftUI
 import WebKit
 #if os(iOS)
@@ -261,8 +262,32 @@ struct WebBrowserView: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
     }
 
-    /// Before any page: what to type, and that nothing is kept.
-    private var start: some View {
+    /// Before any page: the bookmarks (owner, 2026-12-02: "Yes, start
+    /// page"), newest first, to open with a tap, then what to type and how
+    /// pages are kept. The bookmarks come first so they stay above the
+    /// keyboard a new tab raises on a phone. Without bookmarks it is the
+    /// words alone, in the middle.
+    @ViewBuilder private var start: some View {
+        let kept = BrowserBookmarks.shared.bookmarks
+        if kept.isEmpty {
+            startWords
+        } else {
+            ScrollView {
+                VStack(spacing: Theme.Space.lg) {
+                    startBookmarks(kept)
+                    startWords
+                }
+                .padding(.horizontal, Theme.Space.md)
+                .padding(.top, Theme.Space.md)
+                .padding(.bottom, Theme.Space.xl)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Theme.libraryBackground)
+        }
+    }
+
+    private var startWords: some View {
         VStack(spacing: Theme.Space.sm) {
             Image(systemName: "globe")
                 .font(.system(size: 44, weight: .regular))
@@ -280,6 +305,72 @@ struct WebBrowserView: View {
         .padding(Theme.Space.xl)
         .frame(maxWidth: 420)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The newest twelve; See All shows the rest in place of the page.
+    private func startBookmarks(_ kept: [WebBookmark]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            HStack {
+                Text(L10n.webBookmarksTitle)
+                    .font(.app(.headline))
+                    .foregroundStyle(Theme.navy)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if kept.count > Self.startBookmarkCount {
+                    Button(L10n.homeSeeAll) { panel = .bookmarks }
+                        .font(.app(.subheadline))
+                        .foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("web-start-bookmarks-all")
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Space.sm)], spacing: Theme.Space.sm) {
+                ForEach(Array(kept.prefix(Self.startBookmarkCount).enumerated()), id: \.element.id) { index, bookmark in
+                    startTile(bookmark, index: index)
+                }
+            }
+        }
+        .frame(maxWidth: 640)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("web-start-bookmarks")
+    }
+
+    private static let startBookmarkCount = 12
+
+    /// A bookmark on the start page: the first letter of its site (no icon is
+    /// fetched from it), its name and its site.
+    private func startTile(_ bookmark: WebBookmark, index: Int) -> some View {
+        let host = bookmark.url.host().map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 } ?? ""
+        return Button { openFromPanel(bookmark.url) } label: {
+            HStack(spacing: Theme.Space.sm) {
+                Text(verbatim: host.first.map { String($0).uppercased() } ?? "•")
+                    .font(.app(.headline))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.lavender, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: bookmark.title)
+                        .font(.app(.subheadline).weight(.medium))
+                        .foregroundStyle(Theme.primaryText)
+                        .lineLimit(2)
+                    Text(verbatim: host)
+                        .font(.app(.caption))
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Theme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay { RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.border, lineWidth: 1) }
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(bookmark.title)
+        .accessibilityHint(host)
+        .accessibilityIdentifier("web-start-bookmark-\(index)")
     }
 
     private func message(for failure: WebPageModel.Failure) -> some View {

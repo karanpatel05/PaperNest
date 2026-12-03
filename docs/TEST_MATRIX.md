@@ -1,3 +1,27 @@
+## 2026-12-02 — Bookmarks on the browser's start page (Claude, inventory #46)
+
+Owner: "Yes, start page".
+
+**What it does**
+- **The tiles:** a new tab's start page shows the bookmarks, newest first, as tiles that open in that tab with a tap. Each shows the site's first letter in a circle (no icon is fetched from the site), the bookmark's name and its site.
+- **How many:** the newest twelve; with more, See All shows the rest in place of the page.
+- **Order:** the tiles come before the words about typing an address and how pages are kept, so on a phone they stay above the keyboard a new tab raises. Without bookmarks the start page is the words alone, in the middle, as before.
+- **Strings:** none new ("Bookmarks" and "See All" were already translated).
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD plus this commit. The full pass ran on `47a9df3`; the reruns and a Mac build on `91e2a16`. Neither base touches this commit's files.
+
+| Check | Result |
+|---|---|
+| New iOS `testTheStartPageShowsTheBookmarks`, iPhone 17 Pro and iPad Pro 13 (M5) | **Passed on both, in the full pass and again alone.** Covered: no bookmarks, the words alone; a page kept with the star is on a new tab's start page, named, with the words still there; a tap opens it in that new tab and the start page goes. On iPhone the tile is above the keyboard and the tab bar (looked at). |
+| `./scripts/test.sh`, whole suite | **2,481 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings;** the plain Mac build again on `91e2a16`. |
+| iOS `WebPageUITests` (13) and the `TransferAndWebUITests` sidebar test | **The full pass ran while the Mac's load average was 100 to 370:** iPhone 13 of 14 passed, iPad 11 of 14. The failures were navigation timeouts ("no All Documents under Files", "no Import in the library", "Import does not offer Web Page…") and a download that finished before Cancel. **All four passed on both devices when rerun alone at a load of 12 to 25.** |
+| French and Spanish, iPhone width (a throwaway UI test in the verification copy only) | **Looked at:** "Signets" and "Marcadores", two tiles to a row, long names cut with an ellipsis, the words below; the iPad's start page too. |
+
+**Not verified:** the start page on the Mac by hand; a start page with more than twelve bookmarks (See All).
+
 ## 2026-12-02 — Make Flashcard from a lasso selection (Claude)
 
 Owner: "Push to main / Continue", after flashcards and their sync. GoodNotes lets you lasso part of a page and add it to a study set; PaperTack's cards hold words, so the lasso's words go on a new card's front.

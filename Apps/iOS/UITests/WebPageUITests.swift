@@ -618,6 +618,39 @@ import PaperTackStore
         leave(app)
     }
 
+    /// The start page (owner, 2026-12-02: "Yes, start page"): with no
+    /// bookmarks, the words alone; a page kept with the star is on a new
+    /// tab's start page, above the keyboard, and a tap opens it in that tab.
+    func testTheStartPageShowsTheBookmarks() async throws {
+        continueAfterFailure = false
+        let (_, base) = try await serve()
+        let library = try emptyLibrary()
+        let app = launch(library)
+        defer { app.terminate() }
+        openWebPage(in: app)
+        XCTAssertTrue(any("web-privacy", in: app).exists)
+        XCTAssertFalse(any("web-start-bookmarks", in: app).exists, "bookmarks shown with none kept")
+        type("\(base)/article", in: app)
+        waitForPage("Harbour Report", in: app)
+        app.buttons["web-bookmark-toggle"].tap()
+        let kept = NSPredicate(format: "value == %@", "Selected")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: kept, object: app.buttons["web-bookmark-toggle"])], timeout: 5)
+
+        app.buttons["web-new-tab"].tap()
+        let tile = app.buttons["web-start-bookmark-0"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), "the start page does not show the bookmark")
+        XCTAssertEqual(tile.label, "Harbour Report")
+        XCTAssertTrue(any("web-privacy", in: app).exists, "the words went from the start page")
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        snap(app, "start-bookmarks")
+        tile.tap()
+        waitForPage("Harbour Report", in: app)
+        XCTAssertTrue(app.buttons["web-tab-1"].waitForExistence(timeout: 5), "it did not open in the new tab")
+        XCTAssertTrue(app.buttons["web-tab-1"].label.contains("Harbour Report"), app.buttons["web-tab-1"].label)
+        XCTAssertFalse(any("web-start-bookmarks", in: app).exists, "the start page stayed over the page")
+        leave(app)
+    }
+
     // MARK: Downloads
 
     /// Answers the question about `name` with `button` ("Download" or "Cancel").
