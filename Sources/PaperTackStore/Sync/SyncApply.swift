@@ -83,6 +83,10 @@ extension LibraryStore {
             // With the triggers back: these are this device's own edits and
             // have to reach the others.
             try syncRehomeOrphans()
+            // One bookmark per address and at most `BrowserStore.visitLimit`
+            // visits, now that another device's may have joined these; the
+            // deletes and the kept bookmark's name go to the others.
+            if try syncSettleBrowser() { report.browserChanged = true }
             return report
         }
     }
@@ -141,6 +145,7 @@ extension LibraryStore {
             for name in Self.syncAdvisoryFields { fields[name] = source[name] }
             let effect = try syncWriteRow(SyncRecord(key: key, fields: fields))
             report.changed += 1
+            if key.type == .webBookmark || key.type == .webVisit { report.browserChanged = true }
             if let item = effect.itemID { report.affectedItems.insert(item) }
             if let page = effect.touchedPage { touchedPages.insert(page) }
         }
@@ -210,7 +215,7 @@ extension LibraryStore {
             try db.run("DELETE FROM sync_outbox WHERE record_type = 'page' AND change = 'delete' AND parent_id = ?", [.text(key.id)])
             try db.run("DELETE FROM sync_outbox WHERE record_type = 'recording' AND change = 'delete' AND parent_id = ?", [.text(key.id)])
             try db.run("DELETE FROM sync_outbox WHERE record_type = 'flashcard' AND change = 'delete' AND parent_id = ?", [.text(key.id)])
-        case .folder, .object, .signature, .recording, .flashcard:
+        case .folder, .object, .signature, .recording, .flashcard, .webBookmark, .webVisit:
             break
         }
     }
@@ -256,7 +261,7 @@ extension LibraryStore {
             try syncNoteConflict(.objectVersion, itemID: itemID, pageID: pageID, copyID: copyID, at: timestamp)
             if let itemID { report.affectedItems.insert(ItemID(rawValue: itemID)) }
 
-        case .folder, .item, .signature, .recording, .flashcard:
+        case .folder, .item, .signature, .recording, .flashcard, .webBookmark, .webVisit:
             return
         }
         report.changed += 1
@@ -348,7 +353,7 @@ extension LibraryStore {
         let timestamp = now()
 
         switch key.type {
-        case .object, .signature, .recording, .flashcard:
+        case .object, .signature, .recording, .flashcard, .webBookmark, .webVisit:
             if pending?.isSave == true {
                 // Edited here, deleted there: it goes up again as new.
                 try syncForget(key)
@@ -367,6 +372,12 @@ extension LibraryStore {
             case .flashcard:
                 try db.run("DELETE FROM flashcards WHERE id = ?", [.text(key.id)])
                 if let item = local.string("itemID") { report.affectedItems.insert(ItemID(rawValue: item)) }
+            case .webBookmark:
+                try db.run("DELETE FROM web_bookmarks WHERE id = ?", [.text(key.id)])
+                report.browserChanged = true
+            case .webVisit:
+                try db.run("DELETE FROM web_visits WHERE id = ?", [.text(key.id)])
+                report.browserChanged = true
             default:
                 try db.run("DELETE FROM signatures WHERE id = ?", [.text(key.id)])
             }

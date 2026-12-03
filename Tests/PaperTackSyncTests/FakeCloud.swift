@@ -77,6 +77,9 @@ final class FakeCloud: @unchecked Sendable {
     private var current: AccountData? { signedIn.flatMap { accounts[$0] } }
 
     func recordCount(account: String) -> Int { lock.withLock { accounts[account]?.records.count ?? 0 } }
+    func recordCount(of type: SyncRecordType, account: String = "account-A") -> Int {
+        lock.withLock { accounts[account]?.records.keys.filter { $0.type == type }.count ?? 0 }
+    }
     func blobCount(account: String) -> Int { lock.withLock { accounts[account]?.blobs.count ?? 0 } }
     func record(_ key: SyncRecordKey, account: String = "account-A") -> SyncFields? {
         lock.withLock { accounts[account]?.records[key]?.fields }
@@ -448,7 +451,8 @@ extension LibraryStore {
         var lines: [String] = []
         let tables: [(SyncRecordType, String)] = [(.folder, "folders"), (.item, "items"), (.page, "pages"),
                                                   (.object, "page_objects"), (.signature, "signatures"),
-                                                  (.recording, "recordings"), (.flashcard, "flashcards")]
+                                                  (.recording, "recordings"), (.flashcard, "flashcards"),
+                                                  (.webBookmark, "web_bookmarks"), (.webVisit, "web_visits")]
         for (type, table) in tables {
             for id in try db.query("SELECT id FROM \(table) ORDER BY id", map: { $0.text(0) }) {
                 guard let record = try syncSnapshot(SyncRecordKey(type, id)) else { continue }

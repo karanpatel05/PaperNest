@@ -172,6 +172,24 @@ extension LibraryStore {
                 Self.put(&f, "reviewedAt", double: s, 10)
                 return f
             }.first
+        case .webBookmark:
+            fields = try db.query("SELECT url, title, created_at, modified_at FROM web_bookmarks WHERE id = ?", [.text(key.id)]) { s in
+                var f: SyncFields = [:]
+                // Encrypted, as the browsing they tell of (`CloudSchema.encryptedFields`).
+                Self.put(&f, "pageURL", text: s, 0)
+                Self.put(&f, "pageTitle", text: s, 1)
+                Self.put(&f, "createdAt", double: s, 2)
+                Self.put(&f, "modifiedAt", double: s, 3)
+                return f
+            }.first
+        case .webVisit:
+            fields = try db.query("SELECT url, title, visited_at FROM web_visits WHERE id = ?", [.text(key.id)]) { s in
+                var f: SyncFields = [:]
+                Self.put(&f, "pageURL", text: s, 0)
+                Self.put(&f, "pageTitle", text: s, 1)
+                Self.put(&f, "visitedAt", double: s, 2)
+                return f
+            }.first
         case .signature:
             fields = try db.query("SELECT name, strokes_json, created_at, kind FROM signatures WHERE id = ?", [.text(key.id)]) { s in
                 var f: SyncFields = [:]
@@ -192,7 +210,7 @@ extension LibraryStore {
         let name: String? = switch record.key.type {
         case .item: record.string("fileAssetID")
         case .page, .object, .recording: record.string("assetID")
-        case .folder, .signature, .flashcard: nil
+        case .folder, .signature, .flashcard, .webBookmark, .webVisit: nil
         }
         return name.map(AssetID.init(sha256:))
     }
@@ -437,6 +455,29 @@ extension LibraryStore {
                       .double(interval), .double(ease), .int(record.int("reviews") ?? 0), .int(record.int("lapses") ?? 0),
                       v("reviewedAt")])
             return SyncWriteEffect(itemID: ItemID(rawValue: itemID))
+
+        case .webBookmark:
+            try Self.require(record, "pageURL", "pageTitle", "createdAt", "modifiedAt")
+            guard let address = record.string("pageURL"), BrowserStore.isWebAddress(address) else {
+                throw SyncWriteRefusal.notUnderstood("web bookmark")
+            }
+            try db.run("""
+                INSERT INTO web_bookmarks (id, url, title, created_at, modified_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET url = excluded.url, title = excluded.title,
+                    created_at = excluded.created_at, modified_at = excluded.modified_at
+                """, [.text(id), .text(address), v("pageTitle"), v("createdAt"), v("modifiedAt")])
+            return SyncWriteEffect()
+
+        case .webVisit:
+            try Self.require(record, "pageURL", "pageTitle", "visitedAt")
+            guard let address = record.string("pageURL"), BrowserStore.isWebAddress(address) else {
+                throw SyncWriteRefusal.notUnderstood("web visit")
+            }
+            try db.run("""
+                INSERT INTO web_visits (id, url, title, visited_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET url = excluded.url, title = excluded.title, visited_at = excluded.visited_at
+                """, [.text(id), .text(address), v("pageTitle"), v("visitedAt")])
+            return SyncWriteEffect()
 
         case .signature:
             try Self.require(record, "name", "strokes", "createdAt")

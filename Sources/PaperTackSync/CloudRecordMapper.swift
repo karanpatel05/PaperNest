@@ -7,7 +7,7 @@ import PaperTackCore
 /// none of them can be renamed.
 public enum CloudSchema {
     /// Records: folders, documents, pages, marks, signatures, recordings,
-    /// flashcards.
+    /// flashcards, and the browser's bookmarks and visits.
     /// Kept in step by `CKSyncEngine`.
     public static let libraryZone = CKRecordZone.ID(zoneName: "PaperTackLibrary", ownerName: CKCurrentUserDefaultName)
     /// Original files, one record each holding a `CKAsset`. Deliberately a
@@ -28,6 +28,8 @@ public enum CloudSchema {
         case .signature: "Signature"
         case .recording: "Recording"
         case .flashcard: "Flashcard"
+        case .webBookmark: "WebBookmark"
+        case .webVisit: "WebVisit"
         }
     }
 
@@ -52,12 +54,14 @@ public enum CloudSchema {
         case .recording: ["itemID", "assetID", "name", "duration", "createdAt", "assetKind", "assetBytes", "assetName"]
         case .flashcard: ["itemID", "front", "back", "createdAt", "modifiedAt", "dueAt", "intervalDays", "ease", "reviews",
                           "lapses", "reviewedAt"]
+        case .webBookmark: ["pageURL", "pageTitle", "createdAt", "modifiedAt"]
+        case .webVisit: ["pageURL", "pageTitle", "visitedAt"]
         }
         return own + [SyncRecord.layoutVersionField]
     }
 
     static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height", "duration",
-                                           "dueAt", "intervalDays", "ease", "reviewedAt"]
+                                           "dueAt", "intervalDays", "ease", "reviewedAt", "visitedAt"]
 
     /// What a person wrote or named. Stored through `encryptedValues`, so
     /// CloudKit encrypts it on the device before it leaves. (Original files
@@ -67,9 +71,11 @@ public enum CloudSchema {
     /// web address someone chose says as much as their writing does. So is a
     /// document's description (`docTitle`, `docAuthor`, `docSubject`,
     /// `docKeywords`): words the person typed. So are a flashcard's two sides
-    /// (`front`, `back`).
+    /// (`front`, `back`), and the browser's bookmarks and History: the pages
+    /// and their titles (`pageURL`, `pageTitle`).
     static let encryptedFields: Set<String> = ["name", "payload", "strokes", "fileName", "assetName", "link",
-                                               "docTitle", "docAuthor", "docSubject", "docKeywords", "front", "back"]
+                                               "docTitle", "docAuthor", "docSubject", "docKeywords", "front", "back",
+                                               "pageURL", "pageTitle"]
 
     /// Text that can outgrow a record's size limit — a long stroke, a pasted
     /// page of typing. Past this size it travels as a file on the record.

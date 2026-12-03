@@ -1,0 +1,122 @@
+import Foundation
+import Testing
+import PaperTackCore
+@testable import PaperTackStore
+
+/// The browser's bookmarks and History in the library (schema v29): one
+/// bookmark per page, newest first, renamed and removed; visits folded when
+/// the top page loads again, retitled, trimmed to the limit and cleared;
+/// web pages only; kept across reopening; queued for iCloud; and a library
+/// from v28 opening with the tables and nothing else changed.
+@Suite struct BrowserStoreTests {
+    private func url(_ path: String) -> URL { URL(string: "https://example.com\(path)")! }
+
+    @Test func bookmarksAreKeptOncePerPageNewestFirstAndRenamedAndRemoved() async throws {
+        let dir = TempDirectory()
+        do {
+            let store = try LibraryStore(directory: dir.url)
+            let first = try #require(try await store.addWebBookmark(url("/a"), title: "  Harbour Report \n"))
+            #expect(first.title == "Harbour Report")
+            let second = try #require(try await store.addWebBookmark(url("/b"), title: nil))
+            #expect(second.title == "example.com", "a page with no title is not named after its host")
+            #expect(try await store.addWebBookmark(url("/a"), title: "Again") == nil, "a page was kept twice")
+            #expect(try await store.addWebBookmark(URL(string: "mailto:office@example.com")!, title: "Mail") == nil)
+            #expect(try await store.addWebBookmark(URL(string: "about:blank")!, title: nil) == nil)
+            #expect(try await store.webBookmarks().map(\.title) == ["example.com", "Harbour Report"])
+
+            #expect(try await store.renameWebBookmark(first.id, to: "  The harbour  "))
+            #expect(try await store.renameWebBookmark(first.id, to: "   ") == false, "an empty name changed something")
+            #expect(try await store.renameWebBookmark(first.id, to: "The harbour") == false, "the same name counted as a change")
+        }
+        // Reopened: kept as left.
+        let store = try LibraryStore(directory: dir.url)
+        let kept = try await store.webBookmarks()
+        #expect(kept.map(\.title) == ["example.com", "The harbour"])
+        #expect(kept[1].modifiedAt > kept[1].createdAt, "a rename did not move the bookmark's time")
+        try await store.removeWebBookmarks(at: url("/b"))
+        try await store.removeWebBookmark(kept[1].id)
+        #expect(try await store.webBookmarks().isEmpty)
+    }
+
+    @Test func visitsAreFoldedRetitledTrimmedAndCleared() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        try await store.recordWebVisit(url("/a"), title: "A")
+        try await store.recordWebVisit(url("/b"), title: "B")
+        try await store.recordWebVisit(url("/b"), title: "B, again")
+        try await store.recordWebVisit(url("/b"), title: "")
+        #expect(try await store.webVisits().map(\.title) == ["B, again", "A"], "the top page was listed twice")
+        try await store.recordWebVisit(url("/a"), title: "A")
+        #expect(try await store.webVisits().map(\.url.path) == ["/a", "/b", "/a"], "a page visited again after another is not listed again")
+        try await store.recordWebVisit(URL(string: "mailto:office@example.com")!, title: "Mail")
+        #expect(try await store.webVisits().count == 3, "something that is not a web page was recorded")
+
+        // A late title: the newest visit of that page takes it.
+        try await store.recordWebVisit(url("/c"), title: nil)
+        try await store.retitleWebVisit(url("/c"), title: "C")
+        try await store.retitleWebVisit(url("/a"), title: "A, renamed")
+        #expect(try await store.webVisits().map(\.title) == ["C", "A, renamed", "B, again", "A"])
+
+        let one = try #require(try await store.webVisits().last)
+        try await store.removeWebVisit(one.id)
+        #expect(try await store.webVisits().count == 3)
+        try await store.clearWebVisits()
+        #expect(try await store.webVisits().isEmpty)
+    }
+
+    @Test func atMostTheLimitIsKeptTheNewest() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        for index in 0..<(BrowserStore.visitLimit + 5) { try await store.recordWebVisit(url("/\(index)"), title: "\(index)") }
+        let visits = try await store.webVisits()
+        #expect(visits.count == BrowserStore.visitLimit)
+        #expect(visits.first?.title == "\(BrowserStore.visitLimit + 4)" && visits.last?.title == "5")
+        #expect(try await store.testWebVisitRows() == BrowserStore.visitLimit, "older visits were hidden, not removed")
+    }
+
+    @Test func bookmarksAndVisitsAreQueuedForICloudOnlyWhileSyncing() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let early = try #require(try await store.addWebBookmark(url("/early"), title: "Early"))
+        try await store.recordWebVisit(url("/early"), title: "Early")
+        #expect(try await store.testQueuedForSync().isEmpty, "queued while sync is off")
+        try await store.syncSetEnabled(true)
+        let queued = try await store.testQueuedForSync()
+        #expect(queued.contains { $0.hasPrefix("webBookmark \(early.id) save ") }, "turning sync on did not queue a bookmark: \(queued)")
+        #expect(queued.contains { $0.hasPrefix("webVisit ") }, "turning sync on did not queue a visit: \(queued)")
+
+        // Made and let go before it was ever sent: nothing to tell iCloud.
+        let later = try #require(try await store.addWebBookmark(url("/later"), title: "Later"))
+        #expect(try await store.testQueuedForSync().contains { $0.hasPrefix("webBookmark \(later.id) save ") })
+        try await store.removeWebBookmark(later.id)
+        let after = try await store.testQueuedForSync()
+        #expect(!after.contains { $0.contains(later.id) }, "\(after)")
+    }
+
+    /// A library from v28 opens at the latest version with both tables, and
+    /// otherwise as it was: its triggers plus the new tables', its indexes.
+    @Test func aLibraryFromV28OpensWithTheTablesAndNothingElseChanged() async throws {
+        let dir = TempDirectory()
+        let raw = try SQLiteDatabase(path: dir.url.appendingPathComponent(LibraryStore.databaseFilename).path)
+        for migration in Schema.migrations where migration.version <= 28 { try raw.execute(migration.sql) }
+        try raw.setUserVersion(28)
+        let triggers = Set(try raw.query("SELECT name FROM sqlite_master WHERE type = 'trigger'") { $0.text(0) })
+        let indexes = Set(try raw.query("SELECT name FROM sqlite_master WHERE type = 'index'") { $0.text(0) })
+        raw.close()
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(28)) == triggers)
+        #expect(try await store.testAllTriggerNames().isSuperset(of: LaterTriggers.after(28)))
+        #expect(try await store.testAllIndexNames() == indexes)
+        try await store.recordWebVisit(url("/a"), title: "A")
+        _ = try await store.addWebBookmark(url("/a"), title: "A")
+        #expect(try await store.webVisits().count == 1)
+        #expect(try await store.webBookmarks().count == 1)
+    }
+}
+
+extension LibraryStore {
+    func testWebVisitRows() throws -> Int {
+        try db.query("SELECT count(*) FROM web_visits") { $0.int(0) }.first ?? 0
+    }
+}

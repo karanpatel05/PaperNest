@@ -105,6 +105,22 @@ enum SyncMerge {
 
         case .flashcard:
             return Resolution(merged: resolveFlashcard(s))
+
+        case .webBookmark:
+            // A name: the later rename. Made: the earlier.
+            let localIsNewer = (double(local["modifiedAt"]) ?? 0) > (double(incoming["modifiedAt"]) ?? 0)
+            return Resolution(merged: mergeFields(s) { k, l, r in
+                switch k {
+                case "modifiedAt": latest(l, r)
+                case "createdAt": earliest(l, r)
+                default: localIsNewer ? l : r
+                }
+            })
+
+        case .webVisit:
+            // One visit as a whole: the later.
+            let localIsNewer = (double(local["visitedAt"]) ?? 0) > (double(incoming["visitedAt"]) ?? 0)
+            return Resolution(merged: localIsNewer ? local : incoming)
         }
     }
 

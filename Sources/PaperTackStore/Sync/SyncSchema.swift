@@ -191,6 +191,14 @@ enum SyncSchema {
         \(triggers("flashcard", table: "flashcards", parent: "ROW.item_id"))
         """
 
+    /// Schema v29: the browser's bookmarks and visits (`BrowserStore`), each
+    /// row its own record with no parent.
+    static let browserTriggerSQL = """
+
+        \(triggers("webBookmark", table: "web_bookmarks", parent: "NULL"))
+        \(triggers("webVisit", table: "web_visits", parent: "NULL"))
+        """
+
     /// Schema v28, once: cards kept under v27 in a library already syncing,
     /// queued as recordings were at v25 (`queueRecordingsKeptBeforeSyncSQL`).
     static let queueFlashcardsKeptBeforeSyncSQL = """
@@ -217,7 +225,8 @@ enum SyncSchema {
     /// `pages`, `page_objects`, `signatures`, `file_items` or `assets` must
     /// run this again** (after `DROP TRIGGER IF EXISTS` for each name), and
     /// one that rebuilds `recordings` must run `recordingTriggerSQL` again, as
-    /// one that rebuilds `flashcards` must run `flashcardTriggerSQL`.
+    /// one that rebuilds `flashcards` must run `flashcardTriggerSQL`, and one
+    /// that rebuilds `web_bookmarks` or `web_visits`, `browserTriggerSQL`.
     /// `SyncSchemaTests` fails if any is missing from the latest schema.
     static let triggerSQL = """
 

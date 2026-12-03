@@ -123,6 +123,7 @@ extension LibraryStore {
             (.folder, "folders", "parent_id"), (.item, "items", "NULL"), (.page, "pages", "item_id"),
             (.object, "page_objects", "page_id"), (.signature, "signatures", "NULL"),
             (.recording, "recordings", "item_id"), (.flashcard, "flashcards", "item_id"),
+            (.webBookmark, "web_bookmarks", "NULL"), (.webVisit, "web_visits", "NULL"),
         ]
         for (type, table, parent) in tables {
             let unknown = """

@@ -7,7 +7,7 @@ import Foundation
 /// SHA-256, and move on their own track so a device can know a document
 /// exists long before it has downloaded what the document shows.
 public enum SyncRecordType: String, Codable, Sendable, CaseIterable {
-    case folder, item, page, object, signature, recording, flashcard
+    case folder, item, page, object, signature, recording, flashcard, webBookmark, webVisit
 
     /// Parents before children, so a batch applied in this order defers as
     /// little as possible.
@@ -20,6 +20,8 @@ public enum SyncRecordType: String, Codable, Sendable, CaseIterable {
         case .signature: 4
         case .recording: 5
         case .flashcard: 6
+        case .webBookmark: 7
+        case .webVisit: 8
         }
     }
 }
@@ -182,6 +184,8 @@ public struct SyncApplyReport: Sendable, Equatable {
     /// again from the start.
     public var needsFullRefetch = false
     public var affectedItems: Set<ItemID> = []
+    /// The browser's bookmarks or History changed: its lists reload.
+    public var browserChanged = false
 
     public init() {}
 }

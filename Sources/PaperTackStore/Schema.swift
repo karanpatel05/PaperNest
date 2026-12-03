@@ -523,5 +523,29 @@ enum Schema {
         // record type, the item their parent. Triggers, and the cards already
         // kept queued if sync is on; no table is rebuilt.
         Migration(version: 28, sql: SyncSchema.flashcardTriggerSQL + SyncSchema.queueFlashcardsKeptBeforeSyncSQL),
+        // The web browser's bookmarks and History (`BrowserStore`), library
+        // data so they sync with iCloud (owner, 2026-12-02: "Sync them
+        // through iCloud"). Each row its own record, with no parent; ids are
+        // random, never derived from the address (a record's name is not
+        // encrypted). Several bookmarks of one address can meet after a sync;
+        // the store keeps one (`syncSettleBrowser`), so nothing makes the
+        // address unique. New tables, WITHOUT ROWID, and their triggers; no
+        // index (at most a thousand visits and a few hundred bookmarks), so
+        // the library's indexes are exactly what they were.
+        Migration(version: 29, sql: """
+        CREATE TABLE web_bookmarks (
+            id TEXT PRIMARY KEY NOT NULL,
+            url TEXT NOT NULL,
+            title TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            modified_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        CREATE TABLE web_visits (
+            id TEXT PRIMARY KEY NOT NULL,
+            url TEXT NOT NULL,
+            title TEXT NOT NULL,
+            visited_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        """ + SyncSchema.browserTriggerSQL),
     ]
 }

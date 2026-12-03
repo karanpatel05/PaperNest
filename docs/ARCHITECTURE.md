@@ -263,6 +263,15 @@ The backend is behind a protocol (`SyncBackend`), and the tests replace only tha
   the cards already kept in a library that was syncing; a restored document re-queues its cards with its pages
   (`syncQueueUnconfirmedChildren`). A device on an older build leaves `Flashcard` records out when it fetches and does
   not fetch them again once updated, until they change (expected from the code, not tested). `FlashcardSyncTests`.
+- **The web browser's bookmarks and History sync (since 2026-12-02, schema v29).** `web_bookmarks` and `web_visits`,
+  each row its own record (`webBookmark`, CloudKit `WebBookmark`; `webVisit`, `WebVisit`), with no parent and no
+  original: `pageURL` and `pageTitle` (encrypted), with `createdAt` and `modifiedAt` for a bookmark and `visitedAt` for a
+  visit. Ids are random, never derived from the address: a record's name is not encrypted. A bookmark's name follows the
+  later rename; a visit is taken whole from the later visit. After each batch from iCloud, with the triggers back on,
+  `syncSettleBrowser` keeps one bookmark per address (the smaller id, with the later name) and the newest 1,000 visits
+  (ties by id), so every device keeps the same ones and the deletes reach iCloud. A rename against a removal goes to
+  whichever reached iCloud last, as for every record. No index (small tables), so the library's indexes are as they
+  were. A device on an older build leaves the two types out, as for `Flashcard`. `BrowserStoreTests`, `BrowserSyncTests`.
 - **A document's description (since 2026-12-01, schema v26)** syncs as four more fields of its item record, each
   encrypted. Merged field by field like the rest of an item, so a title set on one device and an author set on
   another both stand; an absent field is not set. `DocumentInfoSyncTests`.

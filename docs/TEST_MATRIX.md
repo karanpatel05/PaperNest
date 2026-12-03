@@ -1,3 +1,28 @@
+## 2026-12-02 — Browser bookmarks and History in the library, synced: store and sync (Claude, inventory #46, first of two commits)
+
+Owner: "Sync them through iCloud". This commit is the store and the sync; the browser moves onto them in the next.
+
+**What it does**
+- **Schema v29:** `web_bookmarks` and `web_visits`, WITHOUT ROWID, no index, with sync triggers.
+- **Records:** `webBookmark` (CloudKit `WebBookmark`) and `webVisit` (`WebVisit`), no parent, no original. `pageURL` and `pageTitle` are encrypted. Ids are random, never derived from the address, because a record's name is not encrypted.
+- **Store (`BrowserStore`):** one bookmark per address, named after the page or its host, renamed and removed. Visits: the top page loading again folds into its visit; retitled, removed, cleared; at most 1,000.
+- **Merging:** a bookmark's name follows the later rename; a visit is taken whole from the later visit. After each batch from iCloud, with the triggers back on, `syncSettleBrowser` keeps one bookmark per address (the smaller id, with the later name) and the newest 1,000 visits (ties by id), so every device ends the same and the deletes reach iCloud.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `126ba27` plus this commit. **iCloud itself was not used:** this build has no CloudKit account set up ("Not set up in this build"), so sync was exercised only against the tests' fake cloud (`FakeCloud`).
+
+| Check | Result |
+|---|---|
+| New `BrowserStoreTests` (5) | **Pass, three runs in a row.** Covered: bookmarks once per page, newest first, named after the page or its host, renamed (empty or unchanged: no change) and removed, kept across reopening; visits folded, retitled to the newest of a page, removed, cleared; web pages only; at most 1,000, the newest, the older rows really removed; queued for iCloud only while syncing, a bookmark made and removed before it was sent leaving nothing queued; a library from v28 opening with both tables, its triggers plus the new ones, and its indexes unchanged. |
+| New `BrowserSyncTests` (6) and `BrowserRecordTests` (2), against the fake cloud | **Pass, three runs in a row.** Covered: a bookmark reaches the other device and its rename and removal follow; one page bookmarked on two devices at once ends as one bookmark, the same id on both, named as the later, with one record left in iCloud; a rename against a removal, in either order, ends the same on both devices (the one that reached iCloud last decides); visits reach the other device and Clear History empties both and iCloud; 600 visits on each device leave the same newest 1,000 on both and 1,000 in iCloud; a bookmark and a visit made before sync was on are uploaded; both records travel with `pageURL` and `pageTitle` encrypted and come back unchanged; the merge rules. |
+| **Mutations** (each restored) | Five, each caught: duplicate bookmarks not collapsed after a sync; no trim after a sync (caught only by the iCloud count, since the list shows at most 1,000); the page and title not encrypted; visits merged by the wrong time; v29 without its triggers. |
+| `SyncSchemaTests`, `FlashcardStoreTests`, `FlashcardSyncTests` (shared helpers changed: `LaterTriggers`, the trigger list, the test dump) | **Pass.** |
+| `./scripts/test.sh`, whole suite | **2,480 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+
+**Not verified:** sync with real iCloud (needs the CloudKit types deployed and a signed-in device with sync on); a device on an older build meeting the new records (expected to leave them out, as for `Flashcard`; not tested).
+
 ## 2026-12-02 — Web browser bookmarks (Claude, inventory #46)
 
 Owner: "Yes, bookmarks".

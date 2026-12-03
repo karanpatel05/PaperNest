@@ -30,7 +30,8 @@ private func makeDocument(_ store: LibraryStore, pages: Int = 2) async throws ->
             "sync_objects_asset_insert", "sync_assets_insert", "sync_assets_delete",
             "sync_pages_local_delete", "sync_pages_local_restore", "sync_recordings_asset_insert",
         ]
-        for table in ["folders", "items", "pages", "page_objects", "signatures", "recordings", "flashcards"] {
+        for table in ["folders", "items", "pages", "page_objects", "signatures", "recordings", "flashcards",
+                      "web_bookmarks", "web_visits"] {
             for event in ["insert", "update", "delete"] { expected.insert("sync_\(table)_\(event)") }
         }
         #expect(names.isSuperset(of: expected), "missing: \(expected.subtracting(names).sorted())")
