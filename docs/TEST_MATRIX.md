@@ -1,3 +1,32 @@
+## 2026-12-03 — Flashcards in the app's navigation (Claude, feature engineer, PM team)
+
+Asked by the PM session. Before this, the library's Flashcards view (the totals, Study All, each deck) opened only from Home's Flashcards card, and only once the library had cards. The sidebar row was left out because `RootView.swift` was claimed at the time.
+
+**What it does**
+- **iPad and Mac:** the sidebar has a Flashcards row among the places, after Favorites; Recently Deleted stays last. It shows the library's Flashcards in the main area, the way Folders does, and its row lights.
+- **iPhone:** the Files tab has a Flashcards row after Favorites. It is pushed over Files, with Files still lit, and Back returns to Files. The bottom bar keeps its five tabs.
+- **Home's Flashcards card** opens the same place: on iPad and Mac it lights the sidebar row, as See All does for Folders; on iPhone it is pushed over Home. It is no longer a sheet with Done.
+- **The row is always shown, and the place is the same everywhere.** With no cards, the place shows the empty state that says how to make cards. Home's card still appears only once there are cards. Study All pushes onto the main area's stack. Choosing another place, or another tab on the phone, leaves the sitting, and coming back shows the place, not the sitting. The place reads the cards again whenever the library changes.
+- **New glyph:** `TwoToneGlyph.flashcards`, two cards with one turned behind the other. **Strings:** none new; it reuses "Flashcards" (en/fr/es).
+- **Files:** `RootView.swift` (`SidebarDestination.flashcards`, `flashcardsVisible`), `LibraryFlashcards.swift` (`LibraryFlashcardsSheet` became `LibraryFlashcardsView`, with no navigation stack or Done of its own), `LibraryHome.swift` (`showFlashcards`), `TwoToneIcon.swift`. Design note: top entry of `docs/CLEAN_NATIVE_DESIGN.md`.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD plus this commit. UI tests ran with HEAD at `c2bb37f`. The unit tests and Mac build ran again after `d683864`, which only added a `FlashcardsSheet(model:)` initializer this change does not call.
+
+| Check | Result |
+|---|---|
+| New iOS `FlashcardsUITests.testFlashcardsInTheNavigation`, iPad Pro 13 (M5) and iPhone 17e | **Passed on both** (iPad 69 s, iPhone 136 s). With no cards: the row is there (sidebar on iPad, Files tab on iPhone), and the place shows its empty state. Relaunched with one card: the place shows "Due today: 0 · New: 1", with the row (iPad) or Files (iPhone) lit. Study All then Show Answer: the grade buttons can be tapped, not covered by the phone's bottom bar. Home chosen mid-sitting (sidebar or tab): Home's card shows, the sitting is gone, the row is no longer lit (iPad) and Home is lit (iPhone). Opened again: the place, not the sitting. iPhone: Back leads to Files, Files lit, its row still there. **First iPhone run failed** at the row tap: the first element with `files-flashcards` was the row's glyph, which could not be tapped. The test now taps the row's cell, as the iPad sidebar tests do. The app was unchanged between the runs. |
+| `FlashcardsUITests.testTheLibrarysFlashcardsFromHome` (updated: no Done; Back by its label, not the bar's first button; Home through the sidebar or tab), iPad Pro 13 (M5) and iPhone 17e | **Passed on both** (47 s, 53 s). Home's card opens the place, lighting the iPad's sidebar row. Study All, a deck, and Home's counts afterwards behave as before. |
+| `./scripts/test.sh --filter TwoToneIconTests` | **3 tests passed**, the grid and two-tone check over all 15 glyphs included. The front-layer check now lists `.flashcards`. Run again after the glyph was reshaped (back card moved up and right so it reads at 24 points): passed. |
+| `./scripts/test.sh --filter PaperTackUITests` (the UI module's unit tests, localization and design tokens included) | **742 tests in 149 suites passed, no warnings** (HEAD `d683864` plus this change). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings** (HEAD `d683864` plus this change). |
+| iOS Simulator builds (`sim-try.sh` for iPad Pro 13 and iPhone 17e) | **Built, no warnings.** The UI test build showed four warnings, all in `FilePicturesUITests.swift`, which predate this change; QA has claimed them. |
+| Looked at, iPad (en) | The row with its glyph; the place in the main area with a large title; the empty state; decks and Study All; a sitting beside the sidebar with Flashcards lit. |
+| French and Spanish at iPhone width (iPhone 17e, 390 points) | **Looked at:** "Cartes mémoire" and "Tarjetas de estudio" fit the Files rows on one line. In each place the title fits the bar, and the empty state's long description wraps over four or five lines without cutting off. |
+
+**Not verified:** the Mac by eye (it builds, but the sidebar row and place were not looked at in a running Mac app); VoiceOver; accessibility text sizes (the row then shows words only, like its neighbours); dark mode.
+
 ## 2026-12-03 — The title menu's Flashcards… tells sync (Claude, core engineer, PM team)
 
 Asked by the PM session. The gap was found during "Flashcards in the library".

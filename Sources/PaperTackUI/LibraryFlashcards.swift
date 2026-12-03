@@ -6,14 +6,23 @@ import SwiftUI
 /// Every deck in the library in one place, as GoodNotes keeps its study sets
 /// in the library: how many cards are due today and new across them, Study
 /// All (a sitting of the whole library's cards, `FlashcardStudyQueue` as for
-/// one deck), and each notebook's or document's deck to open and edit. From
-/// Home's Flashcards card.
-struct LibraryFlashcardsSheet: View {
+/// one deck), and each notebook's or document's deck to open and edit.
+///
+/// A place of its own, shown in the main area (`RootView`): the iPad's and
+/// the Mac's sidebar row, the phone's Files tab, and Home's Flashcards card.
+/// It sits in the detail column's navigation stack, so it has none of its
+/// own; Study All is pushed onto that stack.
+struct LibraryFlashcardsView: View {
     private let session: LibrarySession
     @State private var deck: FlashcardDeck
     @State private var studying = false
     @State private var opened: FlashcardDeckName?
-    @Environment(\.dismiss) private var dismiss
+    /// The library's cards have been read once: until then the place shows
+    /// nothing rather than saying there are none.
+    @State private var loaded = false
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var widthClass
+    #endif
 
     init(session: LibrarySession) {
         self.session = session
@@ -22,40 +31,40 @@ struct LibraryFlashcardsSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(L10n.flashcardsTitle)
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(L10n.done) { dismiss() }.accessibilityIdentifier("library-flashcards-done")
-                    }
-                }
-                .navigationDestination(isPresented: $studying) { FlashcardStudyView(deck: deck) }
-                .sheet(item: $opened, onDismiss: { Task { await deck.refresh() } }) { opened in
-                    FlashcardsSheet(itemID: opened.id, store: session.environment?.store,
-                                    changed: { [session] in session.didChange() })
-                }
-                .alert(deck.problem ?? "", isPresented: Binding(get: { deck.problem != nil },
-                                                               set: { if !$0 { deck.problem = nil } })) {
-                    Button(L10n.ok, role: .cancel) {}
-                }
-        }
-        .task { await deck.refresh() }
-        // Back from a sitting: the counts as they now stand.
-        .onChange(of: studying) { _, isStudying in
-            if !isStudying { Task { await deck.refresh() } }
-        }
-        .toolPanelAppearance()
-        #if os(macOS)
-        .frame(minWidth: 460, minHeight: 440)
-        #endif
+        content
+            .scrollContentBackground(.hidden)
+            .background(Theme.libraryBackground)
+            .navigationTitle(L10n.flashcardsTitle)
+            #if os(iOS)
+            // Inline on a phone, as the library's lists are (`LibraryView`).
+            .navigationBarTitleDisplayMode(widthClass == .compact ? .inline : .large)
+            #endif
+            .navigationDestination(isPresented: $studying) { FlashcardStudyView(deck: deck) }
+            .sheet(item: $opened, onDismiss: { Task { await deck.refresh() } }) { opened in
+                FlashcardsSheet(itemID: opened.id, store: session.environment?.store,
+                                changed: { [session] in session.didChange() })
+            }
+            .alert(deck.problem ?? "", isPresented: Binding(get: { deck.problem != nil },
+                                                           set: { if !$0 { deck.problem = nil } })) {
+                Button(L10n.ok, role: .cancel) {}
+            }
+            // Read again whenever the library changes: the place stays on
+            // show beside the sidebar while cards are made in a document,
+            // arrive from iCloud or are studied here.
+            .task(id: session.changeToken) {
+                await deck.refresh()
+                loaded = true
+            }
+            // Back from a sitting: the counts as they now stand.
+            .onChange(of: studying) { _, isStudying in
+                if !isStudying { Task { await deck.refresh() } }
+            }
     }
 
     @ViewBuilder private var content: some View {
-        if deck.cards.isEmpty {
+        if !loaded {
+            Color.clear
+        } else if deck.cards.isEmpty {
             AppEmptyState(title: L10n.flashcardsEmptyTitle, systemImage: "rectangle.on.rectangle.angled",
                           description: L10n.flashcardsLibraryEmpty) { EmptyView() }
                 .accessibilityIdentifier("library-flashcards-empty")
@@ -109,8 +118,8 @@ struct LibraryFlashcardsSheet: View {
 /// Home reads the counts (`summary(in:)`) and shows the card only when
 /// there are cards. The reading is Home's, not the card's: a view that shows
 /// nothing never appears, so a card loading itself would never be shown.
-/// Home presents the sheet too, outside its navy text, which a sheet shown
-/// from inside it would take on (it did: Study All navy on violet).
+/// It opens the library's Flashcards in the main area (`RootView`), as See
+/// All opens Folders.
 struct HomeFlashcardsCard: View {
     let summary: Summary
     let open: () -> Void

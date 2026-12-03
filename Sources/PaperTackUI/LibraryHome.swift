@@ -12,6 +12,8 @@ struct DashboardView: View {
     var openFile: (LibraryStore.ItemSummary) -> Void
     var showLibrary: () -> Void
     var showFolders: () -> Void
+    /// The library's Flashcards, a place in the main area (`RootView`).
+    var showFlashcards: () -> Void
     var openFolder: (Folder) -> Void
     var newFolder: () -> Void
     var renameFolder: (Folder) -> Void
@@ -29,7 +31,6 @@ struct DashboardView: View {
     @State private var exporting: LibraryStore.ItemSummary?
     /// The library's cards counted, for the Flashcards card; nil until read.
     @State private var flashcards: HomeFlashcardsCard.Summary?
-    @State private var showingFlashcards = false
 
     /// The approved Home preview shows three; See All opens the complete library.
     private var recent: [LibraryStore.ItemSummary] {
@@ -48,10 +49,11 @@ struct DashboardView: View {
             }
             HomeQuickActionsRow(actions: quickActions, tinted: compact)
             recentSection
-            // Every deck's cards, once the library has any (the library's
-            // Flashcards; `RootView`'s sidebar has no place for them yet).
+            // Every deck's cards, once the library has any; it opens the
+            // library's Flashcards, as the sidebar's row and the phone's
+            // Files tab do.
             if let flashcards, flashcards.cards > 0 {
-                HomeFlashcardsCard(summary: flashcards) { showingFlashcards = true }
+                HomeFlashcardsCard(summary: flashcards, open: showFlashcards)
             }
             if !model.folders.isEmpty { foldersSection }
             // The phone has no sidebar to keep these in (owner, 2026-11-29).
@@ -70,9 +72,6 @@ struct DashboardView: View {
             NotebookCreationSheet(model: model) { createdItemID = $0 }
         }
         .sheet(item: $exporting) { ExportLoader(itemID: $0.id, currentPageID: nil) }
-        .sheet(isPresented: $showingFlashcards, onDismiss: { Task { await loadFlashcards() } }) {
-            LibraryFlashcardsSheet(session: model.session)
-        }
         .alert(L10n.renameTitle, isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { item in
             TextField(L10n.renamePlaceholder, text: $renameText)
             Button(L10n.cancel, role: .cancel) { renaming = nil }

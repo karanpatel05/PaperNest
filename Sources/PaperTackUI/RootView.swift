@@ -34,6 +34,11 @@ public struct RootView: View {
     /// should have separate section"): the phone's Browser tab, the wide
     /// sidebar's Web Browser row. Shown in the detail column.
     @State private var browserVisible = false
+    /// The library's Flashcards, a place of its own (2026-12-03): the wide
+    /// sidebar's row, a row on the phone's Files tab, and Home's Flashcards
+    /// card. Shown in the detail column; on a phone it is pushed over Home
+    /// or Files, whichever it was opened from.
+    @State private var flashcardsVisible = false
     /// The split view's columns; a document's Hide Toolbars hides the
     /// sidebar (`HideAppSidebarAction`) and gives back what was shown.
     /// `.all` to begin with, as the split view chose before it had a
@@ -71,6 +76,7 @@ public struct RootView: View {
         case notes
         case folders
         case browser
+        case flashcards
         case library(LibraryStore.Scope)
     }
 
@@ -241,7 +247,9 @@ public struct RootView: View {
                 }
             }
             .onChange(of: model.sidebarSelection) { _, selected in
-                if selected != nil { dashboardVisible = false; foldersVisible = false; browserVisible = false }
+                if selected != nil {
+                    dashboardVisible = false; foldersVisible = false; browserVisible = false; flashcardsVisible = false
+                }
             }
             .task(id: model.session.changeToken) { await model.reloadSidebar() }
             .navigationDestination(item: $model.homeDocument) { id in
@@ -279,6 +287,8 @@ public struct RootView: View {
                         WebBrowserView(session: model.session, tabs: browserTabs,
                                        downloadFolder: browserDownloadFolder, open: openDownload,
                                        bottomBarTop: showsHome ? compactBarTop : .infinity)
+                    } else if flashcardsVisible {
+                        LibraryFlashcardsView(session: model.session)
                     } else if dashboardVisible && !showsHome {
                         ScrollView {
                             dashboard(compact: false).padding(24)
@@ -337,8 +347,8 @@ public struct RootView: View {
 
     // MARK: - Sidebar rows
 
-    /// iPad and Mac: the brand, the six places the library has, then Wi-Fi
-    /// Transfer and the web browser.
+    /// iPad and Mac: the brand, the seven places the library has, then the
+    /// web browser and Wi-Fi Transfer.
     @ViewBuilder private var wideSidebarRows: some View {
         Section {
             sidebarDestination(L10n.homeTitle, glyph: .home, destination: .home)
@@ -358,6 +368,12 @@ public struct RootView: View {
                 .badge(usesLargeSidebar ? 0 : model.counts.favorites)
                 .tag(SidebarDestination.library(.favorites))
                 .accessibilityIdentifier("sidebar-favorites")
+            // Always here, like Favorites: an empty library's Flashcards say
+            // how to make cards. Home's card is a summary, there once there
+            // are cards.
+            sidebarDestination(L10n.flashcardsTitle, glyph: .flashcards, destination: .flashcards)
+                .tag(SidebarDestination.flashcards)
+                .accessibilityIdentifier("sidebar-flashcards")
             sidebarDestination(L10n.recentlyDeleted, glyph: .trash, destination: .library(.recentlyDeleted))
                 .badge(usesLargeSidebar ? 0 : model.counts.recentlyDeleted)
                 .tag(SidebarDestination.library(.recentlyDeleted))
@@ -391,8 +407,8 @@ public struct RootView: View {
         }
     }
 
-    /// The phone's Files tab: every document, the two special scopes, and
-    /// the folders with their own management.
+    /// The phone's Files tab: every document, the two special scopes, the
+    /// library's Flashcards, and the folders with their own management.
     @ViewBuilder private var compactFilesRows: some View {
         Section {
             sidebarDestination(L10n.allDocuments, glyph: .allDocuments, destination: .library(.all))
@@ -402,6 +418,10 @@ public struct RootView: View {
                 .badge(model.counts.favorites)
                 .tag(SidebarDestination.library(.favorites))
                 .accessibilityIdentifier("files-favorites")
+            // The phone has no sidebar; its Files tab lists the places.
+            sidebarDestination(L10n.flashcardsTitle, glyph: .flashcards, destination: .flashcards)
+                .tag(SidebarDestination.flashcards)
+                .accessibilityIdentifier("files-flashcards")
             sidebarDestination(L10n.recentlyDeleted, glyph: .trash, destination: .library(.recentlyDeleted))
                 .badge(model.counts.recentlyDeleted)
                 .tag(SidebarDestination.library(.recentlyDeleted))
@@ -454,6 +474,7 @@ public struct RootView: View {
         dashboardVisible = false
         foldersVisible = false
         browserVisible = false
+        flashcardsVisible = false
         model.sidebarSelection = .folder(folder.id)
     }
 
@@ -476,6 +497,7 @@ public struct RootView: View {
 
     private func showCompactHome() {
         browserVisible = false
+        flashcardsVisible = false
         compactFiles = false
         model.sidebarSelection = nil
         dashboardVisible = true
@@ -483,6 +505,7 @@ public struct RootView: View {
 
     private func showCompactNotes() {
         browserVisible = false
+        flashcardsVisible = false
         model.path = []
         model.contentKind = .notes
         dashboardVisible = false
@@ -491,6 +514,7 @@ public struct RootView: View {
 
     private func showCompactFiles() {
         browserVisible = false
+        flashcardsVisible = false
         model.path = []
         compactFiles = true
         model.sidebarSelection = nil
@@ -503,6 +527,7 @@ public struct RootView: View {
         model.path = []
         dashboardVisible = false
         foldersVisible = false
+        flashcardsVisible = false
         browserVisible = true
     }
 
@@ -516,6 +541,7 @@ public struct RootView: View {
     /// The browser's Open on a saved download: the file, shown from Home.
     private func openDownload(_ id: ItemID) {
         browserVisible = false
+        flashcardsVisible = false
         if showsHome { showCompactHome() } else { dashboardVisible = true }
         model.pendingOpen = id
         Task {
@@ -608,6 +634,7 @@ public struct RootView: View {
     private var sidebarBinding: Binding<SidebarDestination?> {
         Binding(get: {
             if browserVisible { return .browser }
+            if flashcardsVisible { return .flashcards }
             if !showsHome {
                 if dashboardVisible { return .home }
                 if foldersVisible { return .folders }
@@ -627,6 +654,7 @@ public struct RootView: View {
                 showBrowser()
             case .home:
                 browserVisible = false
+                flashcardsVisible = false
                 // Reset the library scope as before, so returning to the same
                 // scope after Home reloads the correct content.
                 model.sidebarSelection = .all
@@ -636,6 +664,7 @@ public struct RootView: View {
                 dashboardVisible = true
             case .folders:
                 browserVisible = false
+                flashcardsVisible = false
                 // The same reset as Home, so opening the folder that was
                 // showing before reloads it.
                 model.sidebarSelection = .all
@@ -645,21 +674,35 @@ public struct RootView: View {
                 foldersVisible = true
             case .notes:
                 browserVisible = false
+                flashcardsVisible = false
                 model.path = []
                 model.contentKind = .notes
                 dashboardVisible = false
                 foldersVisible = false
                 model.sidebarSelection = .all
+            case .flashcards:
+                browserVisible = false
+                // The same reset as Home, so the place that was showing
+                // before reloads when it is chosen again.
+                model.sidebarSelection = .all
+                model.sidebarSelection = nil
+                model.path = []
+                dashboardVisible = false
+                foldersVisible = false
+                flashcardsVisible = true
             case .library(let scope):
                 browserVisible = false
+                flashcardsVisible = false
                 model.path = []
                 dashboardVisible = false
                 foldersVisible = false
                 model.contentKind = scope == .all ? .documents : .all
                 model.sidebarSelection = scope
             case nil:
-                // Compact navigation clears selection when returning Home.
+                // Compact navigation clears selection when returning Home
+                // (and Back from a place pushed over Home or Files).
                 browserVisible = false
+                flashcardsVisible = false
                 model.sidebarSelection = nil
             }
             }
@@ -684,9 +727,12 @@ public struct RootView: View {
         }, showLibrary: {
             dashboardVisible = false
             browserVisible = false
+            flashcardsVisible = false
             model.sidebarSelection = .all
         }, showFolders: {
             sidebarBinding.wrappedValue = .folders
+        }, showFlashcards: {
+            sidebarBinding.wrappedValue = .flashcards
         }, openFolder: openFolder, newFolder: promptNewFolder,
            renameFolder: promptRename, deleteFolder: { deletingFolder = $0 })
     }
