@@ -100,13 +100,14 @@ extension LibraryStore {
     }
 
     /// Every original a document uses: its pages, a file item's bytes,
-    /// pictures placed on its pages, and its recordings' audio. Deleted pages
-    /// count — they can still be restored.
+    /// pictures placed on its pages, its recordings' audio and its
+    /// flashcards' pictures. Deleted pages count — they can still be restored.
     func syncAssetIDs(of item: ItemID) throws -> [AssetID] {
         var ids = Set(try db.query("""
             SELECT asset_id FROM pages WHERE item_id = ?1 AND asset_id IS NOT NULL
             UNION SELECT asset_id FROM file_items WHERE item_id = ?1
             UNION SELECT asset_id FROM recordings WHERE item_id = ?1
+            UNION SELECT picture_asset_id FROM flashcards WHERE item_id = ?1 AND picture_asset_id IS NOT NULL
             UNION SELECT json_extract(o.payload_json, '$.image._0.assetID') FROM page_objects o
                   JOIN pages p ON p.id = o.page_id WHERE p.item_id = ?1 AND o.kind = 'image'
             """, [.text(item.rawValue)]) { $0.optionalText(0) }.compactMap { $0 })
@@ -183,13 +184,15 @@ extension LibraryStore {
     }
 
     /// Documents with at least one original that is only in iCloud: a page,
-    /// a file item's bytes, or a recording's audio. Opening one downloads it
-    /// (`downloadIfNeeded`), so a recording made elsewhere comes with it.
+    /// a file item's bytes, a recording's audio or a flashcard's picture.
+    /// Opening one downloads it (`downloadIfNeeded`), so a recording or a
+    /// card's picture made elsewhere comes with it.
     public func syncCloudOnlyItems() throws -> Set<ItemID> {
         Set(try db.query("""
             SELECT p.item_id FROM pages p JOIN assets a ON a.id = p.asset_id WHERE a.availability = 'remoteOnly'
             UNION SELECT f.item_id FROM file_items f JOIN assets a ON a.id = f.asset_id WHERE a.availability = 'remoteOnly'
             UNION SELECT r.item_id FROM recordings r JOIN assets a ON a.id = r.asset_id WHERE a.availability = 'remoteOnly'
+            UNION SELECT c.item_id FROM flashcards c JOIN assets a ON a.id = c.picture_asset_id WHERE a.availability = 'remoteOnly'
             """) { ItemID(rawValue: $0.text(0)) })
     }
 }

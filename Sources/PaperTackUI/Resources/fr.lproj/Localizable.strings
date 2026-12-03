@@ -2062,6 +2062,12 @@
 "flashcards.handwritingRead" = "Mots lus dans votre écriture sur cet appareil. Vérifiez-les avant d’enregistrer.";
 "flashcards.handwritingUnread" = "Aucun mot n’a pu être lu dans l’écriture. Saisissez-les plutôt.";
 "flashcards.handwritingPro" = "L’écriture manuscrite est lue avec PaperTack Pro ; seuls les mots saisis figurent sur cette carte.";
+"flashcards.picture" = "Image";
+"flashcards.picture.front" = "Au recto";
+"flashcards.picture.back" = "Au verso";
+"flashcards.picture.remove" = "Supprimer l’image";
+"flashcards.picture.iCloud" = "L’image est encore en cours de téléchargement depuis iCloud.";
+"flashcards.handwritingProPicture" = "L’écriture manuscrite est lue avec PaperTack Pro. Son image figure sur cette carte.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Signets";

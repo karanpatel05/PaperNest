@@ -66,7 +66,7 @@ enum AutoBackupSchedule {
 /// What a backup holds: every document (not Recently Deleted) as its pages,
 /// every other file as its original, every recording made in a document as
 /// its audio, named after the document and the recording, each document's
-/// flashcards as a CSV file, and the web browser's bookmarks (a file any
+/// flashcards as a CSV file (and their pictures beside it), and the web browser's bookmarks (a file any
 /// browser imports) and History (CSV). Shared by Export All and the
 /// automatic backup, so both hold the same things.
 enum LibraryBackupEntries {
@@ -90,11 +90,23 @@ enum LibraryBackupEntries {
                     entries.append(.file(name: name, originalFilename: "\(name).m4a",
                                          url: try await env.store.audioURL(of: recording)))
                 }
-                // And its flashcards, as one CSV file, readable without the app.
+                // And its flashcards, as one CSV file, readable without the app,
+                // each card's picture beside it and named in it. A picture
+                // still only in iCloud is not on this device to back up.
                 let cards = try await env.store.flashcards(of: summary.id)
                 if !cards.isEmpty {
                     let name = "\(summary.item.name) - \(L10n.flashcardsTitle)"
-                    entries.append(.data(name: name, filename: "\(name).csv", data: FlashcardCSV.data(for: cards)))
+                    var pictureFiles: [Flashcard.ID: String] = [:]
+                    for (index, card) in cards.enumerated() {
+                        guard let picture = card.picture,
+                              (try await env.store.flashcardPictureIsOnlyInICloud(picture)) == false else { continue }
+                        let url = try await env.store.flashcardPictureURL(picture)
+                        let file = "\(name) - \(L10n.flashcardPicture) \(index + 1)"
+                        pictureFiles[card.id] = "\(file).\(url.pathExtension)"
+                        entries.append(.file(name: file, originalFilename: "\(file).\(url.pathExtension)", url: url))
+                    }
+                    entries.append(.data(name: name, filename: "\(name).csv",
+                                         data: FlashcardCSV.data(for: cards, pictureFiles: pictureFiles)))
                 }
             }
         }

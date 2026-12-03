@@ -128,7 +128,9 @@ enum SyncMerge {
     /// one device and studied on another keep both; two edits, the later
     /// (`modifiedAt`); two sittings, the later review (`reviewedAt`), never a
     /// gap from one and an ease from the other.
-    static let flashcardWords = ["front", "back", "modifiedAt"]
+    /// A card's picture (schema v30) is part of its words: a picture put on
+    /// or moved travels with the edit that made it.
+    static let flashcardWords = ["front", "back", "modifiedAt", "assetID", "pictureSide"]
     static let flashcardStudy = ["dueAt", "intervalDays", "ease", "reviews", "lapses", "reviewedAt"]
 
     private static func resolveFlashcard(_ s: Sides) -> SyncFields {

@@ -11,6 +11,9 @@ final class FlashcardDeck {
     let itemID: ItemID
     private let store: LibraryStore?
     private(set) var cards: [Flashcard] = []
+    /// Where each card's picture is on this device, by original; none for a
+    /// picture still only in iCloud.
+    private(set) var pictureURLs: [AssetID: URL] = [:]
     /// Something to tell the person (a card that could not be saved), once.
     var problem: String?
 
@@ -21,7 +24,19 @@ final class FlashcardDeck {
 
     func refresh() async {
         cards = (try? await store?.flashcards(of: itemID)) ?? cards
+        var urls: [AssetID: URL] = [:]
+        if let store {
+            for picture in cards.compactMap(\.picture) where urls[picture.assetID] == nil {
+                guard (try? await store.flashcardPictureIsOnlyInICloud(picture)) == false,
+                      let url = try? await store.flashcardPictureURL(picture) else { continue }
+                urls[picture.assetID] = url
+            }
+        }
+        pictureURLs = urls
     }
+
+    /// Where `picture` is on this device, or nil while it is only in iCloud.
+    func pictureURL(_ picture: FlashcardPicture) -> URL? { pictureURLs[picture.assetID] }
 
     /// Due today, not counting new cards.
     func dueCount(at now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Int {
@@ -31,10 +46,10 @@ final class FlashcardDeck {
     var newCount: Int { cards.filter(\.schedule.isNew).count }
 
     @discardableResult
-    func add(front: String, back: String) async -> Bool {
+    func add(front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
             guard let store else { throw CancellationError() }
-            _ = try await store.addFlashcard(front: front, back: back, to: itemID)
+            _ = try await store.addFlashcard(front: front, back: back, picture: picture, to: itemID)
             await refresh()
             return true
         } catch {
@@ -44,10 +59,10 @@ final class FlashcardDeck {
     }
 
     @discardableResult
-    func update(_ card: Flashcard, front: String, back: String) async -> Bool {
+    func update(_ card: Flashcard, front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
             guard let store else { throw CancellationError() }
-            try await store.updateFlashcard(card.id, of: itemID, front: front, back: back)
+            try await store.updateFlashcard(card.id, of: itemID, front: front, back: back, picture: picture)
             await refresh()
             return true
         } catch {
@@ -204,11 +219,22 @@ struct FlashcardsSheet: View {
 
     private func cardRow(_ card: Flashcard, index: Int) -> some View {
         Button { editing = FlashcardEditorRequest(card: card) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: card.front).font(.app(.body).weight(.medium)).lineLimit(2)
-                Text(verbatim: card.back).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText).lineLimit(2)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if card.front.isEmpty && card.back.isEmpty {
+                        Text(L10n.flashcardPicture).font(.app(.body).weight(.medium)).foregroundStyle(Theme.secondaryText)
+                    } else {
+                        Text(verbatim: card.front).font(.app(.body).weight(.medium)).lineLimit(2)
+                        Text(verbatim: card.back).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText).lineLimit(2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let picture = card.picture {
+                    FlashcardPictureView(url: deck.pictureURL(picture), maxHeight: 44)
+                        .frame(width: 56)
+                        .accessibilityHidden(true)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -235,6 +261,8 @@ struct FlashcardEditorRequest: Identifiable {
     /// Words still on their way for the front (handwriting being read). When
     /// they come they replace the front, unless it was changed meanwhile.
     var reading: (@MainActor () async -> FlashcardFrontReading)?
+    /// A new card's picture to begin with: the lasso's selection, drawn.
+    var picture: FlashcardEditorPicture?
 }
 
 /// What reading a selection's handwriting gave a new card's front.
@@ -254,6 +282,7 @@ struct FlashcardEditor: View {
     @State private var front: String
     @State private var back: String
     @State private var note: String?
+    @State private var picture: FlashcardEditorPicture?
     @State private var saving = false
     @State private var isReading = false
     @State private var hasRead = false
@@ -265,10 +294,15 @@ struct FlashcardEditor: View {
         _front = State(initialValue: request.card?.front ?? request.front)
         _back = State(initialValue: request.card?.back ?? "")
         _note = State(initialValue: request.note)
+        _picture = State(initialValue: request.picture ?? request.card?.picture.map {
+            FlashcardEditorPicture(source: .kept($0.assetID), side: $0.side, url: deck.pictureURL($0))
+        })
     }
 
+    /// Nothing to keep: no words on either side and no picture.
     private var isEmpty: Bool {
-        front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        picture == nil && front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -298,6 +332,7 @@ struct FlashcardEditor: View {
                         .lineLimit(2...8)
                         .accessibilityIdentifier("flashcard-back")
                 }
+                pictureSection
             }
             .formStyle(.grouped)
             .navigationTitle(request.card == nil ? L10n.flashcardNew : L10n.flashcardEdit)
@@ -321,6 +356,44 @@ struct FlashcardEditor: View {
         #endif
     }
 
+    /// The picture, which side it is on (inline rows: a pop-up menu would cut
+    /// the French and Spanish short), and Remove Picture.
+    @ViewBuilder private var pictureSection: some View {
+        if let picture {
+            Section(L10n.flashcardPicture) {
+                FlashcardPictureView(url: picture.url)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.flashcardPicture)
+                    .accessibilityValue(picture.side == .front ? L10n.flashcardFront : L10n.flashcardBack)
+                    .accessibilityIdentifier("flashcard-picture")
+                sideRow(.front)
+                sideRow(.back)
+                Button(role: .destructive) { self.picture = nil } label: {
+                    Label(L10n.flashcardRemovePicture, systemImage: "trash")
+                }
+                .accessibilityIdentifier("flashcard-picture-remove")
+            }
+        }
+    }
+
+    private func sideRow(_ side: FlashcardPicture.Side) -> some View {
+        let isOn = picture?.side == side
+        return Button { picture?.side = side } label: {
+            HStack {
+                Text(side == .front ? L10n.flashcardPictureOnFront : L10n.flashcardPictureOnBack)
+                    .foregroundStyle(Theme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if isOn { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("flashcard-picture-\(side.rawValue)")
+        .accessibilityValue(isOn ? L10n.selectionOn : L10n.selectionOff)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     /// Waits for the words still on their way, once; they take the front's
     /// place only if it is as it was when the reading began.
     private func readFront() async {
@@ -337,10 +410,11 @@ struct FlashcardEditor: View {
     private func save() async {
         saving = true
         defer { saving = false }
+        let edit = FlashcardEditorPicture.edit(from: request.card?.picture, to: picture)
         let saved = if let card = request.card {
-            await deck.update(card, front: front, back: back)
+            await deck.update(card, front: front, back: back, picture: edit)
         } else {
-            await deck.add(front: front, back: back)
+            await deck.add(front: front, back: back, picture: edit)
         }
         if saved {
             onSave()
@@ -384,14 +458,21 @@ struct FlashcardStudyView: View {
                     .accessibilityIdentifier("flashcard-progress")
                 VStack(alignment: .leading, spacing: 14) {
                     Text(L10n.flashcardFront).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
-                    Text(verbatim: card.front).font(.app(.title3).weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !card.front.isEmpty {
+                        Text(verbatim: card.front).font(.app(.title3).weight(.semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    studyPicture(card, on: .front)
                     if showingBack {
                         Divider()
                         Text(L10n.flashcardBack).font(.app(.caption).weight(.semibold)).foregroundStyle(Theme.secondaryText)
-                        Text(verbatim: card.back).font(.app(.body))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("flashcard-answer")
+                        // No blank line above a picture that is the whole answer.
+                        if !card.back.isEmpty || card.picture?.side != .back {
+                            Text(verbatim: card.back).font(.app(.body))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityIdentifier("flashcard-answer")
+                        }
+                        studyPicture(card, on: .back)
                     }
                 }
                 .padding(20)
@@ -409,6 +490,15 @@ struct FlashcardStudyView: View {
                 }
             }
             .padding(20)
+        }
+    }
+
+    @ViewBuilder private func studyPicture(_ card: Flashcard, on side: FlashcardPicture.Side) -> some View {
+        if let picture = card.picture, picture.side == side {
+            FlashcardPictureView(url: deck.pictureURL(picture), maxHeight: 260)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L10n.flashcardPicture)
+                .accessibilityIdentifier("flashcard-study-picture-\(side.rawValue)")
         }
     }
 

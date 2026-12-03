@@ -2062,6 +2062,12 @@
 "flashcards.handwritingRead" = "Words read from your handwriting on this device. Check them before saving.";
 "flashcards.handwritingUnread" = "No words could be read in the handwriting. Type them instead.";
 "flashcards.handwritingPro" = "Handwriting is read into words with PaperTack Pro, so only the typed words are on this card.";
+"flashcards.picture" = "Picture";
+"flashcards.picture.front" = "On the Front";
+"flashcards.picture.back" = "On the Back";
+"flashcards.picture.remove" = "Remove Picture";
+"flashcards.picture.iCloud" = "The picture is still downloading from iCloud.";
+"flashcards.handwritingProPicture" = "Handwriting is read into words with PaperTack Pro. The picture of it is on this card.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Bookmarks";

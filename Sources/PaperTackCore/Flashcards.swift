@@ -14,12 +14,17 @@ public struct Flashcard: Identifiable, Hashable, Codable, Sendable {
     public var front: String
     public var back: String
     public var createdAt: Date
-    /// When its words last changed. Studying it does not move this.
+    /// When its words (or its picture) last changed. Studying it does not
+    /// move this.
     public var modifiedAt: Date
     public var schedule: FlashcardSchedule
+    /// A picture on one of its sides (schema v30): the lasso's selection, as
+    /// GoodNotes' study sets keep it. At most one, so a card's record names
+    /// one original as every other record does.
+    public var picture: FlashcardPicture?
 
     public init(id: ID = .make(), itemID: ItemID, front: String, back: String, createdAt: Date, modifiedAt: Date,
-                schedule: FlashcardSchedule = .new) {
+                schedule: FlashcardSchedule = .new, picture: FlashcardPicture? = nil) {
         self.id = id
         self.itemID = itemID
         self.front = front
@@ -27,6 +32,23 @@ public struct Flashcard: Identifiable, Hashable, Codable, Sendable {
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
         self.schedule = schedule
+        self.picture = picture
+    }
+}
+
+/// A card's picture: an image original (content-addressed, as every asset)
+/// and the side it shows on, under that side's words.
+public struct FlashcardPicture: Hashable, Codable, Sendable {
+    public enum Side: String, Codable, CaseIterable, Sendable {
+        case front, back
+    }
+
+    public var assetID: AssetID
+    public var side: Side
+
+    public init(assetID: AssetID, side: Side) {
+        self.assetID = assetID
+        self.side = side
     }
 }
 
@@ -152,11 +174,23 @@ public enum FlashcardScheduler {
 
 /// A deck as a CSV file, one card a row (Front, Back), with a header row:
 /// what a backup holds of a document's cards, readable by any spreadsheet or
-/// card app.
+/// card app. When a card has a picture, two more columns name its file
+/// beside the CSV (`pictureFiles`, by card) and the side it is on.
 public enum FlashcardCSV {
-    public static func data(for cards: [Flashcard]) -> Data {
-        var lines = ["Front,Back"]
-        for card in cards { lines.append("\(field(card.front)),\(field(card.back))") }
+    public static func data(for cards: [Flashcard], pictureFiles: [Flashcard.ID: String] = [:]) -> Data {
+        let pictures = cards.contains { $0.picture != nil && pictureFiles[$0.id] != nil }
+        var lines = [pictures ? "Front,Back,Picture,Picture Side" : "Front,Back"]
+        for card in cards {
+            var line = "\(field(card.front)),\(field(card.back))"
+            if pictures {
+                if let picture = card.picture, let file = pictureFiles[card.id] {
+                    line += ",\(field(file)),\(picture.side.rawValue)"
+                } else {
+                    line += ",,"
+                }
+            }
+            lines.append(line)
+        }
         return Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
     }
 

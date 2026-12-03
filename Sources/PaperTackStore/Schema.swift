@@ -547,5 +547,15 @@ enum Schema {
             visited_at REAL NOT NULL
         ) WITHOUT ROWID;
         """ + SyncSchema.browserTriggerSQL),
+        // A picture on a flashcard (`FlashcardStore`): an image original,
+        // written durably before the row names it, and the side it shows on
+        // ('front' or 'back'), both nil for a card of words alone. Columns
+        // added, nothing rebuilt, so every trigger stays and v28's update
+        // trigger syncs a picture's change with the card. `assetsKeptAside`
+        // keeps a card's picture from the sweep.
+        Migration(version: 30, sql: """
+        ALTER TABLE flashcards ADD COLUMN picture_asset_id TEXT REFERENCES assets(id);
+        ALTER TABLE flashcards ADD COLUMN picture_side TEXT;
+        """),
     ]
 }

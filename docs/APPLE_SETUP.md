@@ -63,8 +63,9 @@ That gives both apps `icloud-services = CloudKit`, the container, `aps-environme
 
 **The schema.** In the Development environment CloudKit creates record types as the app first saves them, so run
 the app once on a signed-in device with sync on and make one of everything (a folder, a notebook with a stroke, an
-imported PDF, a file item, a saved signature, a recording in a notebook, a flashcard, a bookmark and a page opened in the
-web browser). The types are `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording` (since 2026-12-01),
+imported PDF, a file item, a saved signature, a recording in a notebook, a flashcard, one made from a lasso selection
+with a drawing in it (so `Flashcard` gains its picture fields, `assetID` and `pictureSide`, since 2026-12-03), a
+bookmark and a page opened in the web browser). The types are `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording` (since 2026-12-01),
 `Flashcard`, `WebBookmark` and `WebVisit` (since 2026-12-02) in zone
 `PaperTackLibrary`, and `Original` in zone `PaperTackOriginals`. Nothing is queried, so **no indexes are
 needed**. The fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, and since 2026-12-01 the

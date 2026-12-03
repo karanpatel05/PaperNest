@@ -2062,6 +2062,12 @@
 "flashcards.handwritingRead" = "Palabras leídas de tu escritura en este dispositivo. Revísalas antes de guardar.";
 "flashcards.handwritingUnread" = "No se pudo leer ninguna palabra de la escritura. Escríbelas tú.";
 "flashcards.handwritingPro" = "La escritura a mano se lee con PaperTack Pro, así que en esta tarjeta solo están las palabras escritas con teclado.";
+"flashcards.picture" = "Imagen";
+"flashcards.picture.front" = "En el anverso";
+"flashcards.picture.back" = "En el reverso";
+"flashcards.picture.remove" = "Quitar imagen";
+"flashcards.picture.iCloud" = "La imagen aún se está descargando de iCloud.";
+"flashcards.handwritingProPicture" = "La escritura a mano se lee con PaperTack Pro. Su imagen está en esta tarjeta.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Marcadores";

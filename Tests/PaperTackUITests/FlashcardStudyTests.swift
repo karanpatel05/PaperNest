@@ -80,4 +80,36 @@ import PaperTackStore
         let deck = try #require(decks.first)
         #expect(String(decoding: deck.1, as: UTF8.self) == "Front,Back\r\nMitochondria,\"Power plant, of the cell\"\r\n")
     }
+
+    /// A card's picture is in the backup beside the deck's CSV, which names
+    /// its file and side; a card without one leaves those columns empty.
+    @Test func aCardsPictureIsInTheBackupBesideItsDeck() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PaperTackFlashcardPictures-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = LibrarySession(libraryURL: directory)
+        await session.bootstrap()
+        let env = try #require(session.environment)
+        let notebook = try await env.store.createItem(kind: .notebook, name: "Biology", pages: [
+            .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
+        ], assets: [])
+        _ = try await env.store.addFlashcard(front: "Osmosis", back: "Water", to: notebook.id)
+        let bytes = Data("PNG-synthetic-heart".utf8)
+        let staged = try env.store.assets.store(bytes, kind: .png, originalFilename: nil)
+        _ = try await env.store.addFlashcard(front: "Label the heart", back: "", picture: .staged(staged, .back), to: notebook.id)
+        let entries = try await LibraryBackupEntries.entries(in: env)
+        let name = "Biology - \(L10n.flashcardsTitle)"
+        let pictures = entries.compactMap { entry -> (String, URL)? in
+            if case .file(_, let filename, let url) = entry, filename.hasPrefix(name) { return (filename, url) }
+            return nil
+        }
+        #expect(pictures.map(\.0) == ["\(name) - \(L10n.flashcardPicture) 2.png"])
+        #expect(try pictures.first.map { try Data(contentsOf: $0.1) } == bytes)
+        let deck = try #require(entries.compactMap { entry -> Data? in
+            if case .data(_, let filename, let data) = entry, filename == "\(name).csv" { return data }
+            return nil
+        }.first)
+        #expect(String(decoding: deck, as: UTF8.self) == """
+            Front,Back,Picture,Picture Side\r\nOsmosis,Water,,\r\nLabel the heart,,\(name) - \(L10n.flashcardPicture) 2.png,back\r\n
+            """)
+    }
 }

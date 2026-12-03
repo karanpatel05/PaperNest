@@ -10,9 +10,11 @@ import SwiftUI
 ///
 /// Typed words (text boxes) are there at once. Handwriting is read on this
 /// device, as Convert to Text reads it, and so only with Pro; its lines take
-/// their places among the boxes. A free reader whose selection has typed
-/// words gets those, with a note; one whose selection is only handwriting
-/// gets the paywall, as Convert to Text gives it.
+/// their places among the boxes. Anything drawn (ink, a placed picture) also
+/// comes as a picture of the selection on the front (schema v30), as
+/// GoodNotes' study sets keep it, to move or remove before saving. So a free
+/// reader's handwriting is on the card as its picture, with a note; only a
+/// selection with nothing to show at all gets the paywall.
 enum SelectionFlashcard {
     /// A run of words and where it sits on the page, in source points.
     struct Piece: Equatable {
@@ -25,6 +27,17 @@ enum SelectionFlashcard {
     /// words.
     nonisolated static func canMake(from objects: [PageObject]) -> Bool {
         !typedPieces(in: objects).isEmpty || !DocumentModel.handwriting(in: objects).isEmpty
+    }
+
+    /// Whether the selection is drawn onto the card as a picture: it has ink
+    /// (of any tool) or a placed picture. Words alone need none.
+    nonisolated static func wantsPicture(_ objects: [PageObject]) -> Bool {
+        objects.contains { object in
+            switch object.payload {
+            case .ink, .image: true
+            case .text, .comment: false
+            }
+        }
     }
 
     /// The selection's text boxes that have words, trimmed.
@@ -65,19 +78,21 @@ enum SelectionFlashcard {
     }
 
     /// The editor's request for `objects`, or nil when there is nothing to
-    /// put on the card without Pro (the selection is only handwriting and
-    /// `canRead` is false): the paywall shows instead. `read` reads the
-    /// handwriting; it is only kept when there is handwriting and it may be
-    /// read.
+    /// put on the card without Pro (the selection is only handwriting,
+    /// `canRead` is false and there is no picture of it): the paywall shows
+    /// instead. `read` reads the handwriting; it is only kept when there is
+    /// handwriting and it may be read. `picture` is the selection drawn.
     @MainActor
-    static func request(for objects: [PageObject], canRead: Bool,
+    static func request(for objects: [PageObject], canRead: Bool, picture: FlashcardEditorPicture? = nil,
                         read: @escaping @MainActor () async -> FlashcardFrontReading) -> FlashcardEditorRequest? {
         let typed = front(of: objects)
         let hasInk = !DocumentModel.handwriting(in: objects).isEmpty
-        if hasInk, !canRead, typed.isEmpty { return nil }
+        if hasInk, !canRead, typed.isEmpty, picture == nil { return nil }
+        let proNote = picture == nil ? L10n.flashcardsHandwritingPro : L10n.flashcardsHandwritingProPicture
         return FlashcardEditorRequest(card: nil, front: typed,
-                                      note: hasInk && !canRead ? L10n.flashcardsHandwritingPro : nil,
-                                      reading: hasInk && canRead ? read : nil)
+                                      note: hasInk && !canRead ? proNote : nil,
+                                      reading: hasInk && canRead ? read : nil,
+                                      picture: picture)
     }
 
     /// Reads the handwriting among `objects` and gives the front with its

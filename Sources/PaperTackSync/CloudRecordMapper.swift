@@ -53,7 +53,7 @@ public enum CloudSchema {
         case .signature: ["name", "strokes", "createdAt", "kind"]
         case .recording: ["itemID", "assetID", "name", "duration", "createdAt", "assetKind", "assetBytes", "assetName"]
         case .flashcard: ["itemID", "front", "back", "createdAt", "modifiedAt", "dueAt", "intervalDays", "ease", "reviews",
-                          "lapses", "reviewedAt"]
+                          "lapses", "reviewedAt", "assetID", "pictureSide", "assetKind", "assetBytes", "assetName"]
         case .webBookmark: ["pageURL", "pageTitle", "createdAt", "modifiedAt"]
         case .webVisit: ["pageURL", "pageTitle", "visitedAt"]
         }

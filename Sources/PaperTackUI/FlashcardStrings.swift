@@ -37,6 +37,13 @@ extension L10n {
     static var flashcardsHandwritingRead: String { tr("flashcards.handwritingRead") }
     static var flashcardsHandwritingUnread: String { tr("flashcards.handwritingUnread") }
     static var flashcardsHandwritingPro: String { tr("flashcards.handwritingPro") }
+    // A picture on a card (`FlashcardPictures`).
+    static var flashcardPicture: String { tr("flashcards.picture") }
+    static var flashcardPictureOnFront: String { tr("flashcards.picture.front") }
+    static var flashcardPictureOnBack: String { tr("flashcards.picture.back") }
+    static var flashcardRemovePicture: String { tr("flashcards.picture.remove") }
+    static var flashcardPictureInICloud: String { tr("flashcards.picture.iCloud") }
+    static var flashcardsHandwritingProPicture: String { tr("flashcards.handwritingProPicture") }
 }
 
 extension FlashcardGrade {

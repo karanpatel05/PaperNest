@@ -154,8 +154,10 @@ extension LibraryStore {
             }.first
         case .flashcard:
             fields = try db.query("""
-                SELECT item_id, front, back, created_at, modified_at, due_at, interval_days, ease, reviews, lapses, reviewed_at
-                FROM flashcards WHERE id = ?
+                SELECT f.item_id, f.front, f.back, f.created_at, f.modified_at, f.due_at, f.interval_days, f.ease, f.reviews,
+                       f.lapses, f.reviewed_at, f.picture_asset_id, f.picture_side, a.kind, a.byte_count, a.original_filename
+                FROM flashcards f LEFT JOIN assets a ON a.id = f.picture_asset_id
+                WHERE f.id = ?
                 """, [.text(key.id)]) { s in
                 var f: SyncFields = [:]
                 Self.put(&f, "itemID", text: s, 0)
@@ -170,6 +172,13 @@ extension LibraryStore {
                 Self.put(&f, "reviews", int: s, 8)
                 Self.put(&f, "lapses", int: s, 9)
                 Self.put(&f, "reviewedAt", double: s, 10)
+                // Its picture (schema v30), with its words: the original it
+                // names, uploaded first, and the side it is on.
+                Self.put(&f, "assetID", text: s, 11)
+                Self.put(&f, "pictureSide", text: s, 12)
+                Self.put(&f, "assetKind", text: s, 13)
+                Self.put(&f, "assetBytes", int: s, 14)
+                Self.put(&f, "assetName", text: s, 15)
                 return f
             }.first
         case .webBookmark:
@@ -209,8 +218,8 @@ extension LibraryStore {
     static func syncAssetReference(_ record: SyncRecord) -> AssetID? {
         let name: String? = switch record.key.type {
         case .item: record.string("fileAssetID")
-        case .page, .object, .recording: record.string("assetID")
-        case .folder, .signature, .flashcard, .webBookmark, .webVisit: nil
+        case .page, .object, .recording, .flashcard: record.string("assetID")
+        case .folder, .signature, .webBookmark, .webVisit: nil
         }
         return name.map(AssetID.init(sha256:))
     }
@@ -443,17 +452,25 @@ extension LibraryStore {
             guard let itemID = record.string("itemID"), try rowExists("items", itemID) else { throw SyncWriteRefusal.missingParent }
             let interval = record.double("intervalDays") ?? 0, ease = record.double("ease") ?? FlashcardScheduler.startingEase
             guard interval.isFinite, interval >= 0, ease.isFinite, ease > 0 else { throw SyncWriteRefusal.notUnderstood("flashcard") }
+            // Its picture, if it has one: the original may not be here yet,
+            // and the row says so until opening the document fetches it. A
+            // side this build does not know is kept as it came (it reads as
+            // the front), so this device does not rewrite a newer app's.
+            let picture = record.string("assetID").flatMap { $0.isEmpty ? nil : AssetID(sha256: $0) }
+            if let picture { try ensureAssetRow(picture, record: record, fallbackKind: .png, bytes: nil) }
+            let side: SQLValue = picture == nil ? .null : .text(record.string("pictureSide") ?? FlashcardPicture.Side.front.rawValue)
             try db.run("""
                 INSERT INTO flashcards (item_id, id, front, back, created_at, modified_at, due_at, interval_days, ease,
-                                        reviews, lapses, reviewed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                        reviews, lapses, reviewed_at, picture_asset_id, picture_side)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(item_id, id) DO UPDATE SET front = excluded.front, back = excluded.back,
                     created_at = excluded.created_at, modified_at = excluded.modified_at, due_at = excluded.due_at,
                     interval_days = excluded.interval_days, ease = excluded.ease, reviews = excluded.reviews,
-                    lapses = excluded.lapses, reviewed_at = excluded.reviewed_at
+                    lapses = excluded.lapses, reviewed_at = excluded.reviewed_at,
+                    picture_asset_id = excluded.picture_asset_id, picture_side = excluded.picture_side
                 """, [.text(itemID), .text(id), v("front"), v("back"), v("createdAt"), v("modifiedAt"), v("dueAt"),
                       .double(interval), .double(ease), .int(record.int("reviews") ?? 0), .int(record.int("lapses") ?? 0),
-                      v("reviewedAt")])
+                      v("reviewedAt"), .optionalText(picture?.sha256), side])
             return SyncWriteEffect(itemID: ItemID(rawValue: itemID))
 
         case .webBookmark:

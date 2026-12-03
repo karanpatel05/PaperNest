@@ -3,6 +3,7 @@ import Foundation
 import Testing
 import PaperTackCore
 import PaperTackRender
+@testable import PaperTackStore
 @testable import PaperTackUI
 
 /// Make Flashcard from a lasso selection: what counts as words, the front in
@@ -92,6 +93,52 @@ import PaperTackRender
         #expect(SelectionFlashcard.request(for: [pen], canRead: false, read: read) == nil)
         let inkOnly = SelectionFlashcard.request(for: [pen], canRead: true, read: read)
         #expect(inkOnly?.front == "" && inkOnly?.reading != nil)
+    }
+
+    @Test func anythingDrawnComesAsAPicture() {
+        #expect(SelectionFlashcard.wantsPicture([ink(.pen)]))
+        #expect(SelectionFlashcard.wantsPicture([ink(.highlighter), box("Q", x: 0, y: 0)]))
+        let image = PageObject(pageID: page, zKey: "K5",
+                               payload: .image(PlacedImage(assetID: AssetID(sha256: String(repeating: "d", count: 64)),
+                                                           frame: CGRect(x: 0, y: 0, width: 50, height: 50))),
+                               modifiedAt: stamp)
+        #expect(SelectionFlashcard.wantsPicture([image]))
+        #expect(!SelectionFlashcard.wantsPicture([box("Words alone", x: 0, y: 0)]), "words need no picture")
+        #expect(!SelectionFlashcard.wantsPicture([]))
+    }
+
+    /// With the selection drawn, a free reader's handwriting is on the card
+    /// as its picture: no paywall, and a note that says so.
+    @Test func aPictureSparesAFreeReaderThePaywall() {
+        let pen = ink(.pen)
+        let staged = AssetFileStore.StagedAsset(id: AssetID(sha256: String(repeating: "e", count: 64)), kind: .png,
+                                                byteCount: 10, originalFilename: nil)
+        let picture = FlashcardEditorPicture(source: .staged(staged), side: .front, url: nil)
+        let read: @MainActor () async -> FlashcardFrontReading = { FlashcardFrontReading(front: "", note: nil) }
+        let free = SelectionFlashcard.request(for: [pen], canRead: false, picture: picture, read: read)
+        #expect(free?.picture == picture && free?.front == "" && free?.reading == nil)
+        #expect(free?.note == L10n.flashcardsHandwritingProPicture)
+        #expect(SelectionFlashcard.request(for: [pen], canRead: false, picture: nil, read: read) == nil, "nothing to show")
+        let pro = SelectionFlashcard.request(for: [pen], canRead: true, picture: picture, read: read)
+        #expect(pro?.picture == picture && pro?.reading != nil && pro?.note == nil)
+    }
+
+    /// What Save does to the picture, from what the card had to what the
+    /// editor holds.
+    @Test func theEditorsPictureBecomesTheRightEdit() {
+        let kept = AssetID(sha256: String(repeating: "a", count: 64))
+        let staged = AssetFileStore.StagedAsset(id: AssetID(sha256: String(repeating: "b", count: 64)), kind: .png,
+                                                byteCount: 10, originalFilename: nil)
+        let had = FlashcardPicture(assetID: kept, side: .front)
+        func holding(_ source: FlashcardEditorPicture.Source, _ side: FlashcardPicture.Side) -> FlashcardEditorPicture {
+            FlashcardEditorPicture(source: source, side: side, url: nil)
+        }
+        #expect(FlashcardEditorPicture.edit(from: nil, to: nil) == .unchanged)
+        #expect(FlashcardEditorPicture.edit(from: had, to: nil) == .removed)
+        #expect(FlashcardEditorPicture.edit(from: had, to: holding(.kept(kept), .front)) == .unchanged)
+        #expect(FlashcardEditorPicture.edit(from: had, to: holding(.kept(kept), .back)) == .side(.back))
+        #expect(FlashcardEditorPicture.edit(from: nil, to: holding(.staged(staged), .back)) == .staged(staged, .back))
+        #expect(FlashcardEditorPicture.edit(from: had, to: holding(.staged(staged), .front)) == .staged(staged, .front))
     }
 
     /// The notice keeps clear of the selection bar: at the top as before

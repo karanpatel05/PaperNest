@@ -7,6 +7,9 @@ import PaperTackCore
 /// Flashcards in the library (schema v27): kept in the order made, words and
 /// study kept apart, gone with their item, copied new by Duplicate, queued
 /// for iCloud (v28), and libraries from v26 and v27 opening as they should.
+/// A picture on a card (v30): kept on its side, moved, removed, kept from
+/// the sweep while a card names it, shared by a duplicate, and a v29 library
+/// opening with nothing else changed.
 @Suite struct FlashcardStoreTests {
     private func notebook(_ store: LibraryStore, name: String = "Biology") async throws -> PaperTackCore.LibraryItem {
         try await store.createItem(kind: .notebook, name: name,
@@ -165,5 +168,121 @@ import PaperTackCore
         let item = try await notebook(store)
         _ = try await store.addFlashcard(front: "Q", back: "A", to: item.id)
         #expect(try await store.flashcards(of: item.id).count == 1)
+    }
+
+    // MARK: - A picture on a card (schema v30)
+
+    /// A picture written durably, as the editor gets it from the lasso.
+    private func stagedPicture(_ store: LibraryStore, _ tag: String = "lasso") throws -> AssetFileStore.StagedAsset {
+        try store.assets.store(Data("PNG-synthetic-\(tag)".utf8), kind: .png, originalFilename: nil)
+    }
+
+    /// Kept on the side it was put, with no words needed; moved, kept as it
+    /// is, and removed; a card with no words left cannot lose its picture.
+    @Test func aCardKeepsAPictureOnTheSideItWasPut() async throws {
+        let dir = TempDirectory()
+        let clock = TestClock()
+        let item: PaperTackCore.LibraryItem
+        let staged: AssetFileStore.StagedAsset
+        let card: Flashcard
+        do {
+            let store = try LibraryStore(directory: dir.url, now: { clock.now })
+            item = try await notebook(store)
+            staged = try stagedPicture(store)
+            card = try await store.addFlashcard(front: " ", back: "", picture: .staged(staged, .front), to: item.id)
+            #expect(card.picture == FlashcardPicture(assetID: staged.id, side: .front))
+        }
+        let store = try LibraryStore(directory: dir.url, now: { clock.now })
+        let kept = try #require(try await store.flashcards(of: item.id).first)
+        #expect(kept.picture == FlashcardPicture(assetID: staged.id, side: .front) && kept.front.isEmpty, "after reopening")
+        let url = try await store.flashcardPictureURL(try #require(kept.picture))
+        #expect(try Data(contentsOf: url) == Data("PNG-synthetic-lasso".utf8))
+        #expect(try await !store.flashcardPictureIsOnlyInICloud(try #require(kept.picture)))
+
+        clock.advance(days: 1)
+        let moved = try await store.updateFlashcard(card.id, of: item.id, front: "Label the heart", back: "",
+                                                    picture: .side(.back))
+        #expect(moved.picture?.side == .back && moved.picture?.assetID == staged.id)
+        #expect(moved.modifiedAt == clock.now, "a picture moved is an edit of the card's words")
+        let unchanged = try await store.updateFlashcard(card.id, of: item.id, front: "Label the heart", back: "Atria")
+        #expect(unchanged.picture == moved.picture, "an edit of the words keeps the picture")
+        let removed = try await store.updateFlashcard(card.id, of: item.id, front: "Label the heart", back: "Atria",
+                                                      picture: .removed)
+        #expect(removed.picture == nil)
+        let bare = try await store.addFlashcard(front: "", back: "", picture: .staged(try stagedPicture(store, "2"), .back),
+                                                to: item.id)
+        await #expect(throws: StoreError.invalidOrder) {
+            _ = try await store.updateFlashcard(bare.id, of: item.id, front: "", back: "", picture: .removed)
+        }
+        let document = try store.assets.store(Data("%PDF".utf8), kind: .pdf, originalFilename: nil)
+        await #expect(throws: StoreError.invalidPlacement) {
+            _ = try await store.addFlashcard(front: "Q", back: "", picture: .staged(document, .front), to: item.id)
+        }
+    }
+
+    /// The sweep leaves a card's picture while the card names it; a picture
+    /// replaced, or its card deleted, goes at the next sweep.
+    @Test func aCardsPictureIsKeptFromTheSweepUntilTheCardGoes() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let item = try await notebook(store)
+        let first = try stagedPicture(store, "first")
+        let card = try await store.addFlashcard(front: "Q", back: "A", picture: .staged(first, .front), to: item.id)
+        _ = try await store.sweepOrphanAssets(gracePeriod: 0)
+        #expect(try await store.assetRecord(first.id) != nil, "kept while the card names it")
+        #expect(FileManager.default.fileExists(atPath: store.assets.url(for: first.id, kind: .png).path))
+
+        let second = try stagedPicture(store, "second")
+        try await store.updateFlashcard(card.id, of: item.id, front: "Q", back: "A", picture: .staged(second, .back))
+        _ = try await store.sweepOrphanAssets(gracePeriod: 0)
+        #expect(try await store.assetRecord(first.id) == nil, "the picture replaced goes")
+        #expect(try await store.assetRecord(second.id) != nil)
+
+        try await store.deleteFlashcard(card.id, of: item.id)
+        _ = try await store.sweepOrphanAssets(gracePeriod: 0)
+        #expect(try await store.assetRecord(second.id) == nil, "its card deleted, it goes")
+        #expect(!FileManager.default.fileExists(atPath: store.assets.url(for: second.id, kind: .png).path))
+    }
+
+    /// Duplicate's cards share the original's picture; the first notebook
+    /// deleted for good, the copy's picture stays.
+    @Test func aDuplicateSharesTheCardsPicture() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let item = try await notebook(store)
+        let staged = try stagedPicture(store)
+        _ = try await store.addFlashcard(front: "Q", back: "", picture: .staged(staged, .back), to: item.id)
+        let copy = try #require(try await store.duplicateItems([item.id]).first)
+        #expect(try await store.flashcards(of: copy.id).first?.picture == FlashcardPicture(assetID: staged.id, side: .back))
+        try await store.moveToRecentlyDeleted([item.id])
+        try await store.deletePermanently([item.id])
+        _ = try await store.sweepOrphanAssets(gracePeriod: 0)
+        #expect(try await store.assetRecord(staged.id) != nil, "the copy's card still names it")
+    }
+
+    /// A library from v29 opens at v30 with the two columns and nothing else
+    /// changed: the same triggers and indexes, its card with no picture.
+    @Test func aLibraryFromV29OpensWithItsTriggersAndIndexesAsTheyWere() async throws {
+        let dir = TempDirectory()
+        let raw = try SQLiteDatabase(path: dir.url.appendingPathComponent(LibraryStore.databaseFilename).path)
+        for migration in Schema.migrations where migration.version <= 29 { try raw.execute(migration.sql) }
+        try raw.setUserVersion(29)
+        try raw.execute("""
+            INSERT INTO items (id, kind, name, folder_id, is_favorite, created_at, modified_at, deleted_at, schema_version)
+                VALUES ('notebook', 'notebook', 'Biology', NULL, 0, 1, 1, NULL, 1);
+            INSERT INTO flashcards (item_id, id, front, back, created_at, modified_at) VALUES ('notebook', 'card-1', 'Q', 'A', 1, 1);
+            """)
+        let triggers = Set(try raw.query("SELECT name FROM sqlite_master WHERE type = 'trigger'") { $0.text(0) })
+        let indexes = Set(try raw.query("SELECT name FROM sqlite_master WHERE type = 'index'") { $0.text(0) })
+        raw.close()
+        let store = try LibraryStore(directory: dir.url)
+        #expect(try await store.schemaVersion() == Schema.latestVersion)
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(29)) == triggers)
+        #expect(try await store.testAllIndexNames() == indexes)
+        let item = ItemID(rawValue: "notebook")
+        let card = try #require(try await store.flashcards(of: item).first)
+        #expect(card.front == "Q" && card.picture == nil)
+        try await store.updateFlashcard(card.id, of: item, front: "Q", back: "A", picture: .staged(try stagedPicture(store), .front))
+        #expect(try await store.flashcards(of: item).first?.picture?.side == .front)
     }
 }

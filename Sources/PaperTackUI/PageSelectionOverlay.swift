@@ -591,19 +591,27 @@ struct PageSelectionOverlay: View {
     }
 
     /// Make Flashcard: the card editor with the selection's words on the
-    /// front, handwriting read on this device when Pro allows; the selection
-    /// and the page stay as they are. Handwriting alone without Pro shows the
-    /// paywall instead, as Convert to Text does.
+    /// front, handwriting read on this device when Pro allows, and anything
+    /// drawn as a picture; the selection and the page stay as they are.
+    /// Handwriting alone without Pro and no picture of it (it could not be
+    /// drawn) shows the paywall instead, as Convert to Text does.
     private func makeFlashcard() {
-        let objects = selected
+        let objects = selected, ids = selectedIDs, snapshot = page
+        guard !isSaving else { return }
         let canRead = SubscriptionStore.shared.allows(.textRecognition)
-        guard let request = SelectionFlashcard.request(for: objects, canRead: canRead, read: { [model] in
-            await SelectionFlashcard.read(objects, model: model)
-        }) else {
-            proFeature = .textRecognition
-            return
+        isSaving = true
+        Task {
+            let picture = SelectionFlashcard.wantsPicture(objects)
+                ? try? await model.flashcardPicture(of: ids, on: snapshot) : nil
+            isSaving = false
+            guard let request = SelectionFlashcard.request(for: objects, canRead: canRead, picture: picture, read: { [model] in
+                await SelectionFlashcard.read(objects, model: model)
+            }) else {
+                proFeature = .textRecognition
+                return
+            }
+            flashcardRequest = request
         }
-        flashcardRequest = request
     }
 
     private func flashcardWasAdded() {

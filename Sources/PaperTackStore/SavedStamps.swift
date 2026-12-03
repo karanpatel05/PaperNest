@@ -130,6 +130,8 @@ extension LibraryStore {
     /// keeps `asset`. Every check of whether an asset is still used asks this.
     func isAssetKeptAside(_ asset: AssetID) throws -> Bool {
         if try isAssetKeptBySavedTemplate(asset) { return true }
+        // A flashcard's picture (schema v30).
+        if try isAssetKeptByFlashcard(asset) { return true }
         return try !db.query("SELECT 1 FROM saved_picture_stamps WHERE asset_id = ? LIMIT 1",
                              [.text(asset.sha256)]) { $0.int(0) }.isEmpty
     }
@@ -140,5 +142,7 @@ extension LibraryStore {
             .union(db.query("SELECT asset_id FROM saved_picture_stamps") { AssetID(sha256: $0.text(0)) })
             // A recording's audio, too: its row names the asset.
             .union(assetsKeptByRecordings())
+            // And a flashcard's picture.
+            .union(assetsKeptByFlashcards())
     }
 }

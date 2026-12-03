@@ -1,4 +1,5 @@
 import CoreGraphics
+import ImageIO
 import XCTest
 import PaperTackCore
 import PaperTackStore
@@ -231,5 +232,100 @@ import PaperTackStore
         XCTAssertEqual(saved.map(\.back), ["Energy"])
         let objects = try await store.objects(on: pageID)
         XCTAssertEqual(objects.count, strokes + 1, "the page changed: \(objects.count) objects")
+    }
+
+    /// A drawing (a scribble, no words) lassoed: Make Flashcard… puts its
+    /// picture on the front; typed a question, moved to the back, saved. In
+    /// the library the card has the picture on its back, a PNG of the
+    /// drawing; studied, the front has no picture and the back shows it.
+    func testAPictureOfADrawingGoesOnTheCard() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papertack-flashcards-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let item: PaperTackCore.LibraryItem
+        do {
+            let store = try LibraryStore(directory: directory)
+            item = try await store.createItem(kind: .notebook, name: "Biology", pages: [
+                .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
+            ], assets: [])
+            let pageID = try await store.pages(of: item.id)[0].id
+            var wobble = SyntheticHandwriting.Wobble(seed: 11)
+            for index in 0..<5 {
+                let path = (0..<40).map { i in CGPoint(x: 180 + Double(i) * 4 + wobble.next(20), y: 260 + wobble.next(60)) }
+                try await store.saveObject(PageObject(
+                    pageID: pageID, zKey: String(format: "K%03d", index),
+                    payload: .ink(InkStroke(tool: .pen, color: Self.blue, width: 3,
+                                            points: path.map { InkPoint(x: $0.x, y: $0.y) })),
+                    modifiedAt: Date(timeIntervalSince1970: 1_700_000_000)))
+            }
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Biology", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+
+        let lasso = app.buttons["studio-tool-lasso"]
+        XCTAssertTrue(lasso.waitForExistence(timeout: 30), "the notebook did not open")
+        lasso.tap()
+        let selectAll = app.buttons["studio-lasso-select-all"]
+        if !selectAll.waitForExistence(timeout: 5) { lasso.tap() }
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "the Lasso's panel did not open")
+        let panel = app.scrollViews.containing(NSPredicate(format: "identifier == %@", "studio-lasso-select-all")).firstMatch
+        wait(20) {
+            if selectAll.isHittable || !panel.exists { return true }
+            panel.swipeUp(velocity: .slow)
+            return false
+        }
+        press(selectAll)
+        let more = app.buttons["selection-more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15), "no selection bar")
+        press(more)
+        let make = app.buttons["Make Flashcard…"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5), "Make Flashcard… is not in the selection menu")
+        make.tap()
+
+        let front = app.textFields.matching(identifier: "flashcard-front").firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 15), "no card editor")
+        let picture = element("flashcard-picture", in: app)
+        XCTAssertTrue(picture.waitForExistence(timeout: 10), "no picture of the drawing in the editor")
+        XCTAssertEqual(picture.value as? String, "Front", "the picture starts on the front")
+        // The scribble is pen ink, so it is read too; wait for that to end.
+        XCTAssertTrue(wait(60) { !self.element("flashcard-reading", in: app).exists }, "the reading did not end")
+        front.tap()
+        front.typeText("Label this")
+        let toBack = element("flashcard-picture-back", in: app)
+        if !toBack.isHittable { app.swipeUp() }
+        toBack.tap()
+        XCTAssertTrue(wait(5) { picture.value as? String == "Back" }, "picture: \(picture.value ?? "")")
+        snap(app, "picture-editor")
+        app.buttons["flashcard-save"].tap()
+        XCTAssertTrue(element("selection-flashcard-added", in: app).waitForExistence(timeout: 10), "nothing said the card was added")
+
+        let store = try LibraryStore(directory: directory)
+        var saved: [Flashcard] = []
+        for _ in 0..<20 {
+            saved = try await store.flashcards(of: item.id)
+            if !saved.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        let card = try XCTUnwrap(saved.first)
+        XCTAssertTrue(card.front.hasPrefix("Label this"), card.front)
+        let kept = try XCTUnwrap(card.picture, "the card has no picture")
+        XCTAssertEqual(kept.side, .back)
+        let url = try await store.flashcardPictureURL(kept)
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil), "not an image")
+        let drawn = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        XCTAssertGreaterThan(drawn.width, 100, "the drawing, four pixels to a point")
+
+        // Studied: no picture with the front; the back shows it.
+        app.buttons["selection-clear"].tap()
+        openFlashcards(app)
+        element("flashcards-study", in: app).tap()
+        XCTAssertTrue(element("flashcard-card", in: app).waitForExistence(timeout: 10), "no card to study")
+        XCTAssertFalse(element("flashcard-study-picture-front", in: app).exists)
+        XCTAssertFalse(element("flashcard-study-picture-back", in: app).exists, "the back's picture shows before the answer")
+        element("flashcard-show-answer", in: app).tap()
+        XCTAssertTrue(element("flashcard-study-picture-back", in: app).waitForExistence(timeout: 5), "the picture is not on the back")
+        snap(app, "picture-study")
     }
 }
