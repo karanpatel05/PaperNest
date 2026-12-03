@@ -1,3 +1,27 @@
+## 2026-12-02 — Backups include the browser's bookmarks and History (Claude, inventory #46)
+
+Owner: "Yes, backups".
+
+**What it does**
+- **What's added:** Export All and the automatic backup hold the web browser's bookmarks and History, each only when there is something in it.
+- **Bookmarks:** "Bookmarks.html" (named in the app's language), in the bookmark file format Safari, Chrome and Firefox import. Newest first, each with the time it was made; names and addresses escaped.
+- **History:** "History.csv": the time (ISO 8601 with its offset), the page's title and its address. Newest first, quoted where needed.
+- **Description:** Export All's description now lists what a backup holds (documents, other files, recordings, flashcards, the browser's bookmarks and History; en/fr/es).
+- **Restore:** a backup is a copy to keep; PaperTack does not restore from it, so nothing reads these files back.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `bf4f43b` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `BrowserBackupTests` (1) and `BrowserStoreTests.backupFilesAreReadableWithoutTheApp` | **Pass, three runs in a row** (with `FlashcardStudyTests` and `AutoBackupTests`). Covered: an empty browser adds no file; with a bookmark and a visit, `Bookmarks.html` and `History.csv` come after the documents, in the bookmark file format and as CSV; a name with `&`, quotes and `<`, and an address with `&`, escaped; the time made as `ADD_DATE`; a title with a comma and quotes quoted; the time as ISO 8601. |
+| **Mutations** (each restored) | Three, each caught: `&` not escaped; History left out of the backup; CSV not quoted. |
+| `./scripts/test.sh`, whole suite | **2,489 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+
+**Not verified:** the files imported into a browser by hand; Export All's longer description on screen (iPhone, French and Spanish).
+
 ## 2026-12-02 — Bookmarks on the browser's start page (Claude, inventory #46)
 
 Owner: "Yes, start page".

@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — backups include the web browser's bookmarks and History (inventory #46; owner: "Yes, backups", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** `LibraryBackupEntries` adds `Bookmarks.html` (the bookmark file format browsers import) and `History.csv`, each only when there is something in it (`BrowserBackup`). Export All's description lists what a backup holds. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — a faster Simulator test loop (owner: "each small feature takes too long to test in simulator", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No app code.** New `scripts/sim-try.sh` builds only the app for one free simulator, launches it onto an item with a throwaway library and saves a screenshot. New `scripts/ui-test-one.sh` runs only the named UI tests (`--seed` for the `/tmp` libraries), and `scripts/sim-common.sh` holds what the two share: picking a simulator nobody else is using and claiming it for 30 minutes (`~/Library/Caches/PaperTack/sim-claims`). `scripts/ui-test-ios.sh` stops after seeding when `PAPERTACK_SEED_ONLY=1` is set. The Verify sections of `CLAUDE.md` and `AGENTS.md` now have a testing ladder.
 - **For anyone adding seeding to `ui-test-ios.sh`:** put it above the `PAPERTACK_SEED_ONLY` line, or `ui-test-one.sh --seed` will skip it.
 - Results: top entry of `docs/TEST_MATRIX.md`.

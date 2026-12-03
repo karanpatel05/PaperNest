@@ -211,3 +211,48 @@ extension LibraryStore {
         return changed
     }
 }
+
+/// The browser's bookmarks and History as files a backup holds, readable
+/// without PaperTack: the bookmarks in the bookmark file format every
+/// browser imports (Netscape's), History as CSV.
+public enum BrowserBackup {
+    /// Newest first, each with the time it was made.
+    public static func bookmarksHTML(_ bookmarks: [WebBookmark], title: String) -> Data {
+        var lines = [
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1>",
+            "<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">",
+            "<TITLE>\(escaped(title))</TITLE>",
+            "<H1>\(escaped(title))</H1>",
+            "<DL><p>",
+        ]
+        for bookmark in bookmarks {
+            let added = Int(bookmark.createdAt.timeIntervalSince1970)
+            lines.append("    <DT><A HREF=\"\(escaped(bookmark.url.absoluteString))\" ADD_DATE=\"\(added)\">\(escaped(bookmark.title))</A>")
+        }
+        lines.append("</DL><p>")
+        return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
+    /// Newest first: when (ISO 8601, with its offset), the page's title and
+    /// its address.
+    public static func historyCSV(_ visits: [WebVisit], timeZone: TimeZone = .current) -> Data {
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = timeZone
+        var lines = ["Date,Title,Address"]
+        for visit in visits {
+            lines.append([formatter.string(from: visit.visitedAt), visit.title, visit.url.absoluteString].map(field).joined(separator: ","))
+        }
+        return Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
+    }
+
+    /// Quoted when it holds a comma, a quote or a line break, its quotes doubled.
+    static func field(_ text: String) -> String {
+        guard text.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else { return text }
+        return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    static func escaped(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+    }
+}

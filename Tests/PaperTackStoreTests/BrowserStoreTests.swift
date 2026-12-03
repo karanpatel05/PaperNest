@@ -93,6 +93,22 @@ import PaperTackCore
         #expect(!after.contains { $0.contains(later.id) }, "\(after)")
     }
 
+    /// What a backup holds of them, readable without the app: the bookmarks
+    /// as a file browsers import, escaped; History as CSV, quoted.
+    @Test func backupFilesAreReadableWithoutTheApp() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let bookmark = WebBookmark(id: "b", url: URL(string: "https://example.com/a?x=1&y=2")!, title: "Tom & \"Jerry\" <3",
+                                   createdAt: date, modifiedAt: date)
+        let html = String(decoding: BrowserBackup.bookmarksHTML([bookmark], title: "Bookmarks"), as: UTF8.self)
+        #expect(html.hasPrefix("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n"))
+        #expect(html.contains("<TITLE>Bookmarks</TITLE>"))
+        #expect(html.contains("<DT><A HREF=\"https://example.com/a?x=1&amp;y=2\" ADD_DATE=\"1700000000\">Tom &amp; &quot;Jerry&quot; &lt;3</A>"),
+                "\(html)")
+        let visit = WebVisit(id: "v", url: URL(string: "https://example.com/b")!, title: "Report, \"final\"", visitedAt: date)
+        let csv = String(decoding: BrowserBackup.historyCSV([visit], timeZone: TimeZone(identifier: "UTC")!), as: UTF8.self)
+        #expect(csv == "Date,Title,Address\r\n2023-11-14T22:13:20Z,\"Report, \"\"final\"\"\",https://example.com/b\r\n", "\(csv)")
+    }
+
     /// A library from v28 opens at the latest version with both tables, and
     /// otherwise as it was: its triggers plus the new tables', its indexes.
     @Test func aLibraryFromV28OpensWithTheTablesAndNothingElseChanged() async throws {

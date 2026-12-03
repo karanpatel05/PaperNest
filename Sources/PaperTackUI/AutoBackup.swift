@@ -65,9 +65,10 @@ enum AutoBackupSchedule {
 
 /// What a backup holds: every document (not Recently Deleted) as its pages,
 /// every other file as its original, every recording made in a document as
-/// its audio, named after the document and the recording, and each
-/// document's flashcards as a CSV file. Shared by
-/// Export All and the automatic backup, so both hold the same things.
+/// its audio, named after the document and the recording, each document's
+/// flashcards as a CSV file, and the web browser's bookmarks (a file any
+/// browser imports) and History (CSV). Shared by Export All and the
+/// automatic backup, so both hold the same things.
 enum LibraryBackupEntries {
     static func entries(in env: AppEnvironment) async throws -> [LibraryExportEntry] {
         var entries: [LibraryExportEntry] = []
@@ -96,6 +97,19 @@ enum LibraryBackupEntries {
                     entries.append(.data(name: name, filename: "\(name).csv", data: FlashcardCSV.data(for: cards)))
                 }
             }
+        }
+        // The web browser's bookmarks and History (owner, 2026-12-02: "Yes,
+        // backups"), each only when there is something in it.
+        let bookmarks = try await env.store.webBookmarks()
+        if !bookmarks.isEmpty {
+            let name = L10n.webBookmarksTitle
+            entries.append(.data(name: name, filename: "\(name).html",
+                                 data: BrowserBackup.bookmarksHTML(bookmarks, title: name)))
+        }
+        let visits = try await env.store.webVisits()
+        if !visits.isEmpty {
+            let name = L10n.webHistoryTitle
+            entries.append(.data(name: name, filename: "\(name).csv", data: BrowserBackup.historyCSV(visits)))
         }
         return entries
     }
