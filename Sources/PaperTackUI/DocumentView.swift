@@ -278,7 +278,7 @@ struct DocumentView: View {
                                usesStudioTools: true, selectAllRequest: lassoSelectAllRequest,
                                fitWidthRequest: fitWidthRequest,
                                onLeaveSelection: { isMarkingUp = false },
-                               appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
+                               appendNotebookPage: isNotebook && !model.isReadOnly ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow,
                                measuring: $isMeasuring, fillingFields: $isFillingFields,
@@ -300,7 +300,7 @@ struct DocumentView: View {
                                    usesStudioTools: true, selectAllRequest: lassoSelectAllRequest,
                                    fitWidthRequest: fitWidthRequest,
                                onLeaveSelection: { isMarkingUp = false },
-                               appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
+                               appendNotebookPage: isNotebook && !model.isReadOnly ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection,
                                twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
@@ -331,7 +331,9 @@ struct DocumentView: View {
                     // A notebook whose last page was deleted keeps its tool bar,
                     // so Undo and Add Page stay in reach (its page tools turn
                     // off with no page to act on).
-                    if (!model.pages.isEmpty || isNotebook) && !isHidingChrome { NotebookToolbar(editor: self) }
+                    if (!model.pages.isEmpty || isNotebook) && !isHidingChrome {
+                        if model.isReadOnly { readOnlyBar } else { NotebookToolbar(editor: self) }
+                    }
                     if find.isPresented && !model.pages.isEmpty {
                         DocumentFindBar(find: find, model: model) { id in
                             Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
@@ -386,6 +388,10 @@ struct DocumentView: View {
             }
             .navigationBarBackButtonHidden()
             .modifier(ChromeHiding(isHiding: $isHidingChrome))
+            .modifier(ReadOnlyClamp(isReadOnly: model.isReadOnly, textSession: textSession, isMarkingUp: $isMarkingUp,
+                                    isMeasuring: $isMeasuring, isFillingFields: $isFillingFields,
+                                    isShowingPDFTools: $isShowingPDFTools, isShowingZoomWindow: $isShowingZoomWindow,
+                                    clearNotePlacement: { model.notePlacement = nil }))
     }
 
     /// What the editor does as it comes and goes and as the document loads,
@@ -657,7 +663,7 @@ struct DocumentView: View {
     #if os(iOS)
     /// The squeeze's palette beside the tip; a tap anywhere else puts it away.
     @ViewBuilder private var pencilPaletteOverlay: some View {
-        if let request = pencilPalette {
+        if let request = pencilPalette, !model.isReadOnly {
             GeometryReader { proxy in
                 ZStack {
                     Color.clear
@@ -1001,7 +1007,7 @@ struct DocumentView: View {
                     findButton.frame(width: 44, height: 44)
                     exportButton.frame(width: 44, height: 44)
                     UtilitiesToggleButton(isOn: $isShowingPDFTools)
-                        .disabled(isToolBusy || isShowingExport || isShowingCompress)
+                        .disabled(isToolBusy || isShowingExport || isShowingCompress || model.isReadOnly)
                 }.labelStyle(.iconOnly).fixedSize()
             }
         } else {
@@ -1010,7 +1016,7 @@ struct DocumentView: View {
                 findButton
                 exportButton
                 UtilitiesToggleButton(isOn: $isShowingPDFTools)
-                    .disabled(isToolBusy || isShowingExport || isShowingCompress)
+                    .disabled(isToolBusy || isShowingExport || isShowingCompress || model.isReadOnly)
             }
         }
     }
@@ -1071,7 +1077,7 @@ struct DocumentView: View {
             Button { Task { await model.audio.startRecording() } } label: {
                 Label(L10n.recordAudio, systemImage: "mic")
             }
-            .disabled(model.audio.recorderState != .idle)
+            .disabled(model.audio.recorderState != .idle || model.isReadOnly)
             .accessibilityIdentifier("document-record-audio")
         }
         Button { finishThen { isShowingRecordings = true } } label: {
@@ -1098,6 +1104,12 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         .accessibilityIdentifier("document-hide-toolbars")
+        // Read Only (the GoodNotes quick wins): a checkmark while it is on.
+        Toggle(isOn: Binding(get: { model.isReadOnly }, set: { setReadOnly($0) })) {
+            Label(L10n.editorReadOnly, systemImage: "lock")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("document-read-only")
         Button { finishThen { isShowingProperties = true } } label: {
             Label(L10n.propertiesMenu, systemImage: "info.circle")
         }
@@ -1136,7 +1148,7 @@ struct DocumentView: View {
         } label: {
             Label(L10n.speakerNotes, systemImage: "note.text")
         }
-        .disabled(model.selectedPage == nil)
+        .disabled(model.selectedPage == nil || model.isReadOnly)
         .accessibilityIdentifier("document-speaker-notes")
         #endif
         Button { finishThen { readAloud.toggle(reading: model) } } label: {
@@ -1148,6 +1160,37 @@ struct DocumentView: View {
         }
         .disabled(model.pages.isEmpty)
         BookmarkMenuItems(bookmarks: bookmarks, model: model, finishThen: finishThen)
+    }
+
+    /// Read Only on: what is being typed is saved first, then every tool
+    /// is put down (`ReadOnlyClamp`). Off: the tools are back as they were.
+    private func setReadOnly(_ on: Bool) {
+        if on { finishThen { model.isReadOnly = true } } else { model.isReadOnly = false }
+    }
+
+    /// In the tools' place while the document is read only: what it is, and
+    /// the way back to editing.
+    private var readOnlyBar: some View {
+        HStack(spacing: 10) {
+            Label(L10n.editorReadOnly, systemImage: "lock.fill")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundStyle(EditorChrome.navy)
+            Spacer(minLength: 8)
+            Button { model.isReadOnly = false } label: {
+                Text(L10n.editorAllowEditing).font(.app(.subheadline).weight(.semibold))
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.accent)
+            .accessibilityIdentifier("editor-allow-editing")
+        }
+        .padding(.horizontal, 16)
+        .editorFloatingSurface(radius: 22)
+        .frame(maxWidth: 620)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("editor-read-only-bar")
     }
 
     private func showGoToPage() {
@@ -1697,7 +1740,7 @@ struct DocumentView: View {
             HStack(spacing: 8) {
                 // On a phone, undo and redo stay down here under the thumb.
                 // Wider windows have them at the end of the main toolbar.
-                if isCompact {
+                if isCompact && !model.isReadOnly {
                     NotebookHistoryActions(undoManager: undoManager, busy: model.isChangingNotebookPage,
                                            historyRevision: model.historyRevision,
                                            beforeAction: { await textSession.finish(undoManager: undoManager) })
@@ -1707,6 +1750,7 @@ struct DocumentView: View {
                 barDivider
                 pageStepper
                 barDivider
+                if !model.isReadOnly {
                 Button { isMarkingUp.toggle() } label: {
                     Image(systemName: "hand.draw").font(.system(size: 18))
                         .foregroundStyle(isMarkingUp ? Color.white : EditorChrome.navy)
@@ -1722,6 +1766,7 @@ struct DocumentView: View {
                 #if os(iOS)
                 zoomWindowToggle
                 #endif
+                }
                 Button { isShowingDisplaySettings = true } label: {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 17)).frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -2892,7 +2937,7 @@ private struct PageViewer: View {
                     TextSelectionOverlay(selection: textSelection, model: model, page: page,
                         sourceToView: mapping,
                         undoManager: undoManager, claimsCopyShortcut: find?.isTyping != true,
-                        onEditText: { object in
+                        onEditText: model.isReadOnly ? nil : { (object: PageObject) in
                             // The new words open at once to be retyped, over the
                             // patches that hide the old ones.
                             guard let current = model.pages.first(where: { $0.id == object.pageID }) else { return }
@@ -2901,7 +2946,8 @@ private struct PageViewer: View {
                             textSession.edit()
                         },
                         // A lifted picture is selected at once, to be dragged and resized.
-                        onEditPicture: { object in selectedMark = object.id })
+                        onEditPicture: model.isReadOnly ? nil : { (object: PageObject) in selectedMark = object.id },
+                        readOnly: model.isReadOnly)
                 }
             }
             // The page's own links. Over the text selection, so a tap on a
@@ -2921,6 +2967,7 @@ private struct PageViewer: View {
             .overlay {
                 if active && !isMarkingUp {
                     let pageSize = page.geometry.pageSize
+                    if !model.isReadOnly {
                     MovableMarksOverlay(
                         model: model, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
@@ -2928,10 +2975,12 @@ private struct PageViewer: View {
                                               y: size.height / pageSize.height)),
                         undoManager: undoManager, includesText: false,
                         selected: $selectedMark)
+                    }
                     TapeRevealOverlay(model: model, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
                         revealed: $revealedTape)
+                    if !model.isReadOnly {
                     InlineTextOverlay(session: textSession, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
@@ -2950,6 +2999,7 @@ private struct PageViewer: View {
                                 .offsetBy(dx: -pageFrame.minX, dy: -pageFrame.minY)
                                 .intersection(CGRect(origin: .zero, size: size)),
                             session: textSession, zoom: zoom, undoManager: undoManager) { fillingFields.wrappedValue = false }
+                    }
                     }
                 }
             }
@@ -3056,7 +3106,7 @@ private struct PageViewer: View {
                     // Notes placed at a spot, and the tap that places one.
                     PlacedNotesOverlay(model: model, page: page,
                         pageToView: CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height),
-                        undoManager: undoManager)
+                        undoManager: undoManager, readOnly: model.isReadOnly)
                     MarkLinkBadges(model: model, page: page,
                         sourceToView: page.geometry.sourceToPage.concatenating(
                             CGAffineTransform(scaleX: size.width / pageSize.width, y: size.height / pageSize.height)),
@@ -3240,4 +3290,42 @@ struct HideAppSidebarAction: Sendable {
 extension EnvironmentValues {
     /// Set by `RootView` around its split view; nil where there is no sidebar.
     @Entry var hideAppSidebar: HideAppSidebarAction?
+}
+
+/// Read Only (owner, 2026-12-03, the GoodNotes quick wins): as it comes on,
+/// every tool is put down and Document Tools closes; while it is on, a tool
+/// picked up some other way (the Pencil's double tap or squeeze, the zoom
+/// window) is put down again at once. A modifier of its own, so the
+/// editor's chains stay short.
+private struct ReadOnlyClamp: ViewModifier {
+    let isReadOnly: Bool
+    let textSession: InlineTextSession
+    @Binding var isMarkingUp: Bool
+    @Binding var isMeasuring: Bool
+    @Binding var isFillingFields: Bool
+    @Binding var isShowingPDFTools: Bool
+    @Binding var isShowingZoomWindow: Bool
+    let clearNotePlacement: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isReadOnly, initial: true) { _, on in if on { putDown() } }
+            .onChange(of: isMarkingUp) { _, on in if on && isReadOnly { isMarkingUp = false } }
+            .onChange(of: isMeasuring) { _, on in if on && isReadOnly { isMeasuring = false } }
+            .onChange(of: isFillingFields) { _, on in if on && isReadOnly { isFillingFields = false } }
+            .onChange(of: isShowingPDFTools) { _, on in if on && isReadOnly { isShowingPDFTools = false } }
+            .onChange(of: isShowingZoomWindow) { _, on in if on && isReadOnly { isShowingZoomWindow = false } }
+            .onChange(of: textSession.isPlacing) { _, on in if on && isReadOnly { textSession.isPlacing = false } }
+    }
+
+    private func putDown() {
+        isMarkingUp = false
+        isMeasuring = false
+        isFillingFields = false
+        isShowingPDFTools = false
+        isShowingZoomWindow = false
+        textSession.isPlacing = false
+        textSession.placesCallout = false
+        clearNotePlacement()
+    }
 }

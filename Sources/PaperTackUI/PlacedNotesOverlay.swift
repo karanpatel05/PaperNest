@@ -60,6 +60,9 @@ struct PlacedNotesOverlay: View {
     /// Page space as shown (y down) to this view's space.
     let pageToView: CGAffineTransform
     let undoManager: UndoManager?
+    /// Read Only (`DocumentModel.isReadOnly`): a note opens to be read and
+    /// stays where it is.
+    var readOnly = false
 
     /// Night mode turns everything over the page; the notes stay as they are.
     @Environment(\.pageNightMode) private var isNight
@@ -101,7 +104,7 @@ struct PlacedNotesOverlay: View {
             .coordinateSpace(.named(Self.space))
         }
         .sheet(item: $draft) { draft in
-            CommentEditorSheet(draft: draft)
+            CommentEditorSheet(draft: draft, isReadOnly: readOnly)
         }
         // Move in the note's editor hands the page the next tap: the editor
         // goes, closed here and only here.
@@ -153,7 +156,7 @@ struct PlacedNotesOverlay: View {
                     guard drag?.saving != true else { return }
                     let moved = CGPoint(x: stored.x + value.translation.width, y: stored.y + value.translation.height)
                     drop(note, at: Self.held(moved, in: size))
-                })
+                }, including: readOnly ? .subviews : .all)
             .nightFilter(isNight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.placedNoteLabel(text))

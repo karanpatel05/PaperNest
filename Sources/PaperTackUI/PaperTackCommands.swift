@@ -16,6 +16,9 @@ public struct PaperTackCommands: Commands {
     private var printer: DocumentPrinter? { isLocked ? nil : focusedPrinter }
     private var bookmarks: ReaderBookmarks? { isLocked ? nil : focusedBookmarks }
     private var readAloud: ReadAloud? { isLocked ? nil : focusedReadAloud }
+    /// The focused document, unless it is read only: the items that change
+    /// its pages act on this one.
+    private var editable: DocumentCommandContext? { document?.model.isReadOnly == true ? nil : document }
 
     public init(isLocked: Bool = false) { self.isLocked = isLocked }
 
@@ -30,9 +33,9 @@ public struct PaperTackCommands: Commands {
             .keyboardShortcut("o", modifiers: .command)
             .disabled(library == nil)
 
-            Button(L10n.addPages) { document?.showAddPages() }
+            Button(L10n.addPages) { editable?.showAddPages() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(document == nil)
+                .disabled(editable == nil)
 
             Button(L10n.export) { document?.showExport() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
@@ -87,35 +90,44 @@ public struct PaperTackCommands: Commands {
                 run { readAloud?.toggle(reading: $0.model) }
             }
             .disabled(readAloud == nil || (document?.model.pages.isEmpty ?? true))
-            Button(L10n.textBox) { document?.showTextBox() }
-                .disabled(document?.model.selectedPage == nil)
-            Button(L10n.insertImage) { document?.showInsertImage() }
-                .disabled(document?.model.selectedPage == nil)
+            Button(L10n.textBox) { editable?.showTextBox() }
+                .disabled(editable?.model.selectedPage == nil)
+            Button(L10n.insertImage) { editable?.showInsertImage() }
+                .disabled(editable?.model.selectedPage == nil)
             Divider()
-            Button(L10n.rotateLeft) { run { await $0.model.rotate(clockwise: false, undoManager: $0.undoManager) } }
+            Button(L10n.rotateLeft) { edit { await $0.model.rotate(clockwise: false, undoManager: $0.undoManager) } }
                 .keyboardShortcut("l", modifiers: .command)
-                .disabled(document?.model.selectedPage == nil)
-            Button(L10n.rotateRight) { run { await $0.model.rotate(clockwise: true, undoManager: $0.undoManager) } }
+                .disabled(editable?.model.selectedPage == nil)
+            Button(L10n.rotateRight) { edit { await $0.model.rotate(clockwise: true, undoManager: $0.undoManager) } }
                 .keyboardShortcut("r", modifiers: .command)
-                .disabled(document?.model.selectedPage == nil)
-            Button(L10n.replacePageWithFile) { document?.showReplacePage() }
-                .disabled(document?.model.selectedPage == nil)
-            Button(L10n.cropMenuItem) { document?.showCrop() }
+                .disabled(editable?.model.selectedPage == nil)
+            Button(L10n.replacePageWithFile) { editable?.showReplacePage() }
+                .disabled(editable?.model.selectedPage == nil)
+            Button(L10n.cropMenuItem) { editable?.showCrop() }
                 .keyboardShortcut("k", modifiers: .command)
-                .disabled(document?.model.selectedPage == nil)
+                .disabled(editable?.model.selectedPage == nil)
             Divider()
-            Button(L10n.movePageUp) { run { await $0.model.moveSelected(by: -1, undoManager: $0.undoManager) } }
+            Button(L10n.movePageUp) { edit { await $0.model.moveSelected(by: -1, undoManager: $0.undoManager) } }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-                .disabled((document?.model.selectedIndex ?? 0) == 0)
-            Button(L10n.movePageDown) { run { await $0.model.moveSelected(by: 1, undoManager: $0.undoManager) } }
+                .disabled((editable?.model.selectedIndex ?? 0) == 0)
+            Button(L10n.movePageDown) { edit { await $0.model.moveSelected(by: 1, undoManager: $0.undoManager) } }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-                .disabled(document.map { ($0.model.selectedIndex ?? Int.max) >= $0.model.pages.count - 1 } ?? true)
+                .disabled(editable.map { ($0.model.selectedIndex ?? Int.max) >= $0.model.pages.count - 1 } ?? true)
             Divider()
-            Button(L10n.revertToOriginal) { run { await $0.model.revertToOriginal(undoManager: $0.undoManager) } }
-                .disabled(document?.model.selectedPage?.transform == .identity || document?.model.selectedPage == nil)
-            Button(L10n.deletePage) { run { await $0.model.deleteSelectedPage(undoManager: $0.undoManager) } }
+            Button(L10n.revertToOriginal) { edit { await $0.model.revertToOriginal(undoManager: $0.undoManager) } }
+                .disabled(editable?.model.selectedPage?.transform == .identity || editable?.model.selectedPage == nil)
+            Button(L10n.deletePage) { edit { await $0.model.deleteSelectedPage(undoManager: $0.undoManager) } }
                 .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(document?.model.selectedPage == nil)
+                .disabled(editable?.model.selectedPage == nil)
+        }
+    }
+
+    /// `run`, for an item that changes the pages: refused once the document
+    /// is read only, even if the menu was opened before.
+    private func edit(_ action: @escaping @MainActor (DocumentCommandContext) async -> Void) {
+        run { document in
+            guard !document.model.isReadOnly else { return }
+            await action(document)
         }
     }
 

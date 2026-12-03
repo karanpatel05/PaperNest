@@ -177,6 +177,9 @@ struct PageCommentsSheet: View {
 
 struct CommentEditorSheet: View {
     @Bindable var draft: PageCommentDraft
+    /// Read Only (`DocumentModel.isReadOnly`): the note and its replies are
+    /// shown, to read; nothing in them changes.
+    var isReadOnly = false
     @Environment(\.dismiss) private var dismiss
     /// The reply being written or changed, in its own editor.
     @State private var replying: ReplyEditing?
@@ -191,6 +194,12 @@ struct CommentEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    if isReadOnly {
+                        Text(verbatim: draft.text)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("comment-text")
+                    } else {
                     TextEditor(text: $draft.text)
                         .frame(minHeight: 180)
                         .padding(8)
@@ -199,9 +208,17 @@ struct CommentEditorSheet: View {
                         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(EditorChrome.border, lineWidth: 1) }
                         .accessibilityLabel(L10n.commentBody)
                         .accessibilityIdentifier("comment-text")
+                    }
                 } header: { Text(L10n.commentBody) }
-                  footer: { Text(L10n.commentLimit) }
-                if draft.original != nil {
+                  footer: { if !isReadOnly { Text(L10n.commentLimit) } }
+                if isReadOnly, !draft.replies.isEmpty {
+                    Section {
+                        ForEach(Array(draft.replies.enumerated()), id: \.element.id) { index, reply in
+                            CommentReplyRow(reply: reply).accessibilityIdentifier("comment-reply-\(index)")
+                        }
+                    } header: { Text(L10n.commentReplies) }
+                }
+                if draft.original != nil && !isReadOnly {
                     // Saved as each is written, under the comment as saved;
                     // words typed above and not yet saved are kept.
                     Section {
@@ -219,7 +236,7 @@ struct CommentEditorSheet: View {
                     } header: { Text(L10n.commentReplies) }
                       footer: { Text(L10n.commentRepliesNote) }
                 }
-                if draft.original != nil {
+                if draft.original != nil && !isReadOnly {
                     // Put on the page or moved there by a tap, once the words
                     // are saved; or taken off it, kept for the whole page.
                     Section {
@@ -238,7 +255,7 @@ struct CommentEditorSheet: View {
                     }
                 }
                 Section {
-                    if draft.original != nil {
+                    if draft.original != nil && !isReadOnly {
                         Button(L10n.delete, role: .destructive) { Task { if await draft.save(deleting: true) { dismiss() } } }
                             .accessibilityIdentifier("comment-delete")
                     }
@@ -260,10 +277,12 @@ struct CommentEditorSheet: View {
                         .disabled(draft.saving)
                         .accessibilityIdentifier("comment-cancel")
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.commentSave) { Task { if await draft.save() { dismiss() } } }
-                        .disabled(draft.saving || !draft.valid || draft.cleanText == draft.original?.commentText)
-                        .accessibilityIdentifier("comment-save")
+                if !isReadOnly {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L10n.commentSave) { Task { if await draft.save() { dismiss() } } }
+                            .disabled(draft.saving || !draft.valid || draft.cleanText == draft.original?.commentText)
+                            .accessibilityIdentifier("comment-save")
+                    }
                 }
             }
             .interactiveDismissDisabled(draft.saving)

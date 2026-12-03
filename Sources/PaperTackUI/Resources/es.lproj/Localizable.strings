@@ -411,6 +411,8 @@
 "outline.addPage" = "Añadir esta página…";
 "editor.hideToolbars" = "Ocultar barras de herramientas";
 "editor.showToolbars" = "Mostrar barras de herramientas";
+"editor.readOnly" = "Solo lectura";
+"editor.allowEditing" = "Permitir edición";
 
 /* Text box tool */
 "textBox.title" = "Cuadro de texto";

@@ -1,3 +1,31 @@
+## 2026-12-03 — Read-only mode in the document editor (Claude, the GoodNotes quick wins)
+
+Owner: "Yes start" (to the GoodNotes quick wins: "read-only mode").
+
+**What it does**
+- **Turning it on:** title menu → Read Only, with a checkmark while it is on. On iPhone, iPad and Mac.
+- **What you see:** the tools give way to a bar, "Read Only", with Allow Editing beside it.
+- **What changes nothing:** no tool can be picked up. The Pencil's double tap or squeeze, Draw in Document Tools and the zoom window are put down again at once (`ReadOnlyClamp`). Marks are not moved or typed in. Fields are not filled. Words are copied, not highlighted or edited. A placed note opens to be read (no Save, Move or Delete) and cannot be dragged. Scrolling past a notebook's end adds no page.
+- **What goes or turns off:** Undo and Redo go. Document Tools turns off, and its button dims (it never showed being off before). Record Audio and Speaker Notes are off. The Mac's Page menu turns off Add Pages, Text Box, Insert Image, Rotate, Replace, Crop, Move, Revert and Delete Page, and refuses them even from a menu opened before.
+- **What works as before:** pages turn (stepper or flick), links are followed, and find, Contents, bookmarks, Read Aloud, export and print work.
+- **How long it lasts:** while the document is open in the window (`DocumentModel.isReadOnly`), not between openings. Remembering it per document needs a migration.
+- **Strings:** "Read Only" and "Allow Editing" (en/fr/es).
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `854e165` plus this commit.
+
+| Check | Result |
+|---|---|
+| New iOS `ReadOnlyUITests` (2), iPhone 17 Pro and iPad Pro 13 (M5) | **Passed on both.** A three-page PDF with a picture on page 1. With Read Only on: the read-only bar is shown; the tools, the drawing switch and Undo are gone; Document Tools is off; the picture cannot be picked up. A drag on it leaves the library's frame where it was. A word pressed offers Copy and no Highlight. A flick still turns to page 2 and back. Allow Editing gives the tools and Document Tools back, and the same drag moves the picture more than 20 points. fr/es: the menu's "Lecture seule" and "Solo lectura"; the bar's "Permettre l’édition" and "Permitir edición". Screenshots looked at. |
+| **Mutation** (restored) | Marks still picked up while read only: the first test fails twice ("the picture can still be picked up"; the picture's top moved from 300 to 494). |
+| Regressions on iPhone and iPad: `HideToolbarsUITests`, `PageSwipeUITests`, `PlacedNotesUITests`, `CommentRepliesUITests`, `PDFNotesUITests`, `TextSelectionUITests`, `PageMarksUITests`, `SelectToolUITests`, `ContentsUITests`, `BookmarksUITests`, `MeasureUITests` | **iPhone: all 27 passed.** **iPad: all passed but two.** `SelectToolUITests.testADrawingToolTakesOverAndSelectTakesBack` (the pen not selected right after its tap) and `MeasureUITests.testMeasureADistanceAndAnAreaAtAScale` (24.97 ft and 149.63 sq ft against 25 and 150, then nothing saved on a rerun) also fail on `854e165` and on `2d5f8dc`, before Hide Toolbars, on the same iPad: older than this commit. |
+| `./scripts/test.sh`, whole suite | **2,510 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+| French and Spanish at iPhone width | **Looked at:** "Lecture seule" with "Permettre l’édition", and "Solo lectura" with "Permitir edición", fit the bar. |
+
+**Not verified:** the Mac by hand (the Page menu's items off, ⌘R and ⌘⌫ refused); the Pencil's double tap and squeeze on a real iPad (the clamp is there, the hardware is not); a note opened read only (the sheet's read-only form has no UI test of its own).
+
 ## 2026-12-03 — Hide Toolbars in the document editor (Claude, the GoodNotes quick wins)
 
 Owner: "Yes start" (to the GoodNotes quick wins: "hide the toolbars").

@@ -19,6 +19,12 @@ final class DocumentModel {
     /// originals whenever the pages are; never saved.
     private(set) var permissions = DocumentPermissions.unrestricted
     private(set) var hasLoaded = false
+    /// Read Only (the GoodNotes quick wins): the editor offers reading only:
+    /// no tool, no mark moved or typed in, no page changed, no undo. Kept
+    /// while the document is open in this window, not between openings.
+    /// Words can still be selected and copied, links followed, pages turned
+    /// and bookmarked.
+    var isReadOnly = false
     var selectedPageID: PageID? {
         didSet { if selectedPageID != oldValue { keepReadingPosition() } }
     }

@@ -648,6 +648,8 @@ extension L10n {
     static var outlineAddPage: String { tr("outline.addPage") }
     static var editorHideToolbars: String { tr("editor.hideToolbars") }
     static var editorShowToolbars: String { tr("editor.showToolbars") }
+    static var editorReadOnly: String { tr("editor.readOnly") }
+    static var editorAllowEditing: String { tr("editor.allowEditing") }
 }
 
 // Text box tool — ledger row 21.

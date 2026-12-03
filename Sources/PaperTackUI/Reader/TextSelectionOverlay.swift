@@ -29,6 +29,9 @@ struct TextSelectionOverlay: View {
     /// Given the picture Edit Picture lifted off the page, to select it for
     /// moving. Nil hides picture editing.
     var onEditPicture: ((PageObject) -> Void)? = nil
+    /// Read Only (`DocumentModel.isReadOnly`): the words can be selected and
+    /// copied, not marked.
+    var readOnly = false
 
     @Environment(LibrarySession.self) private var session
     /// Night mode turns everything drawn over the page, this overlay included.
@@ -228,10 +231,12 @@ struct TextSelectionOverlay: View {
             .help(model.permissions.allowsCopying ? L10n.exportCopy : L10n.restrictedCopyRefused)
             .accessibilityHint(model.permissions.allowsCopying ? "" : L10n.restrictedCopyRefused)
             .accessibilityIdentifier("text-selection-copy")
-            Divider().frame(height: 22)
-            markButton(.highlight, symbol: "highlighter", name: L10n.annotationHighlight)
-            markButton(.underline, symbol: "underline", name: L10n.annotationUnderline)
-            markButton(.strikethrough, symbol: "strikethrough", name: L10n.annotationStrikethrough)
+            if !readOnly {
+                Divider().frame(height: 22)
+                markButton(.highlight, symbol: "highlighter", name: L10n.annotationHighlight)
+                markButton(.underline, symbol: "underline", name: L10n.annotationUnderline)
+                markButton(.strikethrough, symbol: "strikethrough", name: L10n.annotationStrikethrough)
+            }
             if onEditText != nil {
                 Divider().frame(height: 22)
                 Button { editText() } label: {

@@ -411,6 +411,8 @@
 "outline.addPage" = "Add This Page…";
 "editor.hideToolbars" = "Hide Toolbars";
 "editor.showToolbars" = "Show Toolbars";
+"editor.readOnly" = "Read Only";
+"editor.allowEditing" = "Allow Editing";
 
 /* Text box tool */
 "textBox.title" = "Text Box";

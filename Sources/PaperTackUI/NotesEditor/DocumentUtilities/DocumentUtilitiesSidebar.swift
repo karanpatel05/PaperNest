@@ -691,6 +691,9 @@ extension View {
 struct UtilitiesToggleButton: View {
     @Binding var isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Off while a tool is busy or the document is read only; the plain
+    /// style would not show it.
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button {
@@ -704,6 +707,7 @@ struct UtilitiesToggleButton: View {
                     if isOn { Circle().fill(EditorChrome.selection) } else { Circle().fill(EditorChrome.lavender) }
                 }
                 .overlay { Circle().strokeBorder(EditorChrome.purple.opacity(isOn ? 0.6 : 0.25), lineWidth: 1) }
+                .opacity(isEnabled ? 1 : 0.4)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
