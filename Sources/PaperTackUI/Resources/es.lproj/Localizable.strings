@@ -408,6 +408,7 @@
 /* Contenido del documento */
 "outline.title" = "Contenido";
 "outline.empty" = "Este documento no incluye un contenido propio.";
+"outline.addPage" = "Añadir esta página…";
 
 /* Text box tool */
 "textBox.title" = "Cuadro de texto";

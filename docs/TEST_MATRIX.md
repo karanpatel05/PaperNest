@@ -1,3 +1,31 @@
+## 2026-12-03 — Contents on every device, with your bookmarks (Claude, the GoodNotes quick wins)
+
+Owner: "Yes start" (to the GoodNotes quick wins: "your own table of contents entries").
+
+**What it does**
+- **Reaching it:** Contents (the PDF's own table of contents) is in the document's title menu on iPhone, iPad and Mac. Before, only the Mac's Page menu opened it: the iOS button (`outlineButton`) was never placed.
+- **What it lists:** the file's own entries, then the reader's bookmarks, each by its name or its page, with the page beside a named one. Both kinds of entry go to their page.
+- **Add This Page…:** keeps the page on show as a bookmark under a name, asked for at once (GoodNotes' "add to outline"). It is not offered for a page already marked.
+- **No contents of its own:** a file without any says so, says what a bookmark is for, and offers Add This Page….
+- **Which bookmarks:** the same ones as the ribbon, the Bookmarks list and ⌘D, so they stay on this device.
+- **Strings:** one new, "Add This Page…" (en/fr/es).
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `f04b8b4` plus this commit.
+
+| Check | Result |
+|---|---|
+| New iOS `ContentsUITests` (2), iPhone 17 Pro and iPad Pro 13 (M5) | **Passed on both.** A three-page PDF with a two-entry table of contents: Contents opens from the title menu; Introduction and Results are listed; Add This Page… with "Summary" lists "Summary · Page 1" and the library holds it on page 1; Add This Page… is then gone for that page; Results goes to page 3, where Add This Page… is back; Summary goes to page 1. A PDF with no contents: the sheet says so, offers Add This Page…, and an unnamed page is listed as "Page 1". |
+| iOS `BookmarksUITests` (3; the bookmarks model gained a method) | **Passed on both.** |
+| `./scripts/test.sh`, whole suite | **2,492 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+| French and Spanish, iPhone width (a throwaway UI test in the verification copy only) | **Passed, and looked at:** "Sommaire" and "Contenido" in the title menu; the empty sheet with "Ajouter cette page…" and "Añadir esta página…". |
+
+**Found while testing:** the title menu's items are not found by their accessibility identifiers in UI tests, only by their words (the bookmarks tests already did this).
+
+**Not verified:** Contents on the Mac by hand.
+
 ## 2026-12-02 — Importing bookmarks from other browsers (Claude, inventory #46)
 
 Owner: "Yes, import".

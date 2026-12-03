@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Contents on every device, with your bookmarks (owner: "Yes start", 2026-12-03, the GoodNotes quick wins). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Contents is in the title menu on iPhone, iPad and Mac (it was reachable only from the Mac's Page menu: `outlineButton` was never placed). The sheet lists the PDF's own entries, then the reader's bookmarks; Add This Page… adds the page on show under a name. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — importing bookmarks from Safari, Chrome or Firefox into the web browser (inventory #46; owner: "Yes, import", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Bookmarks → Import Bookmarks… reads a bookmarks file (`BrowserBackup.bookmarks(fromHTML:)`), skips pages already kept and non-web links, and says how many were added. DEBUG `-PaperTackDebugBookmarksFile <path>` stands in for the system's picker in UI tests. Results: top entry of `docs/TEST_MATRIX.md`.
 
 **Claude released — backups include the web browser's bookmarks and History (inventory #46; owner: "Yes, backups", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** `LibraryBackupEntries` adds `Bookmarks.html` (the bookmark file format browsers import) and `History.csv`, each only when there is something in it (`BrowserBackup`). Export All's description lists what a backup holds. Results: top entry of `docs/TEST_MATRIX.md`.

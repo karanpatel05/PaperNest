@@ -68,6 +68,11 @@ final class ReaderBookmarks {
         }
     }
 
+    /// Marks the page with a name of its own (Contents' Add This Page…).
+    func add(on pageID: PageID, name: String) async {
+        await change { _ = try await $0.addBookmark(on: pageID, name: name) }
+    }
+
     func rename(_ bookmark: Bookmark, to name: String) async {
         await change { try await $0.renameBookmark(bookmark.id, to: name) }
     }

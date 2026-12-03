@@ -724,7 +724,7 @@ struct DocumentView: View {
     private func toolSheets<Content: View>(_ content: Content) -> some View {
         content
             .sheet(isPresented: $isShowingOutline) {
-                DocumentOutlineSheet(model: model) { id in
+                DocumentOutlineSheet(model: model, bookmarks: bookmarks) { id in
                     Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
                 }
             }
@@ -1074,6 +1074,13 @@ struct DocumentView: View {
             Label(L10n.recordingsMenu, systemImage: "waveform")
         }
         .accessibilityIdentifier("document-recordings")
+        // Contents: the file's own and the reader's bookmarks. The title menu
+        // is its way in on iPhone and iPad; the Mac also has the Page menu.
+        Button { finishThen { isShowingOutline = true } } label: {
+            Label(L10n.outline, systemImage: "list.bullet.indent")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("document-contents")
         Button { finishThen { isShowingProperties = true } } label: {
             Label(L10n.propertiesMenu, systemImage: "info.circle")
         }

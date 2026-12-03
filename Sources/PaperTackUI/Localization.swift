@@ -645,6 +645,7 @@ extension L10n {
 extension L10n {
     static var outline: String { tr("outline.title") }
     static var outlineEmpty: String { tr("outline.empty") }
+    static var outlineAddPage: String { tr("outline.addPage") }
 }
 
 // Text box tool — ledger row 21.
