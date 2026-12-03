@@ -1,50 +1,47 @@
 import Foundation
 import Observation
 import PaperTackCore
+import PaperTackStore
 
 /// The web pages kept with the star in the browser's address, newest first
 /// (owner, 2026-12-02: "Yes, bookmarks").
 ///
-/// **Device state, like History** (`BrowserHistory`): a small JSON file of
-/// its own next to the library folder (`BrowserStorage`), not in the
-/// library's database, not synced and not in PaperTack's backups. Clear
-/// History leaves it alone.
-///
-/// One bookmark per address; web pages only. A new one is named after the
-/// page's title, or its host when it has none, and can be renamed.
+/// **Library data, synced** (owner, 2026-12-02: "Sync them through
+/// iCloud"): each bookmark is a row of the library
+/// (`LibraryStore.webBookmarks`) and, with iCloud Sync on, a record on every
+/// device. One per address, web pages only; named after the page's title, or
+/// its host when it has none; renamed and removed. Changes go to the library
+/// one after another, and the list follows once each is saved, so the star
+/// fills when the bookmark is kept.
 @MainActor @Observable final class BrowserBookmarks {
-    struct Bookmark: Codable, Identifiable, Equatable, Sendable {
-        var id = UUID()
-        let url: URL
-        var title: String
-        let added: Date
+    private(set) var bookmarks: [WebBookmark] = []
+    @ObservationIgnored private(set) var session: LibrarySession?
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var importedFile = false
+
+    /// The app's own, for every window: there is one library per app.
+    static let shared = BrowserBookmarks()
+
+    init(session: LibrarySession? = nil) {
+        self.session = session
     }
 
-    private(set) var bookmarks: [Bookmark] = []
-    @ObservationIgnored let location: URL
-    @ObservationIgnored private let now: () -> Date
-    /// Writes go one after another, off the main thread.
-    @ObservationIgnored private var writing: Task<Void, Never>?
-
-    /// The app's own; never a real one from a test or a throwaway library.
-    static let shared = BrowserBookmarks(location: defaultLocation())
-
-    static func defaultLocation() -> URL {
-        BrowserStorage.defaultLocation(file: "BrowserBookmarks.json", testFile: "PaperTackTestBookmarks")
-    }
-
-    static func location(underTests: Bool, libraryPath: String?, support: URL) -> URL {
-        BrowserStorage.location(file: "BrowserBookmarks.json", testFile: "PaperTackTestBookmarks",
-                                underTests: underTests, libraryPath: libraryPath, support: support)
-    }
-
-    init(location: URL, now: @escaping () -> Date = Date.init) {
-        self.location = location
-        self.now = now
-        if let data = try? Data(contentsOf: location),
-           let saved = try? JSONDecoder().decode([Bookmark].self, from: data) {
-            bookmarks = saved
+    /// The library to keep bookmarks in. The first time, a bookmarks file
+    /// left by a build from before they synced is taken in, then removed.
+    func attach(_ session: LibrarySession, legacyFile: URL = BrowserLegacyFiles.bookmarksLocation()) async {
+        self.session = session
+        if !importedFile {
+            importedFile = true
+            enqueue { store in try await BrowserLegacyFiles.importBookmarks(from: legacyFile, into: store) }
         }
+        await settle()
+        await reload()
+    }
+
+    /// As the library has it now: after another device's bookmarks arrive.
+    func reload() async {
+        guard let store = session?.environment?.store, let saved = try? await store.webBookmarks() else { return }
+        if saved != bookmarks { bookmarks = saved }
     }
 
     /// Whether this page is kept: the star is filled.
@@ -53,54 +50,34 @@ import PaperTackCore
         return bookmarks.contains { $0.url == url }
     }
 
-    /// Keeps a page, at the top. Nothing happens for one already kept, or
-    /// for anything but a web page.
-    func add(_ url: URL, title: String?) {
-        guard WebAddress.isWebPage(url), !contains(url) else { return }
-        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let name = trimmed.isEmpty ? (url.host() ?? url.absoluteString) : trimmed
-        bookmarks.insert(Bookmark(url: url, title: name, added: now()), at: 0)
-        save()
-    }
-
-    /// The star: keeps the page, or lets it go if it is kept. True when it
-    /// is kept afterwards.
-    @discardableResult
-    func toggle(_ url: URL, title: String?) -> Bool {
-        if let kept = bookmarks.first(where: { $0.url == url }) {
-            remove(kept)
-            return false
+    /// The star: keeps the page, or lets it go if it is kept.
+    func toggle(_ url: URL, title: String?) {
+        if contains(url) {
+            enqueue { try await $0.removeWebBookmarks(at: url) }
+        } else {
+            enqueue { _ = try await $0.addWebBookmark(url, title: title) }
         }
-        add(url, title: title)
-        return contains(url)
     }
 
     /// A new name; an empty one changes nothing.
-    func rename(_ bookmark: Bookmark, to name: String) {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let index = bookmarks.firstIndex(where: { $0.id == bookmark.id }),
-              bookmarks[index].title != name else { return }
-        bookmarks[index].title = name
-        save()
+    func rename(_ bookmark: WebBookmark, to name: String) {
+        enqueue { _ = try await $0.renameWebBookmark(bookmark.id, to: name) }
     }
 
-    func remove(_ bookmark: Bookmark) {
-        bookmarks.removeAll { $0.id == bookmark.id }
-        save()
+    func remove(_ bookmark: WebBookmark) {
+        enqueue { try await $0.removeWebBookmark(bookmark.id) }
     }
 
-    /// Waits for the writes asked for so far; tests use it.
-    func settle() async { await writing?.value }
+    /// Waits for the changes asked for so far, and the list to follow.
+    func settle() async { await work?.value }
 
-    private func save() {
-        let snapshot = bookmarks
-        let location = location
-        let previous = writing
-        writing = Task.detached(priority: .utility) {
+    private func enqueue(_ change: @escaping @Sendable (LibraryStore) async throws -> Void) {
+        let previous = work
+        work = Task { [weak self] in
             await previous?.value
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: location, options: .atomic)
+            guard let self, let store = self.session?.environment?.store else { return }
+            try? await change(store)
+            await self.reload()
         }
     }
 }
@@ -114,7 +91,7 @@ import SwiftUI
 struct BrowserBookmarksView: View {
     let bookmarks: BrowserBookmarks
     let open: (URL) -> Void
-    @State private var renaming: BrowserBookmarks.Bookmark?
+    @State private var renaming: WebBookmark?
     @State private var name = ""
 
     var body: some View {
@@ -143,7 +120,7 @@ struct BrowserBookmarksView: View {
         }
     }
 
-    private func row(_ bookmark: BrowserBookmarks.Bookmark, index: Int) -> some View {
+    private func row(_ bookmark: WebBookmark, index: Int) -> some View {
         Button { open(bookmark.url) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: bookmark.title)
@@ -173,7 +150,7 @@ struct BrowserBookmarksView: View {
         .accessibilityIdentifier("web-bookmark-\(index)")
     }
 
-    private func startRenaming(_ bookmark: BrowserBookmarks.Bookmark) {
+    private func startRenaming(_ bookmark: WebBookmark) {
         name = bookmark.title
         renaming = bookmark
     }

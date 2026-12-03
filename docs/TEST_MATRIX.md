@@ -1,3 +1,28 @@
+## 2026-12-02 — Browser bookmarks and History synced: the browser uses the library (Claude, inventory #46, second of two commits)
+
+Owner: "Sync them through iCloud". The store and the sync are the entry below ("store and sync", `a8616e8`).
+
+**What it does**
+- **The models:** `BrowserHistory` and `BrowserBookmarks` read and write the library. Each change goes to it in turn, and the list follows once it is saved, so the star fills when the bookmark is kept.
+- **Opening and refreshing:** the browser attaches both to the library when it opens, and reloads them when another device's changes arrive (the library's change token).
+- **The old files:** the JSON files History and the bookmarks were kept in beside the library folder are taken into the library once, with their times, and removed only after the library has saved them. No second store remains.
+- **Words:** the start page's privacy line, History's and the bookmarks' empty lists, and Clear History's question now say they are on the other devices too when iCloud Sync is on (en/fr/es). Clear History and Remove reach the other devices.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `a8616e8` plus this commit. Real iCloud was not used, as for the entry below.
+
+| Check | Result |
+|---|---|
+| `BrowserHistoryTests` (7) and `BrowserBookmarksTests` (4), rewritten against a temporary library (Mac) | **Pass, three runs in a row** (with `BrowserTabsTests` and `BrowserStoreTests`). Covered: pages recorded, folded, retitled, removed and cleared through History, the list equal to what the library holds; the star keeps a page once and lets it go, renamed and removed; another device's visit and bookmark shown once History and the bookmarks reload; each old file taken in once with its times (a duplicate address once), then removed, and not taken in again; the old files looked for in a temporary folder under tests; tabs recording their pages in WebKit, not a failed load; a title arriving while a page loads not given to the page before; addresses shown with their accents. |
+| **Mutations** (each restored) | Three, each caught: the old History file left after import (taken in twice); the star never letting a page go; the list not following the library after a change. |
+| `./scripts/test.sh`, whole suite | **2,481 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+| iOS `WebPageUITests` (12) and the `TransferAndWebUITests` sidebar test | **iPhone 17 Pro: all 13 passed.** **iPad Pro 13 (M5): 12 passed;** `testTheWordsInFrenchAndSpanish` failed once while the Mac's load average was about 100 (a page did not load in 20 seconds), and passed when rerun alone with History's test. History kept across a relaunch, and bookmarks renamed, kept across a relaunch and removed, now through the library. |
+| French and Spanish, iPhone width (throwaway UI tests in the verification copy only, each seeding an old History or bookmarks file beside a throwaway library) | **Passed, and looked at:** the old files were taken in by the app itself (History by day, the bookmarks listed). The longer words fit: the privacy line on the start page, and Clear History's question saying it reaches the other devices. |
+
+**Not verified:** sync with real iCloud; the browser refreshing on a real change from another device (the reload is unit-tested, the trigger from the change token is not); the Mac by hand.
+
 ## 2026-12-02 — Browser bookmarks and History in the library, synced: store and sync (Claude, inventory #46, first of two commits)
 
 Owner: "Sync them through iCloud". This commit is the store and the sync; the browser moves onto them in the next.

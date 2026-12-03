@@ -141,6 +141,38 @@ extension LibraryStore {
         try db.run("DELETE FROM web_visits")
     }
 
+    // MARK: From before they synced
+
+    /// Visits from the file History was kept in before it synced, with
+    /// their times: web pages only, then the newest `BrowserStore.visitLimit`.
+    public func importWebVisits(_ visits: [(url: URL, title: String, visitedAt: Date)]) throws {
+        try db.transaction {
+            for visit in visits where WebAddress.isWebPage(visit.url) {
+                try db.run("INSERT INTO web_visits (id, url, title, visited_at) VALUES (?, ?, ?, ?)",
+                           [.text(UUID().uuidString), .text(visit.url.absoluteString), .text(visit.title), .date(visit.visitedAt)])
+            }
+            try trimWebVisits()
+        }
+    }
+
+    /// Bookmarks from the file they were kept in before they synced, with
+    /// their times: web pages only, one per address (the first listed), none
+    /// for an address already kept.
+    public func importWebBookmarks(_ bookmarks: [(url: URL, title: String, createdAt: Date)]) throws {
+        try db.transaction {
+            for bookmark in bookmarks where WebAddress.isWebPage(bookmark.url) {
+                let address = bookmark.url.absoluteString
+                guard try db.query("SELECT 1 FROM web_bookmarks WHERE url = ? LIMIT 1", [.text(address)], map: { $0.int(0) })
+                    .isEmpty else { continue }
+                let trimmed = bookmark.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                let name = trimmed.isEmpty ? (bookmark.url.host() ?? address) : trimmed
+                try db.run("INSERT INTO web_bookmarks (id, url, title, created_at, modified_at) VALUES (?, ?, ?, ?, ?)",
+                           [.text(UUID().uuidString), .text(address), .text(name), .date(bookmark.createdAt),
+                            .date(bookmark.createdAt)])
+            }
+        }
+    }
+
     // MARK: Keeping them tidy
 
     /// The newest `BrowserStore.visitLimit` visits stay. Ties go by id, so

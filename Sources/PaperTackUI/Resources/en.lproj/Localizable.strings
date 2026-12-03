@@ -1726,7 +1726,7 @@
 "webPage.title" = "Web Page";
 "webPage.address" = "Web address";
 "webPage.start" = "Type a web address";
-"webPage.privacy" = "Pages open privately: cookies and site data are not kept, and nothing you type is sent to a search engine. The pages you visit are listed in History, on this device only, until you clear it.";
+"webPage.privacy" = "Pages open privately: cookies and site data are not kept, and nothing you type is sent to a search engine. The pages you visit are listed in History until you clear it, on your other devices too when iCloud Sync is on.";
 "webPage.notAnAddress" = "That isn’t a web address.";
 "webPage.save" = "Save as PDF";
 "webPage.saveFailed" = "The page couldn’t be saved as a PDF.";
@@ -1987,10 +1987,10 @@
 
 /* Web browser history */
 "webHistory.title" = "History";
-"webHistory.empty" = "Pages you open are listed here, on this device only.";
+"webHistory.empty" = "Pages you open are listed here, and on your other devices when iCloud Sync is on.";
 "webHistory.clear" = "Clear History";
 "webHistory.clearAsk" = "Clear History?";
-"webHistory.clearMessage" = "Every page listed in History on this device is removed. Open tabs stay as they are.";
+"webHistory.clearMessage" = "Every page listed in History is removed, on your other devices too when iCloud Sync is on. Open tabs stay as they are.";
 "webHistory.remove" = "Remove";
 "webHistory.today" = "Today";
 "webHistory.yesterday" = "Yesterday";
@@ -2059,7 +2059,7 @@
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Bookmarks";
-"webBookmarks.empty" = "Pages you keep with the star in the address are listed here, on this device only.";
+"webBookmarks.empty" = "Pages you keep with the star in the address are listed here, and on your other devices when iCloud Sync is on.";
 "webBookmarks.add" = "Add Bookmark";
 "webBookmarks.removeThis" = "Remove Bookmark";
 "webBookmarks.remove" = "Remove";

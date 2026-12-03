@@ -154,12 +154,22 @@ struct WebBrowserView: View {
                 // The folders' names, for "Saved in “Clippings”".
                 await model.reloadSidebar()
                 library = model
+                // History and the bookmarks, kept in the library.
+                await BrowserHistory.shared.attach(session)
+                await BrowserBookmarks.shared.attach(session)
                 #if os(macOS)
                 // Ready to type an address. Not on iPhone and iPad, where it
                 // would raise the keyboard each time the place is shown; New
                 // Tab still does.
                 addressFocused = page.url == nil
                 #endif
+            }
+            // Another device's visits and bookmarks, once sync brings them.
+            .onChange(of: session.changeToken) { _, _ in
+                Task {
+                    await BrowserHistory.shared.reload()
+                    await BrowserBookmarks.shared.reload()
+                }
             }
     }
 

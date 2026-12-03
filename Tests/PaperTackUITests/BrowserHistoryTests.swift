@@ -4,43 +4,90 @@ import Foundation
 import Testing
 import WebKit
 import PaperTackCore
+import PaperTackStore
 import PaperTackTestSupport
 @testable import PaperTackUI
 
-/// The browser's History: what is recorded and how, what survives a
-/// relaunch, Clear, and where the file lives (never a real one from a test
-/// or a run on a throwaway library). Device state, not library data.
+/// The browser's History, kept in the library (schema v29) and synced: pages
+/// recorded, folded, retitled, removed and cleared through it; another
+/// device's visits shown once they arrive; a History file from before it
+/// synced taken in once and removed; tabs recording their pages in WebKit;
+/// and addresses shown with their accents.
 @MainActor @Suite(.serialized) struct BrowserHistoryTests {
-    private func temporaryHistory(_ now: @escaping () -> Date = Date.init) -> (BrowserHistory, URL) {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("History-\(UUID()).json")
-        return (BrowserHistory(location: file, now: now), file)
-    }
-
     private func url(_ path: String) -> URL { URL(string: "https://example.com\(path)")! }
 
-    @Test func pagesAreListedNewestFirstAndARepeatAtTheTopIsUpdated() async {
-        var clock = Date(timeIntervalSince1970: 1_000_000)
-        let (history, file) = temporaryHistory { clock }
-        defer { try? FileManager.default.removeItem(at: file) }
+    /// History over a library of its own, with no file from before.
+    private func library() async throws -> (BrowserHistory, URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("BrowserHistory-\(UUID())")
+        let session = LibrarySession(libraryURL: root.appendingPathComponent("Library"))
+        await session.bootstrap()
+        let history = BrowserHistory()
+        await history.attach(session, legacyFile: root.appendingPathComponent("none.json"))
+        return (history, root)
+    }
+
+    @Test func pagesAreKeptInTheLibraryFoldedRetitledRemovedAndCleared() async throws {
+        let (history, root) = try await library()
+        defer { try? FileManager.default.removeItem(at: root) }
         history.record(url("/a"), title: "A")
-        clock += 60
         history.record(url("/b"), title: "B")
-        clock += 60
         history.record(url("/b"), title: "B, again")
-        #expect(history.visits.map(\.title) == ["B, again", "A"], "a repeat of the top page was added again")
-        #expect(history.visits.first?.date == clock)
-        history.record(url("/a"), title: "A")
-        #expect(history.visits.map(\.url.path) == ["/a", "/b", "/a"], "a page visited again after another is listed again")
-        history.record(URL(string: "mailto:someone@example.com")!, title: "Mail")
-        history.record(URL(string: "about:blank")!, title: nil)
-        #expect(history.visits.count == 3, "something that is not a web page was recorded")
-        // A title that came after the page loaded.
         history.record(url("/c"), title: nil)
         history.retitle(url("/c"), title: "C")
-        #expect(history.visits.first?.title == "C")
-        // Arriving late, after another page: the newest visit of its own takes it.
-        history.retitle(url("/a"), title: "A, renamed")
-        #expect(history.visits.map(\.title) == ["C", "A, renamed", "B, again", "A"], "\(history.visits.map(\.title))")
+        await history.settle()
+        #expect(history.visits.map(\.title) == ["C", "B, again", "A"], "\(history.visits.map(\.title))")
+        let store = try #require(history.session?.environment?.store)
+        #expect(try await store.webVisits() == history.visits, "the list is not what the library holds")
+        history.remove(history.visits[1])
+        await history.settle()
+        #expect(history.visits.map(\.title) == ["C", "A"])
+        history.clear()
+        await history.settle()
+        #expect(history.visits.isEmpty)
+        #expect(try await store.webVisits().isEmpty)
+    }
+
+    /// A visit another device made, written to the library as sync writes
+    /// it: shown once History reloads.
+    @Test func anotherDevicesVisitIsShownOnceItArrives() async throws {
+        let (history, root) = try await library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try #require(history.session?.environment?.store)
+        try await store.recordWebVisit(url("/elsewhere"), title: "From the iPad")
+        #expect(history.visits.isEmpty)
+        await history.reload()
+        #expect(history.visits.map(\.title) == ["From the iPad"])
+    }
+
+    /// The file a build from before sync kept: taken in once, with its
+    /// times, then removed; not again.
+    @Test func aHistoryFileFromBeforeSyncIsTakenInOnceAndRemoved() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("BrowserHistory-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appendingPathComponent("BrowserHistory.json")
+        let older = Date(timeIntervalSinceReferenceDate: 800_000_000), newer = older.addingTimeInterval(3600)
+        let saved = """
+            [{"id":"\(UUID().uuidString)","url":"https://example.com/b","title":"B","date":\(newer.timeIntervalSinceReferenceDate)},
+             {"id":"\(UUID().uuidString)","url":"https://example.com/a","title":"A","date":\(older.timeIntervalSinceReferenceDate)}]
+            """
+        try Data(saved.utf8).write(to: file)
+        let session = LibrarySession(libraryURL: root.appendingPathComponent("Library"))
+        await session.bootstrap()
+        let history = BrowserHistory()
+        await history.attach(session, legacyFile: file)
+        #expect(history.visits.map(\.title) == ["B", "A"], "\(history.visits.map(\.title))")
+        #expect(history.visits.map(\.visitedAt) == [newer, older], "not kept with their times")
+        #expect(!FileManager.default.fileExists(atPath: file.path), "the file was left")
+        let again = BrowserHistory()
+        await again.attach(session, legacyFile: file)
+        #expect(again.visits.count == 2, "taken in twice")
+    }
+
+    /// Never a real file from a test.
+    @Test func underTestsTheOldFileIsLookedForInATemporaryFolder() {
+        #expect(BrowserLegacyFiles.historyLocation().path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        #expect(BrowserLegacyFiles.bookmarksLocation().path.hasPrefix(FileManager.default.temporaryDirectory.path))
     }
 
     /// Accents are shown, not escapes; what could disguise an address is not.
@@ -58,43 +105,6 @@ import PaperTackTestSupport
             let url = try #require(URL(string: escaped))
             #expect(BrowserHistory.shownAddress(url) == escaped, "\(escaped) was decoded")
         }
-    }
-
-    @Test func atMostTheLimitIsKept() {
-        let (history, file) = temporaryHistory()
-        defer { try? FileManager.default.removeItem(at: file) }
-        for index in 0..<(BrowserHistory.limit + 5) { history.record(url("/\(index)"), title: "\(index)") }
-        #expect(history.visits.count == BrowserHistory.limit)
-        #expect(history.visits.first?.title == "\(BrowserHistory.limit + 4)" && history.visits.last?.title == "5")
-    }
-
-    @Test func itSurvivesARelaunchAndClearRemovesTheFile() async {
-        let (history, file) = temporaryHistory()
-        defer { try? FileManager.default.removeItem(at: file) }
-        history.record(url("/a"), title: "A")
-        history.record(url("/b"), title: "B")
-        await history.settle()
-        let again = BrowserHistory(location: file)
-        #expect(again.visits.map(\.title) == ["B", "A"], "History did not survive a relaunch")
-        again.remove(again.visits[1])
-        await again.settle()
-        #expect(BrowserHistory(location: file).visits.map(\.title) == ["B"])
-        again.clear()
-        await again.settle()
-        #expect(again.visits.isEmpty && !FileManager.default.fileExists(atPath: file.path), "Clear left the file")
-        #expect(BrowserHistory(location: file).visits.isEmpty)
-    }
-
-    @Test func itNeverTouchesARealHistoryFromATestOrAThrowawayLibrary() {
-        let support = URL(fileURLWithPath: "/Users/someone/Library/Application Support")
-        let underTests = BrowserHistory.location(underTests: true, libraryPath: "/tmp/pn/Library", support: support)
-        #expect(underTests.path.hasPrefix(FileManager.default.temporaryDirectory.path), "a test would write \(underTests.path)")
-        let throwaway = BrowserHistory.location(underTests: false, libraryPath: "/tmp/pn-dev/Library", support: support)
-        #expect(throwaway.path == "/tmp/pn-dev/BrowserHistory.json")
-        let real = BrowserHistory.location(underTests: false, libraryPath: nil, support: support)
-        #expect(real.path == "/Users/someone/Library/Application Support/PaperTack/BrowserHistory.json")
-        #expect(BrowserHistory.shared.location.path.hasPrefix(FileManager.default.temporaryDirectory.path),
-                "this test run's History is \(BrowserHistory.shared.location.path)")
     }
 
     private static func html(_ body: String, pieces: Int = 1, pause: TimeInterval = 0) -> LocalWebServer.Page {
@@ -124,8 +134,8 @@ import PaperTackTestSupport
         ])
         let port = try await server.start()
         defer { server.stop() }
-        let (history, file) = temporaryHistory()
-        defer { try? FileManager.default.removeItem(at: file) }
+        let (history, root) = try await library()
+        defer { try? FileManager.default.removeItem(at: root) }
         let opened = Window(history)
         defer { opened.close() }
         let tabs = opened.tabs
@@ -161,8 +171,8 @@ import PaperTackTestSupport
         ])
         let port = try await server.start()
         defer { server.stop() }
-        let (history, file) = temporaryHistory()
-        defer { try? FileManager.default.removeItem(at: file) }
+        let (history, root) = try await library()
+        defer { try? FileManager.default.removeItem(at: root) }
         let opened = Window(history)
         defer { opened.close() }
         let page = opened.page

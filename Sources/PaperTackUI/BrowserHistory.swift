@@ -1,99 +1,83 @@
 import Foundation
 import Observation
 import PaperTackCore
+import PaperTackStore
 
 /// The web pages visited in the browser, newest first (owner, 2026-12-01:
 /// "Web browser should be build tab and history").
 ///
-/// **Device state, not library data.** A small JSON file in this device's
-/// Application Support, next to the library rather than in it: not in the
-/// library's database, not synced through iCloud, and not in PaperTack's
-/// backups (a backup of the whole device may still carry it). Clear History
-/// deletes the file. Pages still open privately otherwise: no cookies or
-/// site data are kept.
+/// **Library data, synced** (owner, 2026-12-02: "Sync them through
+/// iCloud"): each visit is a row of the library (`LibraryStore.webVisits`)
+/// and, with iCloud Sync on, a record on every device; Clear History clears
+/// them all. Pages still open privately otherwise: no cookies or site data
+/// are kept.
 ///
 /// A page is recorded once it has loaded, from any tab: web pages only, and
-/// never a failed load. Visiting again the page at the top of the list moves
-/// nothing and updates its title and time; at most `limit` visits are kept.
+/// never a failed load. The page at the top loading again moves its visit
+/// rather than listing it twice; at most `BrowserStore.visitLimit` are kept.
+/// Changes go to the library one after another, and the list follows once
+/// each is saved.
 @MainActor @Observable final class BrowserHistory {
-    struct Visit: Codable, Identifiable, Equatable, Sendable {
-        var id = UUID()
-        let url: URL
-        var title: String
-        var date: Date
+    private(set) var visits: [WebVisit] = []
+    @ObservationIgnored private(set) var session: LibrarySession?
+    /// Changes go one after another.
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var importedFile = false
+
+    /// The app's own, for every window: there is one library per app.
+    static let shared = BrowserHistory()
+
+    init(session: LibrarySession? = nil) {
+        self.session = session
     }
 
-    static let limit = 1000
-
-    private(set) var visits: [Visit] = []
-    @ObservationIgnored let location: URL
-    @ObservationIgnored private let now: () -> Date
-    /// Writes go one after another, off the main thread.
-    @ObservationIgnored private var writing: Task<Void, Never>?
-
-    /// The app's own: Application Support, except in a DEBUG run on a
-    /// throwaway library (`-PaperTackLibraryPath`), where it sits beside that
-    /// library, and under tests, in a temporary folder, so neither ever
-    /// touches a real history.
-    static let shared = BrowserHistory(location: defaultLocation())
-
-    static func defaultLocation() -> URL {
-        BrowserStorage.defaultLocation(file: "BrowserHistory.json", testFile: "PaperTackTestHistory")
-    }
-
-    /// Under tests, a temporary file; beside a throwaway library when one was
-    /// named (DEBUG runs); otherwise in Application Support.
-    static func location(underTests: Bool, libraryPath: String?, support: URL) -> URL {
-        BrowserStorage.location(file: "BrowserHistory.json", testFile: "PaperTackTestHistory",
-                                underTests: underTests, libraryPath: libraryPath, support: support)
-    }
-
-    init(location: URL, now: @escaping () -> Date = Date.init) {
-        self.location = location
-        self.now = now
-        if let data = try? Data(contentsOf: location),
-           let saved = try? JSONDecoder().decode([Visit].self, from: data) {
-            visits = Array(saved.prefix(Self.limit))
+    /// The library to keep History in. The first time, a History file left
+    /// by a build from before it synced is taken in, then removed.
+    func attach(_ session: LibrarySession, legacyFile: URL = BrowserLegacyFiles.historyLocation()) async {
+        self.session = session
+        if !importedFile {
+            importedFile = true
+            enqueue { store in try await BrowserLegacyFiles.importHistory(from: legacyFile, into: store) }
         }
+        await settle()
+        await reload()
+    }
+
+    /// As the library has it now: after another device's visits arrive.
+    func reload() async {
+        guard let store = session?.environment?.store, let saved = try? await store.webVisits() else { return }
+        if saved != visits { visits = saved }
     }
 
     /// A page has loaded. Only web pages; a title may be empty.
     func record(_ url: URL, title: String?) {
-        guard WebAddress.isWebPage(url) else { return }
-        let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if var top = visits.first, top.url == url {
-            top.date = now()
-            if !title.isEmpty { top.title = title }
-            visits[0] = top
-        } else {
-            visits.insert(Visit(url: url, title: title, date: now()), at: 0)
-            if visits.count > Self.limit { visits.removeLast(visits.count - Self.limit) }
-        }
-        save()
+        enqueue { try await $0.recordWebVisit(url, title: title) }
     }
 
-    /// A page got its title after it was recorded (a title can come after
-    /// the page has loaded, or change): its newest visit takes it.
+    /// A page got its title after it was recorded: its newest visit takes it.
     func retitle(_ url: URL, title: String?) {
-        guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
-              let index = visits.firstIndex(where: { $0.url == url }), visits[index].title != title else { return }
-        visits[index].title = title
-        save()
+        enqueue { try await $0.retitleWebVisit(url, title: title) }
     }
 
-    func remove(_ visit: Visit) {
-        visits.removeAll { $0.id == visit.id }
-        save()
+    func remove(_ visit: WebVisit) {
+        enqueue { try await $0.removeWebVisit(visit.id) }
     }
 
-    /// Everything goes, and the file with it.
+    /// Every visit, here and on the other devices.
     func clear() {
-        visits = []
-        let location = location
-        let previous = writing
-        writing = Task.detached(priority: .utility) {
+        enqueue { try await $0.clearWebVisits() }
+    }
+
+    /// Waits for the changes asked for so far, and the list to follow.
+    func settle() async { await work?.value }
+
+    private func enqueue(_ change: @escaping @Sendable (LibraryStore) async throws -> Void) {
+        let previous = work
+        work = Task { [weak self] in
             await previous?.value
-            try? FileManager.default.removeItem(at: location)
+            guard let self, let store = self.session?.environment?.store else { return }
+            try? await change(store)
+            await self.reload()
         }
     }
 
@@ -111,28 +95,54 @@ import PaperTackCore
         }
         return disguising ? address : decoded
     }
+}
 
-    /// Waits for the writes asked for so far; tests use it.
-    func settle() async { await writing?.value }
+/// The files History and the bookmarks were kept in before they synced
+/// (2026-12-01 and 02): JSON beside the library folder; beside the library
+/// in a DEBUG run on a throwaway one (`-PaperTackLibraryPath`); a temporary
+/// file under tests. Each is taken into the library once, then removed, only
+/// after the library has saved what it held.
+enum BrowserLegacyFiles {
+    private struct Visit: Decodable {
+        let url: URL
+        let title: String
+        let date: Date
+    }
 
-    private func save() {
-        let snapshot = visits
-        let location = location
-        let previous = writing
-        writing = Task.detached(priority: .utility) {
-            await previous?.value
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: location, options: .atomic)
+    private struct Bookmark: Decodable {
+        let url: URL
+        let title: String
+        let added: Date
+    }
+
+    static func historyLocation() -> URL {
+        BrowserStorage.defaultLocation(file: "BrowserHistory.json", testFile: "PaperTackTestHistory")
+    }
+
+    static func bookmarksLocation() -> URL {
+        BrowserStorage.defaultLocation(file: "BrowserBookmarks.json", testFile: "PaperTackTestBookmarks")
+    }
+
+    static func importHistory(from file: URL, into store: LibraryStore) async throws {
+        guard let data = try? Data(contentsOf: file) else { return }
+        if let visits = try? JSONDecoder().decode([Visit].self, from: data) {
+            try await store.importWebVisits(visits.map { (url: $0.url, title: $0.title, visitedAt: $0.date) })
         }
+        try? FileManager.default.removeItem(at: file)
+    }
+
+    static func importBookmarks(from file: URL, into store: LibraryStore) async throws {
+        guard let data = try? Data(contentsOf: file) else { return }
+        if let bookmarks = try? JSONDecoder().decode([Bookmark].self, from: data) {
+            try await store.importWebBookmarks(bookmarks.map { (url: $0.url, title: $0.title, createdAt: $0.added) })
+        }
+        try? FileManager.default.removeItem(at: file)
     }
 }
 
-/// Where the browser keeps what it keeps on this device (History,
-/// bookmarks): a file each, in Application Support next to the library
-/// folder; beside the library in a DEBUG run on a throwaway one
-/// (`-PaperTackLibraryPath`); a temporary file under tests. Never a real one
-/// from a test or a throwaway run.
+/// Where those files were: in Application Support next to the library
+/// folder; beside the library in a DEBUG run on a throwaway one; a temporary
+/// file under tests.
 enum BrowserStorage {
     static func defaultLocation(file: String, testFile: String) -> URL {
         let environment = ProcessInfo.processInfo.environment
@@ -171,9 +181,9 @@ struct BrowserHistoryView: View {
     let open: (URL) -> Void
     @State private var askingToClear = false
 
-    private var days: [(day: Date, visits: [BrowserHistory.Visit])] {
+    private var days: [(day: Date, visits: [WebVisit])] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: history.visits) { calendar.startOfDay(for: $0.date) }
+        let grouped = Dictionary(grouping: history.visits) { calendar.startOfDay(for: $0.visitedAt) }
         return grouped.keys.sorted(by: >).map { ($0, grouped[$0] ?? []) }
     }
 
@@ -213,7 +223,7 @@ struct BrowserHistoryView: View {
         }
     }
 
-    private func row(_ visit: BrowserHistory.Visit) -> some View {
+    private func row(_ visit: WebVisit) -> some View {
         let index = history.visits.firstIndex { $0.id == visit.id } ?? 0
         return Button { open(visit.url) } label: {
             VStack(alignment: .leading, spacing: 2) {
