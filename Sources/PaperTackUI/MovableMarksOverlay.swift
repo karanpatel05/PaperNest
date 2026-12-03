@@ -126,6 +126,7 @@ struct MovableMarksOverlay: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
+                        PageGestures.moved()
                         resizing = Resize(id: mark.id, corner: corner, translation: value.translation)
                     }
                     .onEnded { value in
@@ -158,6 +159,7 @@ struct MovableMarksOverlay: View {
     private func gesture(for mark: PageObject) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                PageGestures.moved()
                 selected = mark.id
                 dragging = mark.id
                 dragTranslation = value.translation

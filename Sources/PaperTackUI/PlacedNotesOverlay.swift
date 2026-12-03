@@ -144,6 +144,7 @@ struct PlacedNotesOverlay: View {
             .onTapGesture { open(note) }
             .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.space))
                 .onChanged { value in
+                    PageGestures.moved()
                     guard drag?.saving != true else { return }
                     let moved = CGPoint(x: stored.x + value.translation.width, y: stored.y + value.translation.height)
                     drag = Drag(id: note.id, center: Self.held(moved, in: size))

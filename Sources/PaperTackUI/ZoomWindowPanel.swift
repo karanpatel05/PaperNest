@@ -268,6 +268,7 @@ struct ZoomWindowFrame: View {
                 .position(x: min(shown.maxX, viewSize.width - 22), y: min(shown.maxY, viewSize.height - 22))
                 .gesture(DragGesture(minimumDistance: 2)
                     .onChanged { value in
+                        PageGestures.moved()
                         let start = dragStart ?? state.box
                         dragStart = start
                         state.isDragging = true

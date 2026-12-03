@@ -156,6 +156,7 @@ struct InlineTextOverlay: View {
             .position(x: shown.x, y: shown.y)
             .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .local)
                 .onChanged { value in
+                    PageGestures.moved()
                     let point = value.location.applying(sourceToView.inverted())
                     session.change {
                         $0.callout = CGPoint(x: min(max(point.x, 0), page.sourceSize.width),
@@ -178,6 +179,7 @@ struct InlineTextOverlay: View {
             .frame(width: 44, height: 44).contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 4)
                 .onChanged { value in
+                    PageGestures.moved()
                     if gestureFrame == nil { gestureFrame = box.frame }
                     guard let initial = gestureFrame else { return }
                     let frame: CGRect

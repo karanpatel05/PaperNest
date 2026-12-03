@@ -1,3 +1,33 @@
+## 2026-12-03 — Swipe to turn a document's pages (Claude, the GoodNotes quick wins)
+
+Owner: "Yes start" (to the GoodNotes quick wins: "sideways page turning"). Documents already showed one page at a time with the stepper's arrows; the swipe was what was missing.
+
+**What it does**
+- **The flick:** on iPhone and iPad, a quick flick across a document's page turns it, as the stepper's arrows do. Left for the next page, right for the one before, a spread at a time in two-page view, nothing past either end.
+- **When it acts:** only while the page fits and nothing is being drawn, typed, measured, filled in or selected. Notebooks keep scrolling and carry no swipe gesture at all.
+- **Drags on the page win:** the swipe runs alongside the page's own gestures; as a gesture of its own it never saw the drag. A drag that moves something on the page wins: a mark (moved or resized), a text box or its callout point, a placed note, a lasso, the words being selected or their handles, the zoom window's box. Each says when it last moved (`PageGestures`), and the flick stands aside.
+- **Zoomed in:** a drag pans, as before.
+- **Mac:** no swipe, because a drag on the page selects its words; the stepper is unchanged there.
+- **Shared code:** the stepper's step (`pageTarget`) and move (`turnPage`) are now methods the swipe shares.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD `fe10ccb` plus this commit.
+
+| Check | Result |
+|---|---|
+| New iOS `PageSwipeUITests` (2), iPhone 17 Pro and iPad Pro 13 (M5) | **Passed on both.** Swiping left goes to page 2 and 3, and not past 3; swiping right comes back to 1, and not before it. Pinched in to 238% (looked at), a swipe leaves the page. A picture placed on page 1, flung 160 points left, moves left by more than 20 points and page 1 stays. |
+| **Mutations** (each restored) | The swipe ignoring zoom: the first test fails. The swipe not standing aside for a drag on the page: the picture test fails (page 2). |
+| New `PageGesturesTests` (Mac) | **Pass:** a drag counts as recent for a moment only. |
+| Existing iOS UI tests that drag on a document's page | **iPhone:** `PageMarksUITests`, `TextSelectionUITests`, `PlacedNotesUITests`, `StampUITests`, `TextEditUITests`, `ZoomWindowUITests` and `ReaderLimitsUITests` all passed. **iPad:** `PageMarksUITests`, `TextSelectionUITests` and `PlacedNotesUITests` all passed. |
+| **Older than this commit** | `CalloutUITests.testACalloutIsPlacedTypedAndItsPointMoved` fails on iPhone on HEAD `fe10ccb` alone too (line 92, "inline-text-object" not found once the callout is typed). `SelectToolUITests.testWithSelectAFingerMovesThroughThePagesAndAddsOne` (a notebook: "no page was added") fails now and then on HEAD alone too (1 of 2). With this commit it passed 2 of 3, after the swipe was kept off notebooks altogether; with the swipe merely inactive there it failed 2 of 2. |
+| `./scripts/test.sh`, whole suite | **2,493 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings.** |
+
+**Found on the way:** attached as a gesture of the page's own (so that drags on marks would win), the swipe never received the drag at all, on either device. Hence the side-by-side gesture with `PageGestures`.
+
+**Not verified:** swiping on a real device; two-page view's spread step by swipe (it is the stepper's step, which is tested elsewhere); a mark moved with a slow drag that ends in a fast flick.
+
 ## 2026-12-03 — Contents on every device, with your bookmarks (Claude, the GoodNotes quick wins)
 
 Owner: "Yes start" (to the GoodNotes quick wins: "your own table of contents entries").

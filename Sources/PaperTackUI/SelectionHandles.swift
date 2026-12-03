@@ -75,7 +75,7 @@ struct SelectionHandle: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named(SelectionHandle.space))
-                .onChanged { changed($0.startLocation, $0.location) }
+                .onChanged { PageGestures.moved(); changed($0.startLocation, $0.location) }
                 .onEnded { _ in ended() })
             .accessibilityElement()
             .accessibilityLabel(label)

@@ -279,7 +279,8 @@ struct DocumentView: View {
                                appendNotebookPage: isNotebook ? { appendContinuation(after: $0) } : nil,
                                canAppendNotebookPage: !isToolBusy && !textSession.isSelected, find: find,
                                textSelection: textSelection, zoomWindowShown: $isShowingZoomWindow,
-                               measuring: $isMeasuring, fillingFields: $isFillingFields)
+                               measuring: $isMeasuring, fillingFields: $isFillingFields,
+                               turnPage: isNotebook ? nil : { turnPage($0) })
                         // One point of padding keeps the scroll view from
                         // extending under the toolbar above it. Without it
                         // the hidden top of a page taller than the screen
@@ -302,7 +303,7 @@ struct DocumentView: View {
                                textSelection: textSelection,
                                twoPages: isTwoPages && !isNotebook, coverAlone: isCoverAlone,
                                zoomWindowShown: $isShowingZoomWindow, measuring: $isMeasuring,
-                               fillingFields: $isFillingFields)
+                               fillingFields: $isFillingFields, turnPage: isNotebook ? nil : { turnPage($0) })
                     }
                 }
             }
@@ -1763,22 +1764,28 @@ struct DocumentView: View {
 
     /// Previous page, "3 / 12", next page. Goes through the same path as a
     /// thumbnail tap, so a text box being edited is saved first.
+    /// The page `delta` steps away, or nil past either end. In two-page view
+    /// a step is a spread, as in Acrobat.
+    private func pageTarget(_ delta: Int) -> PageID? {
+        if isTwoPages && !isCompact && !isNotebook, let id = model.selectedPageID {
+            return TwoPageView.step(from: id, by: delta, in: model.pages, coverAlone: isCoverAlone)
+        }
+        let target = (model.selectedIndex ?? 0) + delta
+        return model.pages.indices.contains(target) ? model.pages[target].id : nil
+    }
+
+    /// The page stepper's arrows, and a swipe across the page on iPhone and
+    /// iPad (`PageViewer.swipeToTurn`).
+    private func turnPage(_ delta: Int) {
+        guard let id = pageTarget(delta) else { return }
+        Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
+    }
+
     private var pageStepper: some View {
         let index = model.selectedIndex ?? 0
         let count = model.pages.count
-        // In two-page view a step is a spread, as in Acrobat.
-        let bySpread = isTwoPages && !isCompact && !isNotebook
-        func target(_ delta: Int) -> PageID? {
-            if bySpread, let id = model.selectedPageID {
-                return TwoPageView.step(from: id, by: delta, in: model.pages, coverAlone: isCoverAlone)
-            }
-            let target = index + delta
-            return model.pages.indices.contains(target) ? model.pages[target].id : nil
-        }
-        func go(_ delta: Int) {
-            guard let id = target(delta) else { return }
-            Task { if await textSession.finish(undoManager: undoManager) { model.selectedPageID = id } }
-        }
+        func target(_ delta: Int) -> PageID? { pageTarget(delta) }
+        func go(_ delta: Int) { turnPage(delta) }
         return HStack(spacing: 0) {
             Button { go(-1) } label: {
                 Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold))
@@ -2433,6 +2440,9 @@ private struct PageViewer: View {
     var measuring: Binding<Bool> = .constant(false)
     /// Whether the page's blanks are outlined to fill; the bar's Done turns it off.
     var fillingFields: Binding<Bool> = .constant(false)
+    /// Turns a document's page by a step (the stepper's); nil for notebooks,
+    /// which scroll.
+    var turnPage: ((Int) -> Void)? = nil
     @State private var zoomWindow = ZoomWindowState()
 
     /// The zoom window shows while it is open, a page is being written on,
@@ -2572,6 +2582,15 @@ private struct PageViewer: View {
                     #endif
                 }
                 .accessibilityIdentifier("document-page-scroll")
+                #if os(iOS)
+                // Alongside the page's own gestures (as a gesture of its own
+                // it never saw the drag), standing aside for any drag that
+                // moved something on the page (`PageGestures`). Off while
+                // zoomed in, so the drag pans as before; not there at all in
+                // a notebook, whose scrolling is its own.
+                .modifier(SwipeAttachment(gesture: swipeToTurn, attached: turnPage != nil && !isContinuous,
+                                          active: swipeTurnsPages))
+                #endif
                 #if os(macOS)
                 // The owner asked for the bar along the bottom gone and the
                 // one down the right kept. Hiding the indicator for one axis
@@ -2734,6 +2753,30 @@ private struct PageViewer: View {
 
     /// Two-page view applies: asked for, a document, and a spread to show.
     private var usesSpreads: Bool { twoPages && !isContinuous && model.selectedPage != nil }
+
+    #if os(iOS)
+    /// A quick flick across a document's page turns it, as the stepper's
+    /// arrows do (owner, 2026-12-03, the GoodNotes quick wins). Only while the
+    /// page fits (zoomed in, a drag pans) and nothing is being drawn, typed,
+    /// measured, filled in or selected. Not on the Mac, where a drag on the
+    /// page selects its words.
+    private var swipeTurnsPages: Bool {
+        turnPage != nil && !isContinuous && zoom <= 1.01 && !isMarkingUp
+    }
+
+    private var swipeToTurn: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard let turnPage, !isContinuous, zoom <= 1.01, !isMarkingUp, !textSession.isSelected,
+                      !measuring.wrappedValue, !fillingFields.wrappedValue,
+                      textSelection?.hasSelection != true, textSelection?.isDragging != true,
+                      !PageGestures.movedRecently() else { return }
+                let across = value.predictedEndTranslation.width, down = value.predictedEndTranslation.height
+                guard abs(across) > 120, abs(across) > abs(down) * 2 else { return }
+                turnPage(across < 0 ? 1 : -1)
+            }
+    }
+    #endif
 
     /// The spread holding the page being read: its pages side by side, each
     /// fitted to its share of the width. Each is an ordinary page surface —
@@ -3106,3 +3149,21 @@ extension PageFilter {
         }
     }
 }
+
+#if os(iOS)
+/// The page-turning flick, on a document only: a notebook's scroll view gets
+/// no gesture of it at all, even an inactive one.
+private struct SwipeAttachment<G: Gesture>: ViewModifier {
+    let gesture: G
+    let attached: Bool
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if attached {
+            content.simultaneousGesture(gesture, including: active ? .all : .subviews)
+        } else {
+            content
+        }
+    }
+}
+#endif

@@ -302,7 +302,7 @@ struct PageSelectionOverlay: View {
     private var legacyTouchSurface: some View {
         Color.clear.contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { changeLasso($0.startLocation, $0.location, $0.translation) }
+                .onChanged { PageGestures.moved(); changeLasso($0.startLocation, $0.location, $0.translation) }
                 .onEnded { endLasso($0.location, $0.translation) })
             .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { openObject($0.location) })
     }

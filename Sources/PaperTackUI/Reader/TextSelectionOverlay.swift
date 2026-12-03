@@ -129,6 +129,7 @@ struct TextSelectionOverlay: View {
         Color.clear.contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 3)
                 .onChanged { value in
+                    PageGestures.moved()
                     // From the margin, too: the nearest letter is where a
                     // drag that started beside a line means to start.
                     if !isSelecting {

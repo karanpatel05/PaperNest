@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — swipe to turn a document's pages on iPhone and iPad (owner: "Yes start", 2026-12-03, the GoodNotes quick wins). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** `PageViewer.swipeToTurn`: a flick turns the page (a spread in two-page view) while it fits and nothing is being drawn, typed, measured, filled in or selected; a drag on a mark, words or a lasso still belongs to that, and zoomed in it pans. Not on the Mac. Results: top entry of `docs/TEST_MATRIX.md`.
+
 **Claude released — Contents on every device, with your bookmarks (owner: "Yes start", 2026-12-03, the GoodNotes quick wins). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Contents is in the title menu on iPhone, iPad and Mac (it was reachable only from the Mac's Page menu: `outlineButton` was never placed). The sheet lists the PDF's own entries, then the reader's bookmarks; Add This Page… adds the page on show under a name. Results: top entry of `docs/TEST_MATRIX.md`.
 
 **Claude released — importing bookmarks from Safari, Chrome or Firefox into the web browser (inventory #46; owner: "Yes, import", 2026-12-02). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.** Bookmarks → Import Bookmarks… reads a bookmarks file (`BrowserBackup.bookmarks(fromHTML:)`), skips pages already kept and non-web links, and says how many were added. DEBUG `-PaperTackDebugBookmarksFile <path>` stands in for the system's picker in UI tests. Results: top entry of `docs/TEST_MATRIX.md`.
