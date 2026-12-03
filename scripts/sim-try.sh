@@ -7,7 +7,7 @@
 # scripts/ui-test-one.sh; this is for the many looks before that.
 #
 # Usage: scripts/sim-try.sh [options] [-- extra app arguments]
-#   --device <udid|name>  default: the first booted iPhone no test run is using
+#   --device <udid|name>  default: an iPhone nobody else is using (see sim-common.sh)
 #   --library <dir>       default /tmp/papertack-try-library, seeded from
 #                         Samples/ the first time; delete it to start afresh
 #   --open <item name>    open this document or notebook at launch
@@ -42,9 +42,10 @@ SHOT="${SHOT:-$DIST/sim-try.png}"
 START=$SECONDS
 UDID="$(resolve_simulator "$DEVICE")"
 [[ -n "$UDID" ]] || { echo "no simulator matches '${DEVICE:-an iPhone}'" >&2; exit 69; }
-refuse_if_busy "$UDID"
+take_simulator "$UDID"
 ensure_booted "$UDID"
 [[ $SHOW == 1 ]] && open -a Simulator --args -CurrentDeviceUDID "$UDID"
+BOOTED=$SECONDS
 
 APP="$SCRATCH/xcodeproj/Build/Products/Debug-iphonesimulator/PaperTack.app"
 if [[ $BUILD == 1 ]]; then
@@ -71,16 +72,12 @@ if [[ -n "$LANG_CODE" ]]; then
     ARGS+=(-AppleLanguages "($LANG_CODE)" -AppleLocale "$LOCALE")
 fi
 
-xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-xcrun simctl install "$UDID" "$APP"
 FRAME="$(mktemp -d)"
 trap 'rm -rf "$FRAME"' EXIT
-xcrun simctl io "$UDID" screenshot "$FRAME/before.png" >/dev/null 2>&1 || true
-xcrun simctl launch "$UDID" "$BUNDLE_ID" "${ARGS[@]}" ${1+"$@"} >/dev/null
-LAUNCHED=$SECONDS
 
 # True while the frame is one flat colour below the status bar: the blank
-# launch screen, which can sit unchanged for seconds before the app draws.
+# launch screen, which can sit unchanged for seconds before the app draws,
+# or a screen that is switched off.
 is_flat() {
     sips -Z 48 -s format bmp "$1" --out "$FRAME/tiny.bmp" >/dev/null 2>&1 || return 1
     python3 -I - "$FRAME/tiny.bmp" <<'PY'
@@ -101,14 +98,31 @@ sys.exit(0 if len(colours) <= 3 else 1)
 PY
 }
 
+# A simulator with two screens (an iPhone Duo) needs --display: use the one
+# that is lit, i.e. not flat before the launch.
+DISPLAY_ARG=()
+shoot() { xcrun simctl io "$UDID" screenshot ${DISPLAY_ARG[@]+"${DISPLAY_ARG[@]}"} "$1" >/dev/null 2>&1; }
+
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl install "$UDID" "$APP"
+if ! xcrun simctl io "$UDID" screenshot "$FRAME/before.png" >/dev/null 2>"$FRAME/error.txt"; then
+    for display in $(grep -oE -- '--display=[0-9]+' "$FRAME/error.txt" | cut -d= -f2); do
+        DISPLAY_ARG=(--display="$display")
+        if shoot "$FRAME/before.png" && ! is_flat "$FRAME/before.png"; then break; fi
+        DISPLAY_ARG=()
+    done
+fi
+xcrun simctl launch "$UDID" "$BUNDLE_ID" "${ARGS[@]}" ${1+"$@"} >/dev/null
+LAUNCHED=$SECONDS
+
 # Settled = the screen has changed since before the launch, is not the blank
 # launch screen, and stayed the same for three frames in a row. Gives up
-# after 90 s and keeps the last frame.
+# after 90 s and keeps the last frame, or after five failed screenshots.
 BEFORE="$(md5 -q "$FRAME/before.png" 2>/dev/null || echo none)"
-LAST="" SAME=0
-while (( SECONDS - LAUNCHED < 90 )); do
+LAST="" SAME=0 FAILED=0
+while (( SECONDS - LAUNCHED < 90 && FAILED < 5 )); do
     sleep 1
-    xcrun simctl io "$UDID" screenshot "$FRAME/now.png" >/dev/null 2>&1 || continue
+    shoot "$FRAME/now.png" || { FAILED=$((FAILED + 1)); continue; }
     NOW="$(md5 -q "$FRAME/now.png")"
     if is_flat "$FRAME/now.png"; then
         SAME=0
@@ -120,10 +134,13 @@ while (( SECONDS - LAUNCHED < 90 )); do
     fi
     LAST="$NOW"
 done
-mkdir -p "$(dirname "$SHOT")"
-cp "$FRAME/now.png" "$SHOT" 2>/dev/null || true
-(( SAME >= 2 )) || echo "warning: the screen had not settled after 90 s; the screenshot may be mid-change" >&2
-
 echo "PaperTack ($BUNDLE_ID) on $UDID with library $LIBRARY${OPEN:+, opened \"$OPEN\"}${LANG_CODE:+, language $LANG_CODE}"
-echo "Screenshot: $SHOT"
-echo "Seconds: build $((BUILT - START)), install and launch $((LAUNCHED - BUILT)), settle $((SECONDS - LAUNCHED)), total $((SECONDS - START))"
+if [[ -f "$FRAME/now.png" ]]; then
+    mkdir -p "$(dirname "$SHOT")"
+    cp "$FRAME/now.png" "$SHOT"
+    (( SAME >= 2 )) || echo "warning: the screen had not settled after 90 s; the screenshot may be mid-change" >&2
+    echo "Screenshot: $SHOT"
+else
+    echo "warning: no screenshot could be taken of this simulator; the app is running, so look with the Simulator tool" >&2
+fi
+echo "Seconds: boot $((BOOTED - START)), build $((BUILT - BOOTED)), install and launch $((LAUNCHED - BUILT)), settle $((SECONDS - LAUNCHED)), total $((SECONDS - START))"

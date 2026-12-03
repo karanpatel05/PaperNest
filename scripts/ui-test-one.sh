@@ -6,7 +6,7 @@
 # slice's own tests; use ui-test-ios.sh for the whole suite.
 #
 # Usage: scripts/ui-test-one.sh [options] <Class[/testMethod]>... [-- extra xcodebuild args]
-#   --device <udid|name>  default: the first booted iPhone no test run is using
+#   --device <udid|name>  default: an iPhone nobody else is using (see sim-common.sh)
 #   --seed                re-seed ui-test-ios.sh's /tmp libraries first
 #   --no-build            run the last build again (test code unchanged)
 # e.g. scripts/ui-test-one.sh FlashcardsUITests/testMakeACardStudyItAndNothingIsDue
@@ -32,7 +32,7 @@ done
 
 UDID="$(resolve_simulator "$DEVICE")"
 [[ -n "$UDID" ]] || { echo "no simulator matches '${DEVICE:-an iPhone}'" >&2; exit 69; }
-refuse_if_busy "$UDID"
+take_simulator "$UDID"
 
 # Which of ui-test-ios.sh's seeded libraries do these tests read?
 SEEDED=()

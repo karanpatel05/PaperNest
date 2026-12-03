@@ -22,7 +22,8 @@ Design work: follow `docs/CLEAN_NATIVE_DESIGN.md` and the owner's mockups in `do
   1. Logic: `./scripts/test.sh --filter <Suite>` on the Mac.
   2. A screen while you build it: `scripts/sim-try.sh` (`--lang fr`, `--no-build` to relaunch, `-- <debug launch args>`), then tap in the Simulator. Shared UI also shows in `./scripts/run-mac-app.sh`.
   3. Proof: run the slice's own tests once with `scripts/ui-test-one.sh` (`--seed` if they read `ui-test-ios.sh`'s `/tmp` libraries). Use the whole suite (`./scripts/ui-test-ios.sh`) when a change reaches many screens. Don't rerun passing tests for a clean final pass.
-  - Build for a named simulator. `generic/platform=iOS Simulator` compiles both arm64 and x86_64. Both scripts refuse a simulator that another `xcodebuild test` is using.
+  - To run or test, build for a named simulator. `generic/platform=iOS Simulator` is fine for a compile check, but it builds both arm64 and x86_64.
+  - Without `--device`, both scripts pick an iPhone nobody else is using and claim it for 30 minutes (`~/Library/Caches/PaperTack/sim-claims`). They refuse a simulator that another `xcodebuild test` is using or another session has claimed. They can't see a session that drives a simulator with plain `simctl`.
 - If Xcode is installed but its license isn't accepted, prefix the commands with `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.
 - Under Command Line Tools only, `scripts/test.sh` adds `-F`/rpath flags and `-disable-cross-import-overlays`. Without them Swift Testing fails to import.
 - Record real command outcomes in `docs/TEST_MATRIX.md`. Never mark unrun checks as passed.

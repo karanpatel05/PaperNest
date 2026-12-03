@@ -32,24 +32,31 @@ Owner: "can we test features efficiently because each small feature takes too lo
   - The project is regenerated only when XcodeGen's cache says `project.yml` or the file list changed. A project written since the cache forces a fresh one.
   - `/tmp` libraries are re-seeded only with `--seed`, which refuses while any other `xcodebuild test` is running. A test that reads a missing seeded library stops with that hint.
   - Pass/fail lines show live, then the result bundle.
-- **`scripts/sim-common.sh`**: both scripts take the first booted iPhone that no `xcodebuild test` is using, else boot a shut-down one, and refuse a simulator another run is using.
+- **`scripts/sim-common.sh`** (follow-up commit) holds what the two scripts share, so sessions stop taking each other's simulators.
+  - **What counts as someone else's simulator:** one a running `xcodebuild test` names, or one another caller of these scripts claimed in the last 30 minutes while still running. Claims are files in `~/Library/Caches/PaperTack/sim-claims`, and the caller is the first ancestor process that is not a shell (a Claude or Codex session, or a Terminal tab).
+  - **The default pick:** this caller's last claimed simulator, else a booted iPhone the desktop app's Simulator panel is not showing (its `simctl spawn <udid> notifyutil` watcher), else a shut-down one to boot. Never a two-screen iPhone Duo unless named.
+  - **When a simulator is someone else's,** both scripts refuse with exit 75. A panel showing it only gives a warning.
 - **`scripts/ui-test-ios.sh`**: two lines before the build. With `PAPERTACK_SEED_ONLY=1` it stops after seeding; `ui-test-one.sh --seed` uses it. **CLAUDE.md and AGENTS.md**: a testing ladder in Verify.
 
 | Check (git-free copy of `1782ba4` plus these scripts, iPhone 18 Pro `017A2927`, iOS 27.0) | Result |
 |---|---|
-| Cold `build-for-testing` for that simulator, load 140 falling to 46 | **Built in 102 s**, arm64 only. The UI-test bundle has `Sendable` warnings for QuickLookThumbnailing in `FilePicturesUITests`; they are already at `1782ba4` and not from this change |
+| Cold `build-for-testing` for that simulator, load 140 falling to 46 | **Built in 102 s** (architectures not checked; that cache is deleted, see the main-checkout row). The UI-test bundle has `Sendable` warnings for QuickLookThumbnailing in `FilePicturesUITests`; they are already at `1782ba4` and not from this change |
 | Before: `xcodebuild test -only-testing:…/FlashcardsUITests/testMakeACardStudyItAndNothingIsDue` (ui-test-ios.sh's last command), one PaperTackUI file touched, load 28 | **Passed, 135 s**: about 42 s building (25 s of that re-emitting the PaperTackUI module), about 30 s installing and starting the runner, and 62 s for the test (14 s of that the app's launch). `ui-test-ios.sh` adds its seeding and project generation on top |
 | After: `scripts/ui-test-one.sh` on the same test, same file touched, load 13–18 | **Passed, 100 s**: 38 s building, 61 s of tests (the test itself 44.6 s). Most of the gain is the lower load, since the test ran 17 s faster. The sure saving over `ui-test-ios.sh` is the seeding (about 16 s) and the project generation, plus the second architecture when the alternative was a generic `build-for-testing` |
 | After: `scripts/sim-try.sh --open "multilingual-letter"`, same file touched | **71 s** at load 14 rising to 39: 49 s building, 4 s installing and launching, 18 s for the screen to settle. The first try took 35 s (25 s building), but its screenshot was the blank launch screen: the settle check now skips a flat frame (1 colour against 37–450 for real screens), and the screenshots afterwards show the document |
 | `scripts/sim-try.sh --no-build --lang es --open …` / `--no-build` to Home | **23 s / 14 s**. The screenshots show the document with "100 %" (Spanish number format) and Home |
 | First `sim-try.sh` run (seeds the throwaway library, nothing to build) | **22 s** |
 | XcodeGen cache (`generate_project`) | **Works as intended.** Unchanged: 0.07 s, project not rewritten. A new UI-test file regenerates (and appears in the project), and so does removing it. After a plain `xcodegen generate` the cache is dropped and the project regenerated |
+| From the main checkout (`Signing.local.xcconfig` present, shared tree with other sessions' uncommitted strings): `sim-try.sh --open "multilingual-letter"`, no `--device` | **Cold build 185 s** (Xcode's log); `lipo`: **arm64 only**; bundle `com.karanpatel.papertack.dev48u7v37436`; the app opened the document. **Two bugs found:** (1) the default pick booted the two-screen PaperTack iPhone Duo, which spent minutes on first-boot work, with the load average at **505** meanwhile; (2) `simctl io screenshot` needs `--display` there, so no frame was taken and the wait ran out after 90 s (316 s in all). **Fixed:** the default pick skips Duo simulators; screenshots use the lit display, and the wait stops after five failed shots; boot time is now reported apart from build time. Rerun on the Duo with `--no-build`: **24 s**, and the screenshot shows the document. The Duo was shut down afterwards |
+| Claims (`claim_of`, `take_simulator`) | **As intended:** this session's own claim reads "mine"; another live process's claim is refused (exit 75 from both scripts, nothing booted or built); a claim over 30 minutes old or from a dead pid is ignored. The helpers take 0.1–1 s each (one refusal took about 2 minutes while the load was 400–500) |
 | Guards | **Refused, exit 75**: `sim-try.sh` and `ui-test-one.sh` on `63992C10` while another session's `xcodebuild test` used it, and `ui-test-one.sh` on `017A2927` while this check's own run used it. An unknown option exits 64 |
 
 **Not run / limits:**
 - `ui-test-one.sh --seed` was not run: it rewrites the shared `/tmp` libraries, and another session's UI test was running the whole time.
 - One run each, at loads of 13–40. Under the loads of 100+ seen most of today, every step takes several times longer, and no script can change that. The remaining cost of a one-file change is the build (25–49 s here), mostly re-emitting the large PaperTackUI module.
 - `--show` (bringing Simulator.app to the front) was not tried.
+- `ui-test-one.sh` was not run again after the claim change. It now calls `take_simulator` where it called the old busy check, and that refusal path was run (row above). No other line of it changed.
+- The claim files only cover callers of these two scripts. A session driving a simulator with plain `simctl` or `ui-test-ios.sh` is seen only while its `xcodebuild test` runs or a panel shows the device.
 
 ## 2026-12-02 — Make Flashcard from a lasso selection (Claude)
 
