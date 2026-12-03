@@ -285,4 +285,35 @@ import PaperTackCore
         try await store.updateFlashcard(card.id, of: item, front: "Q", back: "A", picture: .staged(try stagedPicture(store), .front))
         #expect(try await store.flashcards(of: item).first?.picture?.side == .front)
     }
+
+    // MARK: - The library's Flashcards
+
+    /// Every card of the notebooks not binned, each deck's oldest first; the
+    /// decks with cards by name, whatever their case; a binned notebook and
+    /// one without cards left out.
+    @Test func theLibrarysCardsLeaveOutBinnedNotebooks() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let biology = try await notebook(store, name: "biology")
+        let art = try await notebook(store, name: "Art")
+        let binned = try await notebook(store, name: "Chemistry")
+        _ = try await notebook(store, name: "Diary")
+        let first = try await store.addFlashcard(front: "Cell", back: "", to: biology.id)
+        let second = try await store.addFlashcard(front: "Osmosis", back: "", to: biology.id)
+        let drawn = try await store.addFlashcard(front: "Perspective", back: "", to: art.id)
+        _ = try await store.addFlashcard(front: "Gone", back: "", to: binned.id)
+        try await store.moveToRecentlyDeleted([binned.id])
+
+        let all = try await store.allFlashcards()
+        #expect(Set(all.map(\.id)) == [first.id, second.id, drawn.id])
+        let biologyCards = all.filter { $0.itemID == biology.id }
+        #expect(biologyCards.map(\.front) == ["Cell", "Osmosis"], "each deck oldest first")
+        #expect(all.first { $0.id == drawn.id }?.itemID == art.id, "each card knows its notebook")
+        let decks = try await store.flashcardDecks()
+        #expect(decks.map(\.name) == ["Art", "biology"])
+        #expect(decks.map(\.id) == [art.id, biology.id])
+
+        try await store.restore([binned.id])
+        #expect(try await store.flashcardDecks().map(\.name) == ["Art", "biology", "Chemistry"], "restored, listed again")
+    }
 }

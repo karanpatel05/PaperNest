@@ -328,4 +328,81 @@ import PaperTackStore
         XCTAssertTrue(element("flashcard-study-picture-back", in: app).waitForExistence(timeout: 5), "the picture is not on the back")
         snap(app, "picture-study")
     }
+
+    /// The library's Flashcards from Home: two notebooks' cards, one due
+    /// (answered five days ago) and one new. Home's card says so; the sheet
+    /// lists both decks; Study All takes the due card first, then the new
+    /// one, each answer saved in its own notebook; after it nothing is due,
+    /// on the sheet and on Home. A deck opens to its own cards.
+    func testTheLibrarysFlashcardsFromHome() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papertack-flashcards-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let biology: PaperTackCore.LibraryItem, art: PaperTackCore.LibraryItem
+        do {
+            let fiveDaysAgo = Date().addingTimeInterval(-5 * 86_400)
+            let store = try LibraryStore(directory: directory, now: { fiveDaysAgo })
+            let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))]
+            biology = try await store.createItem(kind: .notebook, name: "Biology", pages: page, assets: [])
+            art = try await store.createItem(kind: .notebook, name: "Art", pages: page, assets: [])
+            let cell = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: biology.id)
+            try await store.reviewFlashcard(cell.id, of: biology.id, grade: .good)
+            _ = try await store.addFlashcard(front: "Line", back: "A point moving", to: art.id)
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+
+        let home = element("home-flashcards", in: app)
+        XCTAssertTrue(home.waitForExistence(timeout: 30), "no Flashcards card on Home")
+        XCTAssertEqual(home.value as? String, "Due today: 1 · New: 1")
+        wait(10) {
+            if home.isHittable { return true }
+            app.swipeUp()
+            return false
+        }
+        snap(app, "library-home")
+        home.tap()
+
+        let summary = element("library-flashcards-summary", in: app)
+        XCTAssertTrue(summary.waitForExistence(timeout: 10), "no library Flashcards sheet")
+        XCTAssertTrue(summary.label.contains("Due today: 1 · New: 1"), summary.label)
+        XCTAssertTrue(element("library-flashcards-deck-0", in: app).label.hasPrefix("Art"), element("library-flashcards-deck-0", in: app).label)
+        XCTAssertTrue(element("library-flashcards-deck-1", in: app).label.hasPrefix("Biology"))
+        snap(app, "library-sheet")
+
+        // Study All: the due card first, then the new one.
+        element("library-flashcards-study", in: app).tap()
+        for (front, position) in [("Cell", "Card 1 of 2"), ("Line", "Card 2 of 2")] {
+            let progress = element("flashcard-progress", in: app)
+            XCTAssertTrue(wait(10) { progress.exists && progress.label == position }, "progress: \(progress.label)")
+            XCTAssertTrue(app.staticTexts[front].exists, "\(front) is not the card shown")
+            element("flashcard-show-answer", in: app).tap()
+            let good = element("flashcard-grade-good", in: app)
+            XCTAssertTrue(good.waitForExistence(timeout: 5))
+            good.tap()
+        }
+        XCTAssertTrue(element("flashcards-finished", in: app).waitForExistence(timeout: 10), "the sitting did not end")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(wait(10) { self.element("library-flashcards-summary", in: app).label.contains("Due today: 0 · New: 0") },
+                      "summary: \(element("library-flashcards-summary", in: app).label)")
+        XCTAssertFalse(element("library-flashcards-study", in: app).isEnabled)
+
+        // A deck opens to its own cards.
+        element("library-flashcards-deck-1", in: app).tap()
+        XCTAssertTrue(element("flashcard-0", in: app).waitForExistence(timeout: 10), "Biology's deck did not open")
+        XCTAssertFalse(element("flashcard-1", in: app).exists, "only Biology's card")
+        app.buttons["flashcards-done"].tap()
+        XCTAssertTrue(element("library-flashcards-done", in: app).waitForExistence(timeout: 10))
+        element("library-flashcards-done", in: app).tap()
+        XCTAssertTrue(wait(10) { self.element("home-flashcards", in: app).value as? String == "Due today: 0 · New: 0" },
+                      "Home: \(element("home-flashcards", in: app).value ?? "")")
+
+        let store = try LibraryStore(directory: directory)
+        let biologyReviews = try await store.flashcards(of: biology.id).first?.schedule.reviews
+        let artReviews = try await store.flashcards(of: art.id).first?.schedule.reviews
+        XCTAssertEqual(biologyReviews, 2, "answered in Biology")
+        XCTAssertEqual(artReviews, 1, "answered in Art")
+    }
 }

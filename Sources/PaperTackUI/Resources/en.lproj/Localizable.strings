@@ -2068,6 +2068,10 @@
 "flashcards.picture.remove" = "Remove Picture";
 "flashcards.picture.iCloud" = "The picture is still downloading from iCloud.";
 "flashcards.handwritingProPicture" = "Handwriting is read into words with PaperTack Pro. The picture of it is on this card.";
+"flashcards.studyAll" = "Study All";
+"flashcards.decks" = "Decks";
+"flashcards.deckDetail" = "Due: %1$lld · New: %2$lld · Cards: %3$lld";
+"flashcards.library.empty" = "Make cards from a notebook or document: Flashcards… in its title menu, or select something on a page with the lasso and choose Make Flashcard.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Bookmarks";

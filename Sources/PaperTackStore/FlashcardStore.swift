@@ -37,17 +37,47 @@ extension LibraryStore {
     /// The item's cards, oldest first.
     public func flashcards(of itemID: ItemID) throws -> [Flashcard] {
         try db.query("""
-            SELECT id, front, back, created_at, modified_at, due_at, interval_days, ease, reviews, lapses, reviewed_at,
-                   picture_asset_id, picture_side
-            FROM flashcards WHERE item_id = ? ORDER BY created_at, id
-            """, [.text(itemID.rawValue)]) { s in
-            Flashcard(id: Flashcard.ID(rawValue: s.text(0)), itemID: itemID, front: s.text(1), back: s.text(2),
-                      createdAt: s.date(3), modifiedAt: s.date(4),
-                      schedule: FlashcardSchedule(dueAt: s.isNull(5) ? nil : s.date(5), intervalDays: s.double(6),
-                                                  ease: s.double(7), reviews: Int(s.int64(8)), lapses: Int(s.int64(9)),
-                                                  lastReviewedAt: s.isNull(10) ? nil : s.date(10)),
-                      picture: Self.picture(s.optionalText(11), s.optionalText(12)))
-        }
+            SELECT \(Self.cardColumns) FROM flashcards WHERE item_id = ? ORDER BY created_at, id
+            """, [.text(itemID.rawValue)], map: Self.card)
+    }
+
+    /// Every card in the library, each deck's oldest first: the cards of
+    /// notebooks and documents not in Recently Deleted. For studying them
+    /// all at once (the library's Flashcards).
+    public func allFlashcards() throws -> [Flashcard] {
+        try db.query("""
+            SELECT f.item_id, f.id, f.front, f.back, f.created_at, f.modified_at, f.due_at, f.interval_days, f.ease,
+                   f.reviews, f.lapses, f.reviewed_at, f.picture_asset_id, f.picture_side
+            FROM flashcards f JOIN items i ON i.id = f.item_id
+            WHERE i.deleted_at IS NULL
+            ORDER BY f.item_id, f.created_at, f.id
+            """, map: Self.card)
+    }
+
+    /// The notebooks and documents that have cards, by name, as the
+    /// library's Flashcards lists them; none in Recently Deleted.
+    public func flashcardDecks() throws -> [(id: ItemID, name: String)] {
+        try db.query("""
+            SELECT i.id, i.name FROM items i
+            WHERE i.deleted_at IS NULL AND EXISTS (SELECT 1 FROM flashcards f WHERE f.item_id = i.id)
+            ORDER BY i.name COLLATE NOCASE, i.id
+            """) { (ItemID(rawValue: $0.text(0)), $0.text(1)) }
+    }
+
+    /// In the order `card(_:)` reads them; `allFlashcards` names the same
+    /// columns of its join.
+    private static let cardColumns = """
+        item_id, id, front, back, created_at, modified_at, due_at, interval_days, ease, reviews, lapses, reviewed_at,
+        picture_asset_id, picture_side
+        """
+
+    private static func card(_ s: Statement) -> Flashcard {
+        Flashcard(id: Flashcard.ID(rawValue: s.text(1)), itemID: ItemID(rawValue: s.text(0)), front: s.text(2), back: s.text(3),
+                  createdAt: s.date(4), modifiedAt: s.date(5),
+                  schedule: FlashcardSchedule(dueAt: s.isNull(6) ? nil : s.date(6), intervalDays: s.double(7),
+                                              ease: s.double(8), reviews: Int(s.int64(9)), lapses: Int(s.int64(10)),
+                                              lastReviewedAt: s.isNull(11) ? nil : s.date(11)),
+                  picture: picture(s.optionalText(12), s.optionalText(13)))
     }
 
     /// A new card for the item, new to study. Its sides are kept as typed,

@@ -44,6 +44,11 @@ extension L10n {
     static var flashcardRemovePicture: String { tr("flashcards.picture.remove") }
     static var flashcardPictureInICloud: String { tr("flashcards.picture.iCloud") }
     static var flashcardsHandwritingProPicture: String { tr("flashcards.handwritingProPicture") }
+    // The library's Flashcards (`LibraryFlashcards`).
+    static var flashcardsStudyAll: String { tr("flashcards.studyAll") }
+    static var flashcardsDecks: String { tr("flashcards.decks") }
+    static func flashcardsDeckDetail(_ due: Int, _ new: Int, _ cards: Int) -> String { tr("flashcards.deckDetail", due, new, cards) }
+    static var flashcardsLibraryEmpty: String { tr("flashcards.library.empty") }
 }
 
 extension FlashcardGrade {

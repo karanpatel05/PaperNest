@@ -112,4 +112,47 @@ import PaperTackStore
             Front,Back,Picture,Picture Side\r\nOsmosis,Water,,\r\nLabel the heart,,\(name) - \(L10n.flashcardPicture) 2.png,back\r\n
             """)
     }
+
+    /// The library's deck: every notebook's cards; an answer and an edit
+    /// written to each card's own notebook; sync told after each; nothing
+    /// to add a card to.
+    @Test func theLibrarysDeckStudiesAndEditsEachCardInItsOwnNotebook() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PaperTackLibraryDeck-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = LibrarySession(libraryURL: directory)
+        await session.bootstrap()
+        let env = try #require(session.environment)
+        let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))]
+        let biology = try await env.store.createItem(kind: .notebook, name: "Biology", pages: page, assets: [])
+        let art = try await env.store.createItem(kind: .notebook, name: "Art", pages: page, assets: [])
+        let cell = try await env.store.addFlashcard(front: "Cell", back: "Unit of life", to: biology.id)
+        let line = try await env.store.addFlashcard(front: "Line", back: "", to: art.id)
+
+        var told = 0
+        let deck = FlashcardDeck(libraryStore: env.store, changed: { told += 1 })
+        await deck.refresh()
+        #expect(Set(deck.cards.map(\.id)) == [cell.id, line.id])
+        #expect(deck.decks.map(\.name) == ["Art", "Biology"])
+        #expect(deck.cards(of: art.id).map(\.id) == [line.id])
+        #expect(deck.itemID == nil)
+
+        #expect(await deck.review(try #require(deck.cards.first { $0.id == line.id }), grade: .good))
+        #expect(try await env.store.flashcards(of: art.id).first?.schedule.reviews == 1, "answered in its own notebook")
+        #expect(await deck.update(try #require(deck.cards.first { $0.id == cell.id }), front: "Cell", back: "Smallest unit of life"))
+        #expect(try await env.store.flashcards(of: biology.id).first?.back == "Smallest unit of life")
+        #expect(told == 2, "sync told after each change")
+        #expect(await !deck.add(front: "Q", back: "A"), "the library's deck has no notebook to add to")
+        #expect(deck.problem != nil && told == 2)
+    }
+
+    /// Due today (not new) and new, across decks.
+    @Test func countsAcrossDecks() {
+        var learnt = Flashcard(itemID: item, front: "Q", back: "", createdAt: now, modifiedAt: now)
+        learnt.schedule = FlashcardScheduler.next(after: .new, grade: .good, at: now.addingTimeInterval(-3 * 86_400))
+        var later = Flashcard(itemID: ItemID(rawValue: "other"), front: "Q2", back: "", createdAt: now, modifiedAt: now)
+        later.schedule = FlashcardScheduler.next(after: .new, grade: .easy, at: now)
+        let fresh = Flashcard(itemID: ItemID(rawValue: "other"), front: "Q3", back: "", createdAt: now, modifiedAt: now)
+        let counts = FlashcardDeck.counts(of: [learnt, later, fresh], at: now, calendar: utc)
+        #expect(counts.due == 1 && counts.new == 1, "\(counts)")
+    }
 }

@@ -1,3 +1,28 @@
+## 2026-12-03 — Flashcards in the library (Claude)
+
+Owner: "Continue". GoodNotes keeps its study sets in the library; PaperTack's cards lived inside each notebook or document, so studying everything meant opening each one and its title menu.
+- **Home's Flashcards card**, there once the library has any cards (after Recent Documents, on every device): "Due today: N · New: M" across every deck, read again when the library changes, when Home shows again and when the sheet closes.
+- **The library's Flashcards** (the card opens it): the totals; **Study All**, one sitting of every deck's cards (due first, earliest first, then new ones, at most 20, as `FlashcardStudyQueue` does for one deck), each answer written to its card's own notebook; and **Decks**, each notebook or document with cards by name, "Due: x · New: y · Cards: z", opening its own Flashcards sheet to make, edit or delete cards. Binned notebooks' cards are left out.
+- **Sync told at once:** cards made, edited, studied or deleted from these sheets and from Make Flashcard now call `LibrarySession.didChange`, so sync looks then rather than at its next round. The title menu's Flashcards… does not yet: its call is in `DocumentView.swift`, claimed by another session.
+- **Not in the sidebar:** `RootView.swift` was claimed (Hide Toolbars) while this was built, so the place opens from Home. No schema change.
+
+**Files:** Store `FlashcardStore.swift` (`allFlashcards`, `flashcardDecks`; one row reader for both); UI new `LibraryFlashcards.swift` (`LibraryFlashcardsSheet`, `HomeFlashcardsCard`), `FlashcardsSheet.swift` (`FlashcardDeck.Scope`, `init(libraryStore:changed:)`, `counts(of:)`, each change against the card's notebook, `changed`; `FlashcardsSheet(changed:)`), `LibraryHome.swift` (the card), `SelectionFlashcard.swift` (tells sync), `FlashcardStrings.swift`, four keys in the "Flashcards" strings block. Tests: `FlashcardStoreTests` (+1), `FlashcardStudyTests` (+2), `Apps/iOS/UITests/FlashcardsUITests.swift` (`testTheLibrarysFlashcardsFromHome`).
+
+| Check (git-free copy of `b40084d` plus this slice; the strings files `b40084d`'s with only this slice's keys) | Result |
+|---|---|
+| New unit tests (3): `FlashcardStoreTests.theLibrarysCardsLeaveOutBinnedNotebooks` (every card of the notebooks not binned, each deck oldest first, each knowing its notebook; the decks by name whatever their case; a binned notebook and one without cards left out, the binned one listed again once restored), `FlashcardStudyTests.theLibrarysDeckStudiesAndEditsEachCardInItsOwnNotebook` (two notebooks' cards in one deck; an answer and an edit written to each card's own notebook; sync told after each; nothing to add a card to), `countsAcrossDecks` (due, not new, and new, across decks) | **All passed**, with the other flashcard and localization suites (21 tests in 3 suites, 14 in 1) |
+| Mutations, each restored | **All five caught**: binned notebooks' cards included; decks sorted by case; sync not told; new cards counted as due; answers written to the wrong notebook |
+| `./scripts/test.sh`, the whole suite | **2,510 tests, 0 failures**, no warnings (on the final code, and on the first version too) |
+| `./scripts/build-mac-app.sh`, `--sandbox`; iOS `build-for-testing` | **All built, no warnings** (the sandboxed Mac build on the first version; the plain Mac and iOS builds on the final code too) |
+| iOS UI, iPhone 17 and iPad Pro 13 (iOS 27.0), first run: new `testTheLibrarysFlashcardsFromHome` (two notebooks, one card due, answered five days ago through a store with its clock set back, one new; Home's card "Due today: 1 · New: 1"; the sheet's totals and both decks by name; Study All: "Cell" (due) as card 1 of 2, then "Line", Good on each; the sitting ends; the totals "Due today: 0 · New: 0" and Study All off; Biology's deck opens to its one card; Home's card "Due today: 0 · New: 0"; in the library one more review on each card in its own notebook) | **Failed on both, then fixed.** No card on Home: the hierarchy showed Home with both notebooks but no card. The card loaded its counts itself, from `.task` and `.onAppear` on a view that showed nothing until loaded, so it never appeared and never loaded. Home now reads the counts (once the library is open and whenever it changes) and shows the card. The UI test had first failed to compile (`try await` inside `XCTAssertEqual`) |
+| Second run, the counts read by Home | **All four `FlashcardsUITests` passed on both** (iPhone 32 s for the new test, iPad 31 s). The sheet's screenshot then showed Study All in navy on violet and the deck names navy: Home sets navy text on all it holds, and the card presented the sheet from inside it. Home now presents it, outside that, as it does its other sheets |
+| Third run, the sheet presented by Home (the final code) | **All four passed on both** (iPhone 81, 50, 106, 33 s; iPad 87, 56, 169, 30 s). Screenshots looked at: Home's card on iPhone and iPad; the sheet with Study All white on violet and the decks in the usual text colour |
+
+**Not run / limits:**
+- The sidebar has no Flashcards row and the iPhone's tab bar no place for it; Home's card is the way in.
+- Study All mixes decks in one sitting; it cannot be limited to some decks.
+- The Mac and French and Spanish on screen were not looked at (`LocalizationTests` checked the keys).
+
 ## 2026-12-03 — A picture on a flashcard (Claude)
 
 Owner: "Continue", after Make Flashcard from a lasso selection. GoodNotes' study sets keep what was lassoed as a picture; PaperTack's cards held words only, so a diagram or a drawing could not go on a card, and a free reader's handwriting (read into words only with Pro) gave nothing to put on one.

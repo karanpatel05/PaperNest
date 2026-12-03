@@ -2068,6 +2068,10 @@
 "flashcards.picture.remove" = "Quitar imagen";
 "flashcards.picture.iCloud" = "La imagen aún se está descargando de iCloud.";
 "flashcards.handwritingProPicture" = "La escritura a mano se lee con PaperTack Pro. Su imagen está en esta tarjeta.";
+"flashcards.studyAll" = "Estudiar todo";
+"flashcards.decks" = "Mazos";
+"flashcards.deckDetail" = "Pendientes: %1$lld · Nuevas: %2$lld · Tarjetas: %3$lld";
+"flashcards.library.empty" = "Crea tarjetas desde un cuaderno o documento: Tarjetas de estudio… en el menú de su título, o selecciona algo en una página con el lazo y elige Crear tarjeta de estudio.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Marcadores";

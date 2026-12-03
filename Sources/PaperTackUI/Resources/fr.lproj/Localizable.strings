@@ -2068,6 +2068,10 @@
 "flashcards.picture.remove" = "Supprimer l’image";
 "flashcards.picture.iCloud" = "L’image est encore en cours de téléchargement depuis iCloud.";
 "flashcards.handwritingProPicture" = "L’écriture manuscrite est lue avec PaperTack Pro. Son image figure sur cette carte.";
+"flashcards.studyAll" = "Tout réviser";
+"flashcards.decks" = "Paquets";
+"flashcards.deckDetail" = "À revoir : %1$lld · Nouvelles : %2$lld · Cartes : %3$lld";
+"flashcards.library.empty" = "Créez des cartes depuis un carnet ou un document : Cartes mémoire… dans le menu de son titre, ou sélectionnez quelque chose sur une page au lasso et choisissez Créer une carte mémoire.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Signets";

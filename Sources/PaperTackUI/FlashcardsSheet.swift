@@ -4,33 +4,65 @@ import PaperTackCore
 import PaperTackStore
 import SwiftUI
 
-/// A document's flashcards as the sheet shows them: read from the library,
-/// changed there first, then shown (a card never appears saved before it is).
+/// Flashcards as a sheet shows them: one notebook's or document's deck, or
+/// every deck in the library (`Scope.library`, the library's Flashcards).
+/// Read from the library, changed there first, then shown (a card never
+/// appears saved before it is). Each change is written against the card's
+/// own notebook, so the library's deck studies and edits any card.
 @MainActor @Observable
 final class FlashcardDeck {
-    let itemID: ItemID
+    enum Scope: Equatable {
+        case item(ItemID)
+        case library
+    }
+
+    let scope: Scope
     private let store: LibraryStore?
+    /// Told after each change is saved (`LibrarySession.didChange`), so sync
+    /// looks at once rather than at its next round.
+    private let changed: () -> Void
     private(set) var cards: [Flashcard] = []
+    /// The notebooks and documents with cards, by name (`.library` only).
+    private(set) var decks: [FlashcardDeckName] = []
     /// Where each card's picture is on this device, by original; none for a
     /// picture still only in iCloud.
     private(set) var pictureURLs: [AssetID: URL] = [:]
     /// Something to tell the person (a card that could not be saved), once.
     var problem: String?
 
-    init(itemID: ItemID, store: LibraryStore?) {
-        self.itemID = itemID
+    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void = {}) {
+        scope = .item(itemID)
         self.store = store
+        self.changed = changed
+    }
+
+    /// Every deck in the library.
+    init(libraryStore store: LibraryStore?, changed: @escaping () -> Void = {}) {
+        scope = .library
+        self.store = store
+        self.changed = changed
+    }
+
+    /// The notebook or document, for one deck.
+    var itemID: ItemID? {
+        if case .item(let id) = scope { return id }
+        return nil
     }
 
     func refresh() async {
-        cards = (try? await store?.flashcards(of: itemID)) ?? cards
+        guard let store else { return }
+        switch scope {
+        case .item(let id):
+            cards = (try? await store.flashcards(of: id)) ?? cards
+        case .library:
+            cards = (try? await store.allFlashcards()) ?? cards
+            decks = (try? await store.flashcardDecks().map { FlashcardDeckName(id: $0.id, name: $0.name) }) ?? decks
+        }
         var urls: [AssetID: URL] = [:]
-        if let store {
-            for picture in cards.compactMap(\.picture) where urls[picture.assetID] == nil {
-                guard (try? await store.flashcardPictureIsOnlyInICloud(picture)) == false,
-                      let url = try? await store.flashcardPictureURL(picture) else { continue }
-                urls[picture.assetID] = url
-            }
+        for picture in cards.compactMap(\.picture) where urls[picture.assetID] == nil {
+            guard (try? await store.flashcardPictureIsOnlyInICloud(picture)) == false,
+                  let url = try? await store.flashcardPictureURL(picture) else { continue }
+            urls[picture.assetID] = url
         }
         pictureURLs = urls
     }
@@ -38,19 +70,31 @@ final class FlashcardDeck {
     /// Where `picture` is on this device, or nil while it is only in iCloud.
     func pictureURL(_ picture: FlashcardPicture) -> URL? { pictureURLs[picture.assetID] }
 
+    /// The cards of one notebook or document in the deck.
+    func cards(of item: ItemID) -> [Flashcard] { cards.filter { $0.itemID == item } }
+
+    /// How many of `cards` are due today (not counting new ones) and how many
+    /// are new, as the deck and the library's Flashcards say.
+    nonisolated static func counts(of cards: [Flashcard], at now: Date = Date(),
+                                   calendar: Calendar = .autoupdatingCurrent) -> (due: Int, new: Int) {
+        let due = cards.filter { !$0.schedule.isNew && FlashcardScheduler.isDue($0.schedule, at: now, calendar: calendar) }
+        return (due.count, cards.filter(\.schedule.isNew).count)
+    }
+
     /// Due today, not counting new cards.
     func dueCount(at now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) -> Int {
-        cards.filter { !$0.schedule.isNew && FlashcardScheduler.isDue($0.schedule, at: now, calendar: calendar) }.count
+        Self.counts(of: cards, at: now, calendar: calendar).due
     }
 
     var newCount: Int { cards.filter(\.schedule.isNew).count }
 
+    /// A new card in this deck's notebook; the library's deck has none to add to.
     @discardableResult
     func add(front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
-            guard let store else { throw CancellationError() }
+            guard let store, let itemID else { throw CancellationError() }
             _ = try await store.addFlashcard(front: front, back: back, picture: picture, to: itemID)
-            await refresh()
+            await saved()
             return true
         } catch {
             problem = L10n.flashcardFailed
@@ -62,8 +106,8 @@ final class FlashcardDeck {
     func update(_ card: Flashcard, front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
             guard let store else { throw CancellationError() }
-            try await store.updateFlashcard(card.id, of: itemID, front: front, back: back, picture: picture)
-            await refresh()
+            try await store.updateFlashcard(card.id, of: card.itemID, front: front, back: back, picture: picture)
+            await saved()
             return true
         } catch {
             problem = L10n.flashcardFailed
@@ -72,8 +116,8 @@ final class FlashcardDeck {
     }
 
     func delete(_ card: Flashcard) async {
-        try? await store?.deleteFlashcard(card.id, of: itemID)
-        await refresh()
+        guard (try? await store?.deleteFlashcard(card.id, of: card.itemID)) != nil else { return }
+        await saved()
     }
 
     /// Records the answer, then shows the card as it now stands.
@@ -81,14 +125,25 @@ final class FlashcardDeck {
     func review(_ card: Flashcard, grade: FlashcardGrade) async -> Bool {
         do {
             guard let store else { throw CancellationError() }
-            try await store.reviewFlashcard(card.id, of: itemID, grade: grade)
-            await refresh()
+            try await store.reviewFlashcard(card.id, of: card.itemID, grade: grade)
+            await saved()
             return true
         } catch {
             problem = L10n.flashcardFailed
             return false
         }
     }
+
+    private func saved() async {
+        changed()
+        await refresh()
+    }
+}
+
+/// A notebook or document that has cards, as the library's Flashcards lists it.
+struct FlashcardDeckName: Identifiable, Hashable {
+    let id: ItemID
+    let name: String
 }
 
 /// One sitting of study: the cards due today, earliest first, then new cards
@@ -149,8 +204,10 @@ struct FlashcardsSheet: View {
     @State private var editing: FlashcardEditorRequest?
     @State private var studying = false
 
-    init(itemID: ItemID, store: LibraryStore?) {
-        _deck = State(initialValue: FlashcardDeck(itemID: itemID, store: store))
+    /// `changed` is told after each change is saved (the session's
+    /// `didChange`, so sync looks at once).
+    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void = {}) {
+        _deck = State(initialValue: FlashcardDeck(itemID: itemID, store: store, changed: changed))
     }
 
     var body: some View {
