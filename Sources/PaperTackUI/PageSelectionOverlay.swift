@@ -221,6 +221,9 @@ struct PageSelectionOverlay: View {
             .shadow(color: Theme.paperShadow, radius: 5, y: 3)
             .nightFilter(isNight)
             .position(x: visible.midX, y: SelectionNotice.centerY(visible: visible, toolbar: toolbarFrame))
+            // It can sit over the selection (below the bar): a drag, a
+            // double tap or a handle under it still reaches the lasso.
+            .allowsHitTesting(false)
             .accessibilityIdentifier(id)
     }
 
