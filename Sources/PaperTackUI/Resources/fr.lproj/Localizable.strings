@@ -2056,6 +2056,11 @@
 "flashcards.failed" = "La carte n’a pas pu être enregistrée.";
 "flashcards.footer" = "Les cartes se synchronisent avec iCloud quand la synchronisation est activée, et les sauvegardes les incluent.";
 "flashcards.save" = "Enregistrer";
+"flashcards.makeFromSelection" = "Créer une carte mémoire…";
+"flashcards.added" = "Ajoutée aux cartes mémoire";
+"flashcards.handwritingRead" = "Mots lus dans votre écriture sur cet appareil. Vérifiez-les avant d’enregistrer.";
+"flashcards.handwritingUnread" = "Aucun mot n’a pu être lu dans l’écriture. Saisissez-les plutôt.";
+"flashcards.handwritingPro" = "L’écriture manuscrite est lue avec PaperTack Pro ; seuls les mots saisis figurent sur cette carte.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Signets";

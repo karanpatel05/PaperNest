@@ -44,6 +44,14 @@ struct PageSelectionOverlay: View {
     @State private var handlePage: Page?
     /// Shown for a moment after the selection is kept as a sticker.
     @State private var stickerSaved = false
+    /// A new flashcard from the selection's words, in the card editor.
+    @State private var flashcardRequest: FlashcardEditorRequest?
+    /// Saved in the editor, to be said once the editor has closed.
+    @State private var flashcardSaved = false
+    /// Shown for a moment after that card is saved.
+    @State private var flashcardAdded = false
+    /// Make Flashcard on a selection of handwriting alone, without Pro.
+    @State private var proFeature: ProFeature?
 
     private var objects: [PageObject] {
         model.selectedPageObjects.filter { object in
@@ -56,6 +64,25 @@ struct PageSelectionOverlay: View {
     private var previewKey: String { "\(page.id.rawValue):\(page.revision):\(selectedIDs.map(\.rawValue).sorted().joined(separator: ","))" }
 
     var body: some View {
+        lasso
+            .sheet(item: $handwriting) { request in
+                HandwritingSheet(model: model, request: request, undoManager: undoManager) { clearSelection() }
+            }
+            .sheet(item: $linkRequest) { request in
+                MarkLinkSheet(model: model, request: request, undoManager: undoManager) {}
+            }
+            // Said once the editor has closed, so the words are seen in full.
+            .sheet(item: $flashcardRequest, onDismiss: {
+                if flashcardSaved { flashcardSaved = false; flashcardWasAdded() }
+            }) { request in
+                SelectionFlashcardSheet(model: model, request: request) { flashcardSaved = true }
+            }
+            .proPaywall($proFeature)
+    }
+
+    /// The lasso and what it holds; the sheets it opens are in `body`, so
+    /// neither chain of modifiers grows past a dozen.
+    private var lasso: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
                 touchSurface
@@ -119,24 +146,15 @@ struct PageSelectionOverlay: View {
                     handles(around: bounds.applying(sourceToView))
                 }
                 if stickerSaved, !visible.isNull, !visible.isEmpty {
-                    Label(L10n.stickerSaved, systemImage: "checkmark.circle.fill")
-                        .font(.app(.subheadline).weight(.medium))
-                        .padding(.horizontal, Theme.Space.md).padding(.vertical, Theme.Space.xs)
-                        .background(Theme.surface, in: Capsule())
-                        .overlay { Capsule().strokeBorder(Theme.separator) }
-                        .shadow(color: Theme.paperShadow, radius: 5, y: 3)
-                        .nightFilter(isNight)
-                        .position(x: visible.midX, y: visible.minY + 34)
-                        .accessibilityIdentifier("selection-sticker-saved")
+                    notice(L10n.stickerSaved, id: "selection-sticker-saved")
+                } else if flashcardAdded, !visible.isNull, !visible.isEmpty {
+                    notice(L10n.flashcardsAdded, id: "selection-flashcard-added")
                 }
                 if selected.isEmpty, points.isEmpty, MarkupClipboard.shared.hasContent, !visible.isNull, !visible.isEmpty {
                     pasteButton.nightFilter(isNight)
                         .position(x: visible.midX, y: visible.minY + 34)
                 }
-                if !selected.isEmpty, moving.isEmpty, handleDrag == nil, !visible.isNull, !visible.isEmpty,
-                   let bounds = PageSelectionGeometry.bounds(of: selected) {
-                    let frame = InlineTextLayout.toolbarFrame(box: bounds.applying(sourceToView), visible: visible,
-                                                              size: CGSize(width: 300, height: 52))
+                if let frame = toolbarFrame {
                     selectionToolbar
                         // Controls stay as they are at night; the page's filter is
                         // its own opposite, so applying it again here undoes it.
@@ -165,12 +183,6 @@ struct PageSelectionOverlay: View {
         .onChange(of: allowed) { _, _ in reset(); clearSelection() }
         .onChange(of: selectedIDs) { _, ids in selectedIDsChanged(ids) }
         .onDisappear { hiddenIDs = []; selectedIDsChanged([]) }
-        .sheet(item: $handwriting) { request in
-            HandwritingSheet(model: model, request: request, undoManager: undoManager) { clearSelection() }
-        }
-        .sheet(item: $linkRequest) { request in
-            MarkLinkSheet(model: model, request: request, undoManager: undoManager) {}
-        }
     }
 
     private func closedPath(_ points: [CGPoint]) -> Path {
@@ -199,6 +211,27 @@ struct PageSelectionOverlay: View {
         return selectedIDs.contains(object.id) ? L10n.selectionOn : L10n.selectionOff
     }
 
+    /// Said for a moment at the top of the page: a sticker kept, a card added.
+    private func notice(_ text: String, id: String) -> some View {
+        Label(text, systemImage: "checkmark.circle.fill")
+            .font(.app(.subheadline).weight(.medium))
+            .padding(.horizontal, Theme.Space.md).padding(.vertical, Theme.Space.xs)
+            .background(Theme.surface, in: Capsule())
+            .overlay { Capsule().strokeBorder(Theme.separator) }
+            .shadow(color: Theme.paperShadow, radius: 5, y: 3)
+            .nightFilter(isNight)
+            .position(x: visible.midX, y: SelectionNotice.centerY(visible: visible, toolbar: toolbarFrame))
+            .accessibilityIdentifier(id)
+    }
+
+    /// Where the selection bar shows, or nil when it does not.
+    private var toolbarFrame: CGRect? {
+        guard !selected.isEmpty, moving.isEmpty, handleDrag == nil, !visible.isNull, !visible.isEmpty,
+              let bounds = PageSelectionGeometry.bounds(of: selected) else { return nil }
+        return InlineTextLayout.toolbarFrame(box: bounds.applying(sourceToView), visible: visible,
+                                             size: CGSize(width: 300, height: 52))
+    }
+
     private var selectionToolbar: some View {
         HStack(spacing: 4) {
             Text(L10n.selectionCount(selected.count)).font(.app(.caption)).lineLimit(1).minimumScaleFactor(0.8)
@@ -222,6 +255,13 @@ struct PageSelectionOverlay: View {
                         Label(L10n.handwritingConvert, systemImage: "character.cursor.ibeam")
                     }
                     .accessibilityIdentifier("selection-convert-text")
+                }
+                // Typed words or pen ink to put on a card's front.
+                if SelectionFlashcard.canMake(from: selected) {
+                    Button { makeFlashcard() } label: {
+                        Label(L10n.flashcardsMakeFromSelection, systemImage: "rectangle.on.rectangle.angled")
+                    }
+                    .accessibilityIdentifier("selection-make-flashcard")
                 }
                 editingItems
                 Divider()
@@ -547,6 +587,31 @@ struct PageSelectionOverlay: View {
         }
     }
 
+    /// Make Flashcard: the card editor with the selection's words on the
+    /// front, handwriting read on this device when Pro allows; the selection
+    /// and the page stay as they are. Handwriting alone without Pro shows the
+    /// paywall instead, as Convert to Text does.
+    private func makeFlashcard() {
+        let objects = selected
+        let canRead = SubscriptionStore.shared.allows(.textRecognition)
+        guard let request = SelectionFlashcard.request(for: objects, canRead: canRead, read: { [model] in
+            await SelectionFlashcard.read(objects, model: model)
+        }) else {
+            proFeature = .textRecognition
+            return
+        }
+        flashcardRequest = request
+    }
+
+    private func flashcardWasAdded() {
+        Task {
+            flashcardAdded = true
+            AccessibilityNotification.Announcement(L10n.flashcardsAdded).post()
+            try? await Task.sleep(for: .seconds(2.5))
+            flashcardAdded = false
+        }
+    }
+
     /// Keeps the selection as one of your own stickers, for the Stickers
     /// panel; the selection stays as it is.
     private func saveAsSticker() {
@@ -593,5 +658,22 @@ struct PageSelectionOverlay: View {
             } catch { model.presentedError = .saveFailed() }
             reset(); isSaving = false
         }
+    }
+}
+
+/// Where a notice over the page goes ("Added to Flashcards", a sticker
+/// kept). At the top of what shows, unless the selection bar is there, as it
+/// is when the selection is near the top: then just above the bar if that
+/// fits, else just below it. Seen on an iPhone (2026-12-02): at the top, the
+/// bar hid the notice behind it.
+enum SelectionNotice {
+    static let height: CGFloat = 36
+
+    nonisolated static func centerY(visible: CGRect, toolbar: CGRect?) -> CGFloat {
+        let top = visible.minY + 34
+        guard let toolbar,
+              top + height / 2 + 4 > toolbar.minY, top - height / 2 - 4 < toolbar.maxY else { return top }
+        let above = toolbar.minY - 6 - height / 2
+        return above - height / 2 >= visible.minY ? above : toolbar.maxY + 6 + height / 2
     }
 }

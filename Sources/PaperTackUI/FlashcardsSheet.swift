@@ -226,6 +226,21 @@ struct FlashcardEditorRequest: Identifiable {
     let id = UUID()
     /// Nil for a new card.
     let card: Flashcard?
+    /// A new card's front to begin with: the lasso's words
+    /// (`SelectionFlashcard`). Empty for a card typed from scratch.
+    var front = ""
+    /// Shown under the front: where its words came from, or why some are not
+    /// there.
+    var note: String?
+    /// Words still on their way for the front (handwriting being read). When
+    /// they come they replace the front, unless it was changed meanwhile.
+    var reading: (@MainActor () async -> FlashcardFrontReading)?
+}
+
+/// What reading a selection's handwriting gave a new card's front.
+struct FlashcardFrontReading: Equatable {
+    let front: String
+    let note: String?
 }
 
 /// A card's two sides, typed. Save keeps it and closes; a card with nothing
@@ -233,16 +248,23 @@ struct FlashcardEditorRequest: Identifiable {
 struct FlashcardEditor: View {
     let deck: FlashcardDeck
     let request: FlashcardEditorRequest
+    /// Called once the card is saved, before the editor closes.
+    let onSave: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var front: String
     @State private var back: String
+    @State private var note: String?
     @State private var saving = false
+    @State private var isReading = false
+    @State private var hasRead = false
 
-    init(deck: FlashcardDeck, request: FlashcardEditorRequest) {
+    init(deck: FlashcardDeck, request: FlashcardEditorRequest, onSave: @escaping () -> Void = {}) {
         self.deck = deck
         self.request = request
-        _front = State(initialValue: request.card?.front ?? "")
+        self.onSave = onSave
+        _front = State(initialValue: request.card?.front ?? request.front)
         _back = State(initialValue: request.card?.back ?? "")
+        _note = State(initialValue: request.note)
     }
 
     private var isEmpty: Bool {
@@ -252,10 +274,24 @@ struct FlashcardEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(L10n.flashcardFront) {
+                Section {
                     TextField(L10n.flashcardFrontPrompt, text: $front, axis: .vertical)
                         .lineLimit(2...6)
                         .accessibilityIdentifier("flashcard-front")
+                    if isReading {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(L10n.handwritingReading).foregroundStyle(Theme.secondaryText)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("flashcard-reading")
+                    }
+                } header: {
+                    Text(L10n.flashcardFront)
+                } footer: {
+                    if let note {
+                        Text(note).accessibilityIdentifier("flashcard-note")
+                    }
                 }
                 Section(L10n.flashcardBack) {
                     TextField(L10n.flashcardBackPrompt, text: $back, axis: .vertical)
@@ -279,9 +315,23 @@ struct FlashcardEditor: View {
                 }
             }
         }
+        .task { await readFront() }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 360)
         #endif
+    }
+
+    /// Waits for the words still on their way, once; they take the front's
+    /// place only if it is as it was when the reading began.
+    private func readFront() async {
+        guard let reading = request.reading, !hasRead else { return }
+        hasRead = true
+        isReading = true
+        let begun = front
+        let result = await reading()
+        isReading = false
+        if front == begun { front = result.front }
+        note = result.note
     }
 
     private func save() async {
@@ -292,7 +342,10 @@ struct FlashcardEditor: View {
         } else {
             await deck.add(front: front, back: back)
         }
-        if saved { dismiss() }
+        if saved {
+            onSave()
+            dismiss()
+        }
     }
 }
 

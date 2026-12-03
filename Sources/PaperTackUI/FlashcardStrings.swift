@@ -31,6 +31,12 @@ extension L10n {
     static var flashcardFailed: String { tr("flashcards.failed") }
     static var flashcardsFooter: String { tr("flashcards.footer") }
     static var flashcardSave: String { tr("flashcards.save") }
+    // Make Flashcard from a lasso selection (`SelectionFlashcard`).
+    static var flashcardsMakeFromSelection: String { tr("flashcards.makeFromSelection") }
+    static var flashcardsAdded: String { tr("flashcards.added") }
+    static var flashcardsHandwritingRead: String { tr("flashcards.handwritingRead") }
+    static var flashcardsHandwritingUnread: String { tr("flashcards.handwritingUnread") }
+    static var flashcardsHandwritingPro: String { tr("flashcards.handwritingPro") }
 }
 
 extension FlashcardGrade {

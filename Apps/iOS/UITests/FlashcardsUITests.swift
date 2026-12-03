@@ -111,4 +111,125 @@ import PaperTackStore
                       "summary: \(element("flashcards-summary", in: app).label)")
         XCTAssertFalse(element("flashcards-study", in: app).isEnabled, "Study offered with nothing to study")
     }
+
+    // MARK: - Make Flashcard from a lasso selection
+
+    private static let blue = RGBAColor(red: 0.1, green: 0.15, blue: 0.55)
+
+    private static func letters(_ text: String) -> String {
+        text.folding(options: .diacriticInsensitive, locale: nil).lowercased().filter(\.isLetter)
+    }
+
+    /// Taps `element`, at its position when XCTest calls it covered.
+    private func press(_ element: XCUIElement) {
+        if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    }
+
+    /// Lasso → Select All → ⋯ → Make Flashcard…: a typed question and the
+    /// word "hello" written below it (synthetic print, `SyntheticHandwriting`,
+    /// read on the device) are the new card's front, top to bottom, with a
+    /// note to check the words read. The back typed and saved: the card is in
+    /// the library, the page is as it was and the selection still there.
+    func testMakeACardFromTheLassoSelection() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papertack-flashcards-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let item: PaperTackCore.LibraryItem
+        let pageID: PageID
+        let strokes: Int
+        do {
+            let store = try LibraryStore(directory: directory)
+            item = try await store.createItem(kind: .notebook, name: "Biology", pages: [
+                .init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank)),
+            ], assets: [])
+            pageID = try await store.pages(of: item.id)[0].id
+            try await store.saveObject(PageObject(
+                pageID: pageID, zKey: "K000",
+                payload: .text(TextBox(frame: CGRect(x: 120, y: 150, width: 320, height: 44), text: "What is ATP?", fontSize: 24)),
+                modifiedAt: Date(timeIntervalSince1970: 1_700_000_000)))
+            let paths = try SyntheticHandwriting.strokes("hello", origin: CGPoint(x: 120, y: 260), size: 26)
+            for (index, path) in paths.enumerated() {
+                try await store.saveObject(PageObject(
+                    pageID: pageID, zKey: String(format: "K%03d", index + 1),
+                    payload: .ink(InkStroke(tool: .pen, color: Self.blue, width: 3,
+                                            points: path.map { InkPoint(x: $0.x, y: $0.y) })),
+                    modifiedAt: Date(timeIntervalSince1970: 1_700_000_000)))
+            }
+            strokes = paths.count
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-PaperTackDebugOpenItem", "Biology", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+
+        // A notebook opens with Select in hand: the Lasso's first tap picks
+        // it up, the second opens its panel (as in HandwritingUITests).
+        let lasso = app.buttons["studio-tool-lasso"]
+        XCTAssertTrue(lasso.waitForExistence(timeout: 30), "the notebook did not open")
+        lasso.tap()
+        let selectAll = app.buttons["studio-lasso-select-all"]
+        if !selectAll.waitForExistence(timeout: 5) { lasso.tap() }
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "the Lasso's panel did not open")
+        // On an iPhone Select All is below the panel's fold (TEST_MATRIX,
+        // 2026-11-23): scrolled to first, as HandwritingUITests does.
+        let panel = app.scrollViews.containing(NSPredicate(format: "identifier == %@", "studio-lasso-select-all")).firstMatch
+        wait(20) {
+            if selectAll.isHittable || !panel.exists { return true }
+            panel.swipeUp(velocity: .slow)
+            return false
+        }
+        press(selectAll)
+        let more = app.buttons["selection-more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15), "no selection bar")
+        press(more)
+        let make = app.buttons["Make Flashcard…"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5), "Make Flashcard… is not in the selection menu")
+        make.tap()
+
+        let front = app.textFields.matching(identifier: "flashcard-front").firstMatch
+        XCTAssertTrue(front.waitForExistence(timeout: 10), "no card editor")
+        XCTAssertTrue((front.value as? String ?? "").hasPrefix("What is ATP?"), "the typed words are not there at once: \(front.value ?? "")")
+        // The reading ends with a note either way: the words to check, or none
+        // read. Which one is Vision's: on the iOS 27.0 simulator it reads
+        // nothing from this synthetic print (TEST_MATRIX, 2026-11-23), so
+        // the words are asserted only where it reads them.
+        let note = element("flashcard-note", in: app)
+        XCTAssertTrue(wait(60) { !self.element("flashcard-reading", in: app).exists && note.exists },
+                      "the reading did not end with a note")
+        let lines = (front.value as? String ?? "").components(separatedBy: "\n")
+        XCTAssertEqual(lines.first, "What is ATP?", "the typed words first: \(lines)")
+        if note.label.contains("Check them") {
+            XCTAssertEqual(lines.count, 2, "\(lines)")
+            XCTAssertEqual(Self.letters(lines.last ?? ""), "hello", "the handwriting below them: \(lines)")
+            print("FLASHCARD-READING: read \(lines)")
+        } else {
+            XCTAssertTrue(note.label.contains("No words could be read"), "note: \(note.label)")
+            XCTAssertEqual(lines, ["What is ATP?"], "nothing read, the typed words alone")
+            print("FLASHCARD-READING: nothing read")
+        }
+        snap(app, "selection-editor")
+
+        let back = app.textFields.matching(identifier: "flashcard-back").firstMatch
+        back.tap()
+        back.typeText("Energy")
+        let expectedFront = front.value as? String ?? ""
+        app.buttons["flashcard-save"].tap()
+        // Said for 2.5 s once the editor has closed: looked for at once.
+        XCTAssertTrue(element("selection-flashcard-added", in: app).waitForExistence(timeout: 10), "nothing said the card was added")
+        XCTAssertFalse(front.exists, "the editor did not close")
+        snap(app, "selection-added")
+        XCTAssertTrue(app.buttons["selection-more"].exists, "the selection was let go")
+
+        let store = try LibraryStore(directory: directory)
+        var saved: [Flashcard] = []
+        for _ in 0..<20 {
+            saved = try await store.flashcards(of: item.id)
+            if !saved.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        XCTAssertEqual(saved.map(\.front), [expectedFront])
+        XCTAssertEqual(saved.map(\.back), ["Energy"])
+        let objects = try await store.objects(on: pageID)
+        XCTAssertEqual(objects.count, strokes + 1, "the page changed: \(objects.count) objects")
+    }
 }
