@@ -1,3 +1,30 @@
+## 2026-12-02 — Importing bookmarks from other browsers (Claude, inventory #46)
+
+Owner: "Yes, import".
+
+**What it does**
+- **Where:** Bookmarks has Import Bookmarks…, below the empty list's words and above the list once there are bookmarks, with a line saying what it takes.
+- **What it takes:** a bookmarks file exported from Safari, Chrome or Firefox. That is the format they share, and the one PaperTack's backups write.
+- **What comes in:** every link, with its name and, when the file gives it, the time it was made; folders are flattened. Pages already kept, and anything but web pages (a bookmarklet), are skipped.
+- **The message:** how many were added, that nothing new was found, or that the file could not be read as bookmarks.
+- **The reader (`BrowserBackup.bookmarks(fromHTML:)`):** links in either quote style and any letter case; named and numbered entities; tags inside a name dropped; `ADD_DATE` in seconds, or milliseconds and microseconds from the odd exporter. A link with no time keeps the file's order.
+- **For UI tests:** `-PaperTackDebugBookmarksFile <path>` (DEBUG) imports that file in place of the system's picker, as `-PaperTackDebugImportFile` does for documents.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/applock-verify`, a git-free copy of HEAD plus this commit. The first full pass ran on `cbc94b2`, the second, after the fix below, on `b595252`.
+
+| Check | Result |
+|---|---|
+| New `BrowserStoreTests` (2) and `BrowserBookmarksTests.aFileFromAnotherBrowserIsImported` | **Pass, three runs in a row in each pass.** Covered: a Safari-shaped file (a folder, entities named and numbered, no dates); a Chrome-shaped one (`ADD_DATE`, an `ICON`, a bookmarklet, lower case, single quotes, milliseconds, a tag inside a name); a file with no links; a backup's own file reads back as written; importing skips pages already kept, a second copy of an address and non-web links, and counts the rest; the model adds two by their times, adds nothing the second time, and calls a file with no links or a missing file unreadable. |
+| **Mutations** (each restored) | Three, each caught: milliseconds read as seconds; entities not read; pages already kept imported again. |
+| `./scripts/test.sh`, whole suite (both passes) | **2,492 tests, 0 failures, 0 warnings.** |
+| `./scripts/build-mac-app.sh`, plain and `--sandbox`; Xcode `PaperTack-macOS`; iOS Simulator build | **All built, no warnings (both passes).** |
+| iOS `WebPageUITests` (14; new: `testBookmarksAreImportedFromAnotherBrowsersFile`) and the `TransferAndWebUITests` sidebar test | **Second pass: all 15 passed on iPhone 17 Pro and on iPad Pro 13 (M5).** The new test: Import in the empty list, "Bookmarks imported: 2", both listed by their times and the bookmarklet not; the same file again says "No new bookmarks". **Found in the first pass, fixed:** the new test failed on both devices because Import sat among the empty list's actions, which gave it the list's accessibility name. With the list made a container instead, `testBookmarksKeepPagesAndOpenThem` could no longer find the empty list (the container was not exposed). Import now sits below the empty list, and both pass. |
+| French and Spanish, iPhone width (a throwaway UI test in the verification copy only) | **Passed, and looked at:** the empty list with "Importer des signets…" / "Importar marcadores…" and the hint; "Signets importés : 2", "Marcadores importados: 2". |
+
+**Not verified:** the system's file picker choosing a file (the DEBUG path stands in for it); real files exported from Safari, Chrome and Firefox (the test files follow their shape); the Mac by hand.
+
 ## 2026-12-02 — Backups include the browser's bookmarks and History (Claude, inventory #46)
 
 Owner: "Yes, backups".

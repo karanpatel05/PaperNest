@@ -93,6 +93,59 @@ import PaperTackCore
         #expect(!after.contains { $0.contains(later.id) }, "\(after)")
     }
 
+    /// Bookmarks files as Safari, Chrome and Firefox export them, and as a
+    /// backup writes them: every link with its name and time, folders
+    /// flattened, entities read, the odd timestamp in milliseconds.
+    @Test func bookmarksFilesFromOtherBrowsersAreRead() throws {
+        let safari = """
+            <!DOCTYPE NETSCAPE-Bookmark-file-1>
+            <HTML><META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+            <Title>Bookmarks</Title><H1>Bookmarks</H1>
+            <DT><H3 FOLDED>Favourites</H3>
+            <DL><p>
+            <DT><A HREF="https://www.apple.com/">Apple</A>
+            <DT><A HREF="https://example.com/a?x=1&amp;y=2">Tom &amp; Jerry&#39;s &#x263A;</A>
+            </DL><p>
+            """
+        let read = BrowserBackup.bookmarks(fromHTML: Data(safari.utf8))
+        #expect(read.map(\.url.absoluteString) == ["https://www.apple.com/", "https://example.com/a?x=1&y=2"])
+        #expect(read.map(\.title) == ["Apple", "Tom & Jerry's ☺"], "\(read.map(\.title))")
+        #expect(read.allSatisfy { $0.createdAt == nil })
+
+        let chrome = """
+            <DT><A HREF="https://es.wikipedia.org/wiki/Faro_de_H%C3%A9rcules" ADD_DATE="1700000000" ICON="data:image/png;base64,AAAA">Torre de Hércules</A>
+            <DT><A HREF="javascript:alert(1)" ADD_DATE="1700000001">Bookmarklet</A>
+            <dt><a href='https://lower.example/' add_date="1700000002000">lower <b>case</b>, milliseconds</a>
+            """
+        let links = BrowserBackup.bookmarks(fromHTML: Data(chrome.utf8))
+        #expect(links.count == 3)
+        #expect(links.first?.createdAt == Date(timeIntervalSince1970: 1_700_000_000))
+        #expect(links.last?.createdAt == Date(timeIntervalSince1970: 1_700_000_002), "milliseconds not read as such")
+        #expect(links.last?.title == "lower case, milliseconds", "a tag inside a name was kept")
+        #expect(BrowserBackup.bookmarks(fromHTML: Data("<html><body>No links here.</body></html>".utf8)).isEmpty)
+
+        // A backup's own file reads back as it was written.
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let kept = [WebBookmark(id: "1", url: URL(string: "https://example.com/b")!, title: "B & <b>", createdAt: date, modifiedAt: date)]
+        let back = BrowserBackup.bookmarks(fromHTML: BrowserBackup.bookmarksHTML(kept, title: "Bookmarks"))
+        #expect(back.map(\.url) == kept.map(\.url) && back.map(\.title) == ["B & <b>"] && back.first?.createdAt == date)
+    }
+
+    @Test func importingSkipsPagesAlreadyKeptAndCountsTheRest() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        _ = try await store.addWebBookmark(url("/kept"), title: "Kept")
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let added = try await store.importWebBookmarks([
+            (url: url("/kept"), title: "Kept again", createdAt: date),
+            (url: url("/new"), title: "New", createdAt: date),
+            (url: url("/new"), title: "New twice", createdAt: date),
+            (url: URL(string: "javascript:alert(1)")!, title: "Bookmarklet", createdAt: date),
+        ])
+        #expect(added == 1)
+        #expect(try await store.webBookmarks().map(\.title).sorted() == ["Kept", "New"])
+    }
+
     /// What a backup holds of them, readable without the app: the bookmarks
     /// as a file browsers import, escaped; History as CSV, quoted.
     @Test func backupFilesAreReadableWithoutTheApp() throws {

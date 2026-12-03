@@ -155,11 +155,14 @@ extension LibraryStore {
         }
     }
 
-    /// Bookmarks from the file they were kept in before they synced, with
-    /// their times: web pages only, one per address (the first listed), none
-    /// for an address already kept.
-    public func importWebBookmarks(_ bookmarks: [(url: URL, title: String, createdAt: Date)]) throws {
+    /// Bookmarks from a file, with their times: the one they were kept in
+    /// before they synced, or one exported from another browser. Web pages
+    /// only, one per address (the first listed), none for an address already
+    /// kept. How many were added.
+    @discardableResult
+    public func importWebBookmarks(_ bookmarks: [(url: URL, title: String, createdAt: Date)]) throws -> Int {
         try db.transaction {
+            var added = 0
             for bookmark in bookmarks where WebAddress.isWebPage(bookmark.url) {
                 let address = bookmark.url.absoluteString
                 guard try db.query("SELECT 1 FROM web_bookmarks WHERE url = ? LIMIT 1", [.text(address)], map: { $0.int(0) })
@@ -169,7 +172,9 @@ extension LibraryStore {
                 try db.run("INSERT INTO web_bookmarks (id, url, title, created_at, modified_at) VALUES (?, ?, ?, ?, ?)",
                            [.text(UUID().uuidString), .text(address), .text(name), .date(bookmark.createdAt),
                             .date(bookmark.createdAt)])
+                added += 1
             }
+            return added
         }
     }
 
@@ -243,6 +248,76 @@ public enum BrowserBackup {
             lines.append([formatter.string(from: visit.visitedAt), visit.title, visit.url.absoluteString].map(field).joined(separator: ","))
         }
         return Data((lines.joined(separator: "\r\n") + "\r\n").utf8)
+    }
+
+    /// The bookmarks in a bookmarks file another browser exported (Safari's
+    /// File > Export, Chrome's and Firefox's bookmark managers), or a backup's:
+    /// every link, in the file's order, with its name and, when given, the
+    /// time it was made. Folders are not kept: every link comes out. Empty
+    /// when the file holds no link. Addresses are as written; which are web
+    /// pages is the library's to decide.
+    public static func bookmarks(fromHTML data: Data) -> [(url: URL, title: String, createdAt: Date?)] {
+        let html = String(decoding: data, as: UTF8.self)
+        guard let link = try? NSRegularExpression(pattern: "<a\\s([^>]*)>(.*?)</a\\s*>",
+                                                  options: [.caseInsensitive, .dotMatchesLineSeparators]),
+              let href = try? NSRegularExpression(pattern: "\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", options: .caseInsensitive),
+              let added = try? NSRegularExpression(pattern: "\\badd_date\\s*=\\s*[\"']?(\\d+)", options: .caseInsensitive),
+              let tag = try? NSRegularExpression(pattern: "<[^>]+>") else { return [] }
+        let text = html as NSString
+        var found: [(url: URL, title: String, createdAt: Date?)] = []
+        for match in link.matches(in: html, range: NSRange(location: 0, length: text.length)) {
+            let attributes = text.substring(with: match.range(at: 1))
+            let inner = text.substring(with: match.range(at: 2))
+            let attributeText = attributes as NSString
+            guard let target = href.firstMatch(in: attributes, range: NSRange(location: 0, length: attributeText.length)) else { continue }
+            let quoted = target.range(at: 1).location != NSNotFound ? target.range(at: 1) : target.range(at: 2)
+            let address = unescaped(attributeText.substring(with: quoted)).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let url = URL(string: address) else { continue }
+            let bare = tag.stringByReplacingMatches(in: inner, range: NSRange(location: 0, length: (inner as NSString).length), withTemplate: "")
+            let title = unescaped(bare).trimmingCharacters(in: .whitespacesAndNewlines)
+            var date: Date?
+            if let stamp = added.firstMatch(in: attributes, range: NSRange(location: 0, length: attributeText.length)),
+               let value = Double(attributeText.substring(with: stamp.range(at: 1))), value > 0 {
+                // Seconds, as browsers write it; milliseconds or microseconds
+                // from the odd exporter.
+                let seconds = value > 1e14 ? value / 1e6 : value > 1e11 ? value / 1e3 : value
+                date = Date(timeIntervalSince1970: seconds)
+            }
+            found.append((url: url, title: title, createdAt: date))
+        }
+        return found
+    }
+
+    /// The entities a bookmarks file uses: named ones and numbered ones.
+    static func unescaped(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        var out = ""
+        var rest = Substring(text)
+        while let amp = rest.firstIndex(of: "&") {
+            out += rest[..<amp]
+            let after = rest[amp...]
+            if let semicolon = after.firstIndex(of: ";"), after.distance(from: amp, to: semicolon) <= 10 {
+                let name = String(after[after.index(after: amp)..<semicolon])
+                let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{00A0}"]
+                var replacement: String?
+                if let value = named[name.lowercased()] {
+                    replacement = value
+                } else if name.hasPrefix("#x") || name.hasPrefix("#X"), let code = UInt32(name.dropFirst(2), radix: 16),
+                          let scalar = Unicode.Scalar(code) {
+                    replacement = String(Character(scalar))
+                } else if name.hasPrefix("#"), let code = UInt32(name.dropFirst()), let scalar = Unicode.Scalar(code) {
+                    replacement = String(Character(scalar))
+                }
+                if let replacement {
+                    out += replacement
+                    rest = after[after.index(after: semicolon)...]
+                    continue
+                }
+            }
+            out += "&"
+            rest = after.dropFirst()
+        }
+        return out + rest
     }
 
     /// Quoted when it holds a comma, a quote or a line break, its quotes doubled.

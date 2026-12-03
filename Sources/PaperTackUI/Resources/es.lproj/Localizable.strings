@@ -2069,3 +2069,8 @@
 "webBookmarks.removeThis" = "Eliminar marcador";
 "webBookmarks.remove" = "Eliminar";
 "webBookmarks.renameTitle" = "Cambiar nombre del marcador";
+"webBookmarks.import" = "Importar marcadores…";
+"webBookmarks.importHint" = "Un archivo de marcadores exportado desde Safari, Chrome o Firefox.";
+"webBookmarks.imported" = "Marcadores importados: %lld";
+"webBookmarks.importNone" = "No hay marcadores nuevos en ese archivo.";
+"webBookmarks.importFailed" = "Ese archivo no se puede leer como marcadores.";

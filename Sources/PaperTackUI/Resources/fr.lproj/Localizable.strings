@@ -2069,3 +2069,8 @@
 "webBookmarks.removeThis" = "Supprimer le signet";
 "webBookmarks.remove" = "Supprimer";
 "webBookmarks.renameTitle" = "Renommer le signet";
+"webBookmarks.import" = "Importer des signets…";
+"webBookmarks.importHint" = "Un fichier de signets exporté depuis Safari, Chrome ou Firefox.";
+"webBookmarks.imported" = "Signets importés : %lld";
+"webBookmarks.importNone" = "Aucun nouveau signet dans ce fichier.";
+"webBookmarks.importFailed" = "Ce fichier ne peut pas être lu comme des signets.";

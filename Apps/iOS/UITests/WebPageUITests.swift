@@ -117,11 +117,11 @@ import PaperTackStore
         return (library, folder.id)
     }
 
-    private func launch(_ library: URL, language: String = "en") -> XCUIApplication {
+    private func launch(_ library: URL, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", library.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-AppleLanguages", "(\(language))",
-                               "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"]
+                               "-AppleLocale", language == "en" ? "en_US" : "\(language)_\(language.uppercased())"] + extra
         app.launch()
         return app
     }
@@ -648,6 +648,51 @@ import PaperTackStore
         XCTAssertTrue(app.buttons["web-tab-1"].waitForExistence(timeout: 5), "it did not open in the new tab")
         XCTAssertTrue(app.buttons["web-tab-1"].label.contains("Harbour Report"), app.buttons["web-tab-1"].label)
         XCTAssertFalse(any("web-start-bookmarks", in: app).exists, "the start page stayed over the page")
+        leave(app)
+    }
+
+    /// Bookmarks from another browser (owner, 2026-12-02: "Yes, import"):
+    /// Import Bookmarks… in the empty list takes a bookmarks file (here the
+    /// DEBUG path in place of the system's picker), says how many it added,
+    /// and lists them; the same file again adds nothing, and says so.
+    func testBookmarksAreImportedFromAnotherBrowsersFile() async throws {
+        continueAfterFailure = false
+        let library = try emptyLibrary()
+        let file = library.deletingLastPathComponent().appendingPathComponent("Safari Bookmarks.html")
+        try Data("""
+            <!DOCTYPE NETSCAPE-Bookmark-file-1>
+            <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+            <Title>Bookmarks</Title><H1>Bookmarks</H1>
+            <DT><H3 FOLDED>Favourites</H3>
+            <DL><p>
+            <DT><A HREF="https://example.com/tides" ADD_DATE="1700000000">Tide Tables</A>
+            <DT><A HREF="https://example.com/boats" ADD_DATE="1700000060">Boats &amp; Nets</A>
+            <DT><A HREF="javascript:void(0)">A bookmarklet</A>
+            </DL><p>
+            """.utf8).write(to: file)
+        let app = launch(library, extra: ["-PaperTackDebugBookmarksFile", file.path])
+        defer { app.terminate() }
+        openWebPage(in: app)
+        app.buttons["web-bookmarks-button"].tap()
+        let importButton = app.buttons["web-bookmarks-import"].firstMatch
+        XCTAssertTrue(importButton.waitForExistence(timeout: 5), "the empty list offers no import")
+        snap(app, "bookmarks-import")
+        importButton.tap()
+        let said = app.alerts.firstMatch
+        XCTAssertTrue(said.waitForExistence(timeout: 10), "the import said nothing")
+        XCTAssertTrue(said.label.contains("Bookmarks imported: 2"), said.label)
+        said.buttons["OK"].firstMatch.tap()
+        let first = app.buttons["web-bookmark-0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "the imported bookmarks are not listed")
+        XCTAssertTrue(first.label.contains("Boats & Nets"), first.label)
+        XCTAssertTrue(app.buttons["web-bookmark-1"].label.contains("Tide Tables"))
+        XCTAssertFalse(app.buttons["web-bookmark-2"].exists, "the bookmarklet was imported")
+
+        app.buttons["web-bookmarks-import"].firstMatch.tap()
+        let again = app.alerts.firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 10))
+        XCTAssertTrue(again.label.contains("No new bookmarks"), again.label)
+        again.buttons["OK"].firstMatch.tap()
         leave(app)
     }
 

@@ -64,6 +64,28 @@ import PaperTackStore
         #expect(bookmarks.contains(url("/elsewhere")))
     }
 
+    /// A bookmarks file from another browser: its pages kept, counted; the
+    /// same file again adds nothing; a file with no links is not bookmarks.
+    @Test func aFileFromAnotherBrowserIsImported() async throws {
+        let (bookmarks, root) = try await library()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("Exported.html")
+        try Data("""
+            <!DOCTYPE NETSCAPE-Bookmark-file-1>
+            <DL><p>
+            <DT><A HREF="https://example.com/one" ADD_DATE="1700000000">One</A>
+            <DT><A HREF="https://example.com/two" ADD_DATE="1700000060">Two</A>
+            </DL><p>
+            """.utf8).write(to: file)
+        #expect(await bookmarks.importFile(at: file) == .added(2))
+        #expect(bookmarks.bookmarks.map(\.title) == ["Two", "One"], "not by their times: \(bookmarks.bookmarks.map(\.title))")
+        #expect(await bookmarks.importFile(at: file) == .nothingNew)
+        let notes = root.appendingPathComponent("Notes.html")
+        try Data("<html><body>Just words.</body></html>".utf8).write(to: notes)
+        #expect(await bookmarks.importFile(at: notes) == .unreadable)
+        #expect(await bookmarks.importFile(at: root.appendingPathComponent("missing.html")) == .unreadable)
+    }
+
     @Test func aBookmarksFileFromBeforeSyncIsTakenInOnceAndRemoved() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("BrowserBookmarks-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }

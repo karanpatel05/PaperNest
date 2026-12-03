@@ -2069,3 +2069,8 @@
 "webBookmarks.removeThis" = "Remove Bookmark";
 "webBookmarks.remove" = "Remove";
 "webBookmarks.renameTitle" = "Rename Bookmark";
+"webBookmarks.import" = "Import Bookmarks…";
+"webBookmarks.importHint" = "A bookmarks file exported from Safari, Chrome or Firefox.";
+"webBookmarks.imported" = "Bookmarks imported: %lld";
+"webBookmarks.importNone" = "No new bookmarks were found in that file.";
+"webBookmarks.importFailed" = "That file couldn’t be read as bookmarks.";
