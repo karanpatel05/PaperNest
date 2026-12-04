@@ -1,3 +1,64 @@
+## 2026-12-04 — Accessibility pass, slice 7: contrast (Claude, feature engineer, PM team)
+
+Release checklist item 17, the PM's contrast item: fix what the design system's tokens allow, and list what would change the approved look.
+
+**How it was judged**
+- **The tokens:** every theme pair that carries text clears 4.5:1, by day and at night. Secondary text is 5.2–6.0:1 on the light surfaces and 5.7–7.2:1 on the dark ones; violet on white is 5.30:1.
+- **The audit:** the probe now logs each contrast flag with its element and frame. For each flag on top of the screen, the screenshot was measured: the most common colour in the element's frame, against the most contrasting 3% of its pixels.
+
+**Fixed with the theme's token**
+- **Profile's note, "Your documents stay yours…"**, was coloured with SwiftUI's `.secondary`, a faded version of the colour around it. It measured `#8B91A3` on white, **3.12:1**. With `Theme.secondaryText` it measures `#62636E`, **5.85:1**.
+- **The Files tab's Folders header**, in the list's own grey, reached about **3.3:1** at most. It now uses `Theme.secondaryText`.
+- **The rest of the secondary text on these screens**, moved the same way:
+  - the paywall's subtitle, renewal terms, unavailable notes, free detail and plan prices;
+  - Profile's plan line;
+  - Settings' recognition note and privacy note;
+  - the library's item count and item captions;
+  - the dates and sizes in Home's grid.
+  - Icons keep `.secondary`: graphics need 3:1, which it meets.
+
+**Flagged but passing, disabled, or measured through something else** (44 flags left at the default size)
+- **The tab bar:** unselected items measure 5.86–7.15:1, and the selected Home measures 4.63:1. Scan is disabled in the simulator (no camera), and disabled controls are exempt.
+- **Text behind a sheet or menu:** the audit flags Home's text behind the open Import File menu, and Profile's behind the paywall.
+- **Scrolled under the tab bar:** Home's Transfer & Web cards, measured through it.
+- **Measured as passing:**
+  - Home's New Note and New Folder tiles: 15.35:1.
+  - The library's selected Recent chip: 15.35:1.
+  - The empty library's New Note (15.35:1) and Import File (5.30:1).
+  - The editor's open-documents count "1": 15.55:1.
+- **Profile:** the audit still flags the note at 5.85:1, Upgrade to Pro at 5.18:1, and the Settings row at 15.09:1. It cannot judge that sheet.
+- **The browser's Save as PDF:** disabled, so exempt.
+- **The Measure tile** (QA's earlier `DocumentUtilitiesUITests.testThePanelPassesAnAccessibilityAudit` flag): not flagged in this run, with the tile wholly in view. It is navy on light grey, 15:1. It dims to 45% while disabled (no page selected, or a notebook page changing), and disabled controls are exempt.
+
+**For the owner** (would change the approved look)
+- **The paywall's selected plan:** the price line on a selected card is `Theme.secondaryText` on `Theme.selection`, **4.47:1 by day and 4.32:1 at night**. That is better than before, about 3.2:1, but just under 4.5:1. Passing needs a darker colour for that line on a selected card, for example navy. Not seen in the simulator: the products don't load there.
+
+**For the PM:** 73 other views still colour text with `.secondary`, mostly in the editor's sheets. Each can move to `Theme.secondaryText`, one view at a time, checking what it sits on. A new ratchet stops the number growing.
+
+**The tests**
+- `DesignTokenTests.secondaryTextIsReadable(dark:)` (new): the token clears 4.5:1 on surface, homeBackground, libraryBackground, raised and lavender, by day and at night.
+- `DesignTokenTests.systemSecondaryTextDoesNotGrow` (new): at most 73 `.foregroundStyle(.secondary)` in the views.
+- `ContrastUITests.testTheFilesTabsFoldersHeaderIsReadable` (new): Xcode's contrast audit must not flag the Folders header. Profile's note has no UI test, because the audit can't judge Profile; the two unit tests cover its colour.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, plus slices 4–6 and this commit. The commits since touch none of this slice's files. UI runs were on iPhone 17 Pro, in English, light appearance, with the claim released after each.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests` on HEAD's views | **The ratchet failed:** 87 uses of `.secondary` against 73. |
+| The same with the fix | **8 tests passed, 0 warnings.** |
+| The first version of `ContrastUITests` on HEAD's app | **Failed:** the audit flagged Profile's note and the Folders header. |
+| With the fix | **Folders: no longer flagged.** Profile's note: still flagged at a measured 5.85:1, so the test now covers the Folders header only, and **passed**. |
+| `SubscriptionUITests` (3), `DocumentUtilitiesUITests.testThePanelPassesAnAccessibilityAudit` | **4 passed.** |
+| The audit probe at the default size | Contrast flags **45 → 44**, all judged above. |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- Dark appearance in the simulator: the tokens are checked at night by the unit test.
+- The Mac by eye, and iPad.
+- French and Spanish: left for QA's batch check.
+
 ## 2026-12-04 — Accessibility pass, slice 6: VoiceOver labels, values and order (Claude, feature engineer, PM team)
 
 Release checklist item 17, the PM's VoiceOver item. It covered Home, the library, the editor and its title menu, Import, Settings, Profile and the paywall, the browser, and the Files tab.

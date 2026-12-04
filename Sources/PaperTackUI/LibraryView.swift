@@ -305,7 +305,7 @@ struct LibraryView: View {
         HStack(alignment: .center, spacing: 12) {
             Text(L10n.itemCount(visibleItems.count))
                 .font(.app(.subheadline))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("library-count")
             Spacer(minLength: 0)
             if model.scope != .recentlyDeleted {
@@ -797,7 +797,7 @@ struct ItemCell: View {
                 if cloud != .local { DocumentCloudBadge(isDownloading: cloud == .downloading) }
             }
             Text(verbatim: "\(secondaryText) · \(summary.file.map { FileKind.size($0.byteCount) } ?? L10n.pageCount(summary.pageCount))")
-                .font(.app(.caption)).foregroundStyle(.secondary).lineLimit(2)
+                .font(.app(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(2)
         }
     }
 

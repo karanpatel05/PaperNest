@@ -19,7 +19,7 @@ struct ProPaywallView: View {
                     if !typeSize.isAccessibilitySize { ProPaperIllustration().accessibilityHidden(true) }
                     VStack(spacing: 8) {
                         Text(L10n.proHeadline).font(.app(.largeTitle).bold()).accessibilityAddTraits(.isHeader)
-                        Text(L10n.proSubtitle).foregroundStyle(.secondary)
+                        Text(L10n.proSubtitle).foregroundStyle(Theme.secondaryText)
                         if let feature {
                             Label(L10n.proFeatureLocked(feature.title), systemImage: "lock.fill")
                                 .font(.app(.callout).weight(.semibold)).foregroundStyle(Theme.accent)
@@ -33,7 +33,7 @@ struct ProPaywallView: View {
                     if store.isLoading && store.products.isEmpty {
                         ProgressView(L10n.proLoading)
                     } else if store.products.isEmpty {
-                        Text(L10n.proUnavailable).foregroundStyle(.secondary)
+                        Text(L10n.proUnavailable).foregroundStyle(Theme.secondaryText)
                         Button(L10n.proRetry) { Task { await store.refresh() } }
                     } else {
                         let planLayout = typeSize.isAccessibilitySize
@@ -47,7 +47,7 @@ struct ProPaywallView: View {
                         if let product = selected {
                             Text(trial ? L10n.proTrialBilling(product.billingLabel) : product.billingLabel)
                                 .font(.app(.headline)).multilineTextAlignment(.center)
-                            Text(L10n.proRenewalTerms).font(.app(.footnote)).foregroundStyle(.secondary)
+                            Text(L10n.proRenewalTerms).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                             Button {
                                 Task { await store.purchase(product); if store.hasProAccess { dismiss() } }
@@ -59,13 +59,13 @@ struct ProPaywallView: View {
                                 .accessibilityIdentifier("pro-purchase")
                         }
                         if !store.configuration.canPurchase {
-                            Text(L10n.proLegalUnavailable).font(.app(.footnote)).foregroundStyle(.secondary)
+                            Text(L10n.proLegalUnavailable).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
                         }
                         if store.isBusy { ProgressView(L10n.proLoading) }
                         if let message = store.message { Text(message).font(.app(.callout)).accessibilityIdentifier("pro-message") }
                         Button { dismiss() } label: { TapTargetText(L10n.proContinueFree) }
                             .frame(minHeight: 44).accessibilityIdentifier("pro-continue-free")
-                        Text(L10n.proFreeDetail).font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(L10n.proFreeDetail).font(.app(.footnote)).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center)
                     }
                     SubscriptionLinks(store: store)
                 }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
@@ -110,7 +110,7 @@ struct ProPaywallView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).font(.app(.headline))
-                    Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(.secondary)
+                    Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
                 }.fixedSize(horizontal: false, vertical: true)
             }.padding(18).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                 .background(isSelected ? Theme.selection : Theme.surface, in: RoundedRectangle(cornerRadius: 18))
@@ -202,7 +202,7 @@ struct ProfileView: View {
                 Text(kind.title).font(.app(.title3).bold()).accessibilityIdentifier("profile-subscription-state")
                     .accessibilityValue(kind.rawValue)
                 if let product = store.products.first(where: { $0.id == state.productID }) {
-                    Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).foregroundStyle(.secondary)
+                    Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).foregroundStyle(Theme.secondaryText)
                 }
                 if state.hasAccess(at: now), [.trial, .canceled].contains(kind),
                    let date = state.trialEnd ?? (kind == .trial ? state.accessUntil : nil), date > now {
@@ -218,7 +218,7 @@ struct ProfileView: View {
                         .accessibilityIdentifier("profile-upgrade")
                 } else { ManageSubscriptionButton() }
             }
-            Text(L10n.proContentSafe).font(.app(.footnote)).foregroundStyle(.secondary)
+            Text(L10n.proContentSafe).font(.app(.footnote)).foregroundStyle(Theme.secondaryText)
             if let message = store.message { Text(message).font(.app(.callout)) }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(24).modifier(PremiumCard())
     }

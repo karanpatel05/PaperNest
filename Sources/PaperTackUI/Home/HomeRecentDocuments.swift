@@ -218,11 +218,11 @@ struct HomeRecentTable<Actions: View>: View {
                 }
             }
             TableColumn(L10n.fileModified, value: \.modified) { row in
-                Text(HomeRecentText.modified(row.modified)).foregroundStyle(.secondary)
+                Text(HomeRecentText.modified(row.modified)).foregroundStyle(Theme.secondaryText)
             }
             .width(min: 120, ideal: 180)
             TableColumn(L10n.fileSize, value: \.bytes) { row in
-                Text(verbatim: HomeRecentText.size(row.bytes) ?? "—").foregroundStyle(.secondary)
+                Text(verbatim: HomeRecentText.size(row.bytes) ?? "—").foregroundStyle(Theme.secondaryText)
                     .monospacedDigit()
             }
             .width(min: 60, ideal: 90)

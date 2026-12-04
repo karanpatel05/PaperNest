@@ -16,6 +16,12 @@ import UIKit
     /// when you replace some literals, lower this number to the new count.
     static let cornerRadiusCeiling = 166
 
+    /// Views that colour text with SwiftUI's `.secondary`, a faded version of
+    /// whatever is around it: on Profile it measured 3.1:1 on white
+    /// (accessibility pass, 2026-12-04). New code uses `Theme.secondaryText`;
+    /// when you replace some, lower this number to the new count.
+    static let systemSecondaryCeiling = 73
+
     /// Paddings and stack spacing sit on a 2-point grid (`Theme.Space` for new
     /// code). A line that needs an odd value says why with "odd on purpose".
     @Test func paddingAndSpacingAreEven() throws {
@@ -78,6 +84,24 @@ import UIKit
                 #expect(ratio >= 4.5, "\(name) is \(ratio):1 \(dark ? "at night" : "by day")")
             }
         }
+    }
+
+    /// Secondary text is read at caption and footnote sizes, so the theme's
+    /// colour for it needs 4.5:1 on every surface it sits on, by day and at night.
+    @MainActor @Test(arguments: [false, true])
+    func secondaryTextIsReadable(dark: Bool) {
+        for (name, background) in [("surface", Theme.surface), ("homeBackground", Theme.homeBackground),
+                                   ("libraryBackground", Theme.libraryBackground), ("raised", Theme.raised),
+                                   ("lavender", Theme.lavender)] {
+            let ratio = Self.contrast(Self.rgb(Theme.secondaryText, dark: dark), Self.rgb(background, dark: dark))
+            #expect(ratio >= 4.5, "secondary text on \(name) is \(ratio):1 \(dark ? "at night" : "by day")")
+        }
+    }
+
+    @Test func systemSecondaryTextDoesNotGrow() throws {
+        let pattern = try Regex(#"\.foregroundStyle\(\.secondary\)"#)
+        let count = try Self.sourceLines().reduce(0) { $0 + $1.text.matches(of: pattern).count }
+        #expect(count <= Self.systemSecondaryCeiling, "\(count) views colour text with .secondary: use Theme.secondaryText in new code")
     }
 
     /// A disabled primary button fades; it used to keep its full colour.

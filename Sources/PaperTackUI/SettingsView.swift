@@ -156,7 +156,7 @@ public struct SettingsView: View {
                 Text(L10n.settingsRecognitionUnavailable(
                     unavailable.map(RecognitionLanguagePreference.name(of:))
                         .formatted(.list(type: .and))))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("recognition-language-unavailable")
             }
         } header: {
@@ -232,7 +232,7 @@ public struct SettingsView: View {
                 LabeledContent(L10n.settingsVersion, value: Self.version)
                 Text(L10n.settingsPrivacy)
                     .font(.app(.footnote))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .formStyle(.grouped)

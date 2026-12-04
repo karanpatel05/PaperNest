@@ -434,7 +434,9 @@ public struct RootView: View {
             .foregroundStyle(Theme.accent)
             .accessibilityIdentifier("sidebar-new-folder")
         } header: {
-            Text(L10n.folders)
+            // The theme's secondary text: the list's own header grey measured
+            // about 3.3:1 on the Files tab (accessibility pass, 2026-12-04).
+            Text(L10n.folders).foregroundStyle(Theme.secondaryText)
         }
     }
 
