@@ -272,6 +272,10 @@ import PaperTackTestSupport
         case .pdf:
             let document = output.files.first.flatMap { PDFDocument(url: $0) }
             #expect(document?.pageCount == pages, "\(name): the PDF handed over is not whole")
+            // PDFKit opens a file with no trailer by repairing it, so the end
+            // is read too: the trailer must have reached the file.
+            let tail = output.files.first.flatMap { try? Data(contentsOf: $0).suffix(1024) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
+            #expect(tail.contains("startxref") && tail.contains("%%EOF"), "\(name): the PDF ends without its trailer")
         default:
             // Several pages as images come packaged in one ZIP.
             var images = output.files
