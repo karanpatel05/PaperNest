@@ -702,6 +702,10 @@ extension View {
 
 /// The one control that shows and hides Document Utilities.
 struct UtilitiesToggleButton: View {
+    /// ⌥⌘I, as Pages and Keynote show and hide their inspector. It was ⌥⌘0,
+    /// which Select also has (⌥⌘0…9 pick the tools, in toolbar order), and
+    /// ⌘0 is Zoom to Fit.
+    static let shortcut: KeyEquivalent = "i"
     @Binding var isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Off while a tool is busy or the document is read only; the plain
@@ -728,9 +732,7 @@ struct UtilitiesToggleButton: View {
         .accessibilityLabel(L10n.documentUtilities)
         .accessibilityValue(isOn ? L10n.selectionOn : L10n.selectionOff)
         .accessibilityIdentifier("editor-panels")
-        // ⌥⌘0, as Mac apps show and hide their inspector. ⌘0 is Zoom to Fit
-        // and ⌥⌘1…9 pick the drawing tools, so nothing here is taken twice.
-        .keyboardShortcut("0", modifiers: [.command, .option])
+        .keyboardShortcut(Self.shortcut, modifiers: [.command, .option])
         .help(L10n.documentUtilitiesToggleHelp)
     }
 }

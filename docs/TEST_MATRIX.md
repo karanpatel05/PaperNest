@@ -1,3 +1,36 @@
+## 2026-12-04 — Accessibility pass, slice 1: keyboard shortcuts (Claude, feature engineer, PM team)
+
+Release checklist item 17, keyboard on iPad and Mac. Asked by the PM.
+
+**Audit:** all 42 keyboard shortcuts in `PaperTackUI` were read against each other and against the system's.
+- **One clash: Document Tools' toggle and the Select tool both had ⌥⌘0, both in the editor at once.** The tools take ⌥⌘0–9 in toolbar order (`NotesEditorToolbar.shortcut`; a unit test keeps Select on 0). The toggle's comment still said ⌥⌘0 was free, which stopped being true when Select took it.
+- **The rest are fine:**
+  - The File and Page menus follow Preview: ⌘O Import, ⌘⇧O Add Pages, ⌘⇧E Export, ⌘P Print, ⌘D Bookmark, ⌘L and ⌘R rotate, ⌘K Crop, ⌥⌘↑/↓ move a page, ⌘⌫ Delete Page.
+  - Find is ⌘F with ⌘G and ⌘⇧G, the browser's new tab is ⌘T, and the player's Space plays and pauses.
+  - The two sets of zoom buttons with ⌘+/−/0 are never shown together.
+  - The ⌃⌥⌘E, P, C and S keys exist only in debug builds, as stand-ins for the Pencil.
+  - Nothing uses ⌘H, ⌘E, ⌘M, ⌘Q, ⌘W, ⌘, or ⌘Space.
+
+**Fix:**
+- Document Tools' toggle is now **⌥⌘I**, as Pages and Keynote show and hide their inspector (`UtilitiesToggleButton.shortcut`).
+- Its help text ("Show or Hide Document Tools (⌥⌘I)") is updated in en, fr and es, committed from HEAD's strings plus that line.
+- New unit test `EditorToolSettingsTests.documentToolsHasAKeyOfItsOwn`.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `98e10c3` plus this commit.
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter "EditorToolSettingsTests\|LocalizationTests"` | **29 tests passed.** **Mutation (restored):** with the toggle back on "0", the new test fails twice. |
+| `./scripts/test.sh`, whole suite | **2,498 tests passed, 0 warnings.** |
+| `./scripts/build-mac-app.sh`; `scripts/build-ios-sim-app.sh` | **Both built, no warnings.** |
+
+**Not run:**
+- ⌥⌘I pressed in the running app, on iPad and Mac.
+- UIKit's launch log of menu shortcut clashes (`UIKit:MenuBuilder`). It needs a simulator, and is left for the next slice that uses one.
+- iPad, French and Spanish: left for QA's batch check.
+
 ## 2026-12-04 — The callout's point handle in the same space (Claude, feature engineer, PM team)
 
 Follow-up to "Inline text box handles keep to the finger" (`8cd98b6`), after QA's note that the callout's point handle also uses `.local`.

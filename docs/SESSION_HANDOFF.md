@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — accessibility pass, slice 1: keyboard shortcuts (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** Document Tools' toggle moved from ⌥⌘0, which Select also had, to ⌥⌘I, with a unit test against the tools' keys. Its help text is updated in en, fr and es. The other 41 shortcuts were checked; no other clash. Results: TEST_MATRIX "Accessibility pass, slice 1".
+
 **Claude released — the callout's point handle in the same named space (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** It was not affected, because its gesture came after `.position`. Changed for consistency with the move and resize handles. Results: TEST_MATRIX "The callout's point handle in the same space".
 
 **Claude released — inline text box handles keep to the finger (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.**

@@ -257,6 +257,14 @@ import PaperTackCore
         let keys = EditorTool.allCases.map { NotesEditorToolbar<EmptyView, EmptyView>.shortcut($0).character }
         #expect(keys == ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])
     }
+
+    /// Document Tools' ⌥⌘ key is none of the tools' ⌥⌘ keys: both are in the
+    /// editor at once, and it shared ⌥⌘0 with Select until 2026-12-04.
+    @Test func documentToolsHasAKeyOfItsOwn() {
+        let tools = EditorTool.allCases.map { NotesEditorToolbar<EmptyView, EmptyView>.shortcut($0).character }
+        #expect(!tools.contains(UtilitiesToggleButton.shortcut.character))
+        #expect(UtilitiesToggleButton.shortcut.character == "i")
+    }
 }
 
 /// The app's own sticker artwork.
