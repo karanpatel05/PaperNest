@@ -1,3 +1,52 @@
+## 2026-12-04 — Release docs drafts: privacy, terms and support pages, App Privacy answers, device test scripts, third-party notices (Claude, release docs writer, PM team)
+
+The owner asked for these through the PM ("Yes, draft them"). **They are drafts.** Nothing was published or uploaded. Each legal page says on its face that a lawyer must review it before it is published. `Subscriptions.plist` is unchanged, so purchasing stays off until real legal URLs exist.
+
+**Files:**
+- new `website/privacy.html`, `website/terms.html` and `website/support.html`, with the same fonts, colours, header and footer as the landing page;
+- `website/index.html`: the footer's Help, Contact, Privacy policy and Terms of use now link to them; nothing else changed;
+- new `docs/APP_PRIVACY_ANSWERS.md`, `docs/DEVICE_TEST_SCRIPTS.md` and `docs/THIRD_PARTY_NOTICES.md`.
+
+**Checked in the code:** each privacy claim was read in the source at `f9577a2`:
+- the iCloud gate (`Config/Base.xcconfig`, `CloudSyncController`: off until switched on, no `CKContainer` without a container);
+- the encrypted fields (`CloudSchema.encryptedFields`);
+- what is not synced (recognised text, transcripts);
+- the browser's non-persistent store and History limit;
+- Wi-Fi Transfer's local-only plain HTTP;
+- the ads gate (`AdAudience`, `GoogleAds.swift`: UMP, then ATT, then a plain `Request()`, never for Pro, and no SDK in the Mac target);
+- the plists' and entitlements' permissions;
+- the 30-day Recently Deleted window;
+- no analytics or server code.
+
+Apple's and Google's current guidance was read on 2026-12-04, including the privacy manifests inside the Google Mobile Ads 13.13.0 and UMP 3.1.0 binaries, and is cited in the docs.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The three pages in the browser pane: desktop width, 375-point phone width, and the dark theme | **Rendered as intended.** The fonts load, the contents column stays in place on desktop and goes above the text on a phone, and the nav turns into the floating pill on scroll. The draft notice and the red placeholders are visible in both themes. |
+| Every link to a section, within a page and between the three pages (script) | **Passed:** all resolve. |
+| `git diff website/index.html` | **One line:** the four footer labels became links. |
+| Placeholders | **16 distinct `[[OWNER: …]]` placeholders**, listed in the report to the PM. |
+
+**Not run:**
+- No build, Simulator or UI test: docs only.
+- No HTML validator.
+- The device scripts themselves (they are for the owner).
+- The links to Apple's and Google's pages were opened by the research on 2026-12-04 and not opened again before committing.
+
+**Found, reported to the PM, not fixed:**
+- The landing page's FAQ says PaperTack can't read handwriting "yet". The app has Convert to Text and searches handwriting (`HandwritingRecognizer`).
+- `index.html` has no doctype, charset or viewport tag, so it will show at desktop width on phones once hosted.
+- `docs/PRO_SUBSCRIPTIONS.md` says sync is not implemented and lists watermark-free free exports. Neither is true any more.
+- `docs/APPLE_SETUP.md`:
+  - its price table predates the owner's prices;
+  - §5 leaves out the manifest's DiskSpace reason E174.1.
+- The shared `PrivacyInfo.xcprivacy` declares no tracking, while the iOS app asks for tracking for Google's ads, and neither Google manifest declares tracking.
+- UMP 3.1.0 is not pinned in the repository: `Package.resolved` is git-ignored, and Mobile Ads accepts UMP 1.1.0 up to 4.0.0.
+- On a device, the UMP debug geography can't work: it needs a test-device ID, and the app sets none.
+- No code registers AdMob test devices.
+
 ## 2026-12-04 — Accessibility pass, slice 2 follow-up: the Mac's subscription buttons (Claude, feature engineer, PM team)
 
 Found by looking at the Mac after `f9577a2` (slice 2), whose entry listed the Mac as not looked at.
