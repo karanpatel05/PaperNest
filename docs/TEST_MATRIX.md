@@ -446,6 +446,7 @@ Two requests from the PM, built together because they meet in `GoogleAds.swift`.
 | The same, `-configuration Release` (the `#else` path: `.release`, no debug options) | **BUILD SUCCEEDED, no warnings.** |
 | `./scripts/test.sh` (full) | **2,523 of 2,524 passed, no warnings.** Failed: `AudioExtractionJobTests.cancellingAddsNothing`. Under load (averages 20–30) the 10-minute conversion can finish before the cancel lands. It **passed 3 of 3 runs alone** straight after. Not touched by this change; reported as flaky. |
 | `AdsUITests` (Simulator) | **Not run.** The shared iPhone was claimed by the feature engineer and the iPad is QA's. When one is free, run `scripts/ui-test-one.sh AdsUITests` once. Its banner tests decline tracking, so they load ads through the `npa=1` path. |
+| `AdsUITests` (QA's batch check: a copy of `41af0ea`, iPad Pro 13 iOS 27.0) | **6 of 6 passed:** the banner in the library and not in a document, the full-screen ad after an export, no banner while Pro can't be bought or without ad units, and Profile's ad privacy row only where it is required. iPhone: not run. |
 
 **Not run / limits**
 - **That Google honours `npa=1`.** It can't be seen from the app: the ads look the same. It rests on Google's documented signal and the SDK's API. No live ad was requested.
@@ -499,6 +500,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd` p
 | `AccessibilityTargetsUITests` (3), `SubscriptionUITests` (3), `WebPageUITests` start page, tabs, and French and Spanish (3), `TransferAndWebUITests.testWiFiTransferAndTheWebBrowserAreInTheSidebarOrOnThePhonesHome` | **12 passed**; the UI test build had no warnings. |
 | The audit probe at XL, XXXL and the default size | Counts above. **Default size: Profile and the browser look the same as before** (screenshots). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad, French and Spanish (QA's batch check: a copy of `41af0ea`) | **`testAtTheLargestSizeTheBrowsersPrivacyNoteIsWhole` failed on the iPad, on the test:** it opens the phone's Library menu, which an iPad does not have. QA's fix (`af38a9f`) reaches the browser from the iPad's sidebar. It then passed on the iPad, and on the iPhone. **Profile in French and Spanish on the iPhone:** "Profil" and "Perfil" and their rows are whole at Accessibility XL (screenshots looked at); not looked at at XXXL. |
 
 **Not run:**
 - The Mac by eye, though both views are shared with it.
@@ -531,6 +533,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `1659
 | `./scripts/test.sh`, whole suite | **2,512 tests, 1 failure, 0 warnings** (741, 74, 427, 361, 391, 518). The failure was `BrowserTabsTests.aTabClosedWhileAFileArrivesKeepsTheDownload`, which waits 5 s in real time for a download from a local server, with the Mac at load 40–64 from other sessions. Its suite **passed on its own** (4 tests, 6.6 s) straight after. Nothing in this slice touches the browser. |
 | iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` | **Built**, no warnings (`TEST BUILD SUCCEEDED`), and run on the iPad above. |
 | iPhone | **Not run: left for QA's batch check**, which this option is for. |
+| iPhone (QA's batch check) | **3 of 3 passed**, in English, French and Spanish (the recovery entry's QA row). |
 ## 2026-12-04 — The Mac app as it would ship: Release archive, Hardened Runtime, App Sandbox, entitlements (release checklist) (Claude, release engineer, PM team)
 
 Release checklist, "The Mac app is built from the Xcode project with Hardened Runtime and App Sandbox". Built and checked in a clean copy at `0d3ad13` plus this slice, outside the iCloud checkout. Xcode 27.2, macOS 26.6.2. **Signed to run locally (ad hoc).** Only the owner holds the distribution certificates, and nothing was uploaded or notarized.
@@ -562,6 +565,7 @@ Release checklist, "The Mac app is built from the Xcode project with Hardened Ru
 | iOS Simulator build with iCloud on (`PAPERTACK_IOS_ENTITLEMENTS=Apps/iOS/PaperTack.iCloud.entitlements`, placeholder container) | **BUILD SUCCEEDED.** The simulated entitlements (`PaperTack.app-Simulated.xcent`) carry `icloud-services` = CloudKit, the container filled in, and `aps-environment` = development: the restored file works. |
 | `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` | **Passed: 7 tests in 2 suites.** With HEAD's stripped iCloud files put back, `EntitlementsTests` **failed** with 6 issues, as it should. |
 | `./scripts/test.sh` (full) | **2,504 of 2,505 passed, no warnings.** The 5 new tests are in the count. Failed: `DebugLaunchTests.onceShownItIsLeftAlone`, a test that sleeps 120 ms against 50 ms retries, during load averages of 50–70. It **passed 3 of 3 runs alone** straight after. Not touched by this slice; reported to the PM as flaky under load. |
+| The dev Mac app on a throwaway library (QA's batch check: a copy of `41af0ea`) | **It launched.** `./scripts/run-mac-app.sh /tmp/qa-mac-lib` built with no warnings, seeded the samples and opened the app. 20 s later it was still running with no crash report, and the library was at v32 with 6 items. It was quit afterwards. The window was not looked at. |
 
 **Entitlements reviewed against what the Mac app does**
 
@@ -670,6 +674,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `125e408` p
 | **The committed test**, service running | **Passed** (150 s); the UI test build had no warnings. |
 | `UIKit:MenuBuilder` in the simulators' logs, last 24 h | **The ⌘O clash, and nothing else:** 327 messages on the iPhone and 149 on the iPad, in en, fr and es. |
 | ⌘O probe, with and without the `documentPreference` change | **⌘O did nothing both times**, on Home and in a document. **⌘⇧E opened Export both times.** |
+| iPad (QA's batch check: a copy of `41af0ea`) | **`testLargeTextShapeSlidersAndSystemColorPicker` passed** (154 s). |
 
 **Not run:**
 - The whole UI suite and the unit suite: the commit changes one UI test.
@@ -732,6 +737,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `3eaa
 | iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` (shared iPhone 17 Pro) | **Built**, no warnings (`TEST BUILD SUCCEEDED`). The new PDF writer (`CheckedFileConsumer`) is **compiled for iOS but has not run there**: when it was to be run (`OutlineExportTests` in `PaperTack-Canvas`), the shared iPhone and the iPad were both in use by the feature engineer's and QA's runs. |
 | `./scripts/build-mac-app.sh` | **Built**, no warnings. |
 | iPad, French and Spanish | **Not run: left for QA's batch check.** What changed on screen: the failure message in the import alert, the export sheet, Settings' Export All and automatic backup, and the bulk export. The French and Spanish sentences are longer than the ones they replace. |
+| iPhone, French and Spanish, and iOS's new PDF writer (QA's batch check: a copy of `41af0ea`) | **`FullDiskUITests` 3 of 3 passed on the iPhone 17 Pro**, each in English, French and Spanish: import, export, Back Up Now. **On the iPad, `ArchivalExportUITests` passed:** an archival copy is always redrawn, so this ran `CheckedFileConsumer` on iOS for the first time. `testSettingsShowsTheLibraryAndExportsABackup` and `testDocumentToolsBulkExportMakesOneArchiveFromTheSelection` passed there too. |
 
 **Not verified:**
 - **Low memory:** not tested.
@@ -764,6 +770,7 @@ Release checklist M5, local part. **Apple's local StoreKit store only:** no sand
 | `./scripts/test.sh --filter "SubscriptionStateTests\|AdsGateTests\|AdPolicyTests\|LocalizationTests"` | **Passed: 31 tests in 4 suites, no warnings.** |
 | `./scripts/test.sh` (full) | **Passed: 2,500 tests in 394 suites, no warnings** (exit 0). |
 | A plain `swift test` probe that opens `SKTestSession` (scratch package) | **Fails:** `SKInternalErrorDomain Code=1` on saving the configuration, then `.unknown`. The local store needs an app around it, so these tests stay app-hosted. |
+| The iOS app's run (QA's batch check: `PaperTack-Subscriptions` with `xcodebuild test` on iPad Pro 13 iOS 27.0, a copy of `41af0ea`) | **No result: it hung, which is the environment.** The first test (`trialCancellationExpiryAndRefundUseVerifiedStoreKitState`) started and never finished; it was stopped after 40 minutes. `docs/PRO_SUBSCRIPTIONS.md` says these need Xcode's Debug Executable session to reach the local StoreKit store, which a command-line run does not give. `SubscriptionUITests` (3) passed on the iPad, and so did the paywall in French and Spanish on the iPhone. |
 
 **Found on the way (the Mac's local store, not app bugs)**
 - `SKTestSession.buyProduct`, a purchase made off the device, fails in the Mac app: `ASOctaneSupportXPCService.TransactionError Code=3`, "Off-device purchase … failed". Purchases made in the app work.
@@ -848,6 +855,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `f9577
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
 | iPhone 17 Pro, English: `AccessibilityTargetsUITests` (2) and `SubscriptionUITests` (3) | **5 passed, no build warnings.** Restore and Manage are still at least 44 points tall. |
 | Looked at, from slice 2's probe | **iPhone Home at the default size is the same before and after slice 2**, apart from the clock, greeting and dates. |
+| iPad, French and Spanish (QA's batch check) | **iPad:** `SubscriptionUITests` (3) and the 44-point test passed. **French and Spanish on the iPhone:** Profile's Restore Purchases and Manage Subscription are whole and 44 points tall (slice 2's QA row). The Mac: not looked at again. |
 
 **Not run:**
 - Whole suite: the change is iOS/Mac layout in one view file, with no logic.
@@ -900,6 +908,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `26d47
 | `./scripts/test.sh`, whole suite, final code | **2,500 tests passed (six test runs, 0 failures), 0 warnings.** Then `EditorToolSettingsTests.swift` was touched and its suite run again, so the test module was compiled anew: **24 tests passed, 0 warnings.** |
 | `./scripts/build-mac-app.sh`; `scripts/build-ios-sim-app.sh`, final code | **Both built, no warnings.** |
 | Looked at (iPhone screenshots) | **Default Home unchanged.** At Accessibility XL, See All sits under "Recent Documents" and the heading's words stay whole. |
+| iPad, French and Spanish (QA's batch check: copies of `125e408` and `41af0ea`) | **iPad:** `SubscriptionUITests` (3), `HomeToolsUITests` (5), `testPremiumHomeAtLargestTextSize`, `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs` and the 44-point test passed; `testHomeRecentOpensADocumentAndSeeAllShowsTheGrid` skipped (iPhone-only). **`testAtAnAccessibilitySizeSeeAllGoesUnderTheHeading` failed on the iPad, on the test:** at Accessibility XL "Recent Documents" fits on one line there, so `ViewThatFits` rightly keeps See All beside it, while the test asserted "under" on every device (screenshot looked at). QA's fix (`af38a9f`) asserts "under" only where the two don't fit side by side; beside it, the heading must be one line. It then passed on both devices. **French and Spanish on the iPhone, by a throwaway test:** at the default size See All sits beside "Documents récents" and "Documentos recientes". At Accessibility XL the heading takes two lines, with its words whole, and See All goes under it, 44 points tall. Restore Purchases and Manage Subscription are 44 points tall in both languages and both sizes (screenshots looked at). |
 
 **Not run:**
 - The Mac by eye, though `LibraryHome` and the subscription views are shared with it.
@@ -930,6 +939,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `a43b
 | `./scripts/test.sh`, whole suite | **2,500 tests, 0 failures, 0 warnings** (735, 74, 421, 361, 391, 518). |
 | iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` | **Built**, no warnings. |
 | iPad, French and Spanish | **Not run: left for QA's batch check.** No screen changed. |
+| iPad, French and Spanish (QA's batch check: a copy of `125e408`) | **iPad: the 3 Recognize Text tests passed:** `testRecognizeTextMakesAWordOnThePageSearchable` (98 s), `testRecognizedLinesCanBeMarkedAndKeptAfterRelaunch` (156 s) and `testOCRPanelSelectionAndRecognition` (119 s). No screen changed, so there was nothing to look at in French and Spanish. |
 
 **Not verified:** a reading timed again on a busy machine. Loading the shared Mac on purpose would have upset the other sessions' runs; the test shows the priority the reading now gets, not the time it saves. Not on a device either.
 ## 2026-12-04 — Performance for 1-, 20- and 100-page documents (release checklist item 18) (Claude, core engineer, PM team)
@@ -1033,6 +1043,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `98e10
 | `./scripts/test.sh --filter "EditorToolSettingsTests\|LocalizationTests"` | **29 tests passed.** **Mutation (restored):** with the toggle back on "0", the new test fails twice. |
 | `./scripts/test.sh`, whole suite | **2,498 tests passed, 0 warnings.** |
 | `./scripts/build-mac-app.sh`; `scripts/build-ios-sim-app.sh` | **Both built, no warnings.** |
+| iPad (QA's batch check: a copy of `125e408`; a throwaway test pressing the keys in a document) | **⌥⌘I turned Document Tools off, and a second ⌥⌘I brought it back. ⌥⌘1 picked the pen and ⌥⌘0 picked Select, with Document Tools left as it was.** UIKit's launch log on the iPad (`MenuBuilder`) has one clash only, the known ⌘O: Open… against Import…; none for ⌥⌘I. French and Spanish: the help text is a pointer tooltip, not shown at iPhone width; not looked at. |
 
 **Not run:**
 - ⌥⌘I pressed in the running app, on iPad and Mac.
@@ -1054,6 +1065,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `8cd98
 |---|---|
 | `CalloutUITests.testACalloutIsPlacedTypedAndItsPointMoved` and `AppUITests.testInlineTextHandlesMoveResizeAndOutsideTapSaves`, iPhone 17 Pro, English | The handles test **passed** (62 s). The callout test **failed before the drag**, at line 93: the callout's words were not found to select once typed. This is the known iPhone failure already recorded on older HEADs ("Older than this commit", `fe10ccb`, line 92), so the point handle's drag is **not exercised on iPhone**. No build warnings. |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad (QA's batch check: a copy of `125e408`) | **Both `CalloutUITests` passed**, the point's drag included (406 s, slowed by XCTest's 60-second waits after typing; the French and Spanish test 38 s). |
 
 **Not run: left for QA's batch check:** iPad, where the callout test reaches the drag.
 
@@ -1086,6 +1098,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `40050
 | The committed code on `46b5991`, one run | **Passed** (58 s). |
 | `./scripts/test.sh`, whole suite, on `46b5991` | **2,495 of 2,497 passed, 0 warnings.** The two that failed were timing tests of real playback, run while two other suites were running (load around 50): `MediaPlaybackTests.playingWritesThePlaceDown` and `FilePreviewModelTests.theEndOfOneMovesOnByItself`, each waiting 15 s for audio to advance. **Rerun alone, both suites passed** (24 tests). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad (QA's batch check: a copy of `125e408`, iPad Pro 13 iOS 27.0 `6528AE8B`) | **They keep to the finger.** A probe (a throwaway test) made four 30-point drags of each handle: move +30, +30, +30, +30; resize +30, +30, +30, +30. An earlier run, slowed by XCTest's 60-second "animations complete" waits after typing, gave resize +30 four times and move +0, +30, +30, +30: the first move drag did not take at all. `testInlineTextHandlesMoveResizeAndOutsideTapSaves` and `testInlineTextContextualControlsDeletionHistoryAndMorePDFTool` passed. |
 
 **Not run: left for QA's batch check:** iPad, where QA saw +3.5 to +30.
 
@@ -1417,6 +1430,26 @@ The card-editor tests failed on the iPad because the editor's sheet moves with t
 - Go to Page and the two-finger test run on the iPad only, so they had no iPhone run.
 - Whether the inline text handles really lag the finger by hand on a device: only XCTest's drags were measured.
 - Why the system colour picker does not appear in the shape test.
+
+**Follow-up, 2026-12-04: four more test-side fixes, and two tests recorded as load-sensitive** (asked by the PM; test code only). Committed as `af38a9f`. The batch checks they came from are recorded as a QA row in each slice's entry.
+
+**What changed**
+- **`MyStickersUITests`, both sticker tests.** "Saved to My Stickers" shows for 2.5 s. The recording had it on screen soon after the tap and gone before XCTest's first look, 2.8 s after it. XCTest first waits for the app to settle after a tap, and `waitForExistence` looks a second after it starts. The tests now look at once, then every tenth of a second.
+- **`testInlineTextPlacementFormattingAndReopen`.** It failed twice on the iPad. The recording shows the headless iPad's keyboard turn into its suggestion bar while "On paper" was typed: the page dropped about 170 points, and Bold's tap landed where it had been. Bold and Done now go through `tapWhenSettled`.
+- **`AccessibilityTargetsUITests`** (freed by the feature engineer):
+  - The See All test asserted "under the heading" on every device. On the iPad at Accessibility XL "Recent Documents" fits on one line, so `ViewThatFits` rightly keeps See All beside it. The test now asserts "under" only where the two don't fit side by side; beside it, the heading must be as tall as My Folders' one-line heading.
+  - The browser-note test opened the phone's Library menu, which an iPad does not have. It now uses the iPad's sidebar.
+
+**Results** (copies of `41af0ea` and `53115ff`, iPad Pro 13 iOS 27.0 `6528AE8B`, iPhone 17 Pro iOS 26.5 `63992C10`)
+
+| Check | Result |
+|---|---|
+| `MyStickersUITests` (3), with the fix | **Passed in each of three iPad runs and on the iPhone.** |
+| `testInlineTextPlacementFormattingAndReopen`, with the fix | **Passed on the iPad (74 s) and on the iPhone (51 s).** |
+| `AccessibilityTargetsUITests` with QA's two edits, on `41af0ea` | **3 of 3 passed on the iPad, and on the iPhone.** |
+| The same file laid on `1b8b016`'s version (two new slice-5 tests in it) | **iPhone: all passed. iPad: QA's two edits passed; the two new tests failed** there: `testAtTheDefaultSizeTheLibraryFiltersStaySideBySide` and `testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole`. Not looked at; the PM gave them to the feature engineer. |
+| `FilePreviewModelTests.theEndOfOneMovesOnByItself`, `MediaPlaybackTests.playingWritesThePlaceDown` | **Load-sensitive; recorded, not changed.** They failed once, in a full `test.sh` at load 48–61, when the 735-test target took 40 s. That target passed 3 times of 3 at load 10–20 (about 20 s each), and the two suites passed alone. Both wait at most 15 s of wall-clock time for real playback: a 1.5 s clip to end and move on, and playback to pass 41 s. Under that load it did not happen in time. A longer wait would hide nothing the tests check, but a fix could not be shown to hold without loading the shared Mac on purpose. |
+| `./scripts/test.sh` on a copy of `53115ff` | **Not completed.** QA's 50-minute limit stopped it; it usually takes about 6 minutes. Before that, `cancellingAddsNothing()` failed with 2 issues. Not looked at: the PM gave it, and a fresh full run, to the core engineer. |
 
 ## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
 
