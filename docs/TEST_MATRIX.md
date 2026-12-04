@@ -104,6 +104,22 @@ The owner's answers, 2026-12-04, passed on by the PM.
 
 **Not run:** the paywall's plans in the simulator (the products don't load there), and the Mac build (the change is a colour choice in a shared view).
 
+**Seen in the Mac app** (release engineer, 2026-12-04, clean copy at `549df80`). The plans don't load in the Simulator, and the `PaperTack-Subscriptions` scheme hangs from the command line, so the paywall was drawn in the Mac app.
+- **How:** a throwaway test (not committed) in the Mac-hosted StoreKit bundle (`PaperTack-MacSubscriptions`, whose host runs on a throwaway library in its sandbox):
+  1. opened Apple's local StoreKit session from `Tests/Fixtures/PaperTack.storekit`;
+  2. handed `ProPaywallView` a `SubscriptionStore` that had loaded both products;
+  3. drew it in an offscreen window, light and dark;
+  4. selected Yearly with a click and drew it again.
+- **The owner's prices, as StoreKit gives them:** Monthly "$0.99 per month", Yearly "$7.99 per year, billed annually". The line under the plans follows the selection: "7 days free, then $0.99 per month." or "… then $7.99 per year, billed annually."
+- **The selected card's price is navy, whichever plan is selected, and readable.** Measured on the rendered pixels, after colour-space conversion:
+  - by day: `#121F3D` on `#E0D4FE`, **11.65:1**;
+  - at night: the token's near-white `#F5F0FE` on `#3C2C55`, **11.15:1**.
+  - The plain card keeps the grey: 7.05:1 by day on white, 5.96:1 at night.
+- **Screenshots:**
+  - `docs/screenshots/paywall-plans-mac-light.png` and `paywall-plans-mac-dark.png`: the whole paywall, Monthly selected.
+  - `paywall-plans-mac-yearly-light.png` and `paywall-plans-mac-yearly-dark.png`: the plans row, Yearly selected.
+- **Not a fault:** the Start button draws grey in these pictures. macOS draws a prominent button grey in a window that isn't key, and an offscreen window never is.
+
 ## 2026-12-04 — Accessibility pass, slice 7: contrast (Claude, feature engineer, PM team)
 
 Release checklist item 17, the PM's contrast item: fix what the design system's tokens allow, and list what would change the approved look.
