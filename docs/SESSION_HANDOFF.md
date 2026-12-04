@@ -58,6 +58,12 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — inline text box handles keep to the finger (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.**
+- The move and resize handles now measure their drag in the overlay's named space, not in the handle, which moves with the box.
+- `testInlineTextHandlesMoveResizeAndOutsideTapSaves` now asks for each move and resize to match the drag within 6 points, measured against the page. It passed 3 runs in a row on iPhone 17 Pro.
+- iPad is left for QA's batch check.
+- Results: TEST_MATRIX "Inline text box handles keep to the finger".
+
 **Claude released — Remove flashcards: storage, sync and backups (owner: "remove flashcards completely"; core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. Schema v32 used: the next migration is v33.** The model, store and sync type are gone; v32 drops the `flashcards` table and its triggers and every `flashcard` sync row; a card's picture is swept. A `Flashcard` record from an older build is skipped; restoring an older backup leaves its deck CSVs and their pictures out. **For the owner:** no `Flashcard` CloudKit type to deploy; the deploy steps in the entries "flashcard sync" (2026-12-02) and "a picture on a flashcard" (2026-12-03) below no longer apply. Details: TEST_MATRIX "Remove flashcards: storage, sync and backups".
 
 **Claude released — Remove flashcards: the screens (owner: "remove flashcards completely"; feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.**

@@ -2314,6 +2314,11 @@ extension AppUITests {
         let mark = app.buttons["inline-text-object"].firstMatch
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
         let original = mark.frame
+        // Where the box is on the page, so a page left scrolled differently
+        // after the keyboard is not taken for the box moving.
+        let paper = app.images["document-page-image"]
+        func onPaper(_ frame: CGRect) -> CGPoint { CGPoint(x: frame.minX - paper.frame.minX, y: frame.minY - paper.frame.minY) }
+        let originalOnPaper = onPaper(original)
 
         mark.tap()
         let move = app.descendants(matching: .any)["inline-text-move"].firstMatch
@@ -2330,6 +2335,12 @@ extension AppUITests {
             abs(mark.frame.minX - original.minX) > 12 && abs(mark.frame.minY - original.minY) > 12
         }, evaluatedWith: mark)], timeout: 10)
         let moved = mark.frame
+        // The box keeps to the finger: a handle's drag is measured where the
+        // handle started, not from the handle as it moves (it moved only part
+        // of the way, +13 for a 30-point drag on an iPhone, 2026-12-04).
+        let movedOnPaper = onPaper(moved)
+        XCTAssertEqual(movedOnPaper.x - originalOnPaper.x, 35, accuracy: 6, "the box did not keep to the finger: moved \(movedOnPaper.x - originalOnPaper.x) for 35 (on screen \(moved.minX - original.minX))")
+        XCTAssertEqual(movedOnPaper.y - originalOnPaper.y, 30, accuracy: 6, "the box did not keep to the finger: moved \(movedOnPaper.y - originalOnPaper.y) for 30 (on screen \(moved.minY - original.minY))")
         XCTAssertEqual(moved.width, original.width, accuracy: 3, "Moving preserves the box's width")
         XCTAssertEqual(moved.height, original.height, accuracy: 3, "Moving preserves the box's height")
 
@@ -2350,6 +2361,8 @@ extension AppUITests {
         }, evaluatedWith: mark)], timeout: 10)
         XCTAssertEqual(mark.frame.minX, moved.minX, accuracy: 3)
         XCTAssertEqual(mark.frame.minY, moved.minY, accuracy: 3)
+        XCTAssertEqual(mark.frame.width - moved.width, 40, accuracy: 6, "the corner did not keep to the finger: grew \(mark.frame.width - moved.width) for 40")
+        XCTAssertEqual(mark.frame.height - moved.height, 35, accuracy: 6, "the corner did not keep to the finger: grew \(mark.frame.height - moved.height) for 35")
         XCTAssertEqual(mark.value as? String, "Move and resize")
         let resized = mark.frame
         mark.tap()

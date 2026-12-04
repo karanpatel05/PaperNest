@@ -15,6 +15,8 @@ struct InlineTextOverlay: View {
     let zoom: CGFloat
     let undoManager: UndoManager?
     @State private var gestureFrame: CGRect?
+    /// The overlay's own space, where a handle's drag is measured.
+    private static let space = "inline-text-overlay"
     /// Night mode turns everything drawn over the page, this overlay included.
     @Environment(\.pageNightMode) private var isNight
 
@@ -93,6 +95,7 @@ struct InlineTextOverlay: View {
                 }
             }
         }
+        .coordinateSpace(.named(Self.space))
         .onChange(of: session.box) { session.scheduleSave(undoManager: undoManager) }
     }
 
@@ -177,7 +180,11 @@ struct InlineTextOverlay: View {
             .background(Theme.surface, in: Circle())
             .overlay { Circle().strokeBorder(Theme.accent.opacity(0.5)) }
             .frame(width: 44, height: 44).contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 4)
+            // Measured in the overlay's space (`space`), which stays put while
+            // the handle moves with the box. Measured in the handle itself, the
+            // box followed only part of the way: +13 for a 30-point drag on an
+            // iPhone, +3.5 to +30 on an iPad (found by QA, 2026-12-04).
+            .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
                 .onChanged { value in
                     PageGestures.moved()
                     if gestureFrame == nil { gestureFrame = box.frame }

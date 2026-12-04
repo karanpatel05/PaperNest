@@ -1,3 +1,37 @@
+## 2026-12-04 — Inline text box handles keep to the finger (Claude, feature engineer, PM team)
+
+Found by QA: the same 30-point drag on a text box's resize handle grew the box by anything from +3.5 to +30 points on the iPad, and by +13 or +14 on the iPhone. Assigned by the PM.
+
+**Cause and fix**
+- **Cause:** the move and resize handles measured their drag in their own space. `DragGesture` defaults to `.local`, and the handle gets its `.position` after the gesture is attached, so its local space is the 44-point handle. The handle moves with the box as it grows or moves, so the finger's measured travel shrank as it went. The callout's point handle attaches its gesture after `.position`, so its space is the whole overlay, which doesn't move; it was unaffected.
+- **Fix** (`InlineTextOverlay.swift`): the overlay names its space (`inline-text-overlay`), and both handles measure their drag in it.
+- **Considered:** screen space (`.global`) also passed three runs in a row. The named space is kept because the box stays under the finger even if the page moves during a drag.
+
+**The test** (`AppUITests.testInlineTextHandlesMoveResizeAndOutsideTapSaves`)
+- It used to ask only that the box move more than 12 points and grow more than 15 for drags of (35, 30) and (40, 35).
+- It now asks that each move and resize match the drag to within 6 points.
+- It measures the box against the page image, not the screen. Selecting the box brings up the keyboard, and the page was sometimes left scrolled differently after Done. Measured on screen, two runs read a 92.7-point move for 30, though the box had moved as dragged.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `400504f` plus this commit. All UI runs were on iPhone 17 Pro, in English. Core's `46b5991` (flashcard storage removed) then landed. It changes neither file, but the copy was synced to it and the last three rows were run there.
+
+| Check | Result |
+|---|---|
+| The tightened test on HEAD's app (one run) | **Failed:** the move handle moved the box 16.3 points for 35. |
+| The fix, measured on screen (3 runs) | 1 passed, 2 failed at the vertical move (92.7 for 30). Measured against the page, both spaces passed, so this was the page's scroll, not the box. |
+| Screen-space drags, measured against the page (3 runs, `-test-iterations 3`) | **3 passed.** |
+| The named space, measured against the page (3 runs; copy-only experiment) | **3 passed.** |
+| **The committed code** (named space, measured against the page), 3 runs in a row | **3 passed** (56, 56, 53 s), no build warnings. |
+| `./scripts/test.sh`, whole suite, on `400504f` | **2,525 tests passed, 0 warnings.** |
+| The committed code on `46b5991`, one run | **Passed** (58 s). |
+| `./scripts/test.sh`, whole suite, on `46b5991` | **2,495 of 2,497 passed, 0 warnings.** The two that failed were timing tests of real playback, run while two other suites were running (load around 50): `MediaPlaybackTests.playingWritesThePlaceDown` and `FilePreviewModelTests.theEndOfOneMovesOnByItself`, each waiting 15 s for audio to advance. **Rerun alone, both suites passed** (24 tests). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run: left for QA's batch check:** iPad, where QA saw +3.5 to +30.
+
+**Not verified:** a drag while the page itself is scrolling, and the Mac by hand.
+
 ## 2026-12-04 — Remove flashcards: storage, sync and backups (schema v32) (Claude, core engineer, PM team)
 
 Owner: "remove flashcards completely". The screens went first ("Remove flashcards: the screens", `400504f`, feature engineer); this removes what was under them.
