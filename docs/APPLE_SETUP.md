@@ -109,6 +109,22 @@ These are real URLs you host. The app won't ship placeholder links:
 - Terms of use, or Apple's standard EULA
 - A private feedback channel, such as an email address or form
 
+### Hosting (owner's choice, 2026-12-04: GitHub Pages)
+
+- The site is published with GitHub Pages from the `gh-pages` branch, built from `website/`:
+  - landing page: https://karanpatel05.github.io/PaperTack/
+  - privacy policy: https://karanpatel05.github.io/PaperTack/privacy.html
+  - terms of use: https://karanpatel05.github.io/PaperTack/terms.html
+  - support: https://karanpatel05.github.io/PaperTack/support.html
+- The privacy, terms and support pages are still **drafts**. They carry a visible draft notice, a `noindex` line and `[[OWNER: …]]` placeholders until the lawyer has reviewed them. Only then do their URLs go into:
+  - `Sources/PaperTackUI/Resources/Subscriptions.plist` (`PrivacyURL`, `TermsURL`, `SupportURL`; the app accepts only `https` addresses);
+  - App Store Connect (Privacy Policy URL, Support URL, Marketing URL).
+- **`app-ads.txt` can't be served from this site.** AdMob reads it from the root of the developer website's domain, `https://<domain>/app-ads.txt`. That domain comes from the website named in the App Store listing (Google: https://support.google.com/admob/answer/9363762). A project site at `karanpatel05.github.io/PaperTack/` is a subpath, not a domain root. Two ways to provide it:
+  - a user-site repository named `karanpatel05.github.io`, which serves `https://karanpatel05.github.io/app-ads.txt`, with that address as the developer website; or
+  - a custom domain for the site, with `app-ads.txt` at its root.
+
+  Either way, the file holds the line AdMob shows for the account's publisher ID. Publish it before linking the App Store listing in AdMob, which crawls the file within about a day.
+
 ## 5. Release-time declarations
 
 - App Privacy questionnaire in App Store Connect. `Apps/Shared/PrivacyInfo.xcprivacy` is a draft listing no tracking, no collected data, file timestamps (C617.1), system boot time (35F9.1, for timing events inside the app) and UserDefaults (CA92.1). `PrivacyManifestTests` fails if the source starts calling a required-reason API in a category the manifest leaves out; it can't choose the reason or keep up with additions to Apple's list, so re-check both against Apple's current list before submission.

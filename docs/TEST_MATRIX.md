@@ -1,3 +1,29 @@
+## 2026-12-04 — Landing page fixes and stale docs, after GitHub Pages went live (Claude, release docs writer, PM team)
+
+The PM asked for this after the owner chose GitHub Pages; the site is live at `https://karanpatel05.github.io/PaperTack/`, built from `website/` on `gh-pages`. Static site and docs only; no app code, no build.
+
+**Changes:**
+- `website/index.html`:
+  - it now starts with `<!DOCTYPE html>`, `<meta charset="utf-8">` and a viewport tag (`width=device-width, initial-scale=1, viewport-fit=cover`);
+  - the FAQ "Can PaperTack read my handwriting?" now says yes, with Pro, in English, French and Spanish, with search and Convert to Text. Checked in the code: both are gated by `ProFeature.textRecognition` in `AppEnvironment` and `DocumentModel.readHandwriting`, and use `TextRecognizer`'s en/fr/es;
+  - nothing else changed. The drafts' `noindex` lines are untouched; `index.html` never had one.
+- `docs/PRO_SUBSCRIPTIONS.md`:
+  - free exports carry the small PaperTack mark (`ExportOptions.attribution`);
+  - `removeWatermark` is on the Pro list;
+  - iCloud sync is built and free, and off until the container exists and the person turns it on.
+- `docs/APPLE_SETUP.md` §4: a new "Hosting" note with the Pages URLs. It also says `app-ads.txt` can't be served from the `github.io/PaperTack/` subpath and needs a `karanpatel05.github.io` user-site repository or a custom domain. The manifest lines in §5 are left to the release engineer.
+
+**Results**
+
+| Check | Result |
+|---|---|
+| `index.html` at 375-point phone width in the browser pane, read by script | **Standards mode (`CSS1Compat`), UTF-8, page width 375 with no sideways scroll**; the phone layout shows (nav links hidden, hero stacked). The new FAQ text is on the page. |
+| `git diff website/index.html` | **Four lines:** the three head lines, and the FAQ answer. |
+
+**Not run:**
+- An HTML validator.
+- A real phone. That waits for the PM's republish of `gh-pages`.
+
 ## 2026-12-04 — Accessibility pass, slice 3: the colour picker in the large-text shape test; iOS's ⌘O clash, found and not fixed (Claude, feature engineer, PM team)
 
 Release checklist item 17. The PM listed the colour picker as a known item; the owner said to go ahead.
