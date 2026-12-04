@@ -12,6 +12,7 @@ Found by QA, passed on by the PM: `VoiceOverLabelsUITests` (`60037d2`) and `Cont
 |---|---|
 | iPad Pro 13, iOS 27.0 (`6528AE8B`): `VoiceOverLabelsUITests`, `ContrastUITests`, and the two slice-5 library tests | **3 passed, 1 skipped** (the contrast test, with its reason), no build warnings. |
 | iPhone 17 Pro, iOS 26.5: `VoiceOverLabelsUITests`, `ContrastUITests` | **2 passed.** |
+| iPad (QA's batch check: a copy of `800c326`) | **`VoiceOverLabelsUITests` passed; `ContrastUITests` skipped**, with its reason (the Folders header exists only on the phone's Files tab). |
 
 ## 2026-12-04 — Push blocker: a late Cancel in Extract Audio, and the full-disk tests crashing the run (Claude, core engineer, PM team)
 
@@ -75,6 +76,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `af38
 | `TransferServerTests`, with the timeout | **11 tests, 0 failures.** |
 | `./scripts/test.sh`, with this commit | **2,534 tests, 1 failure, 0 warnings** (753, 74, 427, 362, 393, 525), 145 s, at load 17–29. No crash. The failure was `DebugLaunchTests.onceShownItIsLeftAlone`, not touched here. It sleeps 120 ms and assumes `DebugLaunch.open`'s loop (50 ms between checks) has already seen the document on screen; under load that check came after the test had closed it, so it opened it again. Its suite **passed on its own** straight after. It is a timing race in that test and is left for its owner. |
 | iOS | Not built: no iOS-only code changed. `AudioExtractionRow.swift` is shared and builds in the run above. |
+| iPad (QA's batch check: a copy of `800c326`) | **`AudioExtractionUITests` 4 of 4 passed:** a video's sound saved beside it and played, WAV to M4A, no offer where there is nothing to save, and the words in French and Spanish. |
 ## 2026-12-04 — Slice 5's library tests on the iPad (Claude, feature engineer, PM team)
 
 Found by QA's iPad batch at `41af0ea` (iPad Pro 13, iOS 27.0, `6528AE8B`). This blocked the owner's push.
@@ -94,6 +96,7 @@ Found by QA's iPad batch at `41af0ea` (iPad Pro 13, iOS 27.0, `6528AE8B`). This 
 |---|---|
 | `AccessibilityTargetsUITests` (5), iPad Pro 13, iOS 27.0 (`6528AE8B`) | **5 passed**, no build warnings. |
 | The same, iPhone 17 Pro, iOS 26.5 (`63992C10`) | **5 passed.** |
+| iPad and iPhone (QA's batch check: a copy of `549df80`) | **`AccessibilityTargetsUITests` 5 of 5 passed on each**, QA's See All and browser-note edits included. |
 
 ## 2026-12-04 — Accessibility pass, slice 8 (part 1): the owner's answers on the paywall and the title menu (Claude, feature engineer, PM team)
 
@@ -349,6 +352,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, 
 | After the fix: `AccessibilityTargetsUITests` (5), `ApprovedLibraryUITests` (2), `FolderNoteUITests` (1), and `AppUITests` `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testBottomFilesReachesFolderCreationInEmptyLibrary`, `testSidebarNavigationKeepsWorkingAfterGoingBack`, `testPremiumHomeAtLargestTextSize` and `testImportDestinationTextClippingAudit` | **13 passed, once the Files check covered only the folder row** (in the first run it failed on the All Documents flag); the UI test build had no warnings. |
 | The audit probe at XXXL and at the default size | Counts above. **Default size: the Files tab and the library look as before** (screenshots). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| French and Spanish at Accessibility XXXL (QA's batch check: a throwaway test on the iPhone, a copy of `549df80`) | **French:** "Supprimés récemment" and "Tous les documents" wrap whole in Files; in the library the filters stack ("Récents" over "Favoris") and the folder card shows "Coursework" whole. **Spanish: Files' "Eliminados recientemente" still breaks in the middle of a word ("recientement" / "e")**; the rest is whole and the filters stack ("Recientes" over "Favoritos"). Screenshots looked at, taken with no audit before them: run first, the clipped-text audit had left the search field drawn over the first filter. The audit flags "Tous les documents" and "Todos los documentos", whole on screen as All Documents is in English, and the library's search placeholder. |
 
 **Not run:**
 - The Mac by eye: `sidebarLabel` reads the text size there too, but the Mac has no accessibility text sizes.
@@ -1569,6 +1573,17 @@ The card-editor tests failed on the iPad because the editor's sheet moves with t
 | The same file laid on `1b8b016`'s version (two new slice-5 tests in it) | **iPhone: all passed. iPad: QA's two edits passed; the two new tests failed** there: `testAtTheDefaultSizeTheLibraryFiltersStaySideBySide` and `testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole`. Not looked at; the PM gave them to the feature engineer. |
 | `FilePreviewModelTests.theEndOfOneMovesOnByItself`, `MediaPlaybackTests.playingWritesThePlaceDown` | **Load-sensitive; recorded, not changed.** They failed once, in a full `test.sh` at load 48–61, when the 735-test target took 40 s. That target passed 3 times of 3 at load 10–20 (about 20 s each), and the two suites passed alone. Both wait at most 15 s of wall-clock time for real playback: a 1.5 s clip to end and move on, and playback to pass 41 s. Under that load it did not happen in time. A longer wait would hide nothing the tests check, but a fix could not be shown to hold without loading the shared Mac on purpose. |
 | `./scripts/test.sh` on a copy of `53115ff` | **Not completed.** QA's 50-minute limit stopped it; it usually takes about 6 minutes. Before that, `cancellingAddsNothing()` failed with 2 issues. Not looked at: the PM gave it, and a fresh full run, to the core engineer. |
+
+**Follow-up, 2026-12-04: `DebugLaunchTests.onceShownItIsLeftAlone` waits for the hook** (asked by the PM; test code only). Committed as `adae26c`.
+
+- **Cause:** the test slept 120 ms and assumed the hook's first 50 ms check had already found the document on screen. In the core engineer's full run under load that check came later, found the document closed, and opened it again. The test passed alone.
+- **Fix:** the hook gets 200 checks (10 s), and the test waits up to 5 s for it to stop, which it does at the first check that finds the document. A hook that kept going would still be running at 5 s.
+
+| Check | Result |
+|---|---|
+| `DebugLaunchTests` (5), then `onceShownItIsLeftAlone` 10 times in a row (load 12–17) | **Passed, every run.** |
+| **Mutation** (restored): the hook keeps checking after it has seen the document | **The test fails twice:** at the 5 s wait ("the hook kept opening it after it was shown") and at "opened again after it had been shown and closed". |
+| `TransferServerTests`' new 15 s timeout (core engineer, `ce3c531`) | **Not exercised:** QA has not seen the 50-minute hang again since `ce3c531`. |
 
 ## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
 
