@@ -1,3 +1,42 @@
+## 2026-12-04 — Bug check: does an exported PDF lose its table of contents on iOS 27? No; it loses its description (Claude, core engineer, PM team)
+
+Owner: "Fix those two bugs first". QA's finding: iOS 27.0's PDFKit drops an outline it writes (`ContentsUITests` and the OS risk in QA's test-health entry). Export was proven to keep a table of contents on the Mac only.
+
+**What was found**
+- **The table of contents is not lost in export on iOS 27.0.**
+  - On the iOS 27.0 iPad simulator, a PDF with a three-entry nested outline and a web link on page 1 was exported five ways:
+    - as it came;
+    - written again by PDFKit with a description;
+    - under a password;
+    - with reader limits;
+    - with a comment.
+  - The outline (nesting and destinations) and the link were kept every time.
+  - QA's probe built an outline in memory and had PDFKit write it, which iOS 27 drops. Export never does that: it hands back, or writes again, an outline PDFKit read from the file, and those are kept. Nothing in the app writes a new outline (`outlineRoot =` appears nowhere in the sources).
+  - A rebuilt export (other paper, an edited page) has no outline on either OS, as before (`PDFPassThroughTests.aRebuiltExportLosesTheTableOfContents`). Links survive even a page-by-page copy.
+  - QA's `ContentsUITests` failure is its fixture, an outline written with PDFKit in the runner. That is QA's test, not changed here.
+- **Found instead, not fixed: on iOS 27.0 an exported PDF loses its description.**
+  - The title, author, subject and keywords set in Properties are lost whenever the original file is written again by PDFKit, with or without a comment, a password or reader limits. The file's Info then holds only "Producer: iOS Version 27.0 … Quartz PDFDocument".
+  - The description is kept in a rebuilt export, which CoreGraphics writes, even when PDFKit adds comments afterwards. It is kept on the Mac in every path.
+  - No PDFKit save keeps a description set in memory on iOS 27: `dataRepresentation()`, `dataRepresentation(options:)`, `write(to:)` and `write(to:withOptions:)` all drop it.
+  - A fix would write the Info into the file's bytes before PDFKit writes it again, since PDFKit keeps an Info it read. It was reported to the PM for a decision; nothing was changed.
+- **The new test runs on iOS as well as the Mac.**
+  - `OutlineExportTests` (6) exports a PDF written byte by byte (`HandWrittenPDF`), not by PDFKit, so it carries its outline on every OS. It is in the package's export tests and in the iOS `PaperTack-Canvas` bundle (`project.yml`).
+  - The description check is a known issue on iOS (`withKnownIssue`), so the bug stays visible without failing the run.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `56830f4` plus this commit.
+
+| Check | Result |
+|---|---|
+| `OutlineExportTests` on the Mac (`./scripts/test.sh --filter OutlineExportTests`) | **6 of 6 passed** (the description check is plain there and passes). |
+| `OutlineExportTests` on iPad Pro 13 (M5), **iOS 27.0** (`6528AE8B`, claimed between QA's runs; `xcodebuild test -scheme PaperTack-Canvas -only-testing:PaperTack-CanvasTests/OutlineExportTests`) | **6 of 6 passed, 1 known issue**: the description's title is missing from the exported file. Outline and link kept in all five exports. |
+| Probes on that iPad (removed before the commit) | **Five described exports:** title and author nil in the three re-written ones (as it came, with a comment, under a password); kept in the two rebuilt ones (A4, A4 with a comment), which have no outline. **The same five on the Mac:** all kept. **PDFKit's four saves on iOS 27:** all drop a description set in memory. |
+| **Mutation** (restored) | Export forced off the hand-back (`wholeAsset` nil): all five export tests fail on the outline (5 issues each); the link survives. |
+| `./scripts/test.sh`, whole suite | **2,540 tests, 0 failures, 0 warnings** (752, 86, 433, 358, 386, 525). |
+| iOS build (the Canvas bundle with the app) | **Built**, no warnings in the new files. |
+
+**Not verified:** a real device; iOS 26.5, where the known issue would not show (the wrapper is intermittent, so the test passes either way).
 ## 2026-12-03 — Test health: four failing UI tests, FilePictures' warnings, five iPad failures explained (Claude, QA, PM team)
 
 Asked by the PM session. Test code only; no app change.

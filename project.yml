@@ -121,6 +121,10 @@ targets:
       - path: Tests/PaperTackUITests/PencilActionMappingTests.swift
       - path: Tests/PaperTackImportTests/HandwritingRecognitionTests.swift
       - path: Tests/Support/SyntheticHandwriting.swift
+      # Export keeps a PDF's table of contents: run on iOS too, where PDFKit
+      # drops an outline it writes (iOS 27.0, 2026-12-03).
+      - path: Tests/PaperTackExportTests/OutlineExportTests.swift
+      - path: Tests/Support/HandWrittenPDF.swift
     dependencies:
       - target: PaperTack-iOS
       - package: PaperTackKit
