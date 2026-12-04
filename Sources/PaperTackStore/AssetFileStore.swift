@@ -57,6 +57,7 @@ public struct AssetFileStore: Sendable {
         let dir = finalURL.deletingLastPathComponent()
         let temp = stagingURL.appendingPathComponent(UUID().uuidString)
         do {
+            try DebugFullDisk.refuseWriteIfAsked()
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             try Self.writeSynchronously(data, to: temp)
             try fm.moveItem(at: temp, to: finalURL)
@@ -77,7 +78,12 @@ public struct AssetFileStore: Sendable {
     public func store(contentsOf source: URL, kind: AssetKind, originalFilename: String?) throws -> StagedAsset {
         let fm = FileManager.default
         let temp = stagingURL.appendingPathComponent(UUID().uuidString)
-        do { try Self.createEmptyFile(at: temp) } catch { throw Self.writeFailure(error, "Could not create a staging file") }
+        do {
+            try DebugFullDisk.refuseWriteIfAsked()
+            try Self.createEmptyFile(at: temp)
+        } catch {
+            throw Self.writeFailure(error, "Could not create a staging file")
+        }
 
         var digest = SHA256()
         var byteCount: Int64 = 0

@@ -1,5 +1,6 @@
 import Foundation
 import PaperTackCore
+import PaperTackStore
 
 /// One document to include in a library backup.
 public struct LibraryExportItem: Sendable {
@@ -86,6 +87,7 @@ extension Exporter {
         let totalPages = exportable.reduce(0) { $0 + $1.weight }
         let directory = temporaryRoot.appendingPathComponent("PaperTackExport-\(UUID().uuidString)", isDirectory: true)
         do {
+            try DebugFullDisk.refuseWriteIfAsked()
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
             throw Self.classified(error, writingTo: temporaryRoot)

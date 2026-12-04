@@ -1,3 +1,29 @@
+## 2026-12-04 — A debug launch option for a full disk (Claude, core engineer, PM team)
+
+Owner: "Add the hook", answering whether QA should have a way to see the no-space messages from "Recovery: a full disk and an import cut off" (below) without filling a disk.
+
+**What it does**
+- **`-PaperTackDebugFullDisk YES`**, debug builds only (`DebugFullDisk`, in `PaperTackStore`). It refuses with `ENOSPC`, as a full disk does:
+  - every original written: import, restoring a backup, placing a picture;
+  - every export's working folder: export, Export All, the bulk export, automatic backup.
+- **The real path:** the refusal goes through `StoreError.isOutOfSpace`, the importers' and the exporter's mapping, and each screen's message. The library still opens and its database still saves.
+- **In a release build** it does nothing: the check is inside `#if DEBUG`.
+- **For QA:** `./scripts/ui-test-one.sh FullDiskUITests` checks the three screens in en, fr and es, and saves screenshots to `/tmp/pn-full-disk-shots`. By hand, use `scripts/sim-try.sh --lang fr -- -PaperTackDebugFullDisk YES`, then import, export or Back Up Now.
+- **No new strings, no schema change.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `16595fd` plus this commit. `1284888`, `3f2a44d` and `ac0aea2` landed after the runs (entitlements, docs, the landing page, a new `EntitlementsTests`); none touches these files, and `RecoveryStoreTests` and `EntitlementsTests` passed on them.
+
+| Check | Result |
+|---|---|
+| New `FullDiskUITests` (3) on iPad Pro 13 (M5), iOS 27.0 (`6528AE8B`; the shared iPhone was in use by the feature engineer's run, QA was idle and its claim had lapsed) | **3 of 3 passed** (383 s), each in English, French and Spanish, the words checked against the app's own `Localizable.strings`:<br>• **Import** (`-PaperTackDebugImportFile`): the alert "Couldn’t Import “Lease.pdf”" / "Impossible d’importer « Lease.pdf »" / "No se pudo importar “Lease.pdf”", with the no-space sentence.<br>• **Export, Copy:** the sheet's failure line is the no-space sentence; nothing says copied.<br>• **Settings, Back Up Now:** the status is the backup's no-space sentence; nothing was written to the folder. |
+| The screenshots, looked at | All nine read in full. The French export line takes four lines in the sheet's footer, beside Done. Seen in passing and **not from this slice**: in the French export sheet the page-numbers tile "Aucun" breaks mid-word ("Aucu / n"). |
+| New `RecoveryStoreTests.theFullDiskOptionRefusesAsAFullDiskDoes` | **Passed.** Off: nothing refused. On: `ENOSPC`, which the store calls `.noSpace`. |
+| `RecoveryTests`, `RecoveryStoreTests` | **12 tests, 0 failures** (6 + 6; the opt-in kill check skipped, not asked for). |
+| `./scripts/test.sh`, whole suite | **2,512 tests, 1 failure, 0 warnings** (741, 74, 427, 361, 391, 518). The failure was `BrowserTabsTests.aTabClosedWhileAFileArrivesKeepsTheDownload`, which waits 5 s in real time for a download from a local server, with the Mac at load 40–64 from other sessions. Its suite **passed on its own** (4 tests, 6.6 s) straight after. Nothing in this slice touches the browser. |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` | **Built**, no warnings (`TEST BUILD SUCCEEDED`), and run on the iPad above. |
+| iPhone | **Not run: left for QA's batch check**, which this option is for. |
 ## 2026-12-04 — The Mac app as it would ship: Release archive, Hardened Runtime, App Sandbox, entitlements (release checklist) (Claude, release engineer, PM team)
 
 Release checklist, "The Mac app is built from the Xcode project with Hardened Runtime and App Sandbox". Built and checked in a clean copy at `0d3ad13` plus this slice, outside the iCloud checkout. Xcode 27.2, macOS 26.6.2. **Signed to run locally (ad hoc).** Only the owner holds the distribution certificates, and nothing was uploaded or notarized.

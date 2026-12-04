@@ -55,6 +55,26 @@ import PaperTackCore
         #expect(!FileManager.default.fileExists(atPath: store.assets.url(for: orphan.id, kind: .pdf).path))
     }
 
+    // MARK: - The debug option
+
+    /// `-PaperTackDebugFullDisk YES` refuses as a full disk does (the same
+    /// `ENOSPC`, which the store calls `.noSpace`), and only when it is on.
+    /// The screens it leads to are `FullDiskUITests` (iOS).
+    @Test func theFullDiskOptionRefusesAsAFullDiskDoes() throws {
+        let suite = "DebugFullDisk-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try DebugFullDisk.refuseWriteIfAsked(defaults)
+        defaults.set(true, forKey: DebugFullDisk.key)
+        do {
+            try DebugFullDisk.refuseWriteIfAsked(defaults)
+            Issue.record("the option is on and nothing was refused")
+        } catch {
+            #expect(StoreError.isOutOfSpace(error))
+            #expect(AssetFileStore.writeFailure(error, "Could not store asset") == .noSpace)
+        }
+    }
+
     // MARK: - The database full after the file is written
 
     /// The original is written, then the transaction that names it cannot
