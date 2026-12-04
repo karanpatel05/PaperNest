@@ -1,3 +1,43 @@
+## 2026-12-04 — An exported PDF keeps its description on iOS 27 (Claude, core engineer, PM team)
+
+Owner: "Fix those two bugs first"; PM: "Finish the PDF outline bug". Found while checking the outline (the entry below this one): on iOS 27.0 an exported PDF lost the description set in Properties.
+
+**What was wrong**
+- **The cause:** iOS 27.0's PDFKit writes no description set on a document it opened from a file. After `documentAttributes` is set, every save writes the Info it read, or one holding only its own Producer. That covers `dataRepresentation()`, `dataRepresentation(options:)`, `write(to:)` and `write(to:withOptions:)`.
+- **Where that hit export:** the original written again with a description (`Exporter.writeCopy`). That happens on its own, under a password, with reader limits, and before comments are added.
+- **Measured unaffected on iOS 27:**
+  - a fresh `PDFDocument()` keeps what it is given, so an export assembled from copied and drawn pages, and a compressed copy, kept their description;
+  - the Mac keeps it in every case.
+
+**The fix**
+- `writeCopy` saves through the new `PDFKitSave`:
+  - PDFKit writes the document plainly;
+  - where reading those bytes back gives no description, it is added as an incremental update (`PDFInfoUpdate`: one Info object, a cross-reference section and a trailer, appended to the file as it is);
+  - for a password or limits, that file is opened again and written encrypted, which keeps the Info PDFKit read.
+- **On the Mac nothing is added:** PDFKit's bytes already carry it. The update is added only to a file that is not encrypted and ends in a classic trailer, which is what PDFKit writes; anything else is left as it is.
+- `PDFPassThrough` and `Compression` are unchanged.
+- **The tests:** `OutlineExportTests` loses its known issue and gains five tests (11 in all):
+  - a description under a password;
+  - a description with a comment;
+  - a description with one edited page;
+  - the save for a document opened from a file and for a fresh one, plain and encrypted;
+  - the update refusing what it cannot update.
+- **No schema change, no new strings.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `0967858` plus this commit.
+
+| Check | Result |
+|---|---|
+| `OutlineExportTests` (11) on iPad Pro 13 (M5), **iOS 27.0** (`6528AE8B`, claimed between QA's runs; `PaperTack-Canvas`) | **11 of 11 passed.** Title, author, subject and keywords ("été" included) are in every export: as it came, under a password, with a comment, with an edited page. The outline and link are kept too. Before the fix, the same file recorded the description as a known issue there (entry below). |
+| **Mutation on that iPad** (restored) | The update switched off (`PDFKitSave.data` returning PDFKit's bytes): the three re-written exports fail, 4 issues each (no title, author, subject or keywords). The edited-page and fresh-document tests still pass: those were never affected, as measured. |
+| `OutlineExportTests`, `PDFPassThroughTests`, `DocumentInfo…`, `Compression…` on the Mac | **88 tests, 0 failures** (79 + 7 + 2). |
+| `./scripts/test.sh`, whole suite | **2,545 tests, 0 failures, 0 warnings** (752, 86, 433, 358, 391, 525). |
+| iOS build (Canvas bundle with the app); `./scripts/build-mac-app.sh` | **Both built, no warnings.** |
+| iPhone, French and Spanish | **Not run: left for QA's batch check.** No screen changed. |
+
+**Not verified:** a real device; a source PDF that ends in a cross-reference stream. The update reads PDFKit's own output, which ends in a classic table; were it not, the description would be left as PDFKit wrote it, not damaged.
 ## 2026-12-04 — Bug check: does an exported PDF lose its table of contents on iOS 27? No; it loses its description (Claude, core engineer, PM team)
 
 Owner: "Fix those two bugs first". QA's finding: iOS 27.0's PDFKit drops an outline it writes (`ContentsUITests` and the OS risk in QA's test-health entry). Export was proven to keep a table of contents on the Mac only.

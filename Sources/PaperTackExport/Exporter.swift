@@ -534,14 +534,16 @@ public struct Exporter: Sendable {
               let document = PDFDocument(data: data), !document.isLocked, !document.isEncrypted else {
             throw ExportError.writeFailed
         }
+        // The file's own description, with what the person set over it.
+        // Saved through `PDFKitSave`, so iOS 27 keeps it too.
+        var described: [PDFDocumentAttribute: Any]?
         if !description.isEmpty {
-            // The file's own description, with what the person set over it.
-            var attributes = document.documentAttributes ?? [:]
+            var attributes = PDFKitSave.attributes(of: document)
             if let title = description.title { attributes[PDFDocumentAttribute.titleAttribute] = title }
             if let author = description.author { attributes[PDFDocumentAttribute.authorAttribute] = author }
             if let subject = description.subject { attributes[PDFDocumentAttribute.subjectAttribute] = subject }
             if let keywords = description.keywordLine { attributes[PDFDocumentAttribute.keywordsAttribute] = keywords }
-            document.documentAttributes = attributes
+            described = attributes
         }
         let options: [PDFDocumentWriteOption: Any] = if let protection {
             protection.writeOptions(userPassword: password)
@@ -552,7 +554,7 @@ public struct Exporter: Sendable {
         let staged = url.deletingLastPathComponent().appendingPathComponent("protected-\(UUID().uuidString).pdf")
         let wrote = PDFKitAnnotationLock.run {
             PDFForm.restoreButtonNames(in: document)
-            return document.write(to: staged, withOptions: options)
+            return PDFKitSave.write(document, attributes: described, to: staged, options: options)
         }
         guard wrote else {
             try? FileManager.default.removeItem(at: staged)
