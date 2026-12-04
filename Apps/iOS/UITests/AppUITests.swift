@@ -1486,7 +1486,17 @@ final class AppUITests: XCTestCase {
         let close = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "close")).firstMatch
         // iPad can expose the picker grid without a Close accessibility button.
         let color = app.otherElements["azure 77"]
-        XCTAssertTrue(color.waitForExistence(timeout: 5), app.debugDescription)
+        // The system colour picker is another app, ColorPickerUIService. When
+        // it is not running yet (the first picker after the simulator starts,
+        // or once iOS has ended it), the first tap starts it but no picker
+        // appears, even after 30 s; a second tap opens it. Ending the service
+        // before this step did that on all three tries on the iPhone
+        // (TEST_MATRIX 2026-12-04, accessibility slice 3). So one more tap,
+        // only while no picker is up.
+        if !color.waitForExistence(timeout: 10), !close.exists, app.buttons["shape-save"].exists {
+            custom.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.85)).tap()
+        }
+        XCTAssertTrue(color.waitForExistence(timeout: 20), app.debugDescription)
         color.tap()
         let picker = XCTAttachment(screenshot: app.screenshot())
         picker.name = "large-text-system-color-picker"

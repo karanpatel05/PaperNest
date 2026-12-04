@@ -1,3 +1,48 @@
+## 2026-12-04 — Accessibility pass, slice 3: the colour picker in the large-text shape test; iOS's ⌘O clash, found and not fixed (Claude, feature engineer, PM team)
+
+Release checklist item 17. The PM listed the colour picker as a known item; the owner said to go ahead.
+
+**Presentation at the largest text size:** it can be reached. `PresentationUITests.testPresentingInFrenchAndSpanish` scrolls the title menu to it at Accessibility XXXL, and passed on the iPhone in QA's run of its keyboard group (TEST_MATRIX, earlier today). Nothing to change; the menu's length stays on the owner's list.
+
+**The colour picker** (`AppUITests.testLargeTextShapeSlidersAndSystemColorPicker`)
+- **Before:** QA saw it fail 4 times at the same step: no system colour picker within 5 s. Cause not found.
+- **Found:** the system colour picker is a separate app, `ColorPickerUIService`, which keeps running once started.
+  - When it isn't running, the tap still starts it. The simulator's log shows the app asking for it about 1.5 s after the tap, and the service launching normally.
+  - But no picker appears: not in 5 s, and not in 30 s. A second tap opens it (screenshots after each tap).
+  - It reproduces when the iPhone simulator's `ColorPickerUIService` is ended before the run: 3 runs of 3.
+  - This stands in for QA's failures: one came just after an iPad reboot, the others under load, when iOS may end idle services. It isn't proven to be the same cause.
+- **Not an app fault:** the well is SwiftUI's own `ColorPicker`. Not checked on a real device, where the first tap may also do nothing in this state.
+- **Fix (the test only):** if no picker has appeared after 10 s, and none is up, the test taps the well once more, then waits 20 s.
+
+**iOS's ⌘O: found, not fixed**
+- **Found in UIKit's launch log** (`UIKit:MenuBuilder`), the check left over from slice 1. On iOS, UIKit adds a standard File ▸ Open… on ⌘O, because the app declares document types (`CFBundleDocumentTypes`, `LSSupportsOpeningDocumentsInPlace`). The app's Import… is ⌘O too (`PaperTackCommands`). UIKit logs the clash at launch on the iPhone (iOS 26.5) and the iPad (iOS 27.0), in English, French and Spanish. It is the only clash logged.
+- **Slice 1's entry (`94090fa`) was wrong for iOS.** It said no other shortcut clashes, but it compared the app's shortcuts only with each other and with the system's; it never looked at UIKit's standard menu on iOS.
+- **What a user gets:** on the iPhone, a hardware keyboard's ⌘O does nothing, on Home or in a document. In the same run, ⌘⇧E in a document opened Export, so key presses do reach the app's commands. (A throwaway probe, iPhone 17 Pro.)
+- **Tried, did not work** (in the verify copy only; nothing committed):
+  - iOS 26's `UIMainMenuSystem` configuration with `documentPreference = .removed`, set at launch from an app delegate. The clash was still logged, and ⌘O still did nothing.
+  - A build handler on that configuration. It was never called on the iPhone, even when ⌘O was pressed. The delegate's launch method did run.
+  - `buildMenu(with:)` on the SwiftUI app-delegate adaptor. It was never called.
+- **Left for a decision:** a deeper UIKit fix, or a different key for Import… on iOS.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `125e408` plus this commit. All runs were on iPhone 17 Pro (iOS 26.5), in English. The four commits that have landed since (`3eaad4f` to `e8a1fa0`) touch none of this slice's files.
+
+| Check | Result |
+|---|---|
+| The shape test, unchanged, picker service running | **Passed** (163 s). |
+| Unchanged, service ended first (load 5) | **Failed at the picker**, as QA saw. |
+| With a 30 s wait instead, service ended first (load 20) | **Failed:** still no picker after 30 s. |
+| Copy-only experiment, service ended first | **First tap:** no picker after 10 s, with the Shape sheet in front. **Second tap:** the picker opened. |
+| **The committed test**, service ended first | **Passed** (147 s). |
+| **The committed test**, service running | **Passed** (150 s); the UI test build had no warnings. |
+| `UIKit:MenuBuilder` in the simulators' logs, last 24 h | **The ⌘O clash, and nothing else:** 327 messages on the iPhone and 149 on the iPad, in en, fr and es. |
+| ⌘O probe, with and without the `documentPreference` change | **⌘O did nothing both times**, on Home and in a document. **⌘⇧E opened Export both times.** |
+
+**Not run:**
+- The whole UI suite and the unit suite: the commit changes one UI test.
+- iPad: left for QA's batch check.
+
 ## 2026-12-04 — Recovery: a full disk and an import cut off (release checklist item 19) (Claude, core engineer, PM team)
 
 Owner: "Start the recovery tests now". PM's brief: a full disk and write failures during import, export and backup, and an import cut off partway as if the app quit. The library must stay consistent, with no row pointing to a missing file, and the person must get a clear error.
