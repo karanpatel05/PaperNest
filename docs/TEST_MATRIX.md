@@ -1,3 +1,51 @@
+## 2026-12-03 — Read Only locks everything except reading, and review fixes (Claude, core engineer, PM team)
+
+Owner, through the PM: "Yes, lock everything except reading". Also the fixes from a review of `e3e8f64` (Read Only) and `854e165` (Hide Toolbars).
+
+**What it does**
+- **The model refuses edits, not only the screen (review #3).**
+  - `DocumentModel.store` is nil while the document is read only. Every edit of the document goes through it, and so does every undo or redo of one. Reads, and the library's own calls (Favorite, stickers, page templates), use `libraryStore`.
+  - Writes already under way stop instead of landing. Add Pages from files asks before each file (`LibraryModel.importedItems(canAddPages:)`). A photo still loading is not added. Scanned pages or a replaced page are refused by the model. Recognition stops at the next page.
+- **Undo:** turning Read Only on clears this document's undo history. Without that, the Mac's Edit menu and the iPad's three-finger swipe could still undo. Other documents' history in the same window stays. After Allow Editing the earlier steps cannot be undone.
+- **Locked in the editor:**
+  - **Rename:** gone from the title menu; a rename prompt already open closes.
+  - **Properties:** the description is shown to read and copy, and nothing is saved on Done or on closing.
+  - **Recordings:** they play and replay, with no Delete. Record Audio was already off.
+  - **Flashcards:** a document's cards are studied, not made, edited or deleted (`FlashcardDeck.editsCards`): the sheet has no New, a card does not open to be edited and has no Delete, and an empty deck's New Card is off. This holds from the title menu and from Make Flashcard (the lasso is out of reach while read only anyway). **Studying stays allowed (the PM's call):** it moves review scheduling, not the document's content. The owner can overrule this.
+- **Document Tools opens with the reading tools only (replaces "Document Tools turns off").**
+  - The tools: Compress and Convert (a new file), Compare, Attachments (open, save a copy, add to the library as a file of its own), Layers (switches last while it is open, nothing stored), Digital Signatures, and Export at the foot.
+  - The page strip goes to a page; its menu offers Export alone, and the Mac's drag to reorder is off.
+  - Organise, Add Pages, Delete Page, signing, form filling and recognition give way to the list.
+- **Export in Read Only on iPad and Mac (review #1):** Export opens in the tools column, and Read Only used to shut the column at once, which closed Export. The column now stays open in Read Only, so Export opens there and goes back to the reading tools.
+- **The Pencil (review #6):** its double tap and squeeze do nothing while read only. As Read Only comes on, its palette and an open tool's settings close, so nothing is waiting when editing is allowed.
+- **The switch (review #7):** each choice is counted, so On followed at once by Off ends off. On is no longer refused, silently, while a tool is busy: what that tool writes afterwards is refused by the model.
+- **No pages left (review #8):** the read-only bar shows, and the title menu's Read Only stays available, with no pages. The empty screen's Add Pages, Add Page and the phone's Undo are hidden while read only.
+- **Hide Toolbars:**
+  - **The corner button (review #2):** it sits over the page, below the bars that stay (Read Aloud's, a note being placed, a text box that could not be saved), not on top of their buttons.
+  - **Menu commands (review #5):** opening find, or Export or Document Tools in the tools column, from a menu or a key (Page → Find, ⇧⌘E, ⌥⌘0) brings the toolbars back, rather than opening them underneath with two things answering Escape.
+- **Left as they were, for the owner to decide:**
+  - **Favorite** stays allowed. It is library organisation, offered in the library too.
+  - **The library's own Flashcards and Rename** can still change a read-only document from outside it. Read Only is how the editor shows it.
+- **No schema change, no new strings.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `94e90e2` plus this commit (first built on `116b312`; the two commits between touch none of these files).
+
+| Check | Result |
+|---|---|
+| New `ReadOnlyDocumentTests` (4 more, 8 in all, Mac) | **Passed, 8 of 8.** The 4 new ones:<br>• **Refused while read only:** a rotation, a new notebook page and a rename change nothing, sync is not told and no error is shown; once editing is allowed a rotation works.<br>• **Undo history:** Read Only on clears it, Undo's button is told, and the edit itself stays.<br>• **A locked deck:** no new, edited or deleted card, but a review is kept; it follows the document back to editing.<br>• **Add Pages:** two files with Read Only coming on after the first add one; a third run adds none. |
+| **Mutations** (each restored) | Each of the four guards removed fails its test:<br>• `store` not gated: the refusal test fails 4 times.<br>• Undo history not cleared: the undo test fails twice.<br>• The deck never locked: the deck test fails 5 times.<br>• Add Pages not asking: the Add Pages test fails twice. |
+| `./scripts/test.sh`, whole suite | **2,529 tests, 0 failures, 0 warnings**, in one run (750, 86, 430, 358, 380, 525). |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS`; `./scripts/build-mac-app.sh` | **Both built.** The app has no warnings. The UI tests' only warnings are the two Sendable ones already in `FilePicturesUITests.swift` (QA's claim). |
+| iOS UI tests on the shared iPhone 17 Pro (`scripts/ui-test-one.sh`, English) | **Passed, 6 of 6.** <br>• Earlier tests still pass: the tools put away, and reopening read only.<br>• `testDocumentToolsOffersTheReadingToolsAndExportOpens`: the seven reading tools are offered and ten writing ones are not; Export opens; Layers opens; still read only.<br>• `testRenamePropertiesAndFlashcardsAreLocked`: Rename is in the menu, then gone once read only; the four description fields are not text fields; a card can be studied, with no New and no row to open. Run again after the deck's lock became a property set by `init(document:)` (no change in behaviour): passed.<br>• `testThePencilDoesNothingWhileReadOnly`: squeeze, eraser, colour and previous keys do nothing; after Allow Editing Select is in hand with no palette or settings up, and the eraser key works again.<br>• `HideToolbarsUITests.testReadAloudCanBeStoppedWhileTheToolbarsAreHidden`: Read Aloud paused on a 12-page document, toolbars hidden; the corner button is below Read Aloud's bar and does not overlap Stop; Stop ends it. |
+| The same on an iPad Air 13 (M4), iOS 26.5, earlier the same day | **5 of 7 passed**, including Export opening in the iPad's tools column in Read Only. The other two were test faults, both fixed in the run above: Properties found by identifier in the iPad's menu, and three one-line pages read before the toolbars were hidden. Not run again on iPad: **left for QA's batch check** (team rule, 2026-12-03). |
+| French and Spanish | **Not run: left for QA's batch check** (`ReadOnlyUITests.testTheSwitchAndTheBarInFrenchAndSpanish` passed on the iPad Air in the earlier run). No new strings. |
+
+**Not verified:**
+- the Mac by hand: Edit → Undo off after Read Only, Page → Find bringing the toolbars back, the page strip without drag;
+- the iPad's three-finger undo, and a real Apple Pencil (the debug keys stand in);
+- a photo, scan or Add Pages actually in flight when Read Only comes on (the unit test drives Add Pages' check, not a timed race);
 ## 2026-12-03 — Read Only remembered per document (Claude, core engineer, PM team)
 
 Asked by the PM session. Follows "Read-only mode in the document editor", where Read Only lasted only while the document was open.
@@ -102,8 +150,8 @@ Owner: "Yes start" (to the GoodNotes quick wins: "read-only mode").
 - **Turning it on:** title menu → Read Only, with a checkmark while it is on. On iPhone, iPad and Mac.
 - **What you see:** the tools give way to a bar, "Read Only", with Allow Editing beside it.
 - **What changes nothing:** no tool can be picked up. The Pencil's double tap or squeeze, Draw in Document Tools and the zoom window are put down again at once (`ReadOnlyClamp`). Marks are not moved or typed in. Fields are not filled. Words are copied, not highlighted or edited. A placed note opens to be read (no Save, Move or Delete) and cannot be dragged. Scrolling past a notebook's end adds no page.
-- **What goes or turns off:** Undo and Redo go. Document Tools turns off, and its button dims (it never showed being off before). Record Audio and Speaker Notes are off. The Mac's Page menu turns off Add Pages, Text Box, Insert Image, Rotate, Replace, Crop, Move, Revert and Delete Page, and refuses them even from a menu opened before.
-- **What works as before:** pages turn (stepper or flick), links are followed, and find, Contents, bookmarks, Read Aloud, export and print work.
+- **What goes or turns off:** Undo and Redo go. Document Tools turns off, and its button dims (it never showed being off before). *(Changed 2026-12-03 by "Read Only locks everything except reading": Document Tools opens with the reading tools only.)* Record Audio and Speaker Notes are off. The Mac's Page menu turns off Add Pages, Text Box, Insert Image, Rotate, Replace, Crop, Move, Revert and Delete Page, and refuses them even from a menu opened before.
+- **What works as before:** pages turn (stepper or flick), links are followed, and find, Contents, bookmarks, Read Aloud, export and print work. *(Correction, 2026-12-03: export did nothing on iPad and Mac, where it opens in the tools column, which Read Only shut again at once. Fixed in "Read Only locks everything except reading".)*
 - **How long it lasts:** while the document is open in the window (`DocumentModel.isReadOnly`), not between openings. Remembering it per document needs a migration.
 - **Strings:** "Read Only" and "Allow Editing" (en/fr/es).
 

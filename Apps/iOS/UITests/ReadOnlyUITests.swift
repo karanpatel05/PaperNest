@@ -120,7 +120,9 @@ import PaperTackStore
         XCTAssertFalse(app.buttons["studio-tool-select"].exists, "the tools stayed")
         XCTAssertFalse(app.buttons["studio-drawing-toggle"].exists, "the drawing switch stayed")
         XCTAssertFalse(app.buttons["notebook-undo"].exists, "Undo stayed")
-        XCTAssertFalse(app.buttons["editor-panels"].isEnabled, "Document Tools can still be opened")
+        // Document Tools still opens, with the reading tools only
+        // (`testDocumentToolsOffersTheReadingToolsAndExportOpens`).
+        XCTAssertTrue(app.buttons["editor-panels"].isEnabled, "Document Tools cannot be opened")
         XCTAssertFalse(app.descendants(matching: .any)["movable-mark"].firstMatch.exists, "the picture can still be picked up")
         snap(app, "read-only")
 
@@ -198,7 +200,6 @@ import PaperTackStore
         let bar = app.descendants(matching: .any)["editor-read-only-bar"].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "it opened for editing")
         XCTAssertFalse(app.buttons["studio-tool-select"].exists, "the tools are out")
-        XCTAssertFalse(app.buttons["editor-panels"].isEnabled, "Document Tools can be opened")
         XCTAssertFalse(app.descendants(matching: .any)["movable-mark"].firstMatch.exists, "the picture can be picked up")
         snap(app, "reopened-read-only")
         app.buttons["editor-allow-editing"].tap()
@@ -211,5 +212,132 @@ import PaperTackStore
         XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 10), "it opened read only again")
         XCTAssertFalse(app.descendants(matching: .any)["editor-read-only-bar"].firstMatch.exists)
         snap(app, "reopened-editable")
+    }
+
+    // MARK: - Everything locked except reading (owner, 2026-12-03: "Yes, lock everything except reading")
+
+    private func readOnlyBar(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["editor-read-only-bar"].firstMatch
+    }
+
+    /// A title menu item by its words: menus show toggles as buttons.
+    private func titleItem(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// The title menu, open, for checking what it offers.
+    private func openTitleMenu(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let title = app.navigationBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Report")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "no title to open the menu from", file: file, line: line)
+        title.tap()
+        XCTAssertTrue(titleItem(app, "Read Only").waitForExistence(timeout: 5), "the title menu did not open",
+                      file: file, line: line)
+    }
+
+    /// Document Tools, opened from the toolbar unless it already is.
+    private func openTools(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let list = app.descendants(matching: .any)["pdf-tools-list"].firstMatch
+        if !list.exists { app.buttons["editor-panels"].tap() }
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "Document Tools did not open", file: file, line: line)
+    }
+
+    /// Read only, Document Tools opens with the tools that leave the
+    /// document as it is. Export opens from it (in the iPad's column it did
+    /// nothing before: the column was shut again at once), and so does a
+    /// reading tool.
+    func testDocumentToolsOffersTheReadingToolsAndExportOpens() async throws {
+        let (app, _, _) = try await openReport()
+        defer { app.terminate() }
+        waitForPage(app, "Page 1 of 3")
+        menuItem(app, "Read Only")
+        XCTAssertTrue(readOnlyBar(app).waitForExistence(timeout: 5))
+        openTools(app)
+        for id in ["utilities-compare", "utilities-layers", "utilities-attachments", "utilities-signatures",
+                   "utilities-convert", "utilities-compress", "utilities-export"] {
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 3), "\(id) is not offered")
+        }
+        for id in ["utilities-split", "utilities-redact", "utilities-find-redact", "utilities-cleanup", "editor-annotate",
+                   "utilities-insert-text", "strip-add-pages", "editor-pages", "editor-fill-form", "editor-markup"] {
+            XCTAssertFalse(app.buttons[id].exists, "\(id) is offered while read only")
+        }
+        snap(app, "read-only-tools")
+
+        app.buttons["utilities-export"].tap()
+        XCTAssertTrue(app.buttons["export-format-pdf"].waitForExistence(timeout: 15), "Export did not open")
+        XCTAssertTrue(readOnlyBar(app).exists, "no longer read only")
+        snap(app, "read-only-export")
+        app.buttons["export-close"].tap()
+        XCTAssertTrue(app.buttons["export-format-pdf"].waitForNonExistence(timeout: 5), "Export did not close")
+
+        openTools(app)
+        app.buttons["utilities-layers"].tap()
+        XCTAssertTrue(app.buttons["layers-done"].waitForExistence(timeout: 10), "Layers did not open")
+        app.buttons["layers-done"].tap()
+        XCTAssertTrue(app.buttons["layers-done"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(readOnlyBar(app).exists, "no longer read only")
+    }
+
+    /// Read only, the name, the description and the cards stay as they are:
+    /// no Rename, the description to read, cards to study and not to add.
+    func testRenamePropertiesAndFlashcardsAreLocked() async throws {
+        let (directory, store, itemID, _) = try await makeReport()
+        _ = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: itemID)
+        let app = launch(directory)
+        defer { app.terminate() }
+        waitForPage(app, "Page 1 of 3")
+        openTitleMenu(app)
+        XCTAssertTrue(titleItem(app, "Rename…").exists, "no Rename to take away")
+        titleItem(app, "Read Only").tap()
+        XCTAssertTrue(readOnlyBar(app).waitForExistence(timeout: 5))
+
+        openTitleMenu(app)
+        XCTAssertFalse(titleItem(app, "Rename…").exists, "Rename is offered while read only")
+        titleItem(app, "Properties…").tap()
+        let title = app.descendants(matching: .any)["properties-edit-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the description is not shown")
+        for id in ["properties-edit-title", "properties-edit-author", "properties-edit-subject", "properties-edit-keywords"] {
+            XCTAssertFalse(app.textFields[id].exists, "\(id) can be typed in while read only")
+        }
+        snap(app, "read-only-properties")
+        app.buttons["properties-done"].tap()
+        XCTAssertTrue(app.buttons["properties-done"].waitForNonExistence(timeout: 5))
+
+        menuItem(app, "Flashcards…")
+        XCTAssertTrue(app.buttons["flashcards-study"].waitForExistence(timeout: 10), "the cards cannot be studied")
+        XCTAssertFalse(app.buttons["flashcards-new"].exists, "a card can be made while read only")
+        XCTAssertFalse(app.buttons["flashcard-0"].exists, "a card opens to be edited while read only")
+        XCTAssertTrue(app.descendants(matching: .any)["flashcard-0"].firstMatch.exists, "the card is not listed")
+        snap(app, "read-only-flashcards")
+        app.buttons["flashcards-done"].tap()
+        XCTAssertTrue(readOnlyBar(app).exists, "no longer read only")
+    }
+
+    /// Read only, the Pencil's double tap and squeeze do nothing, and leave
+    /// nothing waiting for when editing is allowed (the debug keys stand in
+    /// for the Pencil).
+    func testThePencilDoesNothingWhileReadOnly() async throws {
+        let (app, _, _) = try await openReport()
+        defer { app.terminate() }
+        waitForPage(app, "Page 1 of 3")
+        menuItem(app, "Read Only")
+        XCTAssertTrue(readOnlyBar(app).waitForExistence(timeout: 5))
+        for key in ["s", "e", "c", "p", "s"] {
+            app.typeKey(key, modifierFlags: [.control, .option, .command])
+            usleep(300_000)
+        }
+        let palette = app.descendants(matching: .any)["pencil-palette"].firstMatch
+        XCTAssertFalse(palette.exists, "the squeeze's palette is up while read only")
+        app.buttons["editor-allow-editing"].tap()
+        let select = app.buttons["studio-tool-select"]
+        XCTAssertTrue(select.waitForExistence(timeout: 5), "the tools did not come back")
+        XCTAssertEqual(select.value as? String, "Selected", "a tool picked up while read only is in hand")
+        XCTAssertFalse(palette.exists, "the palette was waiting")
+        XCTAssertFalse(app.buttons["studio-settings-done"].exists, "a tool's settings were waiting")
+        // Editing again, the Pencil works as before.
+        app.typeKey("e", modifierFlags: [.control, .option, .command])
+        let eraser = app.buttons["studio-tool-eraser"]
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, eraser.value as? String != "Selected" { usleep(100_000) }
+        XCTAssertEqual(eraser.value as? String, "Selected", "the Pencil does nothing once editing is allowed")
     }
 }

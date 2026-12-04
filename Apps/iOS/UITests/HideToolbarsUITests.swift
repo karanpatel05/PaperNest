@@ -15,13 +15,14 @@ import PaperTackStore
             .write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
-    private func openReport(language: String = "en") async throws -> XCUIApplication {
+    private func openReport(language: String = "en",
+                            pages: [String] = ["First page", "Second page", "Third page"]) async throws -> XCUIApplication {
         let directory = URL(fileURLWithPath: "/tmp/papertack-chrome-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
-        let data = SyntheticDocuments.textPDF(pages: ["First page", "Second page", "Third page"])
+        let data = SyntheticDocuments.textPDF(pages: pages)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
-        _ = try await store.createItem(kind: .document, name: "Report", pages: (0..<3).map {
+        _ = try await store.createItem(kind: .document, name: "Report", pages: (0..<pages.count).map {
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))
         }, assets: [asset])
         let app = XCUIApplication()
@@ -104,5 +105,32 @@ import PaperTackStore
             snap(app, "\(language)-hidden")
             app.terminate()
         }
+    }
+
+    /// Read Aloud's bar stays while the toolbars are hidden, and the corner
+    /// button sits over the page below it, so its Stop is not covered
+    /// (review, 2026-12-03: the button sat on top of Stop).
+    func testReadAloudCanBeStoppedWhileTheToolbarsAreHidden() async throws {
+        // Twelve pages, and paused at once, so the reading is still going
+        // when the toolbars are hidden: a short document finishes first.
+        let app = try await openReport(pages: (1...12).map { "Page \($0) has a sentence to read aloud." })
+        defer { app.terminate() }
+        waitForPage(app, "Page 1 of 12")
+        hideToolbars(app, label: "Read Aloud")
+        let stop = app.buttons["read-aloud-stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "Read Aloud did not start")
+        app.buttons["read-aloud-pause"].tap()
+        hideToolbars(app)
+        let corner = app.buttons["editor-show-toolbars"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 5), "no way back to the toolbars")
+        XCTAssertTrue(stop.exists, "Read Aloud's bar went with the toolbars")
+        XCTAssertFalse(corner.frame.intersects(stop.frame), "the corner button covers Stop: \(corner.frame) over \(stop.frame)")
+        XCTAssertGreaterThanOrEqual(corner.frame.minY, app.descendants(matching: .any)["read-aloud-bar"].firstMatch.frame.maxY - 1,
+                                    "the corner button is not below Read Aloud's bar")
+        snap(app, "hidden-read-aloud")
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5), "Read Aloud did not stop")
+        corner.tap()
+        XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 5), "the toolbars did not come back")
     }
 }

@@ -153,7 +153,7 @@ struct DocumentPropertiesSheet: View {
         .task(id: model.pages.map(\.id)) { await load() }
         .onDisappear {
             // Closed some other way than Done: what was typed is kept too.
-            guard isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return }
+            guard !model.isReadOnly, isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return }
             let info = draft.info
             Task { try? await store.setDocumentInfo(info, of: itemID) }
         }
@@ -255,20 +255,28 @@ struct DocumentPropertiesSheet: View {
     }
 
     /// One line of the description: its label, and what is typed, after it.
+    /// Read only, the words as they are, to read and copy (owner,
+    /// 2026-12-03: "Yes, lock everything except reading").
+    @ViewBuilder
     private func field(_ label: String, text: Binding<String>, prompt: String, id: String) -> some View {
-        LabeledContent(label) {
-            TextField(label, text: text, prompt: Text(verbatim: prompt))
-                .labelsHidden()
-                .multilineTextAlignment(.trailing)
-                .accessibilityIdentifier(id)
+        if model.isReadOnly {
+            row(label, text.wrappedValue.isEmpty ? prompt : text.wrappedValue, id: id)
+        } else {
+            LabeledContent(label) {
+                TextField(label, text: text, prompt: Text(verbatim: prompt))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier(id)
+            }
         }
     }
 
     private var isEdited: Bool { kept.map { draft.info != $0 } ?? false }
 
     /// Keeps what was typed; false when that failed (the sheet stays open).
+    /// Nothing is kept while the document is read only.
     private func save() async -> Bool {
-        guard isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return true }
+        guard !model.isReadOnly, isEdited, let store = model.session.environment?.store, let itemID = model.item?.id else { return true }
         do {
             kept = try await store.setDocumentInfo(draft.info, of: itemID)
             return true

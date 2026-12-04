@@ -254,14 +254,19 @@ struct PageThumbnailGallery: View {
     @ViewBuilder
     private func pickable(_ face: some View, page: Page, index: Int) -> some View {
         #if os(macOS)
-        face
-            .onTapGesture { actions.select(page.id) }
-            .draggable(page.id.rawValue)
-            .dropDestination(for: String.self) { dropped, _ in
-                guard let raw = dropped.first, raw != page.id.rawValue else { return false }
-                actions.reorder(PageID(rawValue: raw), index)
-                return true
-            }
+        if model.isReadOnly {
+            // Read only: a page to go to, not to move.
+            face.onTapGesture { actions.select(page.id) }
+        } else {
+            face
+                .onTapGesture { actions.select(page.id) }
+                .draggable(page.id.rawValue)
+                .dropDestination(for: String.self) { dropped, _ in
+                    guard let raw = dropped.first, raw != page.id.rawValue else { return false }
+                    actions.reorder(PageID(rawValue: raw), index)
+                    return true
+                }
+        }
         #else
         Button { actions.select(page.id) } label: { face }
             .buttonStyle(.plain)
@@ -289,28 +294,36 @@ struct PageThumbnailGallery: View {
         return pickable(face, page: page, index: index)
         .hoverWash(radius: Theme.Radius.control)
         .contextMenu {
-            Button { actions.move(page.id, -1) } label: {
-                Label { Text(L10n.scannerMoveEarlier) } icon: { Image(systemName: "arrow.left") }
-            }.disabled(index == 0)
-            Button { actions.move(page.id, 1) } label: {
-                Label { Text(L10n.scannerMoveLater) } icon: { Image(systemName: "arrow.right") }
-            }.disabled(index == count - 1)
-            Divider()
-            Button { actions.rotate(page.id, false) } label: {
-                Label { Text(L10n.rotateLeft) } icon: { Image(systemName: "rotate.left") }
-            }
-            Button { actions.rotate(page.id, true) } label: {
-                Label { Text(L10n.rotateRight) } icon: { Image(systemName: "rotate.right") }
-            }
-            Button { actions.duplicate(page.id) } label: {
-                Label { Text(L10n.duplicate) } icon: { Image(systemName: "plus.square.on.square") }
-            }
-            Button { actions.export(page.id) } label: {
-                Label { Text(L10n.export) } icon: { Image(systemName: "square.and.arrow.up") }
-            }
-            Divider()
-            Button(role: .destructive) { actions.delete(page.id) } label: {
-                Label { Text(L10n.deletePage) } icon: { Image(systemName: "trash") }
+            if model.isReadOnly {
+                // Read only (owner, 2026-12-03: "Yes, lock everything except
+                // reading"): the page can be exported, nothing else.
+                Button { actions.export(page.id) } label: {
+                    Label { Text(L10n.export) } icon: { Image(systemName: "square.and.arrow.up") }
+                }
+            } else {
+                Button { actions.move(page.id, -1) } label: {
+                    Label { Text(L10n.scannerMoveEarlier) } icon: { Image(systemName: "arrow.left") }
+                }.disabled(index == 0)
+                Button { actions.move(page.id, 1) } label: {
+                    Label { Text(L10n.scannerMoveLater) } icon: { Image(systemName: "arrow.right") }
+                }.disabled(index == count - 1)
+                Divider()
+                Button { actions.rotate(page.id, false) } label: {
+                    Label { Text(L10n.rotateLeft) } icon: { Image(systemName: "rotate.left") }
+                }
+                Button { actions.rotate(page.id, true) } label: {
+                    Label { Text(L10n.rotateRight) } icon: { Image(systemName: "rotate.right") }
+                }
+                Button { actions.duplicate(page.id) } label: {
+                    Label { Text(L10n.duplicate) } icon: { Image(systemName: "plus.square.on.square") }
+                }
+                Button { actions.export(page.id) } label: {
+                    Label { Text(L10n.export) } icon: { Image(systemName: "square.and.arrow.up") }
+                }
+                Divider()
+                Button(role: .destructive) { actions.delete(page.id) } label: {
+                    Label { Text(L10n.deletePage) } icon: { Image(systemName: "trash") }
+                }
             }
         }
         // One element per page, and it has to say it is a button: wrapping the

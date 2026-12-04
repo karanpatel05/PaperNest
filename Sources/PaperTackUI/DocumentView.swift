@@ -127,6 +127,8 @@ struct DocumentView: View {
     /// iPhone: the strip of filter previews above the tools.
     @State private var isShowingFilterStrip = false
     @State private var isRenaming = false
+    /// Counts Read Only choices, so a later one wins (`setReadOnly`).
+    @State private var readOnlyChoice = 0
     /// iPad: the PencilKit ink layer is over the page (pass 7).
     @State private var isMarkingUp = false
     @State private var isFingerDrawing = false
@@ -260,8 +262,11 @@ struct DocumentView: View {
                     Text(L10n.emptyDocumentMessage)
                 } actions: {
                     // A notebook's page is blank paper, not a file: the same
-                    // Add Page as its tools, not the file picker.
-                    if isNotebook {
+                    // Add Page as its tools, not the file picker. Nothing to
+                    // add while read only.
+                    if model.isReadOnly {
+                        EmptyView()
+                    } else if isNotebook {
                         Button(L10n.addNotebookPage) {
                             notebookPageRequest = NotebookPageRequest(after: nil, template: .blank)
                         }
@@ -316,6 +321,10 @@ struct DocumentView: View {
     @inline(never)
     private func bars<Content: View>(_ content: Content) -> some View {
         content
+            // Over the page, so below the bars that stay while the toolbars
+            // are hidden (Read Aloud's, a note being placed, find): never on
+            // top of their own buttons.
+            .overlay(alignment: .topTrailing) { if isHidingChrome { showToolbarsButton } }
             .onChange(of: zoom) { _, value in retainedState?.zoom = value }
             .navigationTitle(model.item?.name ?? "")
             // The title's ▾ menu, as in the mockups.
@@ -331,8 +340,11 @@ struct DocumentView: View {
                     // A notebook whose last page was deleted keeps its tool bar,
                     // so Undo and Add Page stay in reach (its page tools turn
                     // off with no page to act on).
-                    if (!model.pages.isEmpty || isNotebook) && !isHidingChrome {
-                        if model.isReadOnly { readOnlyBar } else { NotebookToolbar(editor: self) }
+                    if model.isReadOnly && !isHidingChrome {
+                        // Even with no pages, so it can always be left.
+                        readOnlyBar
+                    } else if (!model.pages.isEmpty || isNotebook) && !isHidingChrome {
+                        NotebookToolbar(editor: self)
                     }
                     if find.isPresented && !model.pages.isEmpty {
                         DocumentFindBar(find: find, model: model) { id in
@@ -357,7 +369,7 @@ struct DocumentView: View {
                     studioPalette.opacity(textSession.isSelected ? 0 : 1)
                         .allowsHitTesting(!textSession.isSelected)
                         .accessibilityHidden(textSession.isSelected)
-                } else if model.pages.isEmpty && isNotebook && isCompact {
+                } else if model.pages.isEmpty && isNotebook && isCompact && !model.isReadOnly {
                     emptyNotebookHistory
                 }
             }
@@ -388,10 +400,20 @@ struct DocumentView: View {
             }
             .navigationBarBackButtonHidden()
             .modifier(ChromeHiding(isHiding: $isHidingChrome))
+            // A menu command (Page → Find, ⇧⌘E) opening find or Document
+            // Tools brings the toolbars back, rather than opening them
+            // underneath with two things answering Escape.
+            .onChange(of: find.isPresented) { _, shown in if shown && isHidingChrome { isHidingChrome = false } }
+            .onChange(of: isShowingPDFTools) { _, shown in if shown && isHidingChrome { isHidingChrome = false } }
             .modifier(ReadOnlyClamp(isReadOnly: model.isReadOnly, textSession: textSession, isMarkingUp: $isMarkingUp,
                                     isMeasuring: $isMeasuring, isFillingFields: $isFillingFields,
                                     isShowingPDFTools: $isShowingPDFTools, isShowingZoomWindow: $isShowingZoomWindow,
-                                    clearNotePlacement: { model.notePlacement = nil }))
+                                    putDownOthers: {
+                                        model.notePlacement = nil
+                                        pencilPalette = nil
+                                        openToolPanel = nil
+                                        isRenaming = false
+                                    }))
     }
 
     /// What the editor does as it comes and goes and as the document loads,
@@ -399,7 +421,8 @@ struct DocumentView: View {
     @inline(never)
     private func lifecycle<Content: View>(_ content: Content) -> some View {
         content
-            .modifier(DocumentAudioPresentation(audio: model.audio, isShowingRecordings: $isShowingRecordings))
+            .modifier(DocumentAudioPresentation(audio: model.audio, isShowingRecordings: $isShowingRecordings,
+                                                isReadOnly: model.isReadOnly))
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { Task { await textSession.commitAndFlush(undoManager: undoManager) } }
                 // Without background audio the system silences the app anyway;
@@ -525,6 +548,8 @@ struct DocumentView: View {
                         return
                     }
                     try Task.checkCancellation()
+                    // Read Only came on while the photo loaded: it is not added.
+                    guard !model.isReadOnly else { return }
                     try await model.addImage(data, named: nil, to: page, undoManager: undoManager)
                 } catch is CancellationError {
                     // Leaving the editor cancels the load without inserting anything.
@@ -591,13 +616,15 @@ struct DocumentView: View {
     private var inHandTool: EditorTool { PencilShortcuts.inHand(isMarkingUp: isMarkingUp, tool: inkTool) }
 
     /// Whether Apple Pencil's double-tap and squeeze act here: on a document
-    /// with pages, with nothing covering it.
+    /// with pages, not read only, with nothing covering it. Read only they
+    /// do nothing at all, so no tool or palette is waiting when editing is
+    /// allowed.
     private var pencilShortcutsEnabled: Bool {
         var covered = isPresentingOverUtilities || readingViewRequest != nil
         #if os(iOS)
         covered = covered || presentation != nil
         #endif
-        return model.hasLoaded && !model.pages.isEmpty && !covered
+        return model.hasLoaded && !model.pages.isEmpty && !model.isReadOnly && !covered
     }
 
     /// Apple Pencil's double-tap and squeeze (iPad): the reader's choice in
@@ -809,7 +836,10 @@ struct DocumentView: View {
                     }
                 case .add:
                     let after = model.selectedPageID
-                    Task { await importModel.importFiles(urls, into: model.itemID, after: after) }
+                    Task {
+                        await importModel.importFiles(urls, into: model.itemID, after: after,
+                                                      canAddPages: { [model] in !model.isReadOnly })
+                    }
                 }
             }
             #if os(iOS)
@@ -821,6 +851,7 @@ struct DocumentView: View {
                         isLoadingPhoto = true
                         Task {
                             defer { isLoadingPhoto = false }
+                            guard !model.isReadOnly else { return }
                             do {
                                 try await model.addImage(data, named: nil, to: page, undoManager: undoManager)
                             } catch {
@@ -1005,7 +1036,7 @@ struct DocumentView: View {
                     findButton.frame(width: 44, height: 44)
                     exportButton.frame(width: 44, height: 44)
                     UtilitiesToggleButton(isOn: $isShowingPDFTools)
-                        .disabled(isToolBusy || isShowingExport || isShowingCompress || model.isReadOnly)
+                        .disabled(isToolBusy || isShowingExport || isShowingCompress)
                 }.labelStyle(.iconOnly).fixedSize()
             }
         } else {
@@ -1014,7 +1045,7 @@ struct DocumentView: View {
                 findButton
                 exportButton
                 UtilitiesToggleButton(isOn: $isShowingPDFTools)
-                    .disabled(isToolBusy || isShowingExport || isShowingCompress || model.isReadOnly)
+                    .disabled(isToolBusy || isShowingExport || isShowingCompress)
             }
         }
     }
@@ -1035,11 +1066,16 @@ struct DocumentView: View {
 
     @ViewBuilder
     private var titleMenu: some View {
-        Button {
-            renameText = model.item?.name ?? ""
-            isRenaming = true
-        } label: {
-            Label(L10n.rename, systemImage: "pencil")
+        // Read only, the name stays (owner, 2026-12-03: "Yes, lock
+        // everything except reading").
+        if !model.isReadOnly {
+            Button {
+                renameText = model.item?.name ?? ""
+                isRenaming = true
+            } label: {
+                Label(L10n.rename, systemImage: "pencil")
+            }
+            .accessibilityIdentifier("document-rename")
         }
         Button {
             Task { await model.setFavorite(!(model.item?.isFavorite ?? false)) }
@@ -1106,7 +1142,9 @@ struct DocumentView: View {
         Toggle(isOn: Binding(get: { model.isReadOnly }, set: { setReadOnly($0) })) {
             Label(L10n.editorReadOnly, systemImage: "lock")
         }
-        .disabled(model.pages.isEmpty)
+        // Always offered while on: a document whose pages have all gone
+        // (deleted on another device) must still be able to leave it.
+        .disabled(model.pages.isEmpty && !model.isReadOnly)
         .accessibilityIdentifier("document-read-only")
         Button { finishThen { isShowingProperties = true } } label: {
             Label(L10n.propertiesMenu, systemImage: "info.circle")
@@ -1164,12 +1202,39 @@ struct DocumentView: View {
     /// is put down (`ReadOnlyClamp`). Off: the tools are back as they were.
     /// Either way it is remembered for the next opening
     /// (`DocumentModel.setReadOnly`).
+    ///
+    /// Each choice is counted, so On followed at once by Off ends off even
+    /// if the typing On waits for is still being saved. On is not refused
+    /// while a tool is busy: what that tool writes after it is refused by
+    /// the model instead (`DocumentModel.store`).
     private func setReadOnly(_ on: Bool) {
-        if on {
-            finishThen { Task { await model.setReadOnly(true) } }
-        } else {
-            Task { await model.setReadOnly(false) }
+        readOnlyChoice &+= 1
+        let choice = readOnlyChoice
+        Task {
+            if on {
+                guard !editingGuard.isClosing, await textSession.finish(undoManager: undoManager),
+                      choice == readOnlyChoice else { return }
+            }
+            await model.setReadOnly(on, undoManager: undoManager)
         }
+    }
+
+    /// Brings the toolbars back (Hide Toolbars). Escape does the same.
+    private var showToolbarsButton: some View {
+        Button { withAnimation { isHidingChrome = false } } label: {
+            Image(systemName: "arrow.down.right.and.arrow.up.left")
+                .font(.app(.body).weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(.regularMaterial, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.accent)
+        .keyboardShortcut(.escape, modifiers: [])
+        .accessibilityLabel(L10n.editorShowToolbars)
+        .help(L10n.editorShowToolbars)
+        .accessibilityIdentifier("editor-show-toolbars")
+        .padding(Theme.Space.md)
     }
 
     /// In the tools' place while the document is read only: what it is, and
@@ -1500,22 +1565,9 @@ struct DocumentView: View {
                     Label(L10n.toolsFillForm, systemImage: "list.bullet.rectangle")
                 }.accessibilityIdentifier("editor-fill-form")
             }
-            Button { finishThen { openProTool(.compress) { isShowingCompress = true } } } label: {
-                Label(L10n.toolsCompress, systemImage: "arrow.down.right.and.arrow.up.left")
-            }
-            .disabled(model.pages.isEmpty)
-            .proMark(.compress)
-            .accessibilityIdentifier("utilities-compress")
-            Button { finishThen { exportFormat = .docx; isShowingExport = true } } label: {
-                Label(L10n.toolsConvert, systemImage: "doc.text")
-            }
-            .disabled(model.pages.isEmpty)
-            .accessibilityIdentifier("utilities-convert")
-            Button { finishThen { isShowingCompare = true } } label: {
-                Label(L10n.compareTitle, systemImage: "rectangle.split.2x1")
-            }
-            .disabled(model.pages.isEmpty)
-            .accessibilityIdentifier("utilities-compare")
+            compressButton
+            convertButton
+            compareButton
             attachmentsButton
             layersButton
             signaturesButton
@@ -1542,6 +1594,51 @@ struct DocumentView: View {
             .proMark(.redact)
             .accessibilityIdentifier("utilities-find-redact")
         }
+    }
+
+    /// Document Tools while the document is read only (owner, 2026-12-03:
+    /// "Yes, lock everything except reading"): only tools that leave it as
+    /// it is. Compress and Convert make a new file from it, Compare reads it
+    /// beside another, and Attachments, Layers and Signatures read what is
+    /// in its PDFs (Layers' switches last only while it is open, and an
+    /// attachment added to the library is a file of its own). Export stays
+    /// at the foot.
+    @ViewBuilder
+    private var readingSections: some View {
+        ToolGridSection(title: L10n.toolsProcess, systemImage: "gearshape.2",
+                        storageKey: DocumentUtilitiesStorage.processExpanded, id: "utilities-section-process") {
+            compressButton
+            convertButton
+            compareButton
+            attachmentsButton
+            layersButton
+            signaturesButton
+        }
+    }
+
+    private var compressButton: some View {
+        Button { finishThen { openProTool(.compress) { isShowingCompress = true } } } label: {
+            Label(L10n.toolsCompress, systemImage: "arrow.down.right.and.arrow.up.left")
+        }
+        .disabled(model.pages.isEmpty)
+        .proMark(.compress)
+        .accessibilityIdentifier("utilities-compress")
+    }
+
+    private var convertButton: some View {
+        Button { finishThen { exportFormat = .docx; isShowingExport = true } } label: {
+            Label(L10n.toolsConvert, systemImage: "doc.text")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("utilities-convert")
+    }
+
+    private var compareButton: some View {
+        Button { finishThen { isShowingCompare = true } } label: {
+            Label(L10n.compareTitle, systemImage: "rectangle.split.2x1")
+        }
+        .disabled(model.pages.isEmpty)
+        .accessibilityIdentifier("utilities-compare")
     }
 
     private func textMarkupButton(_ style: TextMarkupStyle, title: String, symbol: String, id: String) -> some View {
@@ -1656,7 +1753,9 @@ struct DocumentView: View {
 
         private var inspectorContents: some View {
             Group {
-                switch editor.inspectorTool {
+                // Signing, filling, organising and recognising all write:
+                // read only, the list of reading tools stands in for them.
+                switch editor.model.isReadOnly ? nil : editor.inspectorTool {
                 case .signature(let page):
                     SignatureSheet(model: editor.model, page: page, undoManager: editor.undoManager,
                                    isEmbedded: true, onClose: { editor.clearSignatureDraft(page.id); editor.inspectorTool = nil },
@@ -1690,9 +1789,13 @@ struct DocumentView: View {
                                      subtitle: editor.isNotebook ? nil : L10n.documentUtilitiesSubtitle,
                                      close: { editor.closeUtilities() },
                                      pageActions: editor.pageGalleryActions) {
-                editor.utilitiesPagesRow
+                if !editor.model.isReadOnly { editor.utilitiesPagesRow }
             } sections: {
-                editor.utilitiesSections.disabled(editor.textSession.isSelected)
+                if editor.model.isReadOnly {
+                    editor.readingSections
+                } else {
+                    editor.utilitiesSections.disabled(editor.textSession.isSelected)
+                }
             } footer: {
                 UtilitiesExportButton { editor.finishThen { editor.isShowingExport = true } }
                     .disabled(editor.model.pages.isEmpty || editor.textSession.isSelected)
@@ -3262,24 +3365,6 @@ private struct ChromeHiding: ViewModifier {
             .background { if isHiding { (isNight ? NightMode.canvas : Theme.canvas).ignoresSafeArea() } }
             .onChange(of: isHiding) { _, hiding in hideAppSidebar?(hiding) }
             .onDisappear { if isHiding { hideAppSidebar?(false) } }
-            .overlay(alignment: .topTrailing) {
-                if isHiding {
-                    Button { withAnimation { isHiding = false } } label: {
-                        Image(systemName: "arrow.down.right.and.arrow.up.left")
-                            .font(.app(.body).weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .background(.regularMaterial, in: Circle())
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.accent)
-                    .keyboardShortcut(.escape, modifiers: [])
-                    .accessibilityLabel(L10n.editorShowToolbars)
-                    .help(L10n.editorShowToolbars)
-                    .accessibilityIdentifier("editor-show-toolbars")
-                    .padding(Theme.Space.md)
-                }
-            }
     }
 }
 
@@ -3297,9 +3382,11 @@ extension EnvironmentValues {
 }
 
 /// Read Only (owner, 2026-12-03, the GoodNotes quick wins): as it comes on,
-/// every tool is put down and Document Tools closes; while it is on, a tool
-/// picked up some other way (the Pencil's double tap or squeeze, the zoom
-/// window) is put down again at once. A modifier of its own, so the
+/// every tool is put down, the Pencil's palette and a tool's settings close,
+/// and Document Tools closes; while it is on, a tool picked up some other
+/// way (the zoom window) is put down again at once. Document Tools can be
+/// opened again, with the reading tools only (`readingSections`; owner:
+/// "Yes, lock everything except reading"). A modifier of its own, so the
 /// editor's chains stay short.
 private struct ReadOnlyClamp: ViewModifier {
     let isReadOnly: Bool
@@ -3309,7 +3396,7 @@ private struct ReadOnlyClamp: ViewModifier {
     @Binding var isFillingFields: Bool
     @Binding var isShowingPDFTools: Bool
     @Binding var isShowingZoomWindow: Bool
-    let clearNotePlacement: () -> Void
+    let putDownOthers: () -> Void
 
     func body(content: Content) -> some View {
         content
@@ -3317,7 +3404,6 @@ private struct ReadOnlyClamp: ViewModifier {
             .onChange(of: isMarkingUp) { _, on in if on && isReadOnly { isMarkingUp = false } }
             .onChange(of: isMeasuring) { _, on in if on && isReadOnly { isMeasuring = false } }
             .onChange(of: isFillingFields) { _, on in if on && isReadOnly { isFillingFields = false } }
-            .onChange(of: isShowingPDFTools) { _, on in if on && isReadOnly { isShowingPDFTools = false } }
             .onChange(of: isShowingZoomWindow) { _, on in if on && isReadOnly { isShowingZoomWindow = false } }
             .onChange(of: textSession.isPlacing) { _, on in if on && isReadOnly { textSession.isPlacing = false } }
     }
@@ -3330,6 +3416,6 @@ private struct ReadOnlyClamp: ViewModifier {
         isShowingZoomWindow = false
         textSession.isPlacing = false
         textSession.placesCallout = false
-        clearNotePlacement()
+        putDownOthers()
     }
 }

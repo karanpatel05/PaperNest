@@ -2,9 +2,12 @@ import PaperTackStore
 import SwiftUI
 
 /// A document's recordings: each with its length and when it was made, a
-/// play button, and Delete (asked about first: it cannot be undone).
+/// play button, and Delete (asked about first: it cannot be undone). No
+/// Delete while the document is read only (owner, 2026-12-03: "Yes, lock
+/// everything except reading").
 struct RecordingsSheet: View {
     let audio: DocumentAudio
+    var isReadOnly = false
     @Environment(\.dismiss) private var dismiss
     @State private var deleting: Recording?
 
@@ -97,11 +100,13 @@ struct RecordingsSheet: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("recording-replay-\(index)")
-            Button(role: .destructive) { deleting = recording } label: {
-                Label(L10n.recordingDelete, systemImage: "trash").labelStyle(.iconOnly)
+            if !isReadOnly {
+                Button(role: .destructive) { deleting = recording } label: {
+                    Label(L10n.recordingDelete, systemImage: "trash").labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("recording-delete-\(index)")
             }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("recording-delete-\(index)")
         }
         .padding(.vertical, Theme.Space.xxs)
     }

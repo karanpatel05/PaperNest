@@ -394,8 +394,12 @@ public final class LibraryModel {
 
     /// Imports each file as its own document. Failures are collected and
     /// reported together; password-protected PDFs are queued for a prompt.
-    func importFiles(_ urls: [URL], into target: ItemID? = nil, after pageID: PageID? = nil, chooseLocation: Bool = false) async {
-        _ = await importedItems(from: urls, into: target, after: pageID, chooseLocation: chooseLocation)
+    /// `canAddPages` is asked before each file's pages go into `target`:
+    /// false (the document turned read only meanwhile) stops there.
+    func importFiles(_ urls: [URL], into target: ItemID? = nil, after pageID: PageID? = nil, chooseLocation: Bool = false,
+                     canAddPages: @escaping @MainActor () -> Bool = { true }) async {
+        _ = await importedItems(from: urls, into: target, after: pageID, chooseLocation: chooseLocation,
+                                canAddPages: canAddPages)
     }
 
     /// `importFiles`, saying what it did: the new items, or nil when it did
@@ -403,7 +407,8 @@ public final class LibraryModel {
     /// going). `folder` puts new documents there instead of in the folder on
     /// show.
     func importedItems(from urls: [URL], into target: ItemID? = nil, after pageID: PageID? = nil,
-                       chooseLocation: Bool = false, folder: FolderID? = nil) async -> [ItemID]? {
+                       chooseLocation: Bool = false, folder: FolderID? = nil,
+                       canAddPages: @escaping @MainActor () -> Bool = { true }) async -> [ItemID]? {
         guard let env = environment, !urls.isEmpty, !isImporting else { return nil }
         isImporting = true
         defer { isImporting = false }
@@ -421,6 +426,7 @@ public final class LibraryModel {
         var failures: [ImportError] = []
         var insertAfter = pageID
         for url in urls {
+            if target != nil, !canAddPages() { break }
             do {
                 if let target {
                     let added = try await env.importer.insertPages(from: .file(url), into: target, after: insertAfter)

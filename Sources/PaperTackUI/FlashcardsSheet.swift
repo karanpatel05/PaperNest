@@ -21,6 +21,11 @@ final class FlashcardDeck {
     /// Told after each change is saved (`LibrarySession.didChange`), so sync
     /// looks at once rather than at its next round.
     private let changed: () -> Void
+    /// Whether the deck's document is read only now: its cards are then
+    /// studied but not made, edited or deleted (owner, 2026-12-03: "Yes,
+    /// lock everything except reading"). Read each time it is asked, so a
+    /// sheet left open follows the document. Set by `init(document:)`.
+    private var isLocked: @MainActor () -> Bool = { false }
     private(set) var cards: [Flashcard] = []
     /// The notebooks and documents with cards, by name (`.library` only).
     private(set) var decks: [FlashcardDeckName] = []
@@ -45,12 +50,18 @@ final class FlashcardDeck {
 
     /// A notebook's or document's deck, from its own screen (the title
     /// menu's Flashcards…, Make Flashcard): each change tells the session
-    /// (`LibrarySession.didChange`), so sync looks at once. Both start here,
-    /// so neither can forget to.
+    /// (`LibrarySession.didChange`), so sync looks at once, and the deck is
+    /// locked while the document is read only. Both start here, so neither
+    /// can forget either.
     convenience init(document model: DocumentModel) {
         let session = model.session
         self.init(itemID: model.itemID, store: session.environment?.store, changed: { session.didChange() })
+        isLocked = { [weak model] in model?.isReadOnly ?? false }
     }
+
+    /// Cards can be made, edited and deleted: not while the document is read
+    /// only. Studying them is allowed either way.
+    var editsCards: Bool { !isLocked() }
 
     /// The notebook or document, for one deck.
     var itemID: ItemID? {
@@ -101,7 +112,7 @@ final class FlashcardDeck {
     @discardableResult
     func add(front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
-            guard let store, let itemID else { throw CancellationError() }
+            guard editsCards, let store, let itemID else { throw CancellationError() }
             _ = try await store.addFlashcard(front: front, back: back, picture: picture, to: itemID)
             await saved()
             return true
@@ -114,7 +125,7 @@ final class FlashcardDeck {
     @discardableResult
     func update(_ card: Flashcard, front: String, back: String, picture: FlashcardPictureEdit = .unchanged) async -> Bool {
         do {
-            guard let store else { throw CancellationError() }
+            guard editsCards, let store else { throw CancellationError() }
             try await store.updateFlashcard(card.id, of: card.itemID, front: front, back: back, picture: picture)
             await saved()
             return true
@@ -125,7 +136,7 @@ final class FlashcardDeck {
     }
 
     func delete(_ card: Flashcard) async {
-        guard (try? await store?.deleteFlashcard(card.id, of: card.itemID)) != nil else { return }
+        guard editsCards, (try? await store?.deleteFlashcard(card.id, of: card.itemID)) != nil else { return }
         await saved()
     }
 
@@ -249,9 +260,11 @@ struct FlashcardsSheet: View {
         ToolbarItem(placement: .confirmationAction) {
             Button(L10n.done) { dismiss() }.accessibilityIdentifier("flashcards-done")
         }
-        ToolbarItem(placement: .primaryAction) {
-            Button { editing = FlashcardEditorRequest(card: nil) } label: { Label(L10n.flashcardNew, systemImage: "plus") }
-                .accessibilityIdentifier("flashcards-new")
+        if deck.editsCards {
+            ToolbarItem(placement: .primaryAction) {
+                Button { editing = FlashcardEditorRequest(card: nil) } label: { Label(L10n.flashcardNew, systemImage: "plus") }
+                    .accessibilityIdentifier("flashcards-new")
+            }
         }
     }
 
@@ -264,6 +277,8 @@ struct FlashcardsSheet: View {
                     .accessibilityIdentifier("flashcards-new-empty")
             }
             .accessibilityIdentifier("flashcards-empty")
+            // Read only: no card to make (the toolbar's New is gone too).
+            .disabled(!deck.editsCards)
         } else {
             List {
                 Section {
@@ -288,34 +303,44 @@ struct FlashcardsSheet: View {
         }
     }
 
+    @ViewBuilder
     private func cardRow(_ card: Flashcard, index: Int) -> some View {
-        Button { editing = FlashcardEditorRequest(card: card) } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if card.front.isEmpty && card.back.isEmpty {
-                        Text(L10n.flashcardPicture).font(.app(.body).weight(.medium)).foregroundStyle(Theme.secondaryText)
-                    } else {
-                        Text(verbatim: card.front).font(.app(.body).weight(.medium)).lineLimit(2)
-                        Text(verbatim: card.back).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText).lineLimit(2)
-                    }
+        if deck.editsCards {
+            Button { editing = FlashcardEditorRequest(card: card) } label: { cardFace(card) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("flashcard-\(index)")
+                .swipeActions {
+                    Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let picture = card.picture {
-                    FlashcardPictureView(url: deck.pictureURL(picture), maxHeight: 44)
-                        .frame(width: 56)
-                        .accessibilityHidden(true)
+                .contextMenu {
+                    Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
+                }
+        } else {
+            // Read only: the card to read, not to open or delete.
+            cardFace(card)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("flashcard-\(index)")
+        }
+    }
+
+    private func cardFace(_ card: Flashcard) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                if card.front.isEmpty && card.back.isEmpty {
+                    Text(L10n.flashcardPicture).font(.app(.body).weight(.medium)).foregroundStyle(Theme.secondaryText)
+                } else {
+                    Text(verbatim: card.front).font(.app(.body).weight(.medium)).lineLimit(2)
+                    Text(verbatim: card.back).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText).lineLimit(2)
                 }
             }
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let picture = card.picture {
+                FlashcardPictureView(url: deck.pictureURL(picture), maxHeight: 44)
+                    .frame(width: 56)
+                    .accessibilityHidden(true)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("flashcard-\(index)")
-        .swipeActions {
-            Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
-        }
-        .contextMenu {
-            Button(role: .destructive) { Task { await deck.delete(card) } } label: { Label(L10n.flashcardDelete, systemImage: "trash") }
-        }
+        .contentShape(Rectangle())
     }
 }
 

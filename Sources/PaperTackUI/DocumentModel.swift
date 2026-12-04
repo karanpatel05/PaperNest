@@ -22,9 +22,12 @@ final class DocumentModel {
     /// Read Only (the GoodNotes quick wins): the editor offers reading only:
     /// no tool, no mark moved or typed in, no page changed, no undo. Words
     /// can still be selected and copied, links followed, pages turned and
-    /// bookmarked. Remembered per document on this device (schema v31,
-    /// `LibraryStore.isReadOnly`): read on the first load, so a document
-    /// left read only opens read only; changed through `setReadOnly(_:)`.
+    /// bookmarked. Since 2026-12-03 (owner: "Yes, lock everything except
+    /// reading") the model refuses every edit of the document itself while
+    /// it is on (`store`), not only the screen. Remembered per document on
+    /// this device (schema v31, `LibraryStore.isReadOnly`): read on the
+    /// first load, so a document left read only opens read only; changed
+    /// through `setReadOnly(_:undoManager:)`.
     private(set) var isReadOnly = false
     /// The last Read Only write, which the next one waits for, so the
     /// library and the window end on the last choice made.
@@ -58,7 +61,16 @@ final class DocumentModel {
         audio = DocumentAudio(itemID: itemID, session: session)
     }
 
-    private var store: LibraryStore? { session.environment?.store }
+    /// The library, for what reads this document and for what is the
+    /// library's own (Favorite, stickers, page templates): never refused.
+    private var libraryStore: LibraryStore? { session.environment?.store }
+    /// The library, for what writes this document: nil while it is read only
+    /// (owner, 2026-12-03: "Yes, lock everything except reading"). Every
+    /// edit, and every undo or redo of one, reaches the library through
+    /// here, so one that was already on its way when Read Only came on (a
+    /// photo still loading, scanned pages being prepared) stops instead of
+    /// landing.
+    private var store: LibraryStore? { isReadOnly ? nil : libraryStore }
 
     var isRecognizing: Bool { recognitionProgress != nil }
 
@@ -88,6 +100,9 @@ final class DocumentModel {
         recognitionProgress = (0, pages.count)
         defer { recognitionProgress = nil }
         for (index, page) in pages.enumerated() {
+            // Read Only came on while it ran: the pages read so far are kept,
+            // the rest are not read.
+            guard !isReadOnly else { break }
             do {
                 var result = PageRecognition(pageID: page.id, sourceRevision: page.revision,
                                              engineVersion: TextRecognizer.engineVersion, status: .failed,
@@ -111,7 +126,7 @@ final class DocumentModel {
     var selectedIndex: Int? { pages.firstIndex { $0.id == selectedPageID } }
 
     func load() async {
-        guard let store else { return }
+        guard let store = libraryStore else { return }
         do {
             item = try await store.item(itemID)
             pages = try await store.pages(of: itemID)
@@ -145,7 +160,7 @@ final class DocumentModel {
     /// choosing the page to open at is not reading it. The write does not
     /// hold the model, and finishes after the document closes.
     private func keepReadingPosition() {
-        guard hasLoaded, let pageID = selectedPageID, let store else { return }
+        guard hasLoaded, let pageID = selectedPageID, let store = libraryStore else { return }
         readingPositionTask?.cancel()
         let itemID = itemID
         readingPositionTask = Task {
@@ -160,15 +175,25 @@ final class DocumentModel {
     /// an edit (its dates do not move), not synced, so the session is not
     /// told. A choice that cannot be remembered (the document gone from the
     /// library meanwhile) still changes this window.
-    func setReadOnly(_ on: Bool) async {
+    ///
+    /// Turning it on also clears this document's undo history in
+    /// `undoManager`: the Mac's Edit menu and the iPad's three-finger swipe
+    /// reach undo without the editor's buttons, and an undo is an edit. Its
+    /// steps are this model's alone (every one is registered with it as the
+    /// target), so another document's history in the same window stays.
+    func setReadOnly(_ on: Bool, undoManager: UndoManager? = nil) async {
         let previous = readOnlyWrite
-        let write = Task { [store, itemID] in
+        let write = Task { [store = libraryStore, itemID] in
             await previous?.value
             try? await store?.setReadOnly(on, for: itemID)
         }
         readOnlyWrite = write
         await write.value
         isReadOnly = on
+        if on {
+            undoManager?.removeAllActions(withTarget: self)
+            historyDidChange()
+        }
     }
 
     /// Shows the page a search hit asked for, if it is in this document.
@@ -193,7 +218,7 @@ final class DocumentModel {
     }
 
     func setFavorite(_ isFavorite: Bool) async {
-        guard let store else { return }
+        guard let store = libraryStore else { return }
         do {
             try await store.setFavorite(itemID, isFavorite)
             item = try await store.item(itemID)
@@ -217,13 +242,13 @@ final class DocumentModel {
 
     /// The document's speaker notes, by page, for a presentation.
     func speakerNotes() async -> [PageID: String] {
-        guard let store else { return [:] }
+        guard let store = libraryStore else { return [:] }
         return (try? await store.speakerNotes(of: itemID)) ?? [:]
     }
 
     /// A page's speaker note; empty when it has none.
     func speakerNote(on pageID: PageID) async -> String {
-        guard let store else { return "" }
+        guard let store = libraryStore else { return "" }
         return (try? await store.speakerNote(on: pageID)) ?? ""
     }
 
@@ -380,7 +405,7 @@ final class DocumentModel {
     private(set) var selectedPageObjects: [PageObject] = []
 
     func loadSelectedPageObjects() async {
-        guard let store, let pageID = selectedPageID else {
+        guard let store = libraryStore, let pageID = selectedPageID else {
             selectedPageObjects = []
             return
         }
@@ -655,7 +680,7 @@ final class DocumentModel {
             proPaywall = .markup
             return nil
         }
-        guard let store, let renderer = session.environment?.renderer, page.itemID == itemID else {
+        guard let store = libraryStore, let renderer = session.environment?.renderer, page.itemID == itemID else {
             throw StoreError.pageNotFound
         }
         let objects = try await store.objects(on: page.id).filter { ids.contains($0.id) }
@@ -1421,7 +1446,7 @@ final class DocumentModel {
             return MarkLink.isFollowable(url) ? .web(url) : .missing
         case .page(let id):
             if pages.contains(where: { $0.id == id }) { return .page(id) }
-            guard let store, let found = try? await store.linkedPage(id) else { return .missing }
+            guard let store = libraryStore, let found = try? await store.linkedPage(id) else { return .missing }
             return found.item.id == itemID ? .page(id) : .otherDocument(found.item.id, id)
         }
     }
@@ -1434,14 +1459,14 @@ final class DocumentModel {
             return L10n.linkToAddress(url.absoluteString)
         case .page(let id):
             if let index = pages.firstIndex(where: { $0.id == id }) { return L10n.linkToPage(index + 1) }
-            guard let store, let found = try? await store.linkedPage(id) else { return L10n.markLinkMissing }
+            guard let store = libraryStore, let found = try? await store.linkedPage(id) else { return L10n.markLinkMissing }
             return L10n.markLinkToDocumentPage(found.number, found.item.name)
         }
     }
 
     /// The documents and notebooks a link may lead into, this one first.
     func linkableDocuments() async -> [PaperTackCore.LibraryItem] {
-        guard let store, let all = try? await store.items(in: .all) else { return item.map { [$0] } ?? [] }
+        guard let store = libraryStore, let all = try? await store.items(in: .all) else { return item.map { [$0] } ?? [] }
         let others = all.map(\.item).filter { $0.kind != .file && $0.id != itemID }
         return (item.map { [$0] } ?? []) + others
     }
@@ -1449,7 +1474,7 @@ final class DocumentModel {
     /// The pages of a document a link may lead to, in order.
     func linkablePages(of id: ItemID) async -> [Page] {
         if id == itemID { return pages }
-        return (try? await store?.pages(of: id)) ?? []
+        return (try? await libraryStore?.pages(of: id)) ?? []
     }
 
     /// A selection edit's result, or the store's own refusal for one that
@@ -1705,7 +1730,7 @@ final class DocumentModel {
     // MARK: - Page comments
 
     func comments(on pageID: PageID) async throws -> [PageObject] {
-        guard let store, let page = try await store.page(pageID), page.itemID == itemID,
+        guard let store = libraryStore, let page = try await store.page(pageID), page.itemID == itemID,
               let parent = try await store.item(itemID), !parent.isDeleted else { throw StoreError.pageNotFound }
         return try await store.objects(on: pageID).filter { $0.commentText != nil }
     }
@@ -1781,7 +1806,7 @@ final class DocumentModel {
     /// How many notes this document's file still draws as icons that cannot
     /// be edited: a PDF imported before notes were taken in at import.
     func pdfNotesWaiting() async -> Int {
-        guard let store, let pages = try? await store.pages(of: itemID) else { return 0 }
+        guard let store = libraryStore, let pages = try? await store.pages(of: itemID) else { return 0 }
         return await PDFNotesInLibrary.waiting(in: pages, store: store).reduce(0) { $0 + $1.notes.count }
     }
 
@@ -1865,7 +1890,7 @@ final class DocumentModel {
     /// Saves `pageID`, with what is drawn and typed on it, as a template.
     func saveTemplate(from pageID: PageID, named name: String) async throws {
         await finishPendingHistory()
-        guard let store else { throw StoreError.pageNotFound }
+        guard let store = libraryStore else { throw StoreError.pageNotFound }
         _ = try await store.saveTemplate(from: pageID, named: name)
         savedTemplates = try await store.savedTemplates()
     }
@@ -1887,14 +1912,14 @@ final class DocumentModel {
     }
 
     func renameSavedTemplate(_ id: SavedTemplateID, to name: String) async throws {
-        guard let store else { throw StoreError.itemNotFound }
+        guard let store = libraryStore else { throw StoreError.itemNotFound }
         try await store.renameSavedTemplate(id, to: name)
         savedTemplates = try await store.savedTemplates()
     }
 
     /// Not undoable; the screen asks first. Pages made from it stay.
     func deleteSavedTemplate(_ id: SavedTemplateID) async throws {
-        guard let store else { throw StoreError.itemNotFound }
+        guard let store = libraryStore else { throw StoreError.itemNotFound }
         try await store.deleteSavedTemplate(id)
         savedTemplates = try await store.savedTemplates()
     }
@@ -2027,7 +2052,7 @@ final class DocumentModel {
     }
 
     func recognitionState(of pageID: PageID) async -> RecognitionState {
-        guard let store, let page = pages.first(where: { $0.id == pageID }) else { return .none }
+        guard let store = libraryStore, let page = pages.first(where: { $0.id == pageID }) else { return .none }
         if let own = try? await store.embeddedText(for: pageID), !own.isEmpty { return .ownText }
         guard let result = try? await store.recognition(for: pageID), result.sourceRevision == page.revision else {
             return .none

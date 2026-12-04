@@ -297,6 +297,8 @@ private final class PlayerFinished: NSObject, AVAudioPlayerDelegate, @unchecked 
 struct DocumentAudioPresentation: ViewModifier {
     let audio: DocumentAudio
     @Binding var isShowingRecordings: Bool
+    /// The document is read only: its recordings play, and are not deleted.
+    var isReadOnly = false
 
     func body(content: Content) -> some View {
         content
@@ -311,7 +313,7 @@ struct DocumentAudioPresentation: ViewModifier {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .sheet(isPresented: $isShowingRecordings) { RecordingsSheet(audio: audio) }
+            .sheet(isPresented: $isShowingRecordings) { RecordingsSheet(audio: audio, isReadOnly: isReadOnly) }
             .alert(audio.problem ?? "", isPresented: Binding(get: { audio.problem != nil }, set: { if !$0 { audio.problem = nil } })) {
                 Button(L10n.ok, role: .cancel) {}
             }
