@@ -130,3 +130,83 @@ These are real URLs you host. The app won't ship placeholder links:
 - App Privacy questionnaire in App Store Connect. `Apps/Shared/PrivacyInfo.xcprivacy` is a draft listing no tracking, no collected data, file timestamps (C617.1), system boot time (35F9.1, for timing events inside the app) and UserDefaults (CA92.1). `PrivacyManifestTests` fails if the source starts calling a required-reason API in a category the manifest leaves out; it can't choose the reason or keep up with additions to Apple's list, so re-check both against Apple's current list before submission.
 - Export compliance (`ITSAppUsesNonExemptEncryption`). The app uses only OS-provided encryption, but you make this declaration.
 - Age rating and content descriptions.
+
+## 6. The Mac app: signing, TestFlight and notarization
+
+**Checked on 2026-12-04** (TEST_MATRIX "The Mac app as it would ship"). `PaperTack-macOS` archives in Release from the Xcode project with no warnings. The archive is a universal (arm64 and x86_64) app with Hardened Runtime on, App Sandbox on, and exactly the entitlements its features need:
+
+| Entitlement | What needs it |
+|---|---|
+| `com.apple.security.app-sandbox` | App Sandbox, required for the Mac App Store |
+| `com.apple.security.files.user-selected.read-write` | Import, export, and Automatic Backup's folder |
+| `com.apple.security.network.client` | The web browser and Import → Web Page… |
+| `com.apple.security.network.server` | Wi-Fi Transfer |
+| `com.apple.security.print` | Print |
+| `com.apple.security.device.audio-input` | Record Audio |
+
+- **Nothing else is needed.** No camera: the Mac never captures. No Photos access: the picker runs outside the app. No Downloads folder: web downloads go into the library. No Bonjour key: Wi-Fi Transfer shows its address.
+- **No app-scope bookmark entitlement.** A sandboxed app with only user-selected access kept a picked folder across relaunches with a security-scoped bookmark, checked on macOS 26.6.2. So Automatic Backup needs nothing more.
+- **No Hardened Runtime exceptions.** The microphone entitlement covers both the sandbox and the runtime. Every Swift package is linked into the app, so there are no frameworks of other teams to load.
+- **iCloud on.** The build uses `Apps/Mac/PaperTack.iCloud.entitlements`, which adds CloudKit, the container and push notifications. `EntitlementsTests` checks both files.
+- **What was not tested.** The archive was signed to run locally (ad hoc), because only you hold the distribution certificates. A build with iCloud on can't be signed without your development certificate and profile. Xcode refuses: "entitlements that require signing with a development certificate".
+
+**Keep builds off the Desktop.** iCloud re-tags app bundles after signing, which breaks the signature (`codesign --verify` fails). Archive into Xcode's default archive folder (`~/Library/Developer/Xcode/Archives`) or under `~/Library/Caches`, never inside this checkout.
+
+### 6a. Mac App Store and TestFlight (the first release)
+
+App Store and TestFlight builds are **not notarized by you**: Apple checks them when they are uploaded. Notarization (6b) is only for a copy you hand out yourself.
+
+1. **Identity.** `Config/Signing.local.xcconfig` holds the real `PAPERTACK_BUNDLE_ID` and `PAPERTACK_TEAM_ID` (section 1). Use the same bundle ID as iOS, which makes it one universal purchase. If sync ships in this release, add the three iCloud lines from section 2 and run `xcodegen generate`.
+2. **Certificates.** Xcode → Settings → Accounts → your team → Manage Certificates. Add **Apple Distribution** and **Mac Installer Distribution** if they aren't there. Or let Xcode's automatic signing create them at upload.
+3. **App record.** In App Store Connect, add the macOS platform to the same app record as iOS (section 3).
+4. **Version.** Raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload, and `MARKETING_VERSION` for every release. Then run `xcodegen generate`.
+5. **Export compliance.** Add `ITSAppUsesNonExemptEncryption` to `Apps/Mac/Info.plist` and `Apps/iOS/Info.plist` once you have made the declaration (section 5). It is `NO` if the app uses only the system's encryption. Then App Store Connect doesn't ask again for each build.
+6. **Archive.** In Xcode, choose the scheme `PaperTack-macOS` and the destination "Any Mac", then Product → Archive. The archive action uses Release. The same from Terminal:
+   ```bash
+   xcodebuild archive -project PaperTack.xcodeproj -scheme PaperTack-macOS -destination 'generic/platform=macOS' -archivePath ~/Library/Developer/Xcode/Archives/PaperTack-macOS.xcarchive -allowProvisioningUpdates
+   ```
+7. **Check the signature** before you upload. `codesign -dv` should show `flags=0x10000(runtime)` and your Team ID. `--verify` should say "valid on disk" and "satisfies its Designated Requirement":
+   ```bash
+   codesign -dv --verbose=4 ~/Library/Developer/Xcode/Archives/PaperTack-macOS.xcarchive/Products/Applications/PaperTack.app
+   ```
+   ```bash
+   codesign --verify --strict --deep -vvv ~/Library/Developer/Xcode/Archives/PaperTack-macOS.xcarchive/Products/Applications/PaperTack.app
+   ```
+   ```bash
+   codesign -d --entitlements - ~/Library/Developer/Xcode/Archives/PaperTack-macOS.xcarchive/Products/Applications/PaperTack.app
+   ```
+   The entitlements must be the six in the table above, plus the iCloud ones if sync is on. Xcode also adds your application and team identifiers.
+8. **Upload.** In Organizer (Window → Organizer), select the archive, then Distribute App → App Store Connect → Upload. App Store Connect processes the build. When it's done, add it to a TestFlight group. Mac testers install it with the TestFlight app for Mac.
+
+### 6b. Outside the App Store: Developer ID and notarization (only for a direct download)
+
+Skip this unless you also want people to download the Mac app from your website.
+
+1. **Certificate.** Create a **Developer ID Application** certificate: Certificates, Identifiers & Profiles → Certificates → +, or Xcode → Settings → Accounts → Manage Certificates. The Account Holder can always create it; an Admin can only if given access to cloud-managed Developer ID certificates. With iCloud on, a Developer ID build also needs a Developer ID provisioning profile that includes the container.
+2. **Archive** as in 6a, step 6. In Organizer, choose Distribute App → Direct Distribution. Xcode signs with Developer ID, uploads the app to Apple's notary service, and staples the ticket once it is accepted. Export the notarized app.
+3. **Or from Terminal**, after exporting a Developer ID–signed app to a folder named `export`:
+   - Store your notary credentials once. The password is an app-specific password from account.apple.com.
+     ```bash
+     xcrun notarytool store-credentials papertack-notary --apple-id <your Apple ID> --team-id <your Team ID>
+     ```
+   - Zip the app:
+     ```bash
+     ditto -c -k --keepParent export/PaperTack.app PaperTack.zip
+     ```
+   - Submit it and wait for the answer:
+     ```bash
+     xcrun notarytool submit PaperTack.zip --keychain-profile papertack-notary --wait
+     ```
+   - If it says "Invalid", read the log it names:
+     ```bash
+     xcrun notarytool log <submission id> --keychain-profile papertack-notary
+     ```
+   - Staple the ticket to the app:
+     ```bash
+     xcrun stapler staple export/PaperTack.app
+     ```
+4. **Check it as Gatekeeper will.** It should say "accepted" and "source=Notarized Developer ID". Today's ad-hoc archive says "rejected", as expected.
+   ```bash
+   spctl --assess --type execute -vvv export/PaperTack.app
+   ```
+5. **The sandbox container.** A Developer ID build and the App Store build with the same bundle ID share one sandbox container, and so one library on that Mac.

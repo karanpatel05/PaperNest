@@ -142,8 +142,9 @@ private final class SubscriptionTestBundle: NSObject {}
         #expect(store.hasProAccess)
         #expect(store.message == L10n.proRestored)
 
-        // A store with nothing in memory, as after a relaunch or on another
-        // device: no Pro until StoreKit says so, then Restore finds it.
+        // A store with nothing in memory, as after a relaunch: no Pro until
+        // StoreKit says so, then Restore finds it. (The same local store holds
+        // the purchase, so this is not restore on another device: sandbox.)
         let relaunched = SubscriptionStore(configuration: configuration)
         #expect(!relaunched.hasProAccess, "nothing persisted grants Pro")
         await relaunched.restore()

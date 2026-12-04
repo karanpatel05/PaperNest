@@ -2,8 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- iCloud sync: CloudKit in this build's container, and silent pushes
+	     when another device changes the library. Lost by accident in 1e7fdda
+	     (2026-11-14) and restored 2026-12-04; EntitlementsTests checks them. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>$(PAPERTACK_APS_ENVIRONMENT)</string>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>$(PAPERTACK_ICLOUD_CONTAINER)</string>
+	</array>
 	<key>com.apple.developer.icloud-services</key>
-	<array/>
+	<array>
+		<string>CloudKit</string>
+	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>

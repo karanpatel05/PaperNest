@@ -1,3 +1,63 @@
+## 2026-12-04 — The Mac app as it would ship: Release archive, Hardened Runtime, App Sandbox, entitlements (release checklist) (Claude, release engineer, PM team)
+
+Release checklist, "The Mac app is built from the Xcode project with Hardened Runtime and App Sandbox". Built and checked in a clean copy at `0d3ad13` plus this slice, outside the iCloud checkout. Xcode 27.2, macOS 26.6.2. **Signed to run locally (ad hoc).** Only the owner holds the distribution certificates, and nothing was uploaded or notarized.
+
+**What changed**
+- `Apps/Mac/PaperTack.iCloud.entitlements` and `Apps/iOS/PaperTack.iCloud.entitlements`: CloudKit (`icloud-services`), the container (`$(PAPERTACK_ICLOUD_CONTAINER)`) and push (`aps-environment`; on the Mac `com.apple.developer.aps-environment`) are **restored**. They left both files in `1e7fdda` (2026-11-14), whose message says uncommitted edits to the two files were "included as found". Since then a build with iCloud on would have had no CloudKit entitlement. `docs/APPLE_SETUP.md` §2 still described the keys. No build uses these files until `Signing.local.xcconfig` switches iCloud on.
+- New `Tests/PaperTackUITests/EntitlementsTests.swift` (5 tests). It reads the entitlement files, `Config/Base.xcconfig`, `project.yml` and the Mac Info.plist, the way `PrivacyManifestTests` reads the manifest:
+  - the Mac's two files have exactly the six sandbox entitlements its features need, and no others;
+  - the default Mac file has no iCloud;
+  - both iCloud files carry CloudKit, the container and push;
+  - the checked-in configuration signs the Mac with the sandbox file, with Hardened Runtime on;
+  - the Mac says why it uses the microphone and the local network.
+- `docs/APPLE_SETUP.md` §6: what was checked, the entitlement table, and the owner's steps for the Mac App Store and TestFlight (6a) and for Developer ID notarization (6b).
+- `docs/RELEASE_CHECKLIST.md`, the Mac line: what is proven, a correction, and what needs the owner. The correction: TestFlight and App Store builds aren't notarized by the developer; Apple checks them on upload.
+- Slice 1 follow-up: the restore test's comment and its line in the entry below no longer claim "another device".
+
+**Results**
+
+| Command | Outcome |
+|---|---|
+| `xcodebuild archive -project PaperTack.xcodeproj -scheme PaperTack-macOS -destination 'generic/platform=macOS' -archivePath ~/Library/Caches/PaperTack/release-mac/PaperTack-adhoc.xcarchive` | **ARCHIVE SUCCEEDED, no warnings.** The archive action uses Release. "Sign to Run Locally" (no team in the clean copy). |
+| `codesign --verify --strict --deep -vvv` on the archived `PaperTack.app` (under `~/Library/Caches`) | **"valid on disk", "satisfies its Designated Requirement".** |
+| `codesign -dv --verbose=4` | `flags=0x10002(adhoc,runtime)`: **Hardened Runtime on.** Universal (x86_64, arm64). No `Frameworks` folder; the only nested bundle is SwiftPM's resource bundle. |
+| `codesign -d --entitlements -` | Exactly `app-sandbox`, `files.user-selected.read-write`, `network.client`, `network.server`, `print` and `device.audio-input`. **No `get-task-allow`** (Release). |
+| `spctl --assess --type execute -vv` | **"rejected"**, as expected for an ad-hoc build. A notarized Developer ID build should say "accepted, source=Notarized Developer ID". |
+| The archived Release app started directly, as `com.example.papertack` | **Started and stayed up (checked at 10 s), then quit on SIGTERM.** It showed one 900×572 window (CGWindowList, layer 0). Its new library went inside its container (`~/Library/Containers/com.example.papertack/Data/Library/Application Support/PaperTack/Library`): sandboxed. The container held no library before. |
+| `/usr/bin/log show` for the process | **No sandbox file refusals.** One kernel line, `IOUC AppleNVMeEANUC failed MACF`: an IOKit refusal inside a system framework. App Intents can't reach `com.apple.linkd.autoShortcut`, as also seen in the Debug test host. Nothing from PaperTack's code. |
+| Release build with iCloud on (`PAPERTACK_MAC_ENTITLEMENTS=Apps/Mac/PaperTack.iCloud.entitlements`, a placeholder container) | **Not signable here:** "has entitlements that require signing with a development certificate". It needs the owner's certificate and a profile for a real container. |
+| iOS Simulator build with iCloud on (`PAPERTACK_IOS_ENTITLEMENTS=Apps/iOS/PaperTack.iCloud.entitlements`, placeholder container) | **BUILD SUCCEEDED.** The simulated entitlements (`PaperTack.app-Simulated.xcent`) carry `icloud-services` = CloudKit, the container filled in, and `aps-environment` = development: the restored file works. |
+| `./scripts/test.sh --filter "EntitlementsTests\|PrivacyManifestTests"` | **Passed: 7 tests in 2 suites.** With HEAD's stripped iCloud files put back, `EntitlementsTests` **failed** with 6 issues, as it should. |
+| `./scripts/test.sh` (full) | **2,504 of 2,505 passed, no warnings.** The 5 new tests are in the count. Failed: `DebugLaunchTests.onceShownItIsLeftAlone`, a test that sleeps 120 ms against 50 ms retries, during load averages of 50–70. It **passed 3 of 3 runs alone** straight after. Not touched by this slice; reported to the PM as flaky under load. |
+
+**Entitlements reviewed against what the Mac app does**
+
+| Feature | Needs | Has it |
+|---|---|---|
+| App Sandbox, required for the Mac App Store | `app-sandbox` | yes |
+| Import, export, drop and Open With; Automatic Backup's folder | `files.user-selected.read-write` | yes |
+| The web browser, Import → Web Page… | `network.client` | yes |
+| Wi-Fi Transfer, which listens on a port and shows its address (no Bonjour, so no `NSBonjourServices`) | `network.server`, `NSLocalNetworkUsageDescription` | yes |
+| Print | `print` | yes |
+| Record Audio (also covers Hardened Runtime) | `device.audio-input`, `NSMicrophoneUsageDescription` | yes |
+| iCloud sync, when switched on | CloudKit, container, push (iCloud file) | **restored** |
+| Camera, Photos library, Downloads, Apple Events, location | — | not needed. The camera and saving to Photos are iOS-only. The Mac's Photos picker runs outside the app. Web downloads go to the library. |
+| Automatic Backup across relaunches | `files.bookmarks.app-scope`? | **Not needed.** See the probe below. |
+| Hardened Runtime exceptions (`cs.*`) | — | none needed. Every Swift package is linked into the app, so there are no other teams' libraries to load. |
+
+**The bookmark probe.** This settles the open question in the automatic-backup entry. A throwaway app, built in the scratchpad and not part of PaperTack, was ad-hoc signed with Hardened Runtime and only `app-sandbox` and `files.user-selected.read-write`. On macOS 26.6.2:
+1. It was handed a folder outside its container with `open -a` and made a `.withSecurityScope` bookmark (804 bytes).
+2. Relaunched with nothing, it resolved the bookmark (not stale). Listing the folder was **denied** before `startAccessingSecurityScopedResource()`, which proves the sandbox was in force.
+3. After that call it **listed the folder and wrote a file there**.
+
+The folder came through Launch Services rather than an open panel; both hand the app the same user-selected grant. PaperTack's own folder picker was not driven.
+
+**Not run / limits**
+- Signing with the owner's identity (Apple Development, Apple Distribution or Developer ID), uploading to App Store Connect, TestFlight, notarization: the owner's. The steps are in `docs/APPLE_SETUP.md` §6. The owner's Apple Development certificate was not used, so as not to use their signing key unasked. With no embedded frameworks, a team signature has no library validation to add here.
+- The iCloud-on Mac build, signed.
+- `ITSAppUsesNonExemptEncryption` is in neither Info.plist. It is the owner's export-compliance declaration; §6a step 5 says where it goes.
+- iPad, French and Spanish: nothing on screen changed.
+
 ## 2026-12-04 — Landing page: `lang="en"`, and the artifact meta removed (Claude, release docs writer, PM team)
 
 Asked by the PM after republishing `1284888`. `website/index.html` now has `<html lang="en">` after the doctype, so screen readers read it as English. The `<meta name="claude:viewport-fit-sides">` line, left over from an artifact export, is gone. Nothing else changed.
@@ -156,7 +216,7 @@ Release checklist M5, local part. **Apple's local StoreKit store only:** no sand
 - `Apps/iOS/SubscriptionTests/SubscriptionStoreKitTests.swift`: 3 tests became 4.
   - **New:** the prices and the free week as StoreKit gives them, then an ordinary renewal (`ownersPricesAndAnOrdinaryRenewal`).
   - **At every step, both ways:** every `ProFeature` unlocks (`allows`) or is refused by name (`require` throws `ProAccessError`), and `Ads.seesAds` is false for Pro and true without it. Before, only `hasProAccess` was checked.
-  - **Restore with nothing in memory:** a second `SubscriptionStore`, as after a relaunch or on another device, has no Pro until `restore()`, then has it.
+  - **Restore with nothing in memory:** a second `SubscriptionStore`, as after a relaunch, has no Pro until `restore()`, then has it. It restores from the same local store, so this proves nothing persisted grants Pro, not restore on another device (a sandbox check).
   - **Bought in the app:** the second purchase in the refund test and the purchase in the billing tests now go through `SubscriptionStore.purchase`, as the paywall does, instead of `SKTestSession.buyProduct`.
   - The billing tests now set legal URLs, so ads are checked there too.
 - `docs/PRO_SUBSCRIPTIONS.md` (Tests) and `docs/RELEASE_CHECKLIST.md` (M5): what is proven, what isn't, and what needs the owner.
