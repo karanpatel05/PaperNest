@@ -65,6 +65,25 @@ import PaperTackStore
             .write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
+    /// Scrolls the review until `element` is wholly between the Cancel at
+    /// the top and the pinned footer (the Undo warning and Apply).
+    /// `isHittable` is already true while a few points of a row show above
+    /// the footer, and a tap on the row then lands on the footer: on iPhone
+    /// 17 Pro the overlapping-marks switch showed 4 of its 40 points, its
+    /// knob under the footer, and stayed on (2026-12-03). The review's own
+    /// scroll view, not `app.scrollViews.firstMatch`, which is the
+    /// document's page behind the Redact screen.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let scroll = app.scrollViews.containing(.switch, identifier: "redact-remove-marks").firstMatch
+        for _ in 0..<6 {
+            let area = scroll.frame, frame = element.frame
+            let top = max(area.minY, app.buttons["redact-cancel"].frame.maxY) + 8
+            if frame.minY >= top && frame.maxY <= area.maxY - 8 { return true }
+            if frame.maxY > area.maxY - 8 { scroll.swipeUp() } else { scroll.swipeDown() }
+        }
+        return false
+    }
+
     func testARedactedLineIsGoneFromThePageAndTheLibrary() async throws {
         let (directory, itemID) = try await seed()
         let app = launch(directory)
@@ -223,28 +242,19 @@ import PaperTackStore
             app.buttons["redact-review"].tap()
             let toggle = app.switches["redact-remove-marks"].firstMatch
             guard toggle.waitForExistence(timeout: 30) else { return XCTFail("No overlapping-mark choice") }
-            let scroll = app.scrollViews.firstMatch
-            for _ in 0..<6 where !toggle.isHittable { scroll.swipeUp() }
-            XCTAssertTrue(toggle.isHittable)
+            XCTAssertTrue(reveal(toggle, in: app), "the overlapping-marks switch is not wholly in sight")
             let warning = app.descendants(matching: .any)["redact-warning-marks"].firstMatch
             XCTAssertFalse(warning.exists, "Default removal should not warn that marks stay")
-            toggle.tap()
-            XCTAssertTrue(warning.waitForExistence(timeout: 10))
-            // Hittability alone can succeed while the warning is below the footer.
-            var fullyVisible = false
-            for _ in 0..<6 {
-                let top = max(scroll.frame.minY, app.buttons["redact-cancel"].frame.maxY) + 8
-                if warning.frame.minY >= top && warning.frame.maxY <= scroll.frame.maxY - 8 {
-                    fullyVisible = true
-                    break
-                }
-                scroll.swipeUp()
-            }
-            XCTAssertTrue(fullyVisible, "Kept-marks warning is not fully visible")
+            // On the knob, as `flipSwitch` explains: the row's centre is its label.
+            toggle.flipSwitch()
+            XCTAssertTrue(warning.waitForExistence(timeout: 10),
+                          "no kept-marks warning; the switch reads \(String(describing: toggle.value))")
+            XCTAssertTrue(reveal(warning, in: app), "Kept-marks warning is not fully visible")
             snap(app, "marks-kept-warning-\(language)")
-            for _ in 0..<6 where !toggle.isHittable { scroll.swipeDown() }
-            toggle.tap()
-            XCTAssertTrue(warning.waitForNonExistence(timeout: 10))
+            XCTAssertTrue(reveal(toggle, in: app), "the overlapping-marks switch is not wholly in sight")
+            toggle.flipSwitch()
+            XCTAssertTrue(warning.waitForNonExistence(timeout: 10),
+                          "the kept-marks warning stayed; the switch reads \(String(describing: toggle.value))")
             app.buttons["redact-cancel"].tap()
             XCTAssertTrue(page(app).waitForNonExistence(timeout: 10))
             let after = try await store.pages(of: itemID)[0]

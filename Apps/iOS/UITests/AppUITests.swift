@@ -26,6 +26,11 @@ final class AppUITests: XCTestCase {
         if seeAll.waitForExistence(timeout: 15) {
             for _ in 0..<8 where !seeAll.isHittable { app.swipeUp() }
             seeAll.tap()
+            // Home stays in the hierarchy while a phone pushes All Documents
+            // over it, so a look for Home's buttons straight after the tap
+            // finds them on their way out: `homeNewNote` then skipped the
+            // Home tab and waited for a button that was gone (2026-12-03).
+            XCTAssertTrue(seeAll.waitForNonExistence(timeout: 10), "All Documents did not replace Home")
         }
     }
 
