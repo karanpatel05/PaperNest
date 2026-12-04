@@ -24,8 +24,8 @@ public struct LibraryExportItem: Sendable {
 public enum LibraryExportEntry: Sendable {
     case document(LibraryExportItem)
     case file(name: String, originalFilename: String, url: URL)
-    /// Bytes made for the archive (a deck of flashcards as CSV), kept as
-    /// `filename`.
+    /// Bytes made for the archive (the browser's bookmarks, its History),
+    /// kept as `filename`.
     case data(name: String, filename: String, data: Data)
 
     var displayName: String {

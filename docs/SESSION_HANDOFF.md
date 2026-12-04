@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Remove flashcards: storage, sync and backups (owner: "remove flashcards completely"; core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. Schema v32 used: the next migration is v33.** The model, store and sync type are gone; v32 drops the `flashcards` table and its triggers and every `flashcard` sync row; a card's picture is swept. A `Flashcard` record from an older build is skipped; restoring an older backup leaves its deck CSVs and their pictures out. **For the owner:** no `Flashcard` CloudKit type to deploy; the deploy steps in the entries "flashcard sync" (2026-12-02) and "a picture on a flashcard" (2026-12-03) below no longer apply. Details: TEST_MATRIX "Remove flashcards: storage, sync and backups".
+
 **Claude released — Remove flashcards: the screens (owner: "remove flashcards completely"; feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change.**
 - Gone: every flashcard screen and way in (sidebar and Files rows, Home's card, the title menu's Flashcards…, the lasso's Make Flashcard), their tests, the 43 `flashcards.*` strings, and the backup's flashcard CSVs.
 - `RootView.swift` is back to its state before the Flashcards place.

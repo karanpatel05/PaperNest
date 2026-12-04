@@ -145,7 +145,8 @@ import PaperTackCore
         raw.close()
         let store = try LibraryStore(directory: dir.url)
         #expect(try await store.schemaVersion() == Schema.latestVersion)
-        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(30)) == triggers)
+        #expect(try await store.testAllTriggerNames().subtracting(LaterTriggers.after(30))
+                == triggers.subtracting(LaterTriggers.droppedAfter(30)))
         #expect(try await store.testAllIndexNames() == indexes)
         let item = ItemID(rawValue: "notebook")
         #expect(try await !store.isReadOnly(item))
@@ -155,34 +156,17 @@ import PaperTackCore
 
     // MARK: - Locked from outside the editor too (owner, 2026-12-03)
 
-    /// Read only, the document keeps its name and its cards wherever the
-    /// change is asked from; a card is still studied. Allowed editing, each
-    /// works again.
-    @Test func aReadOnlyDocumentKeepsItsNameAndCards() async throws {
+    /// Read only, the document keeps its name wherever the change is asked
+    /// from. Allowed editing, it can be renamed again.
+    @Test func aReadOnlyDocumentKeepsItsName() async throws {
         let dir = TempDirectory()
         let store = try LibraryStore(directory: dir.url)
         let item = try await document(store)
-        let card = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: item.id)
         try await store.setReadOnly(true, for: item.id)
-
         await #expect(throws: StoreError.readOnly) { try await store.rename(item.id, to: "Renamed") }
-        await #expect(throws: StoreError.readOnly) { try await store.addFlashcard(front: "Osmosis", back: "", to: item.id) }
-        await #expect(throws: StoreError.readOnly) {
-            try await store.updateFlashcard(card.id, of: item.id, front: "Cell", back: "Changed")
-        }
-        await #expect(throws: StoreError.readOnly) { try await store.deleteFlashcard(card.id, of: item.id) }
         #expect(try await store.item(item.id)?.name == "Report")
-        let kept = try await store.flashcards(of: item.id)
-        #expect(kept.map(\.id) == [card.id] && kept.first?.back == "Unit of life")
-        _ = try await store.reviewFlashcard(card.id, of: item.id, grade: .good)
-        #expect(try await store.flashcards(of: item.id).first?.schedule.reviews == 1, "studying is not changing it")
-
         try await store.setReadOnly(false, for: item.id)
         #expect(try await store.rename(item.id, to: "Renamed").name == "Renamed")
-        try await store.updateFlashcard(card.id, of: item.id, front: "Cell", back: "Changed")
-        _ = try await store.addFlashcard(front: "Osmosis", back: "", to: item.id)
-        try await store.deleteFlashcard(card.id, of: item.id)
-        #expect(try await store.flashcards(of: item.id).map(\.front) == ["Osmosis"])
     }
 
     /// Organising is not changing it (the PM's call): Favorite, a colour

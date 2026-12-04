@@ -216,7 +216,8 @@ import PaperTackCore
         #expect(try await store.schemaVersion() == Schema.latestVersion)
         let after = try await store.testAllTriggerNames()
         #expect(before.isSubset(of: after), "every earlier trigger, sync's included, is still there")
-        #expect(after.subtracting(before) == LaterTriggers.after(16), "v17's handwriting triggers, and later ones")
+        #expect(after.subtracting(before) == LaterTriggers.after(16).subtracting(LaterTriggers.droppedAfter(16)),
+                "v17's handwriting triggers, and later ones still in the schema")
         let (_, page) = try await notebook(store)
         try await store.saveObject(stroke(on: page, "T"))
         #expect(try await store.pagesNeedingHandwriting(engineVersion: Self.engine).map(\.page.id) == [page.id])

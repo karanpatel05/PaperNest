@@ -24,8 +24,6 @@ extension LibraryStore {
                         (SELECT info_title, info_author, info_subject, info_keywords FROM items WHERE id = ?2)
                     WHERE id = ?1
                     """, [.text(copy.id.rawValue), .text(id.rawValue)])
-                // And its flashcards, each new to study (`FlashcardStore`).
-                try copyFlashcards(from: id, to: copy.id)
                 return copy
             }
         }

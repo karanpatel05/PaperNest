@@ -184,8 +184,10 @@ enum SyncSchema {
         END;
         """
 
-    /// Schema v28: a flashcard's row is its own record, its item its parent
-    /// (`FlashcardStore`). No original: its words are all of it.
+    /// Schema v28: a flashcard's row was its own record, its item its parent.
+    /// History: kept because v28 still runs for a library made before it;
+    /// v32 dropped these triggers with the table (flashcards removed, owner,
+    /// 2026-12-04).
     static let flashcardTriggerSQL = """
 
         \(triggers("flashcard", table: "flashcards", parent: "ROW.item_id"))
@@ -201,6 +203,7 @@ enum SyncSchema {
 
     /// Schema v28, once: cards kept under v27 in a library already syncing,
     /// queued as recordings were at v25 (`queueRecordingsKeptBeforeSyncSQL`).
+    /// History, as `flashcardTriggerSQL`: v32 deletes what this queued.
     static let queueFlashcardsKeptBeforeSyncSQL = """
         UPDATE sync_control SET seq = seq + 1 WHERE enabled = 1;
         INSERT OR REPLACE INTO sync_outbox (record_type, record_id, change, parent_id, seq, queued_at)
@@ -224,9 +227,8 @@ enum SyncSchema {
     /// table, so **a later migration that rebuilds `folders`, `items`,
     /// `pages`, `page_objects`, `signatures`, `file_items` or `assets` must
     /// run this again** (after `DROP TRIGGER IF EXISTS` for each name), and
-    /// one that rebuilds `recordings` must run `recordingTriggerSQL` again, as
-    /// one that rebuilds `flashcards` must run `flashcardTriggerSQL`, and one
-    /// that rebuilds `web_bookmarks` or `web_visits`, `browserTriggerSQL`.
+    /// one that rebuilds `recordings` must run `recordingTriggerSQL` again, and
+    /// one that rebuilds `web_bookmarks` or `web_visits`, `browserTriggerSQL`.
     /// `SyncSchemaTests` fails if any is missing from the latest schema.
     static let triggerSQL = """
 

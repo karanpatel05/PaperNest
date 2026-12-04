@@ -1,3 +1,45 @@
+## 2026-12-04 — Remove flashcards: storage, sync and backups (schema v32) (Claude, core engineer, PM team)
+
+Owner: "remove flashcards completely". The screens went first ("Remove flashcards: the screens", `400504f`, feature engineer); this removes what was under them.
+
+**What it does**
+- **Gone:**
+  - the model (`Flashcard`, `FlashcardScheduler`, `FlashcardCSV`) and the store (`FlashcardStore`);
+  - sync's `flashcard` record type (outbox, apply, merge, records, assets, CloudKit mapping);
+  - Duplicate's copying of cards, the asset sweep keeping a card's picture, and read only's refusal for cards (Rename's stays);
+  - their tests (`FlashcardSchedulerTests`, `FlashcardStoreTests`, `FlashcardSyncTests`, and the flashcard cases in `SyncUnitTests`).
+- **Schema v32:**
+  - drops the `flashcards` table, with its v30 picture columns, and its v28 sync triggers;
+  - deletes every `flashcard` row in `sync_outbox`, `sync_records` and `sync_deferred`;
+  - a card's picture is an original nothing names now, so the launch sweep takes it;
+  - nothing else is touched: no other table refers to `flashcards`, so every other trigger and index stays;
+  - v27, v28 and v30 are left as written, because a library made before them runs them first.
+- **Older builds:** a `Flashcard` record, or the deletion of one, from a device on an older build is skipped as not ours. `SyncRecordType` has no `flashcard`, so `CloudRecordMapper.incoming(from:)` and `CloudSchema.key` give nil.
+- **Older backups:** restoring a backup made before this (unpacking its ZIP, `LibraryModel.extractArchive`) leaves out each deck's CSV and the pictures its Picture column names (`OldFlashcardBackupFiles`).
+  - A deck CSV is known by its first line, always English: `Front,Back`, or `Front,Back,Picture,Picture Side`.
+  - A CSV of someone's own is restored as before.
+- **For the owner:** no `Flashcard` CloudKit type to create or deploy any more. `docs/APPLE_SETUP.md` says so, and to leave one out of the Production deploy if Development already has it. The deploy steps in the handoff's entries of 2026-12-02 ("flashcard sync") and 2026-12-03 ("a picture on a flashcard") no longer apply.
+- **Older migration tests** that pin the latest triggers: `LaterTriggers` gains the triggers v32 dropped (`droppedAfter`), so the tests from v16, v28 and v30 expect them gone.
+- **No new strings, no screen changed.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `400504f` plus this commit.
+
+| Check | Result |
+|---|---|
+| New `FlashcardRemovalTests` (2) | **Passed.**<br>• **v31 to v32:** a syncing v31 library has a document, a card with its picture (queued by the v28 trigger), a confirmed card and a held-back one. Opened, it is at the latest version: no `flashcards` table, the three card triggers gone and every other trigger and index as it was. Only the document's own outbox and confirmed rows are left, `sync_deferred` is empty, and the document is there. The picture is kept until the sweep, then collected.<br>• **A new library** has no flashcard table or triggers. |
+| `SyncUnitTests.aFlashcardFromAnOlderBuildIsSkipped` | **Passed.** A `Flashcard` CKRecord (`flashcard.f`) reads as nil, and so does its record ID as a deletion. |
+| `ArchiveExtractionTests.anOldBackupsFlashcardFilesAreLeftOut`; `OldFlashcardBackupFilesTests` (2) | **Passed.** An old backup with a PDF, a picture deck (a quoted name with a comma), its picture, a words-only deck and someone's own `Scores.csv`: restored, the folder holds Biology and Scores only, with no error. The CSV reader keeps quoted commas, doubled quotes and line breaks. |
+| **Mutations** (each restored) | The v32 outbox delete taken out: the v31 test fails (a `flashcard` row left). The restore's skip taken out: the archive test fails twice (a deck came back, 4 items not 2). |
+| A real pre-v32 dev library | Made with `papertack-seed` built from `400504f` (v31) from `Samples/multilingual-letter.pdf`. Sync was turned on and two cards added in `sqlite3`, one with a picture, and the v28 trigger queued both. Opened by this build's `papertack-seed` (importing `rotated-page.pdf`): `user_version` 32, no `flashcards` table, no card triggers, no `flashcard` rows queued, both documents there. |
+| `./scripts/test.sh`, whole suite | **2,497 tests, 0 failures, 0 warnings** (733, 74, 421, 360, 391, 518). A first run had one failure, `HandwritingSearchTests` pinning the v16→latest triggers with the card triggers in them. It now uses `droppedAfter`. |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS`; `./scripts/build-mac-app.sh` | **Both built, no warnings.** |
+| iPad, French and Spanish | **Not run: left for QA's batch check.** No screen changed. |
+
+**Not verified:**
+- real iCloud: a device on an older build still sending cards, and Flashcard records already in a CloudKit zone, which stay there unread;
+- the launch sweep on the dev library (the seeding tool does not run it; the unit test does).
 ## 2026-12-04 — Remove flashcards: the screens (Claude, feature engineer, PM team)
 
 Owner, 2026-12-04: "remove flashcards completely". This is the UI half. The core engineer removes the store, sync, schema and `FlashcardCSV` next; until then they stay, and their tests still pass.

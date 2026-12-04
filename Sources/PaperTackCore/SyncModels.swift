@@ -7,7 +7,10 @@ import Foundation
 /// SHA-256, and move on their own track so a device can know a document
 /// exists long before it has downloaded what the document shows.
 public enum SyncRecordType: String, Codable, Sendable, CaseIterable {
-    case folder, item, page, object, signature, recording, flashcard, webBookmark, webVisit
+    // `flashcard` was one until flashcards were removed (owner, 2026-12-04;
+    // schema v32): a stored or arriving record of that type no longer
+    // decodes, and is skipped or was deleted by the migration.
+    case folder, item, page, object, signature, recording, webBookmark, webVisit
 
     /// Parents before children, so a batch applied in this order defers as
     /// little as possible.
@@ -19,7 +22,6 @@ public enum SyncRecordType: String, Codable, Sendable, CaseIterable {
         case .object: 3
         case .signature: 4
         case .recording: 5
-        case .flashcard: 6
         case .webBookmark: 7
         case .webVisit: 8
         }

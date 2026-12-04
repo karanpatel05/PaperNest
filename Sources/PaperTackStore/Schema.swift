@@ -496,7 +496,8 @@ enum Schema {
         ALTER TABLE items ADD COLUMN info_subject TEXT;
         ALTER TABLE items ADD COLUMN info_keywords TEXT;
         """),
-        // Flashcards made for a notebook or document (`FlashcardStore`): the
+        // History (flashcards were removed in v32): flashcards made for a
+        // notebook or document (`FlashcardStore`, gone): the
         // words on each side, and where the card stands in spaced repetition,
         // its review time kept apart from when its words changed. A new table
         // keyed by the item first, WITHOUT ROWID, so the library's indexes and
@@ -519,7 +520,8 @@ enum Schema {
             PRIMARY KEY (item_id, id)
         ) WITHOUT ROWID;
         """),
-        // Flashcards join sync (`SyncSchema.flashcardTriggerSQL`): their own
+        // History (dropped in v32): flashcards join sync
+        // (`SyncSchema.flashcardTriggerSQL`): their own
         // record type, the item their parent. Triggers, and the cards already
         // kept queued if sync is on; no table is rebuilt.
         Migration(version: 28, sql: SyncSchema.flashcardTriggerSQL + SyncSchema.queueFlashcardsKeptBeforeSyncSQL),
@@ -547,7 +549,8 @@ enum Schema {
             visited_at REAL NOT NULL
         ) WITHOUT ROWID;
         """ + SyncSchema.browserTriggerSQL),
-        // A picture on a flashcard (`FlashcardStore`): an image original,
+        // History (dropped in v32): a picture on a flashcard (`FlashcardStore`,
+        // gone): an image original,
         // written durably before the row names it, and the side it shows on
         // ('front' or 'back'), both nil for a card of words alone. Columns
         // added, nothing rebuilt, so every trigger stays and v28's update
@@ -568,6 +571,23 @@ enum Schema {
             item_id TEXT PRIMARY KEY NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             modified_at REAL NOT NULL
         ) WITHOUT ROWID;
+        """),
+        // Flashcards removed (owner, 2026-12-04: "remove flashcards
+        // completely"). Their sync triggers (v28) and the table with its
+        // picture columns (v27, v30) go, and so does anything queued for,
+        // confirmed by or held back from iCloud for a card. A card's picture
+        // is an ordinary original that nothing names now, so the launch sweep
+        // takes it. No other table refers to `flashcards`: nothing is rebuilt,
+        // and every other trigger and index stays. v27–v30 stay as they were,
+        // because a library made before them still runs them first.
+        Migration(version: 32, sql: """
+        DROP TRIGGER IF EXISTS sync_flashcards_insert;
+        DROP TRIGGER IF EXISTS sync_flashcards_update;
+        DROP TRIGGER IF EXISTS sync_flashcards_delete;
+        DROP TABLE IF EXISTS flashcards;
+        DELETE FROM sync_outbox WHERE record_type = 'flashcard';
+        DELETE FROM sync_records WHERE record_type = 'flashcard';
+        DELETE FROM sync_deferred WHERE record_type = 'flashcard';
         """),
     ]
 }

@@ -13,11 +13,10 @@ import PaperTackCore
 /// locking a document does not move it to the top of Recent.
 ///
 /// **It locks the document from outside its editor too** (owner, 2026-12-03:
-/// "Yes, lock everything except reading"): `rename` and making, editing or
-/// deleting its flashcards are refused with `StoreError.readOnly`, wherever
-/// they are asked from (the library, Home, the Flashcards place). Studying a
-/// card is allowed. Organising is not changing it: Favorite, a colour label,
-/// moving it to a folder or to Recently Deleted stay allowed (the PM's call).
+/// "Yes, lock everything except reading"): `rename` is refused with
+/// `StoreError.readOnly`, wherever it is asked from (the library, Home).
+/// Organising is not changing it: Favorite, a colour label, moving it to a
+/// folder or to Recently Deleted stay allowed (the PM's call).
 ///
 /// **Not copied, not backed up, by decision.** Duplicate's copy opens for
 /// editing (a copy is usually made to work on, and where a document was left

@@ -63,15 +63,16 @@ That gives both apps `icloud-services = CloudKit`, the container, `aps-environme
 
 **The schema.** In the Development environment CloudKit creates record types as the app first saves them, so run
 the app once on a signed-in device with sync on and make one of everything (a folder, a notebook with a stroke, an
-imported PDF, a file item, a saved signature, a recording in a notebook, a flashcard, one made from a lasso selection
-with a drawing in it (so `Flashcard` gains its picture fields, `assetID` and `pictureSide`, since 2026-12-03), a
-bookmark and a page opened in the web browser). The types are `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording` (since 2026-12-01),
-`Flashcard`, `WebBookmark` and `WebVisit` (since 2026-12-02) in zone
+imported PDF, a file item, a saved signature, a recording in a notebook, a bookmark and a page opened in the web
+browser). The types are `Folder`, `Item`, `Page`, `PageObject`, `Signature`, `Recording` (since 2026-12-01),
+`WebBookmark` and `WebVisit` (since 2026-12-02) in zone
 `PaperTackLibrary`, and `Original` in zone `PaperTackOriginals`. Nothing is queried, so **no indexes are
 needed**. The fields `name`, `payload`, `strokes`, `fileName`, `assetName`, `link`, and since 2026-12-01 the
-document description's `docTitle`, `docAuthor`, `docSubject` and `docKeywords` (on `Item`), and since 2026-12-02 a
-flashcard's `front` and `back` and the web browser's `pageURL` and `pageTitle` (on `WebBookmark` and `WebVisit`), are
-written as *encrypted* fields; that choice cannot be changed for a field once the schema is in Production.
+document description's `docTitle`, `docAuthor`, `docSubject` and `docKeywords` (on `Item`), and since 2026-12-02 the
+web browser's `pageURL` and `pageTitle` (on `WebBookmark` and `WebVisit`), are written as *encrypted* fields; that
+choice cannot be changed for a field once the schema is in Production. **No `Flashcard` type** (flashcards were
+removed on 2026-12-04, before any Production deploy): there is nothing to create or deploy for them. If a
+Development schema already has one from an earlier build, leave it out of the Production deploy.
 
 **Production.** App Store and TestFlight builds use the Production environment, which starts **empty**: nothing
 syncs for real users until the schema is deployed. CloudKit Console → the container → Deploy Schema Changes →

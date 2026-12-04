@@ -809,7 +809,10 @@ public final class LibraryModel {
             let files = try reader.extract(to: scratch)
             guard !files.isEmpty else { throw ZipReader.ArchiveError.notAnArchive }
             let folder = try await env.store.createFolder(named: summary.item.name)
-            for url in files.sorted(by: { $0.path < $1.path }) {
+            // A backup from before flashcards were removed holds their decks
+            // as CSV files with pictures beside them: left out.
+            let oldFlashcards = OldFlashcardBackupFiles.among(files)
+            for url in files.sorted(by: { $0.path < $1.path }) where !oldFlashcards.contains(url) {
                 do {
                     _ = try await env.importer.importItem(.file(url), folderID: folder.id)
                 } catch {

@@ -6,8 +6,10 @@ import PaperTackCore
 /// the app already installed: once the schema is deployed to production,
 /// none of them can be renamed.
 public enum CloudSchema {
-    /// Records: folders, documents, pages, marks, signatures, recordings,
-    /// flashcards, and the browser's bookmarks and visits.
+    /// Records: folders, documents, pages, marks, signatures, recordings, and
+    /// the browser's bookmarks and visits. (`Flashcard` records, from builds
+    /// before flashcards were removed on 2026-12-04, are no longer a type
+    /// here: one arriving is skipped as not ours, `incoming(from:)`.)
     /// Kept in step by `CKSyncEngine`.
     public static let libraryZone = CKRecordZone.ID(zoneName: "PaperTackLibrary", ownerName: CKCurrentUserDefaultName)
     /// Original files, one record each holding a `CKAsset`. Deliberately a
@@ -27,7 +29,6 @@ public enum CloudSchema {
         case .object: "PageObject"
         case .signature: "Signature"
         case .recording: "Recording"
-        case .flashcard: "Flashcard"
         case .webBookmark: "WebBookmark"
         case .webVisit: "WebVisit"
         }
@@ -52,8 +53,6 @@ public enum CloudSchema {
                        "link"]
         case .signature: ["name", "strokes", "createdAt", "kind"]
         case .recording: ["itemID", "assetID", "name", "duration", "createdAt", "assetKind", "assetBytes", "assetName"]
-        case .flashcard: ["itemID", "front", "back", "createdAt", "modifiedAt", "dueAt", "intervalDays", "ease", "reviews",
-                          "lapses", "reviewedAt", "assetID", "pictureSide", "assetKind", "assetBytes", "assetName"]
         case .webBookmark: ["pageURL", "pageTitle", "createdAt", "modifiedAt"]
         case .webVisit: ["pageURL", "pageTitle", "visitedAt"]
         }
@@ -61,7 +60,7 @@ public enum CloudSchema {
     }
 
     static let doubleFields: Set<String> = ["createdAt", "modifiedAt", "deletedAt", "width", "height", "duration",
-                                           "dueAt", "intervalDays", "ease", "reviewedAt", "visitedAt"]
+                                           "visitedAt"]
 
     /// What a person wrote or named. Stored through `encryptedValues`, so
     /// CloudKit encrypts it on the device before it leaves. (Original files
@@ -70,11 +69,11 @@ public enum CloudSchema {
     /// content to do its job. Where a mark leads (`link`) is content too: a
     /// web address someone chose says as much as their writing does. So is a
     /// document's description (`docTitle`, `docAuthor`, `docSubject`,
-    /// `docKeywords`): words the person typed. So are a flashcard's two sides
-    /// (`front`, `back`), and the browser's bookmarks and History: the pages
-    /// and their titles (`pageURL`, `pageTitle`).
+    /// `docKeywords`): words the person typed. So are the browser's
+    /// bookmarks and History: the pages and their titles (`pageURL`,
+    /// `pageTitle`).
     static let encryptedFields: Set<String> = ["name", "payload", "strokes", "fileName", "assetName", "link",
-                                               "docTitle", "docAuthor", "docSubject", "docKeywords", "front", "back",
+                                               "docTitle", "docAuthor", "docSubject", "docKeywords",
                                                "pageURL", "pageTitle"]
 
     /// Text that can outgrow a record's size limit — a long stroke, a pasted
