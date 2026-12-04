@@ -1,3 +1,33 @@
+## 2026-12-04 — Privacy page and App Privacy answers: non-personalised ads without tracking, after `df422ee` (Claude, release docs writer, PM team)
+
+Asked by the PM once `df422ee` landed (owner: "Yes, non-personalised"). Docs and the static site only. The draft notice and the `noindex` line stay.
+
+**What the code does** (read in `df422ee`: `AdPolicy.swift`, `GoogleAds.swift`):
+- Every banner and full-screen request carries Google's `npa=1` unless Apple's tracking status is authorized. Denied, restricted and not yet answered all count as not allowed, and the status is read again for each request.
+- Google's consent form still governs where it applies; `npa=1` only narrows it.
+- No SDK for Pro users, and none in the Mac app.
+
+**Changes:**
+- `website/privacy.html`:
+  - the short version now says ads are personalised only if you allow tracking;
+  - the Ads section says what PaperTack asks Google for in each case, and that the consent form governs and can only be narrowed;
+  - it says the tracking setting is checked before every request;
+  - it gives Google's definition of non-personalised ads: not based on past behaviour, with identifiers still used for frequency capping and aggregated reporting.
+- `docs/APP_PRIVACY_ANSWERS.md`: a new section, "What PaperTack asks Google for", with the code's behaviour. It explains why no answer changes, since Google collects the same types for non-personalised ads.
+
+**Found and reported to the PM, not changed:** Google's current iOS pages (EU consent and targeting, read 2026-12-04) don't mention `npa`. The documented control is the Publisher Privacy Treatment API (`publisherPrivacyPersonalizationState = .disabled`). The docs describe what the code sends ("asks Google for non-personalised ads").
+
+**Results**
+
+| Check | Result |
+|---|---|
+| The page build reproduces the published pages before editing | **Passed:** the privacy, terms and support pages were byte-identical. |
+| `git diff --stat website` after the edit | **Only `privacy.html`:** 6 lines added, 5 removed. The `noindex` line and the draft notice are still there. |
+
+**Not run:**
+- An HTML validator.
+- A device check of the ads themselves (`docs/DEVICE_TEST_SCRIPTS.md` script 6).
+
 ## 2026-12-04 — M4: recognition in en, fr and es, the searchable PDF's alignment, both Word layouts opened; low memory (Claude, core engineer, PM team)
 
 PM: checklist M4, taken over from the release engineer's list. Measure text recognition in English, French and Spanish against synthetic fixtures; check the searchable PDF's alignment by searching the exported file; open both Word layouts in an editor available here. Then low-memory recovery if it can be done in a simulator or on the Mac, or mark it device-only.

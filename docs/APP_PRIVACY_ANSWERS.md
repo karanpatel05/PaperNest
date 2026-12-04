@@ -60,8 +60,26 @@ From [Apple's App Privacy Details page](https://developer.apple.com/app-store/ap
 
 **Related facts from Google:**
 - If the user declines Apple's tracking prompt, "The Google Mobile Ads SDK doesn't send IDFA in the ad request" ([IDFA](https://developers.google.com/admob/ios/privacy/idfa)).
-- Coarse location collection is on by default since 13.12.0. Ad requests are personalised by default ([targeting](https://developers.google.com/admob/ios/targeting)). **PaperTack overrides that since 2026-12-04** (owner: "Yes, non-personalised"): every request carries `npa=1`, Google's non-personalised signal, unless tracking is allowed (`AdPersonalization`, `GoogleAds.request()`). This changes no answer in the table below. Google still collects the same types for non-personalised ads, and tracking still applies to people who allow it. PaperTack never asks for location permission, so only the IP-derived location applies.
+- Coarse location collection is on by default since 13.12.0. Ad requests are personalised by default ([targeting](https://developers.google.com/admob/ios/targeting)); PaperTack overrides that (next section). PaperTack never asks for location permission, so only the IP-derived location applies.
 - The publisher first-party ID is on by default ([privacy strategies](https://developers.google.com/admob/ios/privacy/strategies)). PaperTack doesn't turn it off.
+
+
+### What PaperTack asks Google for (code at `df422ee`)
+
+Owner, 2026-12-04: "Yes, non-personalised".
+
+- **Personalised ads only with tracking allowed.** Every banner and full-screen ad request carries Google's `npa=1`, which asks for non-personalised ads, unless Apple's tracking status is *authorized* (`AdPersonalization.nonPersonalizedOnly`, `GoogleAds.request()`).
+  - Denied, restricted and not yet answered all count as not allowed.
+  - The status is read again for every request, so a change in Settings applies to the next ad.
+- **Google's consent form still governs** where it applies (EEA, UK, Switzerland). PaperTack's rule can only narrow what the user chose there, never widen it.
+- **No ads for Pro, and none on the Mac.**
+  - For a Pro user the SDK never starts (`AdAudience.seesAds`).
+  - The Mac target has no ad SDK.
+- **Debug builds** request Google's test units unless launched with `-PaperTackDebugLiveAds YES` (`AdUnits.resolve`). Release builds use the owner's units or none. This doesn't affect the label.
+- **Effect on the answers: none.** Google says non-personalised ads aren't based on past behaviour and don't use identifiers to choose ads. It also says they still use them for frequency capping and aggregated reporting ([Google: personalised and non-personalised ads](https://support.google.com/admob/answer/7676680)). So the SDK still collects the same types, and Device ID is still used for tracking for people who allow it. The table below stays as it is.
+- **For the engineers: `npa=1` isn't on Google's current iOS pages.** Neither the EU consent page ([Mobile Ads SDK for iOS: EU consent](https://developers.google.com/admob/ios/eu-consent)) nor the targeting page mentions it (both read 2026-12-04).
+  - The targeting page instead offers the Publisher Privacy Treatment API: `publisherPrivacyPersonalizationState` set to `.disabled` "turns off ads personalization for all ad requests" ([targeting](https://developers.google.com/admob/ios/targeting)).
+  - The behaviour described here is what the code sends. Whether Google still honours `npa=1` on iOS is not confirmed by a current Google page.
 
 ### Proposed answers
 
