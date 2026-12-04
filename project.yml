@@ -32,6 +32,12 @@ packages:
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     exactVersion: "13.13.0"
+  # Google's consent SDK. GoogleMobileAds 13.13.0 accepts any version from
+  # 1.1.0 up to 4.0.0, so it is pinned to the one tested (3.1.0, resolved
+  # since 2026-11-29). Linked by name because GoogleAds.swift imports it.
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    exactVersion: "3.1.0"
 targets:
   PaperTack-iOS:
     type: application
@@ -69,6 +75,8 @@ targets:
         product: PaperTackUI
       - package: GoogleMobileAds
         product: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
+        product: GoogleUserMessagingPlatform
   PaperTack-iOSUITests:
     type: bundle.ui-testing
     platform: iOS

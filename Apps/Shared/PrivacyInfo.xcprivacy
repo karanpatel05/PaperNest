@@ -2,8 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Draft privacy manifest. Re-check against Apple's current required-reason
-	     API list before submission (docs/RELEASE_CHECKLIST.md). -->
+	<!-- PaperTack's own code, shared by the iPhone, iPad and Mac apps. Each SDK
+	     ships its own manifest, and Xcode's privacy report adds them together.
+	     Re-check against Apple's current required-reason API list before
+	     submission (docs/RELEASE_CHECKLIST.md). -->
+	<!-- Tracking: false for PaperTack's own code, which contacts no tracking
+	     domain, on both platforms. On iPhone and iPad the tracking is Google's
+	     ad SDK's: its own manifest declares Device ID used for tracking, and
+	     that is what the App Store label's "Data Used to Track You" answers.
+	     Do not set true here without reading this: Apple requires domains when
+	     it is true, and requests to listed domains fail without tracking
+	     permission, so listing Google's ad domains would block the
+	     non-personalised ads people who decline tracking get (owner,
+	     2026-12-04). TEST_MATRIX "Privacy manifest and logs" (2026-12-04). -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
@@ -12,7 +23,10 @@
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- Asset store and orphan sweep read modification dates of files in the app container. -->
+		<!-- Files in the app container only: the asset store's sweep reads
+		     modification dates (AssetFileStore), and the received-files inbox
+		     reads creation and modification dates in the app's own Documents
+		     folder (ReceivedFiles). -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
@@ -34,8 +48,10 @@
 				<string>35F9.1</string>
 			</array>
 		</dict>
-		<!-- Wi-Fi transfer checks there is room for an upload before writing it
-		     (twice its size: its copy and the library's), and refuses it when not.
+		<!-- Whether there is room to write, with an answer the person sees:
+		     Wi-Fi transfer refuses an upload without room for twice its size
+		     (TransferServer), and after a failed write the library tells a full
+		     disk apart from other failures to say so (StoreError.volumeIsNearlyFull).
 		     Never stored or sent off the device. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>

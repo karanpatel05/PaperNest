@@ -1,3 +1,54 @@
+## 2026-12-04 — Privacy manifest and logs: the manifest against the code, the tracking keys, Google's consent SDK pinned (release checklist) (Claude, release engineer, PM team)
+
+Release checklist, "Privacy manifest and App Privacy answers confirmed. No document text or identifiers in logs". It includes the PM's additions from the release docs writer's findings. Clean copy at `2809ef3` plus this slice; Xcode 27.2.
+
+**Required-reason APIs, checked in both directions.** Every Swift file under `Sources`, `Apps/iOS/Sources` and `Apps/Mac/Sources` was searched:
+- for the patterns `PrivacyManifestTests` uses;
+- then a second pass for dictionary forms (`attributesOfItem`, `attributesOfFileSystem`, `.modificationDate`, `.creationDate`, `NSFile…Date`, `file…Date()`).
+
+| Category, reason | Used by | Fits the reason |
+|---|---|---|
+| File timestamp, C617.1 (files in the app container) | `AssetFileStore` (sweeps of the asset shards and staging, modification dates). `ReceivedFiles` (creation and modification dates in the app's own `Documents` and `Documents/Inbox`). | Yes. Every file read is in the container. No timestamps of user-picked files outside it, so 3B52.1 isn't needed. `InkCanvas`'s `path.creationDate` is a PencilKit stroke's, not a file's. |
+| System boot time, 35F9.1 (time between events in the app) | `ScannerCamera` (how long the outline has held still) and `NotebookScrollAppend` (a scroll within 0.25 s of a wheel event) | Yes |
+| Disk space, E174.1 (room to write, behaviour the user sees) | `TransferServer` (refuses an upload without room). **New since the manifest was written:** `StoreError.volumeIsNearlyFull` (`volumeAvailableCapacityKey`), the core engineer's full-disk recovery, which says "no space" after a failed write. | Yes, both. The manifest's comment now names both. |
+| UserDefaults, CA92.1 (the app's own) | Preferences throughout. No app-group suite (`suiteName`) anywhere. | Yes |
+
+Apple requires these reasons on iOS, iPadOS, tvOS, visionOS and watchOS, not on macOS (Apple's "Privacy manifest files"). The Mac carries the same file, which does no harm.
+
+**Tracking keys: kept false, now with the reason written down.** The release docs writer found a mismatch: the iOS app asks for tracking permission while the shared manifest says no tracking. The evidence:
+- **Apple's documentation**, read through its JSON endpoints because the pages render with JavaScript. `NSPrivacyTracking`: "When set to true you need to provide a list of internet domains in NSPrivacyTrackingDomains." `NSPrivacyTrackingDomains`: "If the user has not granted tracking permission through the App Tracking Transparency framework, network requests to these domains fail". And each app or SDK records its data use "in its bundled privacy manifest file".
+- **Google's own manifests**, in the resolved `GoogleMobileAds.xcframework` 13.13.0 and UMP 3.1.0. Neither sets a top-level `NSPrivacyTracking`. Google Mobile Ads marks **Device ID collected for tracking** (`NSPrivacyCollectedDataTypeTracking` true) among its 7 collected types.
+- **So:** PaperTack's own code contacts no tracking domain. Setting true would need domains. Listing Google's ad domains would make every ad request fail for people who decline tracking, which would undo the non-personalised ads the owner chose for them. The iOS privacy report should still show tracking, from Google's Device ID entry. That is expected, not seen: no iOS archive was made here.
+- Recorded in the manifest's comment, `docs/APP_PRIVACY_ANSWERS.md` (the row now reads "resolved") and `docs/APPLE_SETUP.md` §5, which now also lists E174.1. The Mac claims no tracking.
+
+**Logs.** These are all the logging calls in the shipped code (`print`, `debugPrint`, `dump`, `NSLog`, `os_log`, `Logger`). None writes document text, file names or identifiers:
+- `CloudKitSyncBackend`: `Logger` lines with counts and CloudKit error codes only (integers), plus fixed messages.
+- `GoogleAds.swift`: Google's SDK error descriptions (`privacy: .public`), about consent, loading and showing ads. No user data.
+- `PageZoom.swift`, 2 `print` calls: gesture state and geometry only, and only when the debug default `PaperTackDebugZoomTrace` is set. They aren't compiled out of Release builds, but they print nothing about the user. The file is someone else's and was left unchanged.
+- No crash message (`fatalError`, `precondition`, `assert…`) interpolates a value.
+
+**Google's consent SDK pinned.** `project.yml` adds `GoogleUserMessagingPlatform` at `exactVersion: "3.1.0"`, linked to `PaperTack-iOS` because `GoogleAds.swift` imports it. GoogleMobileAds 13.13.0 alone allows `1.1.0..<4.0.0`.
+
+**Also in this commit**
+- `PrivacyManifestTests` gains two tests:
+  - every declared category is still used (no stale reasons);
+  - the shared manifest declares no tracking, no tracking domains and no collected data, with the reason in a comment.
+- Slice 2 follow-up: the comments in both `*.iCloud.entitlements` now say what is known. The keys were removed in `1e7fdda` "by uncommitted edits of unknown origin" and restored to match `docs/APPLE_SETUP.md` §2. The checklist's Mac line names the build it checked (`0d3ad13`).
+
+**Results**
+
+| Command | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "PrivacyManifestTests\|EntitlementsTests"` | **Passed: 9 tests in 2 suites** (4 + 5). |
+| `xcodegen generate`, then `xcodebuild -resolvePackageDependencies -scheme PaperTack-iOS` | `Package.resolved`: GoogleMobileAds 13.13.0, **UMP 3.1.0**. |
+| `xcodebuild build -scheme PaperTack-iOS -configuration Debug -destination 'generic/platform=iOS Simulator'` | **BUILD SUCCEEDED, 0 warnings.** The only "duplicate" in the log is Xcode's own `-no_warn_duplicate_libraries` flag. |
+| `./scripts/test.sh` (full) | **5 of 6 test modules passed, 2,167 tests, 0 warnings.** The sixth, `PaperTackImportTests`, **crashed partway** (signal 11). The crash report (`swiftpm-testing-helper-2026-12-04-142702.ips`) faults inside Apple's `TextToSpeech` framework, on a main-queue block. Run alone straight after: **362 of 362 passed**. None of that module's code is touched by this slice. Reported to the PM as a system-framework crash under load. |
+
+**Not run / limits**
+- The iOS archive's privacy report, which needs the owner's signing. Step 1 of "Before you submit" in `docs/APP_PRIVACY_ANSWERS.md`.
+- Whether App Review reads `NSPrivacyTracking` as also covering embedded SDKs. If so, the change is an iOS-only manifest, still without Google's domains. A confirmation for the owner, not a blocker.
+- The reasons rest on Apple's list as of today; re-check before submission.
+
 ## 2026-12-04 — App Review notes drafted (docs only) (Claude, core engineer, PM team)
 
 PM: write `docs/APP_REVIEW_NOTES.md` for the release checklist's "App Review preparation" items. No builds or simulators for this.

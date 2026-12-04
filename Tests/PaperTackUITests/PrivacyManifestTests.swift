@@ -59,6 +59,27 @@ import Testing
         #expect(used["NSPrivacyAccessedAPICategoryFileTimestamp"] != nil)
     }
 
+    /// The other way round: a category declared but no longer used is a
+    /// reason given for something the app does not do.
+    @Test func everyDeclaredCategoryIsStillUsed() throws {
+        let used = try Self.usedCategories()
+        let stale = try Self.declaredCategories().filter { used[$0] == nil }
+        #expect(stale.isEmpty, "Declared in Apps/Shared/PrivacyInfo.xcprivacy but not used: \(stale.sorted())")
+    }
+
+    /// PaperTack's own code collects nothing and contacts no tracking domain.
+    /// The iOS app's tracking is Google's ad SDK's, declared in its own
+    /// manifest. Setting tracking true here needs domains, and requests to
+    /// them fail without tracking permission, which would block the
+    /// non-personalised ads people who decline get (see the manifest's comment).
+    @Test func paperTacksOwnCodeNeitherTracksNorCollects() throws {
+        let data = try Data(contentsOf: Self.root.appendingPathComponent("Apps/Shared/PrivacyInfo.xcprivacy"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        #expect(plist["NSPrivacyTracking"] as? Bool == false)
+        #expect((plist["NSPrivacyTrackingDomains"] as? [String])?.isEmpty == true)
+        #expect((plist["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
+    }
+
     /// Categories with at least one reason code in the manifest.
     private static func declaredCategories() throws -> Set<String> {
         let data = try Data(contentsOf: root.appendingPathComponent("Apps/Shared/PrivacyInfo.xcprivacy"))

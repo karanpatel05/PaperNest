@@ -127,7 +127,7 @@ These are real URLs you host. The app won't ship placeholder links:
 
 ## 5. Release-time declarations
 
-- App Privacy questionnaire in App Store Connect. `Apps/Shared/PrivacyInfo.xcprivacy` is a draft listing no tracking, no collected data, file timestamps (C617.1), system boot time (35F9.1, for timing events inside the app) and UserDefaults (CA92.1). `PrivacyManifestTests` fails if the source starts calling a required-reason API in a category the manifest leaves out; it can't choose the reason or keep up with additions to Apple's list, so re-check both against Apple's current list before submission.
+- App Privacy questionnaire in App Store Connect. `Apps/Shared/PrivacyInfo.xcprivacy` covers PaperTack's own code. It lists no tracking and no collected data. Its required reasons are file timestamps (C617.1, files in the app container), system boot time (35F9.1, for timing events inside the app), disk space (E174.1, room to write, with an answer the person sees) and UserDefaults (CA92.1). On iOS the tracking is Google's SDK's, declared in its own manifest; the manifest's comment and `docs/APP_PRIVACY_ANSWERS.md` say why this one stays false. `PrivacyManifestTests` fails if the source starts calling a required-reason API in a category the manifest leaves out, or stops using one it declares. It can't choose the reason or keep up with additions to Apple's list, so re-check both against Apple's current list before submission.
 - Export compliance (`ITSAppUsesNonExemptEncryption`). The app uses only OS-provided encryption, but you make this declaration.
 - Age rating and content descriptions.
 
