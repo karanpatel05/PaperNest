@@ -67,8 +67,12 @@ import PaperTackStore
             QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { picture, _ in
                 once.finish(picture.map { CGSize(width: $0.cgImage.width, height: $0.cgImage.height) })
             }
+            // The request is not `Sendable`. The timer only hands it back to
+            // the shared generator to cancel, and nothing changes it after
+            // it is made.
+            nonisolated(unsafe) let pending = request
             DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
-                QLThumbnailGenerator.shared.cancel(request)
+                QLThumbnailGenerator.shared.cancel(pending)
                 once.finish(nil)
             }
         }

@@ -62,9 +62,16 @@ import PaperTackStore
         XCTAssertTrue(met, what)
     }
 
-    /// Replaces what a number field holds with `text`.
+    /// Replaces what a number field holds with `text`, once the field has the
+    /// keyboard. On iPad the scale sheet slides up when the keyboard docks,
+    /// and a tap on the second field during that slide left the first one
+    /// focused: the typing then failed with "no keyboard focus" (2026-12-03).
     private func retype(_ field: XCUIElement, _ text: String) {
-        field.tap()
+        for _ in 0..<3 {
+            field.tap()
+            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { break }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         let current = (field.value as? String) ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 3) + text)
     }
@@ -89,7 +96,11 @@ import PaperTackStore
         XCTAssertTrue(paper.waitForNonExistence(timeout: 5))
         XCTAssertTrue((app.buttons["measure-scale"].value as? String ?? "").contains("10"), "the scale was not kept")
 
-        // Distance: 180 points = 2.5 in = 25 ft.
+        // Distance: 180 points = 2.5 in = 25 ft. Measure keeps its last kind
+        // between openings (`measure.kind`), and this test ends on Area: on
+        // the next run on the same simulator the two taps began an outline,
+        // nothing was saved and the area came out at 324.48 sq ft.
+        app.segmentedControls["measure-kind"].buttons["Distance"].tap()
         tap(100, 400, in: app)
         tap(280, 400, in: app)
         try await waitFor("the distance was not saved") { try await labels(store, page).count == 1 }
