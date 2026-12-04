@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- DRAFT: remove this robots line when the page is reviewed and published. -->
+<meta name="robots" content="noindex">
+<title>Help and support · PaperTack</title>
+<meta name="description" content="Answers about PaperTack purchases, iCloud sync, backups, Wi-Fi Transfer, your data and ads, and how to contact us.">
+<link rel="icon" href="assets/app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Same tokens, nav and footer as index.html (2026-11-30 landing page spec); the body is a reading layout:
+   a dotted-paper head, then a contents column beside the text on wide screens. */
+:root{
+  --paper:#F7F7F5; --side:#F1F1EF; --card:#FFFFFF; --raised:#F0F0ED;
+  --line:#E6E6E3; --line-2:#D6D6D1;
+  --ink:#17172B; --ink-2:#5F606B; --ink-3:#86878F;
+  --violet:#7545F8; --violet-fill:#7545F8; --on-violet:#FFFFFF; --lavender:#F2EDFF;
+  --dot:#D2D2CC; --shadow:23 23 43;
+  --badge-bg:#17172B; --badge-fg:#FFFFFF;
+  --ph-ink:#B42318; --ph-bg:#FDE7E7;
+  --font-ui:"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-accent:"Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-c:10px; --r-card:14px; --r-panel:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+    --line:#2E2E33; --line-2:#3D3D44;
+    --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+    --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+    --dot:#2D2D33; --shadow:0 0 0;
+    --badge-bg:#F6F2FF; --badge-fg:#141415;
+    --ph-ink:#FFB4AB; --ph-bg:#3A1D1B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+  --line:#2E2E33; --line-2:#3D3D44;
+  --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+  --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+  --dot:#2D2D33; --shadow:0 0 0;
+  --badge-bg:#F6F2FF; --badge-fg:#141415;
+  --ph-ink:#FFB4AB; --ph-bg:#3A1D1B;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--paper)}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+img{display:block}
+svg{display:block}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1232px;margin-inline:auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.eyebrow::before{content:"";width:18px;height:1.5px;background:currentColor;opacity:.55}
+
+/* nav (as index.html) */
+.nav-shell{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;padding-top:12px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.nav{max-width:1200px;margin-inline:auto;height:58px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;border:1px solid transparent;border-radius:999px;transition:max-width .5s cubic-bezier(.2,.8,.2,1),background-color .3s,border-color .3s,box-shadow .3s}
+.nav-shell.scrolled .nav{max-width:860px;background:color-mix(in srgb,var(--card) 84%,transparent);border-color:var(--line);box-shadow:0 10px 30px -12px rgb(var(--shadow) / .18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px;border-radius:8px}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{display:block;padding:8px 12px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;transition:color .2s,background-color .2s}
+.nav-links a:hover{color:var(--ink);background:var(--raised)}
+.nav-cta{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:var(--badge-bg);color:var(--badge-fg);font-weight:600;font-size:14px;text-decoration:none;margin-left:6px}
+
+/* page head */
+.doc-head{position:relative;isolation:isolate;padding-block:clamp(40px,6vw,76px) clamp(28px,4vw,44px)}
+.doc-head::before{content:"";position:absolute;inset:-90px 0 0;z-index:-1;background-image:radial-gradient(var(--dot) 1.15px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 80% at 30% 20%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 70% 80% at 30% 20%,#000 25%,transparent 75%)}
+.doc-head .lead{display:flex;flex-direction:column;gap:16px;align-items:flex-start;max-width:860px}
+.doc-title{font-size:clamp(38px,5.4vw,68px);line-height:1.02;letter-spacing:-.04em;font-weight:700;text-wrap:balance}
+.doc-title em{font-family:var(--font-accent);font-style:italic;font-weight:400;font-size:1.1em;letter-spacing:-.01em}
+.doc-sub{font-size:clamp(16px,1.35vw,18px);color:var(--ink-2);max-width:60ch;text-wrap:pretty}
+.doc-meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;color:var(--ink-3)}
+.draft{display:flex;gap:12px;align-items:flex-start;max-width:860px;margin-top:8px;padding:14px 16px;border:1.5px dashed var(--ph-ink);border-radius:var(--r-card);background:var(--ph-bg);color:var(--ink);font-size:14.5px;font-weight:500}
+.draft .ic{color:var(--ph-ink);margin-top:2px}
+.draft b{color:var(--ph-ink)}
+
+/* placeholders the owner fills in */
+.ph{font-family:var(--font-mono);font-size:.86em;font-weight:600;padding:1px 6px;border-radius:5px;border:1px dashed var(--ph-ink);color:var(--ph-ink);background:var(--ph-bg);overflow-wrap:anywhere}
+
+/* reading layout */
+.doc{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px 64px;align-items:start;padding-bottom:clamp(72px,9vw,120px)}
+.toc{position:sticky;top:96px;padding:18px 18px 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.toc h2{margin-bottom:10px;font-size:13.5px;font-weight:600}
+.toc ol{display:flex;flex-direction:column;gap:2px;counter-reset:toc}
+.toc a{display:block;padding:5px 8px;margin-inline:-8px;border-radius:8px;font-size:14px;line-height:1.35;color:var(--ink-2);text-decoration:none}
+.toc a:hover{color:var(--ink);background:var(--raised)}
+.prose{max-width:72ch}
+.prose > section{padding-top:8px;margin-bottom:44px}
+.prose h2{font-size:clamp(22px,2.2vw,28px);line-height:1.2;letter-spacing:-.02em;font-weight:600;margin-bottom:14px}
+.prose h3{font-size:17px;font-weight:600;margin:22px 0 8px}
+.prose p{color:var(--ink-2);margin-bottom:12px;text-wrap:pretty}
+.prose p strong,.prose li strong{color:var(--ink);font-weight:600}
+.prose ul,.prose ol{margin:0 0 14px;padding-left:22px;color:var(--ink-2)}
+.prose ul{list-style:disc}
+.prose ol{list-style:decimal}
+.prose li{margin-bottom:6px;padding-left:2px}
+.prose li::marker{color:var(--ink-3)}
+.prose a{color:var(--violet);font-weight:600;text-decoration:none}
+.prose a:hover{text-decoration:underline;text-underline-offset:3px}
+.prose .caps{text-transform:uppercase;font-size:.92em;letter-spacing:.01em}
+.summary{padding:22px 24px;margin-bottom:44px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.summary h2{font-size:18px;margin-bottom:10px}
+.summary ul{margin-bottom:0}
+.table-wrap{overflow-x:auto;margin:6px 0 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;font-weight:600;color:var(--ink);background:var(--raised)}
+td{color:var(--ink-2)}
+td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.pro{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--lavender);color:var(--violet);font-size:11.5px;font-weight:700;letter-spacing:.01em;vertical-align:1px}
+
+/* support page */
+.contact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding:clamp(22px,3vw,32px);margin-bottom:44px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.contact h2{margin-bottom:6px}
+.contact p{margin:0}
+.qa{border-bottom:1px solid var(--line)}
+.qa:first-of-type{border-top:1px solid var(--line)}
+.qa summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-size:17px;font-weight:600;cursor:pointer;list-style:none;color:var(--ink)}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .ic{color:var(--ink-3);transition:transform .25s}
+.qa[open] summary .ic{transform:rotate(45deg)}
+.qa .answer{padding:0 44px 14px 0}
+
+/* footer (as index.html) */
+.foot{padding-top:64px;border-top:1px solid var(--line);overflow:hidden}
+.foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 48px}
+.foot-brand{display:flex;flex-direction:column;gap:12px;max-width:320px}
+.foot-brand p{font-size:14.5px;color:var(--ink-2)}
+.foot-cols{display:flex;gap:56px}
+.foot-cols h3{margin-bottom:12px;font-size:13.5px;font-weight:600}
+.foot-cols ul{display:flex;flex-direction:column;gap:8px}
+.foot-cols a,.foot-cols span{font-size:14.5px;color:var(--ink-2);text-decoration:none}
+.foot-cols a:hover,.foot-cols a[aria-current="page"]{color:var(--ink)}
+.foot-base{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.wordmark{padding-top:28px;font-weight:700;font-size:clamp(68px,18.5vw,290px);line-height:.78;letter-spacing:-.06em;text-align:center;white-space:nowrap;color:var(--line);user-select:none;-webkit-mask-image:linear-gradient(to bottom,#000 35%,transparent 96%);mask-image:linear-gradient(to bottom,#000 35%,transparent 96%)}
+
+@media (max-width:900px){
+  .doc{grid-template-columns:1fr}
+  .toc{position:static}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .nav-cta{margin-left:auto}
+}
+@media (max-width:640px){
+  .foot-cols{gap:40px}
+  .qa .answer{padding-right:0}
+  td:first-child{white-space:normal}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
+</svg>
+
+<header class="nav-shell" id="nav">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html#how">How it works</a></li>
+      <li><a href="index.html#features">Features</a></li>
+      <li><a href="index.html#pricing">Pricing</a></li>
+      <li><a href="index.html#faq">FAQ</a></li>
+    </ul>
+    <a class="nav-cta" href="index.html#download">Download</a>
+  </nav>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <div class="doc-head">
+    <div class="lead">
+      <span class="eyebrow">Support</span>
+      <h1 class="doc-title">Help with <em>PaperTack</em></h1>
+      <p class="doc-sub">Answers to common questions about purchases, iCloud sync, backups, Wi-Fi Transfer, your data and ads. If you can’t find what you need, write to us.</p>
+      <p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span><b>Draft.</b> To be checked before publishing. Text in red boxes is for the owner to fill in.</span></p>
+    </div>
+  </div>
+
+  <div class="doc">
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#contact">Contact us</a></li><li><a href="#purchases">Purchases and Pro</a></li><li><a href="#sync">iCloud sync</a></li><li><a href="#backups">Exporting and backups</a></li><li><a href="#wifi">Wi-Fi Transfer</a></li><li><a href="#data">Your data</a></li><li><a href="#ads">Ads</a></li><li><a href="#more">More</a></li></ol></nav>
+    <article class="prose">
+
+      <section id="contact" class="contact">
+        <div>
+          <h2>Contact us</h2>
+          <p>Email <span class="ph">[[OWNER: support email]]</span>. Tell us which device you use and what happened. Please don’t send documents with private information.</p>
+        </div>
+      </section>
+
+      <section id="purchases">
+        <h2>Purchases and Pro</h2>
+        <details class="qa" id="restore">
+          <summary>How do I restore my Pro subscription?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Make sure the device is signed in to the same Apple Account you subscribed with. Then, in PaperTack, open Profile and choose <strong>Restore Purchases</strong>. One subscription unlocks Pro on your iPhone, iPad and Mac.</p>
+          </div>
+        </details>
+        <details class="qa" id="cancel">
+          <summary>How do I cancel, or get a refund?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Apple manages subscriptions. In PaperTack, choose Profile → <strong>Manage Subscription</strong>. Or go to Settings → your name → Subscriptions on iPhone or iPad, or App Store → your name → Subscriptions on a Mac. You keep Pro until the end of the period you’ve paid for.</p>
+            <p>Refunds are handled by Apple: ask at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>. See our <a href="terms.html#subscriptions">terms of use</a> for the details.</p>
+          </div>
+        </details>
+        <details class="qa" id="after-pro">
+          <summary>What happens to my documents if Pro ends?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Nothing is deleted. You can still open, read and export your documents as PDF, JPEG or PNG, and notebooks beyond the free three stay readable. Pro tools, such as text recognition and Word export, stop working for new work.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="sync">
+        <h2>iCloud sync</h2>
+        <details class="qa" id="sync-on">
+          <summary>How do I sync between my devices?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>On each device, sign in to iCloud with the same Apple Account, then turn on <strong>Sync with iCloud</strong> in PaperTack’s Settings → iCloud Sync. Your documents are always saved on the device first, then copied to your private iCloud storage and to your other devices. The timing is partly up to the system, so changes can take a moment to arrive.</p>
+            <p>Sync uses your own iCloud storage. If your iCloud storage is full, changes wait until there is room.</p>
+          </div>
+        </details>
+        <details class="qa" id="sync-not-backup">
+          <summary>Is iCloud sync a backup?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>No. Sync keeps your devices the same, so a document deleted on one device is deleted on the others. Keep a backup as well (see below).</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="backups">
+        <h2>Exporting and backups</h2>
+        <details class="qa" id="backup">
+          <summary>How do I back up my whole library?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>In Settings, choose <strong>Export All Documents…</strong>. PaperTack makes one ZIP file with every document as a PDF, including your edits, every other file exactly as you added it, your recordings, and the browser’s bookmarks and History. Save it somewhere safe.</p>
+            <p>To do this regularly, turn on <strong>Automatic Backup</strong> in Settings and choose a folder. While PaperTack is open, it saves the same ZIP there daily or weekly and keeps the five most recent backups it made.</p>
+          </div>
+        </details>
+        <details class="qa" id="export-one">
+          <summary>How do I export one document?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Open it and choose Export. Everyone can export PDF, JPEG and PNG. With Pro you can also export a searchable PDF, plain text or a Word document, or protect a PDF with a password.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="wifi">
+        <h2>Wi-Fi Transfer</h2>
+        <details class="qa" id="wifi-how">
+          <summary>How do I move files between a computer and PaperTack?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ol>
+              <li>Put your device and the computer on the same Wi-Fi network.</li>
+              <li>In PaperTack, choose Import → <strong>Wi-Fi Transfer…</strong>. The first time, allow PaperTack to find devices on your local network.</li>
+              <li>On the computer, open the address shown in a web browser and enter the code shown on your device. A phone or tablet can scan the QR code instead.</li>
+              <li>Add files (they go to your Inbox folder) or download documents from your library.</li>
+            </ol>
+            <p>Keep the transfer screen open while you transfer; closing it stops the transfer. Transfers are not encrypted, so use a network you trust.</p>
+          </div>
+        </details>
+        <details class="qa" id="wifi-trouble">
+          <summary>The computer can’t connect. What can I check?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ul>
+              <li>Both devices are on the same Wi-Fi network. Wi-Fi Transfer doesn’t work over cellular data, and some guest or public networks keep devices apart.</li>
+              <li>PaperTack is allowed to use the local network: Settings → Privacy &amp; Security → Local Network on iPhone or iPad, or Privacy &amp; Security → Local Network in System Settings on a Mac.</li>
+              <li>The transfer screen is still open on your device, and the address and code match what it shows.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section id="data">
+        <h2>Your data</h2>
+        <details class="qa" id="where">
+          <summary>Where are my documents kept?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>In PaperTack’s library on your device. If you turn on iCloud sync, also in your private iCloud storage. They are never sent to us, and you don’t need an account. Text recognition and transcription happen on the device. Our <a href="privacy.html">privacy policy</a> has the details.</p>
+          </div>
+        </details>
+        <details class="qa" id="delete">
+          <summary>How do I delete my data?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ul>
+              <li><strong>One item:</strong> delete it and it goes to Recently Deleted for 30 days. To remove it sooner, choose Delete Permanently… there.</li>
+              <li><strong>Everything in iCloud:</strong> Settings → iCloud Sync → Delete iCloud Data…. Documents on your devices stay.</li>
+              <li><strong>Everything on a device:</strong> delete the PaperTack app. Copies in your device’s backups or in ZIP files you exported remain until you delete them.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section id="ads">
+        <h2>Ads</h2>
+        <details class="qa" id="ads-where">
+          <summary>Why do I see ads, and how do I remove them?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>The free version on iPhone and iPad shows ads from Google: a small banner on Home, in Folders and in the library’s lists, and a full-screen ad after a finished export, at most once every five minutes. Ads never appear inside a document, in the scanner or over a sheet. PaperTack Pro removes them on every device. The Mac app has no ads.</p>
+          </div>
+        </details>
+        <details class="qa" id="ads-privacy">
+          <summary>How do I change my ad privacy choices?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Where Google requires it, Profile shows <strong>Ad Privacy Choices</strong>, where you can change what you agreed to. To change whether PaperTack may track you for ads, go to Settings → Privacy &amp; Security → Tracking. Ads keep working either way. Your documents are never used for ads. See <a href="privacy.html#ads">Ads</a> in our privacy policy.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="more">
+        <h2>More</h2>
+        <p>Read our <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms of use</a>, or write to <span class="ph">[[OWNER: support email]]</span>.</p>
+      </section>
+
+    </article>
+  </div>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+        <p>Scan, write and export, on iPhone, iPad and Mac.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h3>Product</h3><ul><li><a href="index.html#how">How it works</a></li><li><a href="index.html#features">Features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="index.html#faq">FAQ</a></li></ul></div>
+        <div><h3>Support</h3><ul><li><a href="support.html" aria-current="page">Help</a></li><li><a href="support.html#contact">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul></div>
+      </nav>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 PaperTack</span>
+      <span>English · Français · Español</span>
+      <span>Apple, iPhone, iPad, Mac and Apple Pencil are trademarks of Apple Inc.</span>
+    </div>
+  </div>
+  <div class="wordmark" aria-hidden="true">PaperTack</div>
+</footer>
+
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  function onScroll() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 24); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+</script>
+</body>
+</html>

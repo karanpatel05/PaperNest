@@ -1,0 +1,1196 @@
+<title>PaperTack</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Scan paper on iPhone, write on it with Apple Pencil on iPad, and sort and export it on Mac.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a centered thesis over dotted notebook paper, one tilted three-device stage as the single bold moment,
+   then left-anchored section heads on a 1200px measure. Tokens follow the app's Theme.swift (2026-11-22 direction). */
+:root{
+  --paper:#F7F7F5; --side:#F1F1EF; --card:#FFFFFF; --raised:#F0F0ED;
+  --line:#E6E6E3; --line-2:#D6D6D1;
+  --ink:#17172B; --ink-2:#5F606B; --ink-3:#86878F;
+  --violet:#7545F8; --violet-fill:#7545F8; --on-violet:#FFFFFF; --lavender:#F2EDFF;
+  --dot:#D2D2CC; --shadow:23 23 43;
+  --badge-bg:#17172B; --badge-fg:#FFFFFF;
+  /* The same in both themes: document paper and what's drawn on it, device hardware, scanner chrome. */
+  --sheet:#FFFFFF; --sheet-line:#DCE3EF; --sheet-ink:#20202C; --sheet-mute:#7D8291; --field-line:#D5D9E2;
+  --pen:#2D47C2; --pen-red:#CF3B36; --hl:#FFE066; --margin:#F2C4C1;
+  --bezel:#141418; --bezel-edge:#34343C; --alu-1:#DCDCE2; --alu-2:#B3B3BC;
+  --scan-bg:#0E0E11; --scan-fg:#F3F3F6; --scan-mute:#9A9AA6; --scan-accent:#A88DFF; --scan-chip:rgba(255,255,255,.14);
+  --table-1:#56443A; --table-2:#2A211B;
+  --photo-1:#D8CFBF; --photo-2:#988F80; --photo-paper:#E9E1D2; --photo-ink:#8D8679; --photo-shade:rgba(48,36,24,.26);
+  --tag-bg:rgba(10,10,14,.55); --tag-fg:#FFFFFF;
+  --tl-r:#FF5F57; --tl-y:#FEBC2E; --tl-g:#28C840;
+  --pdf-bg:#FDE7E7; --pdf-fg:#B42318; --jpg-bg:#FEF0C7; --jpg-fg:#8A3A0B; --txt-bg:#ECECEF; --txt-fg:#45454F; --doc-bg:#E1ECFE; --doc-fg:#1D4ED8;
+  --font-ui:"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-accent:"Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-hand:"Caveat", "Bradley Hand", "Segoe Print", cursive;
+  --font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-c:10px; --r-card:14px; --r-panel:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+    --line:#2E2E33; --line-2:#3D3D44;
+    --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+    --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+    --dot:#2D2D33; --shadow:0 0 0;
+    --badge-bg:#F6F2FF; --badge-fg:#141415;
+    --alu-1:#4B4B53; --alu-2:#2B2B31; --bezel-edge:#46464F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+  --line:#2E2E33; --line-2:#3D3D44;
+  --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+  --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+  --dot:#2D2D33; --shadow:0 0 0;
+  --badge-bg:#F6F2FF; --badge-fg:#141415;
+  --alu-1:#4B4B53; --alu-2:#2B2B31; --bezel-edge:#46464F;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--paper)}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+img{display:block}
+svg{display:block}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1232px;margin-inline:auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.sec{padding-block:clamp(72px,9vw,120px)}
+
+/* type */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.eyebrow::before{content:"";width:18px;height:1.5px;background:currentColor;opacity:.55}
+.h2{font-size:clamp(32px,4.2vw,52px);line-height:1.06;letter-spacing:-.03em;font-weight:600;text-wrap:balance}
+.sub{font-size:clamp(16px,1.35vw,18px);color:var(--ink-2);max-width:54ch;text-wrap:pretty}
+.sec-head{display:grid;grid-template-columns:1.15fr 1fr;gap:20px 56px;align-items:end;margin-bottom:clamp(36px,5vw,56px)}
+.sec-head .lead{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.sec-head.center{grid-template-columns:1fr;justify-items:center;text-align:center}
+.sec-head.center .lead{align-items:center}
+.pro{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--lavender);color:var(--violet);font-size:11.5px;font-weight:700;letter-spacing:.01em}
+
+/* buttons */
+.store{display:inline-flex;flex-direction:column;justify-content:center;height:58px;padding:0 24px 0 22px;border-radius:14px;background:var(--badge-bg);color:var(--badge-fg);text-decoration:none;line-height:1.08;box-shadow:0 10px 24px -10px rgb(var(--shadow) / .45);transition:transform .2s ease}
+.store:hover{transform:translateY(-1px)}
+.store small{font-size:11.5px;font-weight:500;opacity:.78;letter-spacing:.01em}
+.store b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 18px;border-radius:var(--r-c);font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line-2);background:var(--card);color:var(--ink);transition:border-color .2s,filter .2s}
+.btn:hover{border-color:var(--ink-3)}
+.btn-pri{background:var(--violet-fill);color:var(--on-violet);border-color:transparent}
+.btn-pri:hover{filter:brightness(1.07);border-color:transparent}
+.link{display:inline-flex;align-items:center;gap:6px;color:var(--violet);font-weight:600;text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+.link .ic{width:18px;height:18px}
+
+/* nav: a full bar that settles into a floating pill once you scroll (Aceternity's resizable navbar) */
+.nav-shell{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;padding-top:12px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.nav{max-width:1200px;margin-inline:auto;height:58px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;border:1px solid transparent;border-radius:999px;transition:max-width .5s cubic-bezier(.2,.8,.2,1),background-color .3s,border-color .3s,box-shadow .3s}
+.nav-shell.scrolled .nav{max-width:860px;background:color-mix(in srgb,var(--card) 84%,transparent);border-color:var(--line);box-shadow:0 10px 30px -12px rgb(var(--shadow) / .18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px;border-radius:8px}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{display:block;padding:8px 12px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;transition:color .2s,background-color .2s}
+.nav-links a:hover{color:var(--ink);background:var(--raised)}
+.nav-cta{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:var(--badge-bg);color:var(--badge-fg);font-weight:600;font-size:14px;text-decoration:none;margin-left:6px}
+
+/* hero */
+.hero{position:relative;isolation:isolate;padding-top:clamp(44px,6.5vw,84px);padding-bottom:clamp(40px,6vw,72px)}
+.hero::before{content:"";position:absolute;inset:-90px 0 0;z-index:-1;background-image:radial-gradient(var(--dot) 1.15px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 72% 62% at 50% 32%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse 72% 62% at 50% 32%,#000 30%,transparent 78%)}
+.hero-copy{max-width:900px;margin-inline:auto;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border:1px solid var(--line);background:var(--card);border-radius:999px;font-size:13.5px;font-weight:500;color:var(--ink-2);box-shadow:0 1px 2px rgb(var(--shadow) / .05)}
+.pill-glyphs{display:inline-flex;gap:3px;padding:4px 9px;border-radius:999px;background:var(--raised);color:var(--ink)}
+.pill-glyphs .ic{width:15px;height:15px}
+.display{font-size:clamp(44px,7.2vw,96px);line-height:.98;letter-spacing:-.045em;font-weight:700;text-wrap:balance}
+.display em{font-family:var(--font-accent);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;line-height:.8}
+.lede{font-size:clamp(17px,1.55vw,20px);color:var(--ink-2);max-width:42ch;text-wrap:pretty}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 26px}
+.meta-line{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:13.5px;color:var(--ink-3)}
+
+/* device stage (Aceternity's container scroll: it starts tipped back and flattens as you scroll) */
+.stage-wrap{margin-top:clamp(44px,6vw,76px);perspective:1600px;perspective-origin:50% 0%}
+.stage{position:relative;aspect-ratio:1200/730;transform-origin:50% 88%;transform:rotateX(8deg) scale(1.02);will-change:transform}
+.dev{position:absolute}
+.dev-mac{left:16%;top:0;width:68%}
+.mac-lid{background:var(--bezel);border-radius:18px 18px 6px 6px;padding:1.3% 1.3% 2.1%;box-shadow:inset 0 0 0 1px var(--bezel-edge),0 44px 80px -34px rgb(var(--shadow) / .5)}
+.mac-lid .scr{border-radius:6px}
+.mac-base{position:relative;width:116%;margin-left:-8%;height:0;padding-bottom:3%;background:linear-gradient(to bottom,var(--alu-1),var(--alu-2));border-radius:3px 3px 16px 16px / 3px 3px 100% 100%;box-shadow:0 20px 30px -20px rgb(var(--shadow) / .55)}
+.mac-base::before{content:"";position:absolute;left:43%;right:43%;top:0;height:38%;background:var(--alu-2);border-radius:0 0 8px 8px}
+.dev-ipad{left:2.5%;top:31%;width:27%}
+.ipad-frame{display:grid;aspect-ratio:3/4;background:var(--bezel);border-radius:8% / 6%;padding:3.6%;box-shadow:inset 0 0 0 1px var(--bezel-edge),0 40px 70px -30px rgb(var(--shadow) / .55)}
+.ipad-frame .scr{border-radius:4.4% / 3.3%}
+.dev-iphone{right:5%;top:37%;width:14.2%}
+.phone-frame{display:grid;aspect-ratio:9/19.5;background:var(--bezel);border-radius:17% / 7.8%;padding:4.2%;box-shadow:inset 0 0 0 1px var(--bezel-edge),0 40px 60px -26px rgb(var(--shadow) / .6)}
+.phone-frame .scr{border-radius:13% / 6%}
+.scr{container-type:inline-size;position:relative;overflow:hidden;background:var(--paper);color:var(--ink);min-width:0}
+
+/* paper inside the mocks, sized off the screen it sits in */
+.sheet{position:relative;background:var(--sheet);border-radius:.25cqw;box-shadow:0 .2cqw .7cqw rgb(0 0 0 / .14);display:flex;flex-direction:column;gap:.55cqw;padding:1.1cqw .9cqw}
+.stack::before,.stack::after{content:"";position:absolute;inset:0;background:var(--sheet);border-radius:inherit;box-shadow:0 .15cqw .5cqw rgb(0 0 0 / .12);z-index:-1}
+.stack::before{transform:translate(.45cqw,.4cqw) rotate(2.5deg)}
+.stack::after{transform:translate(.85cqw,.75cqw) rotate(4.5deg);z-index:-2}
+.ln{display:block;height:.26cqw;border-radius:9px;background:var(--sheet-line)}
+.ln.h{height:.42cqw;background:var(--sheet-ink);opacity:.72}
+.ln.pen{background:var(--pen);opacity:.7;height:.3cqw}
+
+/* Mac: the app's Home */
+/* cqw on a screen element itself would measure the page, not the screen, so its children carry the base size */
+.scr-mac{aspect-ratio:16/10;display:grid;grid-template-columns:21% 1fr;line-height:1.35}
+.scr-mac > *{font-size:1.2cqw}
+.m-side{background:var(--side);border-right:1px solid var(--line);padding:1.5cqw 1.1cqw;display:flex;flex-direction:column;gap:.3cqw}
+.tl{display:flex;gap:.65cqw;margin-bottom:1.7cqw}
+.tl i{width:1cqw;height:1cqw;border-radius:50%;background:var(--tl-r)}
+.tl i:nth-child(2){background:var(--tl-y)}
+.tl i:nth-child(3){background:var(--tl-g)}
+.m-brand{display:flex;align-items:center;gap:.7cqw;font-weight:700;font-size:1.35cqw;margin:0 0 1.3cqw .5cqw}
+.m-brand img{width:2.1cqw;height:2.1cqw;border-radius:.55cqw}
+.m-nav span{display:flex;align-items:center;gap:.8cqw;padding:.55cqw .75cqw;border-radius:.7cqw;font-weight:500;white-space:nowrap}
+.m-nav .ic{width:1.5cqw;height:1.5cqw;color:var(--ink-3)}
+.m-nav .on{background:var(--lavender);color:var(--violet)}
+.m-nav .on .ic{color:var(--violet)}
+.m-nav hr{border:0;height:1cqw;margin:0}
+.m-main{padding:2.3cqw 2.7cqw;display:flex;flex-direction:column;gap:1.75cqw;min-width:0}
+.m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:2cqw}
+.m-head b{display:block;font-size:2.5cqw;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.m-head small{font-size:1.15cqw;color:var(--ink-2)}
+.m-search{display:flex;align-items:center;gap:.7cqw;width:32%;padding:.75cqw 1cqw;background:var(--raised);border-radius:.8cqw;color:var(--ink-3);font-size:1.1cqw}
+.m-search .ic{width:1.3cqw;height:1.3cqw}
+.m-actions{display:flex;gap:1cqw}
+.m-btn{display:flex;align-items:center;gap:.7cqw;padding:.8cqw 1.3cqw;border-radius:.8cqw;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:1.1cqw}
+.m-btn .ic{width:1.35cqw;height:1.35cqw;color:var(--ink-2)}
+.m-btn.pri{background:var(--violet-fill);color:var(--on-violet);border-color:transparent}
+.m-btn.pri .ic{color:var(--on-violet)}
+.m-sec{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:1.35cqw}
+.m-sec em{font-style:normal;color:var(--violet);font-weight:500;font-size:1.1cqw}
+.m-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2cqw}
+.m-card{background:var(--card);border:1px solid var(--line);border-radius:1cqw;padding:.9cqw;display:flex;flex-direction:column;gap:.35cqw;min-width:0}
+.m-thumb{isolation:isolate;aspect-ratio:4/3;background:var(--raised);border-radius:.6cqw;display:grid;place-items:center;margin-bottom:.5cqw}
+.m-thumb .sheet{width:44%;aspect-ratio:8.5/11}
+.m-thumb .sheet.receipt{width:30%;aspect-ratio:3/6.4}
+.m-card b{font-size:1.1cqw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-card small{font-size:.95cqw;color:var(--ink-2)}
+.m-folders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2cqw}
+.m-folder{display:flex;align-items:center;gap:.8cqw;padding:1cqw 1.1cqw;background:var(--card);border:1px solid var(--line);border-radius:1cqw;font-weight:600;font-size:1.1cqw;min-width:0}
+.m-folder .ic{width:1.6cqw;height:1.6cqw;color:var(--ink-3)}
+.m-folder small{margin-left:auto;color:var(--ink-3);font-weight:500;font-variant-numeric:tabular-nums}
+
+/* iPad: a note with Pencil ink */
+.scr-ipad{display:flex;flex-direction:column;line-height:1.3}
+.scr-ipad > *{font-size:3.4cqw}
+.i-bar{display:flex;align-items:center;justify-content:space-between;padding:3.4cqw 4cqw 1cqw;font-size:3.5cqw}
+.i-back{display:flex;align-items:center;gap:.4cqw;color:var(--violet);font-weight:500}
+.i-bar b{font-weight:600}
+.i-acts{display:flex;gap:3cqw;color:var(--ink-2)}
+.i-bar .ic{width:4.4cqw;height:4.4cqw}
+.i-tools{align-self:center;display:flex;align-items:center;gap:1.1cqw;padding:1.2cqw;margin:1.4cqw 0 2.6cqw;background:var(--card);border:1px solid var(--line);border-radius:3cqw;box-shadow:0 .8cqw 2.4cqw rgb(var(--shadow) / .1)}
+.i-tools span{width:7cqw;height:7cqw;display:grid;place-items:center;border-radius:2cqw;color:var(--ink-2)}
+.i-tools .on{background:var(--lavender);color:var(--violet)}
+.i-tools .ic{width:4.3cqw;height:4.3cqw}
+.i-tools i{width:1px;height:5cqw;background:var(--line)}
+.i-page{flex:1;min-height:0;display:flex;background:var(--raised);padding:0 4cqw 4cqw}
+.i-sheet{flex:1;position:relative;overflow:hidden;border-radius:1cqw;box-shadow:0 .5cqw 2cqw rgb(0 0 0 / .12);padding:5.4cqw 5cqw 4cqw 11.5cqw;background-color:var(--sheet);
+  background-image:linear-gradient(to right,transparent 8.4cqw,var(--margin) 8.4cqw,var(--margin) calc(8.4cqw + 1px),transparent calc(8.4cqw + 1px)),repeating-linear-gradient(to bottom,transparent 0,transparent calc(7cqw - 1px),var(--sheet-line) calc(7cqw - 1px),var(--sheet-line) 7cqw);
+  background-position:0 0,0 5.6cqw}
+.hw{font-family:var(--font-hand);color:var(--pen);font-size:6.3cqw;line-height:7cqw;font-weight:500;white-space:nowrap}
+.hw.h{font-weight:600;font-size:7cqw;text-decoration:underline;text-decoration-thickness:.4cqw;text-underline-offset:1.1cqw}
+.hl{background:linear-gradient(transparent 22%,color-mix(in srgb,var(--hl) 88%,transparent) 22%,color-mix(in srgb,var(--hl) 88%,transparent) 86%,transparent 86%)}
+.i-sketch{width:72%;margin:1cqw 0 1cqw -2cqw}
+.sk{fill:none;stroke:var(--pen);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sk-t{font-family:var(--font-hand);font-size:17px;fill:var(--pen);font-weight:500}
+.circ{position:relative;display:inline-block;color:var(--pen-red);padding:0 1.6cqw}
+.circ::after{content:"";position:absolute;inset:.4cqw -.4cqw -.2cqw;border:.45cqw solid var(--pen-red);border-radius:50%;transform:rotate(-4deg)}
+
+/* iPhone: the scanner asks before it keeps a capture */
+.scr-iphone{display:flex;flex-direction:column;background:var(--scan-bg);color:var(--scan-fg);line-height:1.25}
+.scr-iphone > *{font-size:6.2cqw}
+.p-status{position:relative;display:flex;justify-content:space-between;align-items:center;height:13cqw;padding:3.6cqw 9cqw 0;font-weight:600;font-size:5.8cqw}
+.island{position:absolute;left:50%;top:3.2cqw;width:30cqw;height:8.6cqw;border-radius:9cqw;background:var(--bezel);transform:translateX(-50%)}
+.batt{width:9cqw;height:4.4cqw;border:1px solid currentColor;border-radius:1.4cqw;padding:.6cqw}
+.batt::before{content:"";display:block;height:100%;width:72%;background:currentColor;border-radius:.6cqw}
+.p-top{display:flex;justify-content:space-between;align-items:center;padding:2.4cqw 6cqw 3cqw;font-size:5.8cqw}
+.p-top b{font-weight:600}
+.p-chip{font-size:5cqw;font-weight:600;padding:1cqw 3.2cqw;border-radius:9cqw;background:var(--scan-chip)}
+.p-view{flex:1;min-height:0;position:relative;overflow:hidden}
+.p-view svg{position:absolute;inset:0;width:100%;height:100%}
+.quad{fill:color-mix(in srgb,var(--scan-accent) 14%,transparent);stroke:var(--scan-accent);stroke-width:2.2;stroke-linejoin:round}
+.knot{fill:var(--scan-fg);stroke:var(--scan-accent);stroke-width:2}
+.p-modes{display:flex;justify-content:center;gap:7cqw;padding:3.4cqw 0 2.4cqw;font-size:5.2cqw;font-weight:600;color:var(--scan-mute)}
+.p-modes .on{color:var(--scan-accent)}
+.p-keep{display:grid;grid-template-columns:1fr 1.5fr;gap:3cqw;padding:1.6cqw 6cqw 10cqw}
+.p-keep span{display:grid;place-items:center;height:14cqw;border-radius:4cqw;font-weight:600;font-size:5.5cqw}
+.p-del{background:var(--scan-chip)}
+.p-ok{background:var(--violet-fill);color:var(--on-violet)}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{display:flex;flex-direction:column;gap:8px}
+.step-vis{position:relative;aspect-ratio:16/11;margin-bottom:12px;border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden;background-color:var(--card);background-image:radial-gradient(var(--dot) 1px,transparent 1.15px);background-size:16px 16px}
+.step-vis svg{width:100%;height:100%}
+.step-n{font-size:13px;font-weight:600;color:var(--ink-3)}
+.step h3{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.step p{color:var(--ink-2);font-size:15.5px;max-width:38ch}
+.f-sheet{fill:var(--sheet)} .f-card{fill:var(--card)} .f-raised{fill:var(--raised)} .f-line{fill:var(--sheet-line)} .f-ink{fill:var(--sheet-ink)} .f-pen{fill:var(--pen)} .f-hl{fill:var(--hl);opacity:.85} .f-violet{fill:var(--violet-fill)} .f-bezel{fill:var(--bezel)} .f-alu{fill:var(--alu-2)}
+.s-line{stroke:var(--line-2);stroke-width:1.2} .s-violet{fill:none;stroke:var(--violet);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.sheet-shadow{filter:drop-shadow(0 8px 14px rgb(var(--shadow) / .18))}
+.t-chip{font-family:var(--font-ui);font-size:11.5px;font-weight:600;fill:var(--ink-2)}
+.t-hand{font-family:var(--font-hand);font-size:19px;font-weight:500;fill:var(--pen)}
+.t-badge{font-family:var(--font-ui);font-size:9.5px;font-weight:700;text-anchor:middle}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;gap:18px;padding:16px 16px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden;transition:border-color .25s,box-shadow .25s;min-width:0}
+.tile:hover{border-color:var(--line-2);box-shadow:0 18px 40px -22px rgb(var(--shadow) / .28)}
+.span-2{grid-column:span 2}
+.tile-vis{position:relative;flex:1;min-height:210px;border-radius:12px;background:var(--raised);overflow:hidden}
+.tile-txt{padding:0 6px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.tile:hover .tile-txt{transform:translateX(6px)}
+.tile-txt h3{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.tile-txt h3 .ic{width:19px;height:19px;color:var(--ink-3)}
+.tile-txt p{margin-top:6px;font-size:14.5px;line-height:1.55;color:var(--ink-2);max-width:52ch}
+
+.scanflow{display:grid;grid-template-columns:1.35fr auto 1fr;align-items:center;gap:14px;padding:18px}
+.vf{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--scan-bg)}
+.vf svg{width:100%;height:100%}
+.vf-chip{position:absolute;top:9px;right:9px;font-size:11px;font-weight:600;color:var(--scan-fg);background:var(--scan-chip);padding:2px 9px;border-radius:999px}
+.flow-arrow{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--ink-2)}
+.flow-arrow .ic{width:17px;height:17px}
+.flat{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.flat-sheet{width:min(100%,150px);aspect-ratio:8.5/11;background:var(--sheet);border-radius:3px;box-shadow:0 12px 24px -12px rgb(var(--shadow) / .4),0 0 0 1px rgb(0 0 0 / .05);padding:15% 13%;display:flex;flex-direction:column;gap:7px}
+.flat-meta{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl{display:block;height:5px;border-radius:3px;background:var(--sheet-line)}
+.pl.h{height:7px;background:var(--sheet-ink);opacity:.78}
+.pl.gap{margin-top:5px}
+
+.ocr{display:flex;flex-direction:column;gap:10px;padding:18px}
+.search{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;background:var(--card);border:1.5px solid var(--violet);border-radius:var(--r-c);font-size:14.5px;font-weight:500;box-shadow:0 0 0 4px color-mix(in srgb,var(--violet) 14%,transparent)}
+.search .ic{width:17px;height:17px;color:var(--ink-3)}
+.caret{width:1.5px;height:18px;margin-left:-5px;background:var(--violet);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hit{display:flex;gap:10px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0}
+.hit-ic{width:32px;height:32px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--pdf-bg);color:var(--pdf-fg)}
+.hit-ic .ic{width:17px;height:17px}
+.hit b{font-size:13.5px;font-weight:600}
+.hit small{margin-left:6px;font-size:12px;color:var(--ink-3)}
+.hit p{margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.hit.dim{opacity:.55}
+mark{background:color-mix(in srgb,var(--hl) 85%,transparent);color:var(--sheet-ink);padding:0 2px;border-radius:3px}
+
+.cmp{min-height:236px;touch-action:pan-y}
+.cmp-layer{position:absolute;inset:0;display:grid;place-items:center}
+.cmp-before{background:radial-gradient(120% 95% at 28% 18%,var(--photo-1),var(--photo-2))}
+.cmp-before::after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,transparent 42%,var(--photo-shade) 74%)}
+.cmp-after{background:var(--sheet);clip-path:inset(0 0 0 var(--pos,52%))}
+.rcpt{width:min(66%,196px);padding:14px 14px 16px;font-family:var(--font-mono);font-size:10.5px;line-height:1.55;border-radius:2px}
+.rcpt b{display:block;text-align:center;font-size:12px;letter-spacing:.08em;margin-bottom:2px}
+.rcpt .c{text-align:center}
+.rcpt .row{display:flex;justify-content:space-between;gap:8px}
+.rcpt hr{border:0;border-top:1px dashed currentColor;opacity:.55;margin:6px 0}
+.cmp-before .rcpt{background:var(--photo-paper);color:var(--photo-ink);box-shadow:0 14px 26px -10px rgb(30 20 10 / .45);transform:rotate(-1.5deg);filter:blur(.3px) contrast(.9)}
+.cmp-after .rcpt{color:var(--sheet-ink);font-weight:600}
+.cmp-tag{position:absolute;top:10px;z-index:2;pointer-events:none;padding:3px 9px;border-radius:999px;background:var(--tag-bg);color:var(--tag-fg);font-size:11.5px;font-weight:600}
+.cmp-tag.l{left:10px}
+.cmp-tag.r{right:10px}
+.cmp input{position:absolute;inset:0;z-index:3;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.cmp-knob{position:absolute;top:0;bottom:0;left:var(--pos,52%);z-index:2;width:2px;margin-left:-1px;background:var(--sheet);box-shadow:0 0 0 1px rgb(0 0 0 / .1);pointer-events:none}
+.cmp-knob svg{position:absolute;top:50%;left:50%;width:34px;height:34px;padding:8px;border-radius:50%;background:var(--sheet);color:var(--sheet-ink);transform:translate(-50%,-50%);box-shadow:0 6px 16px rgb(0 0 0 / .22)}
+.cmp input:focus-visible + .cmp-knob svg{outline:2px solid var(--violet);outline-offset:3px}
+
+.pencil{padding:18px 18px 0;display:flex}
+.np{flex:1;position:relative;display:flex}
+.np-tools{position:absolute;top:12px;left:50%;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px -12px rgb(var(--shadow) / .3)}
+.np-tools span{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--ink-2)}
+.np-tools span.on{background:var(--lavender);color:var(--violet)}
+.np-tools .ic{width:17px;height:17px}
+.np-tools i{width:1px;height:20px;margin:0 4px;background:var(--line)}
+.np-tools .dot{width:16px;height:16px;margin:0 4px;border-radius:50%;background:var(--c)}
+.np-tools .dot.on{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--violet)}
+.np-page{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:66px 28px 18px 56px;border-radius:10px 10px 0 0;box-shadow:0 0 0 1px rgb(0 0 0 / .05),0 12px 30px -14px rgb(var(--shadow) / .3);background-color:var(--sheet);
+  background-image:linear-gradient(to right,transparent 40px,var(--margin) 40px,var(--margin) 41px,transparent 41px),repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--sheet-line) 29px,var(--sheet-line) 30px);
+  background-position:0 0,0 60px}
+.hw2{font-family:var(--font-hand);color:var(--pen);font-size:23px;line-height:30px;font-weight:500}
+.hw2.h{font-size:27px;font-weight:600}
+.hw2 s{text-decoration-thickness:2px}
+.np-plan{width:230px}
+
+.pdf{display:flex;flex-direction:column;gap:12px;padding:18px}
+.form-sheet{display:flex;flex-direction:column;gap:10px;padding:16px 16px 12px;background:var(--sheet);color:var(--sheet-ink);border-radius:10px;box-shadow:0 0 0 1px rgb(0 0 0 / .05),0 12px 26px -14px rgb(var(--shadow) / .35);font-size:12.5px}
+.fs-title{font-size:13.5px;font-weight:700}
+.fs-row{display:flex;align-items:center;gap:10px;color:var(--sheet-mute)}
+.fs-field{flex:1;min-width:0;height:28px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--field-line);border-radius:6px;color:var(--sheet-ink);font-weight:500}
+.fs-field.on{border-color:var(--violet-fill);box-shadow:0 0 0 3px color-mix(in srgb,var(--violet-fill) 18%,transparent)}
+.fs-check{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--violet-fill);color:var(--on-violet)}
+.fs-check .ic{width:12px;height:12px;stroke-width:3}
+.sig{display:block;margin:2px 0 0 10px;font-family:var(--font-hand);font-size:30px;line-height:1;color:var(--pen);transform:rotate(-3deg);transform-origin:left}
+.fs-line{height:1px;background:var(--sheet-mute);opacity:.5}
+.fs-sign small{font-size:11px;color:var(--sheet-mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink-2)}
+
+.export{display:flex;flex-direction:column;gap:12px;padding:18px}
+.files{display:flex;flex-direction:column;gap:6px}
+.files li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:0}
+.fb{width:40px;height:24px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--b);color:var(--f);font-size:10px;font-weight:700;letter-spacing:.03em}
+.files b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.files small{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.seg-mini{align-self:flex-start;display:inline-flex;gap:2px;padding:3px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.seg-mini span{padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.seg-mini .on{background:var(--lavender);color:var(--violet)}
+
+.wifi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px}
+.qr-card{padding:10px;background:var(--sheet);border-radius:12px;box-shadow:0 0 0 1px rgb(0 0 0 / .06),0 12px 26px -14px rgb(var(--shadow) / .4)}
+.qr{width:116px;height:116px}
+.qr path{fill:var(--sheet-ink)}
+.wifi-meta{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--ink-2)}
+.wifi-meta span{display:flex;align-items:center;gap:6px}
+.wifi-meta .ic{width:15px;height:15px}
+.wifi-meta b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+
+/* privacy */
+.priv{display:grid;grid-template-columns:1fr 1.7fr;gap:40px 64px;padding:clamp(28px,4.5vw,56px);background:var(--card);border:1px solid var(--line);border-radius:24px}
+.priv-lead{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.priv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px}
+.priv-grid li{display:flex;flex-direction:column;gap:6px}
+.ic-tile{width:40px;height:40px;display:grid;place-items:center;margin-bottom:8px;border-radius:var(--r-c);background:var(--raised);color:var(--ink-2)}
+.priv-grid h3{font-size:16.5px;font-weight:600}
+.priv-grid p{font-size:14.5px;color:var(--ink-2)}
+
+/* devices */
+.devs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.dev-card{display:flex;flex-direction:column;gap:8px}
+.dev-vis{aspect-ratio:3/2;margin-bottom:12px;display:grid;place-items:center;background:var(--raised);border-radius:var(--r-panel)}
+.dev-vis svg{width:78%;height:78%}
+.o-dev{fill:var(--card);stroke:var(--ink-3);stroke-width:1.6}
+.o-scr{fill:var(--raised)}
+.dev-card h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.dev-card p{font-size:15px;color:var(--ink-2);max-width:40ch}
+.dev-notes{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
+.dev-notes p{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink-2)}
+.dev-notes .ic{color:var(--ink-3)}
+
+/* pricing */
+.billing{display:flex;justify-content:center;margin-bottom:28px}
+.seg{display:inline-flex;gap:2px;padding:4px;background:var(--raised);border-radius:12px}
+.seg label{padding:8px 20px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:background-color .2s,color .2s}
+.seg input:checked + label{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(var(--shadow) / .14)}
+.seg input:focus-visible + label{outline:2px solid var(--violet);outline-offset:2px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:940px;margin-inline:auto;align-items:start}
+.plan{display:flex;flex-direction:column;gap:14px;padding:28px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.plan-pro{border:1.5px solid var(--violet);box-shadow:0 24px 50px -28px rgb(var(--shadow) / .3)}
+.plan h3{font-size:20px;font-weight:600}
+.plan-desc{margin-top:2px;font-size:14.5px;color:var(--ink-2)}
+.price{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.price b{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.price span{font-weight:500;color:var(--ink-2)}
+.price-note{margin-top:-6px;min-height:1.6em;font-size:13.5px;color:var(--ink-3)}
+.plan .btn{width:100%}
+.feat{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:20px;border-top:1px solid var(--line)}
+.feat li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;line-height:1.5}
+.feat .ic{width:18px;height:18px;margin-top:2px;color:var(--ink-3)}
+.plan-pro .feat .ic{color:var(--violet)}
+.feat li.note{color:var(--ink-2)}
+.fineprint{max-width:640px;margin:24px auto 0;text-align:center;font-size:13px;color:var(--ink-3)}
+
+/* faq */
+.faq{display:grid;grid-template-columns:1fr 1.6fr;gap:32px 64px;align-items:start}
+.faq .lead{display:flex;flex-direction:column;gap:14px;align-items:flex-start;position:sticky;top:110px}
+.qa{border-bottom:1px solid var(--line)}
+.qa:first-child{border-top:1px solid var(--line)}
+.qa summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:17px;font-weight:600;cursor:pointer;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .ic{color:var(--ink-3);transition:transform .25s}
+.qa[open] summary .ic{transform:rotate(45deg)}
+.qa p{padding:0 44px 22px 0;color:var(--ink-2);max-width:62ch}
+
+/* closing */
+.cta-panel{position:relative;isolation:isolate;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:32px;padding:clamp(32px,5vw,64px);background:var(--card);border:1px solid var(--line);border-radius:28px;overflow:hidden}
+.cta-panel::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--dot) 1.15px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:linear-gradient(to left,#000 10%,transparent 70%);mask-image:linear-gradient(to left,#000 10%,transparent 70%)}
+.cta-copy{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.cta-copy .h2{font-size:clamp(40px,5.6vw,72px);letter-spacing:-.04em;line-height:1}
+.fan{position:relative;height:320px}
+.fan-sheet{position:absolute;top:50%;left:50%;width:196px;aspect-ratio:8.5/11;display:flex;flex-direction:column;gap:9px;padding:24px 20px;background:var(--sheet);border-radius:4px;box-shadow:0 20px 40px -18px rgb(var(--shadow) / .4),0 0 0 1px rgb(0 0 0 / .05)}
+.fan-sheet.s1{transform:translate(-92%,-50%) rotate(-11deg)}
+.fan-sheet.s2{transform:translate(-12%,-47%) rotate(7deg)}
+.fan-sheet.s3{transform:translate(-52%,-52%) rotate(-2deg)}
+.fan-sheet .pl{height:6px}
+.fan-sheet .pl.h{height:8px}
+.fan-title{font-size:13px;font-weight:700;color:var(--sheet-ink)}
+.fan-hand{font-family:var(--font-hand);color:var(--pen);font-size:22px;line-height:1.15}
+.fan-sig{margin-top:auto;padding-top:8px;border-top:1px solid var(--field-line);font-family:var(--font-hand);color:var(--pen);font-size:26px;line-height:1}
+
+/* footer */
+.foot{padding-top:64px;border-top:1px solid var(--line);overflow:hidden}
+.foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 48px}
+.foot-brand{display:flex;flex-direction:column;gap:12px;max-width:320px}
+.foot-brand p{font-size:14.5px;color:var(--ink-2)}
+.foot-cols{display:flex;gap:56px}
+.foot-cols h3{margin-bottom:12px;font-size:13.5px;font-weight:600}
+.foot-cols ul{display:flex;flex-direction:column;gap:8px}
+.foot-cols a,.foot-cols span{font-size:14.5px;color:var(--ink-2);text-decoration:none}
+.foot-cols a:hover{color:var(--ink)}
+.foot-base{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.wordmark{padding-top:28px;font-weight:700;font-size:clamp(68px,18.5vw,290px);line-height:.78;letter-spacing:-.06em;text-align:center;white-space:nowrap;color:var(--line);user-select:none;-webkit-mask-image:linear-gradient(to bottom,#000 35%,transparent 96%);mask-image:linear-gradient(to bottom,#000 35%,transparent 96%)}
+
+/* narrower screens */
+@media (max-width:1040px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .priv{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  .sec-head,.faq,.cta-panel{grid-template-columns:1fr}
+  .faq .lead{position:static}
+  .steps,.devs{grid-template-columns:1fr;max-width:520px}
+  .plans{grid-template-columns:1fr;max-width:520px}
+  .fan{height:280px}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .nav-cta{margin-left:auto}
+}
+@media (max-width:720px){
+  .stage{aspect-ratio:1/.98}
+  .dev-mac{display:none}
+  .dev-ipad{left:1%;top:0;width:64%}
+  .dev-iphone{right:1%;top:14%;width:35%}
+}
+@media (max-width:640px){
+  .bento{grid-template-columns:1fr}
+  .span-2{grid-column:auto}
+  .priv-grid{grid-template-columns:1fr}
+  .np-plan{display:none}
+  .np-page{grid-template-columns:1fr;padding:66px 18px 18px 50px}
+  .np-tools .dot:not(.on){display:none}
+  .scanflow{grid-template-columns:1.2fr auto 1fr;gap:10px;padding:14px}
+  .flow-arrow{width:28px;height:28px}
+  .foot-cols{gap:40px}
+  .qa p{padding-right:0}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+  .stage{transform:none!important}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-5.5h4v5.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0"/><circle cx="12" cy="19.3" r=".9"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9M12 3c-2.5 2.6-3.7 5.6-3.7 9s1.2 6.4 3.7 9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16 4.8a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8z"/><path d="m14 7 3 3"/></symbol>
+  <symbol id="i-hl" viewBox="0 0 24 24"><path d="m9 15-4.5 4.5H9l2-2"/><path d="m9 15 1.5-4.5L18 3l3 3-7.5 7.5z"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 20-3.2-3.2a1.6 1.6 0 0 1 0-2.3l9.8-9.8a1.6 1.6 0 0 1 2.3 0l3.4 3.4a1.6 1.6 0 0 1 0 2.3L10.5 20z"/><path d="M7 20h13M9 9.5l5.5 5.5"/></symbol>
+  <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M5.2 13.5C3.8 12.6 3 11.4 3 10c0-3.3 4-6 9-6s9 2.7 9 6-4 6-9 6c-1.4 0-2.7-.2-3.9-.6" stroke-dasharray="2.6 2.6"/><path d="M7 14.5c-.6 2.4.6 4.4 3 5.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 16.5c2.5-.8 3.6-7.5 5.6-7.5s-1 7.5 1 7.5 2.8-3.5 3.8-3.5-.2 3.5 1.8 3.5c1.4 0 2.6-1.5 4.8-1.5"/><path d="M3 20.5h18"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-tablet" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9h3.5M2.5 15h3.5M18 9h3.5M18 15h3.5"/></symbol>
+  <symbol id="i-user-off" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 11.5-5.3"/><path d="m17 15.5 4 4M21 15.5l-4 4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-take" viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6 3.7 3.7 0 0 1-.4 7.4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></symbol>
+</svg>
+
+<header class="nav-shell" id="nav">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#top"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+    <ul class="nav-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="nav-cta" href="#download">Download</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-copy">
+        <span class="pill">
+          <span class="pill-glyphs" aria-hidden="true">
+            <svg class="ic"><use href="#i-phone"/></svg><svg class="ic"><use href="#i-tablet"/></svg><svg class="ic"><use href="#i-laptop"/></svg>
+          </span>
+          For iPhone, iPad and Mac
+        </span>
+        <h1 class="display" id="hero-title">Scan it. Write on it. <em>Keep&nbsp;it.</em></h1>
+        <p class="lede">PaperTack turns receipts, forms and lecture notes into tidy documents. Scan on your iPhone, mark them up with Apple&nbsp;Pencil on iPad, then sort and export them on your Mac.</p>
+        <div class="cta-row">
+          <a class="store" href="#download" aria-label="Download PaperTack on the App Store"><small>Download on the</small><b>App Store</b></a>
+          <a class="link" href="#how">See how it works <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <p class="meta-line"><span>Free to start</span><span aria-hidden="true">·</span><span>No account needed</span><span aria-hidden="true">·</span><span>English, Français, Español</span></p>
+      </div>
+
+      <div class="stage-wrap" role="img" aria-label="PaperTack on a Mac showing the document library, on an iPad with handwritten lecture notes, and on an iPhone scanning a receipt.">
+        <div class="stage" id="stage" aria-hidden="true">
+
+          <div class="dev dev-mac">
+            <div class="mac-lid">
+              <div class="scr scr-mac">
+                <aside class="m-side">
+                  <div class="tl"><i></i><i></i><i></i></div>
+                  <div class="m-brand"><img src="assets/app-icon.png" alt="">PaperTack</div>
+                  <div class="m-nav">
+                    <span class="on"><svg class="ic"><use href="#i-home"/></svg>Home</span>
+                    <span><svg class="ic"><use href="#i-note"/></svg>Notes</span>
+                    <span><svg class="ic"><use href="#i-file"/></svg>All Documents</span>
+                    <span><svg class="ic"><use href="#i-folder"/></svg>Folders</span>
+                    <span><svg class="ic"><use href="#i-star"/></svg>Favorites</span>
+                    <span><svg class="ic"><use href="#i-trash"/></svg>Recently Deleted</span>
+                    <hr>
+                    <span><svg class="ic"><use href="#i-wifi"/></svg>Wi-Fi Transfer</span>
+                    <span><svg class="ic"><use href="#i-globe"/></svg>Web Browser</span>
+                  </div>
+                </aside>
+                <div class="m-main">
+                  <div class="m-head">
+                    <div><b>Good afternoon</b><small>A little space for what matters.</small></div>
+                    <div class="m-search"><svg class="ic"><use href="#i-search"/></svg>Search your library</div>
+                  </div>
+                  <div class="m-actions">
+                    <span class="m-btn"><svg class="ic"><use href="#i-note"/></svg>New Note</span>
+                    <span class="m-btn pri"><svg class="ic"><use href="#i-import"/></svg>Import File</span>
+                    <span class="m-btn"><svg class="ic"><use href="#i-folder"/></svg>New Folder</span>
+                  </div>
+                  <div class="m-sec"><span>Recent Documents</span><em>See All</em></div>
+                  <div class="m-cards">
+                    <div class="m-card">
+                      <div class="m-thumb"><div class="sheet stack"><i class="ln h" style="width:58%"></i><i class="ln pen" style="width:84%"></i><i class="ln pen" style="width:66%"></i><i class="ln pen" style="width:90%"></i><i class="ln pen" style="width:48%"></i></div></div>
+                      <b>Lecture 7: Cell biology</b><small>Note · 6 pages</small>
+                    </div>
+                    <div class="m-card">
+                      <div class="m-thumb"><div class="sheet stack"><i class="ln h" style="width:70%"></i><i class="ln" style="width:94%"></i><i class="ln" style="width:88%"></i><i class="ln" style="width:94%"></i><i class="ln" style="width:60%"></i></div></div>
+                      <b>Lease agreement.pdf</b><small>PDF · 12 pages</small>
+                    </div>
+                    <div class="m-card">
+                      <div class="m-thumb"><div class="sheet receipt"><i class="ln h" style="width:80%;margin-inline:auto"></i><i class="ln" style="width:100%"></i><i class="ln" style="width:90%"></i><i class="ln" style="width:100%"></i><i class="ln h" style="width:60%;margin-left:auto"></i></div></div>
+                      <b>Harbor Hardware receipt</b><small>Scan · 1 page</small>
+                    </div>
+                    <div class="m-card">
+                      <div class="m-thumb"><div class="sheet stack"><i class="ln h" style="width:64%"></i><i class="ln" style="width:90%"></i><i class="ln" style="width:72%"></i><i class="ln pen" style="width:40%;margin-top:.6cqw"></i></div></div>
+                      <b>Field trip form.pdf</b><small>PDF · 2 pages</small>
+                    </div>
+                  </div>
+                  <div class="m-sec"><span>My Folders</span></div>
+                  <div class="m-folders">
+                    <span class="m-folder"><svg class="ic"><use href="#i-folder"/></svg>Study<small>14</small></span>
+                    <span class="m-folder"><svg class="ic"><use href="#i-folder"/></svg>Home<small>9</small></span>
+                    <span class="m-folder"><svg class="ic"><use href="#i-folder"/></svg>Taxes 2026<small>23</small></span>
+                    <span class="m-folder"><svg class="ic"><use href="#i-folder"/></svg>Work<small>31</small></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mac-base"></div>
+          </div>
+
+          <div class="dev dev-ipad">
+            <div class="ipad-frame">
+              <div class="scr scr-ipad">
+                <div class="i-bar">
+                  <span class="i-back"><svg class="ic"><use href="#i-back"/></svg>Notes</span>
+                  <b>Lecture 7</b>
+                  <span class="i-acts"><svg class="ic"><use href="#i-share"/></svg><svg class="ic"><use href="#i-more"/></svg></span>
+                </div>
+                <div class="i-tools">
+                  <span class="on"><svg class="ic"><use href="#i-pen"/></svg></span>
+                  <span><svg class="ic"><use href="#i-eraser"/></svg></span>
+                  <span><svg class="ic"><use href="#i-hl"/></svg></span>
+                  <span><svg class="ic"><use href="#i-lasso"/></svg></span>
+                  <i></i>
+                  <span><svg class="ic"><use href="#i-image"/></svg></span>
+                  <span><svg class="ic"><use href="#i-text"/></svg></span>
+                </div>
+                <div class="i-page">
+                  <div class="i-sheet">
+                    <p class="hw h">Cell membrane</p>
+                    <p class="hw">– phospholipid bilayer</p>
+                    <p class="hw">– proteins: channels, pumps</p>
+                    <p class="hw">water moves to <span class="hl">higher solute</span></p>
+                    <svg class="i-sketch" viewBox="0 0 200 104">
+                      <path class="sk" d="M20 52c0-24 30-40 64-40 38 0 70 14 70 40s-30 42-68 42C50 94 20 78 20 52z"/>
+                      <path class="sk" d="M70 50c0-9 8-15 17-15 10 0 17 6 17 15s-8 15-17 15c-10 0-17-6-17-15z"/>
+                      <path class="sk" d="M104 46c22-10 40-18 58-20M154 20l9 6-9 6"/>
+                      <text class="sk-t" x="140" y="16">nucleus</text>
+                    </svg>
+                    <p class="hw">Quiz <span class="circ">Thu Dec 10</span></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dev dev-iphone">
+            <div class="phone-frame">
+              <div class="scr scr-iphone">
+                <div class="p-status"><span>9:41</span><i class="island"></i><span class="batt"></span></div>
+                <div class="p-top"><span>Cancel</span><b>Scan</b><span class="p-chip">Auto</span></div>
+                <div class="p-view">
+                  <svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                      <linearGradient id="tbl-phone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--table-1)"/><stop offset="1" style="stop-color:var(--table-2)"/></linearGradient>
+                    </defs>
+                    <rect width="160" height="200" fill="url(#tbl-phone)"/>
+                    <g transform="rotate(-6 80 100)">
+                      <rect x="42" y="30" width="76" height="140" rx="1.5" class="f-sheet"/>
+                      <rect x="58" y="42" width="44" height="5" rx="2" class="f-ink"/>
+                      <rect x="64" y="51" width="32" height="3" rx="1.5" class="f-line"/>
+                      <rect x="50" y="64" width="40" height="3" rx="1.5" class="f-line"/><rect x="98" y="64" width="12" height="3" rx="1.5" class="f-line"/>
+                      <rect x="50" y="72" width="34" height="3" rx="1.5" class="f-line"/><rect x="98" y="72" width="12" height="3" rx="1.5" class="f-line"/>
+                      <rect x="50" y="80" width="44" height="3" rx="1.5" class="f-line"/><rect x="98" y="80" width="12" height="3" rx="1.5" class="f-line"/>
+                      <rect x="50" y="88" width="30" height="3" rx="1.5" class="f-line"/><rect x="98" y="88" width="12" height="3" rx="1.5" class="f-line"/>
+                      <rect x="50" y="102" width="60" height="1" class="f-line"/>
+                      <rect x="50" y="110" width="26" height="4" rx="2" class="f-ink"/><rect x="94" y="110" width="16" height="4" rx="2" class="f-ink"/>
+                      <rect x="50" y="128" width="60" height="3" rx="1.5" class="f-line"/>
+                      <rect x="58" y="136" width="44" height="3" rx="1.5" class="f-line"/>
+                      <rect x="54" y="150" width="52" height="10" rx="1" class="f-line"/>
+                    </g>
+                    <polygon class="quad" points="34.9,34.4 110.5,26.4 125.1,165.6 49.5,173.6"/>
+                    <circle class="knot" cx="34.9" cy="34.4" r="3.6"/><circle class="knot" cx="110.5" cy="26.4" r="3.6"/><circle class="knot" cx="125.1" cy="165.6" r="3.6"/><circle class="knot" cx="49.5" cy="173.6" r="3.6"/>
+                  </svg>
+                </div>
+                <div class="p-modes"><span class="on">Document</span><span>Photo</span></div>
+                <div class="p-keep"><span class="p-del">Delete</span><span class="p-ok">Keep Scan</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="lead"><span class="eyebrow">How it works</span><h2 class="h2" id="how-title">One page, three stops.</h2></div>
+        <p class="sub">Start wherever the paper is. Each step happens on the device that suits it best: the camera in your pocket, the Pencil on your iPad, the big screen on your desk.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-vis" aria-hidden="true">
+            <svg viewBox="0 0 320 220">
+              <g transform="rotate(-7 160 112)">
+                <rect x="104" y="40" width="112" height="146" rx="3" class="f-sheet sheet-shadow"/>
+                <rect x="118" y="56" width="58" height="6" rx="3" class="f-ink"/>
+                <rect x="118" y="72" width="84" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="82" width="76" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="92" width="84" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="102" width="50" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="120" width="84" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="130" width="70" height="4" rx="2" class="f-line"/>
+                <rect x="118" y="140" width="80" height="4" rx="2" class="f-line"/>
+                <rect x="104" y="40" width="112" height="146" rx="3" class="f-violet" opacity=".07"/>
+                <path class="s-violet" d="M94 52V30h22M204 30h22v22M226 174v22h-22M116 196H94v-22"/>
+              </g>
+              <g transform="translate(28 168)">
+                <rect width="104" height="28" rx="14" class="f-card s-line"/>
+                <circle cx="16" cy="14" r="4.5" class="f-violet"/>
+                <text x="28" y="18.5" class="t-chip">Edges found</text>
+              </g>
+            </svg>
+          </div>
+          <span class="step-n">Step 1 · iPhone</span>
+          <h3>Scan it</h3>
+          <p>Point the camera at a page. PaperTack finds the edges, straightens the photo and asks before it keeps each capture.</p>
+        </li>
+        <li class="step">
+          <div class="step-vis" aria-hidden="true">
+            <svg viewBox="0 0 320 220">
+              <rect x="62" y="28" width="176" height="168" rx="3" class="f-sheet sheet-shadow"/>
+              <g class="f-line"><rect x="62" y="74" width="176" height="1"/><rect x="62" y="98" width="176" height="1"/><rect x="62" y="122" width="176" height="1"/><rect x="62" y="146" width="176" height="1"/><rect x="62" y="170" width="176" height="1"/></g>
+              <rect x="96" y="104" width="86" height="16" rx="2" class="f-hl"/>
+              <text x="84" y="68" class="t-hand" style="font-weight:600;font-size:22px">Photosynthesis</text>
+              <text x="84" y="94" class="t-hand">light + water + CO₂</text>
+              <text x="84" y="118" class="t-hand">→ sugar + oxygen</text>
+              <text x="84" y="142" class="t-hand">in the chloroplasts</text>
+              <g transform="translate(244 26) rotate(32)">
+                <rect x="0" y="0" width="13" height="150" rx="6.5" class="f-card s-line"/>
+                <path d="M0.5 148 6.5 170 12.5 148z" class="f-raised s-line"/>
+                <path d="M4.6 163 6.5 170 8.4 163z" class="f-ink"/>
+              </g>
+            </svg>
+          </div>
+          <span class="step-n">Step 2 · iPad</span>
+          <h3>Write on it</h3>
+          <p>Mark up scans and PDFs with Apple Pencil, or take notes on lined, grid or blank pages. Ink stays editable after you save.</p>
+        </li>
+        <li class="step">
+          <div class="step-vis" aria-hidden="true">
+            <svg viewBox="0 0 320 220">
+              <rect x="30" y="44" width="176" height="114" rx="8" class="f-bezel"/>
+              <rect x="36" y="50" width="164" height="102" rx="3" class="f-raised"/>
+              <rect x="94" y="60" width="48" height="62" rx="2" class="f-sheet"/>
+              <rect x="102" y="68" width="26" height="4" rx="2" class="f-ink"/>
+              <rect x="102" y="78" width="32" height="3" rx="1.5" class="f-line"/><rect x="102" y="85" width="28" height="3" rx="1.5" class="f-line"/><rect x="102" y="92" width="32" height="3" rx="1.5" class="f-line"/>
+              <path d="M16 160h204l-10 10H26z" class="f-alu"/>
+              <g transform="translate(214 52)"><rect width="84" height="32" rx="9" class="f-card s-line"/><rect x="7" y="7" width="32" height="18" rx="4" style="fill:var(--pdf-bg)"/><text x="23" y="19.5" class="t-badge" style="fill:var(--pdf-fg)">PDF</text><rect x="46" y="13" width="30" height="6" rx="3" class="f-line"/></g>
+              <g transform="translate(228 94)"><rect width="84" height="32" rx="9" class="f-card s-line"/><rect x="7" y="7" width="32" height="18" rx="4" style="fill:var(--jpg-bg)"/><text x="23" y="19.5" class="t-badge" style="fill:var(--jpg-fg)">JPG</text><rect x="46" y="13" width="30" height="6" rx="3" class="f-line"/></g>
+              <g transform="translate(214 136)"><rect width="84" height="32" rx="9" class="f-card s-line"/><rect x="7" y="7" width="32" height="18" rx="4" style="fill:var(--doc-bg)"/><text x="23" y="19.5" class="t-badge" style="fill:var(--doc-fg)">DOCX</text><rect x="46" y="13" width="30" height="6" rx="3" class="f-line"/></g>
+            </svg>
+          </div>
+          <span class="step-n">Step 3 · Mac</span>
+          <h3>Keep it</h3>
+          <p>Sort documents into folders on your Mac, then save, copy or share them as PDF, JPEG, PNG, text or Word.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="feat-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="lead"><span class="eyebrow">Features</span><h2 class="h2" id="feat-title">Built for real paperwork.</h2></div>
+        <p class="sub">Receipts, permission slips, leases and class notes. The tools you reach for every week, and nothing you'd have to learn first.</p>
+      </div>
+
+      <div class="bento">
+        <article class="tile span-2">
+          <div class="tile-vis scanflow" aria-hidden="true">
+            <div class="vf">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <defs><linearGradient id="tbl-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--table-1)"/><stop offset="1" style="stop-color:var(--table-2)"/></linearGradient></defs>
+                <rect width="240" height="180" fill="url(#tbl-tile)"/>
+                <g transform="rotate(-8 120 92)">
+                  <rect x="76" y="22" width="88" height="140" rx="1.5" class="f-sheet"/>
+                  <rect x="88" y="36" width="50" height="6" rx="3" class="f-ink"/>
+                  <rect x="88" y="50" width="64" height="4" rx="2" class="f-line"/><rect x="88" y="59" width="56" height="4" rx="2" class="f-line"/><rect x="88" y="68" width="64" height="4" rx="2" class="f-line"/><rect x="88" y="77" width="38" height="4" rx="2" class="f-line"/>
+                  <rect x="88" y="94" width="64" height="4" rx="2" class="f-line"/><rect x="88" y="103" width="58" height="4" rx="2" class="f-line"/><rect x="88" y="112" width="64" height="4" rx="2" class="f-line"/><rect x="88" y="121" width="30" height="4" rx="2" class="f-line"/>
+                  <rect x="88" y="140" width="40" height="4" rx="2" class="f-line"/>
+                </g>
+                <polygon class="quad" points="66.7,28.8 153.8,16.6 173.3,155.2 86.2,167.5"/>
+                <circle class="knot" cx="66.7" cy="28.8" r="4"/><circle class="knot" cx="153.8" cy="16.6" r="4"/><circle class="knot" cx="173.3" cy="155.2" r="4"/><circle class="knot" cx="86.2" cy="167.5" r="4"/>
+              </svg>
+              <span class="vf-chip">Auto</span>
+            </div>
+            <span class="flow-arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+            <div class="flat">
+              <div class="flat-sheet">
+                <i class="pl h" style="width:62%"></i>
+                <i class="pl" style="width:100%"></i><i class="pl" style="width:88%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:60%"></i>
+                <i class="pl gap" style="width:100%"></i><i class="pl" style="width:92%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:48%"></i>
+              </div>
+              <span class="flat-meta">Page 1 of 3 · Letter</span>
+            </div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>Scan in seconds</h3>
+            <p>The camera finds the page and squares it up. Keep several pages in one document, and check each capture before it's saved.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis ocr" aria-hidden="true">
+            <div class="search"><svg class="ic"><use href="#i-search"/></svg><span>4471</span><i class="caret"></i></div>
+            <div class="hit">
+              <span class="hit-ic"><svg class="ic"><use href="#i-file"/></svg></span>
+              <div><b>Office lease.pdf</b><small>Page 3</small><p>…rent is payable to Northline Property, invoice <mark>4471</mark>, due on the first…</p></div>
+            </div>
+            <div class="hit dim">
+              <span class="hit-ic"><svg class="ic"><use href="#i-file"/></svg></span>
+              <div><b>Invoices 2026</b><small>Page 1</small><p>…ref. <mark>4471</mark>, paid in full…</p></div>
+            </div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Search inside your scans <span class="pro">Pro</span></h3>
+            <p>Text recognition reads printed English, French and Spanish, so searching for an invoice number finds the page it's on.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis cmp" id="cmp" style="--pos:52%">
+            <div class="cmp-layer cmp-before" aria-hidden="true">
+              <div class="rcpt"><b>HARBOR HARDWARE</b><div class="c">28 NOV 2026 · 14:02</div><hr><div class="row"><span>Wood screws</span><span>4.99</span></div><div class="row"><span>Brass hinge ×2</span><span>7.98</span></div><div class="row"><span>Sandpaper 120</span><span>3.49</span></div><hr><div class="row"><b style="margin:0;letter-spacing:0">TOTAL</b><b style="margin:0;letter-spacing:0">16.46</b></div></div>
+            </div>
+            <div class="cmp-layer cmp-after" aria-hidden="true">
+              <div class="rcpt"><b>HARBOR HARDWARE</b><div class="c">28 NOV 2026 · 14:02</div><hr><div class="row"><span>Wood screws</span><span>4.99</span></div><div class="row"><span>Brass hinge ×2</span><span>7.98</span></div><div class="row"><span>Sandpaper 120</span><span>3.49</span></div><hr><div class="row"><b style="margin:0;letter-spacing:0">TOTAL</b><b style="margin:0;letter-spacing:0">16.46</b></div></div>
+            </div>
+            <span class="cmp-tag l" aria-hidden="true">Original</span>
+            <span class="cmp-tag r" aria-hidden="true">Black &amp; white</span>
+            <input id="cmp-range" type="range" min="0" max="100" value="52" aria-label="Compare the original photo with the black and white scan">
+            <span class="cmp-knob" aria-hidden="true"><svg class="ic"><use href="#i-swap"/></svg></span>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Enhance, or go black and white</h3>
+            <p>Filters clean up a capture. The original photo is kept, so you can change the filter later. Drag to compare.</p>
+          </div>
+        </article>
+
+        <article class="tile span-2">
+          <div class="tile-vis pencil" aria-hidden="true">
+            <div class="np">
+              <div class="np-tools">
+                <span class="on"><svg class="ic"><use href="#i-pen"/></svg></span>
+                <span><svg class="ic"><use href="#i-eraser"/></svg></span>
+                <span><svg class="ic"><use href="#i-hl"/></svg></span>
+                <span><svg class="ic"><use href="#i-lasso"/></svg></span>
+                <i></i>
+                <span class="dot on" style="--c:var(--pen)"></span>
+                <span class="dot" style="--c:var(--sheet-ink)"></span>
+                <span class="dot" style="--c:var(--pen-red)"></span>
+              </div>
+              <div class="np-page">
+                <div>
+                  <p class="hw2 h">Kitchen, Saturday</p>
+                  <p class="hw2">– measure the back wall</p>
+                  <p class="hw2">– order <span class="hl">6 soft-close hinges</span></p>
+                  <p class="hw2">– <s>call the plumber</s> <span class="circ" style="padding:0 6px">9 am</span></p>
+                </div>
+                <svg class="np-plan" viewBox="0 0 220 150">
+                  <path class="sk" d="M18 22c58-4 120 3 182-2 2 34-2 64 2 96-60 3-124-3-184 2-3-34 3-62 0-96z"/>
+                  <path class="sk" d="M22 56c18-1 34 1 52-1 1 22-1 40 1 62"/>
+                  <path class="sk" d="M44 84c0-6 5-10 11-10s11 4 11 10-5 10-11 10-11-4-11-10z"/>
+                  <path class="sk" d="M140 24c-1 14 1 26 0 38h58"/>
+                  <path class="sk" d="M20 136h180M20 130v12M200 130v12"/>
+                  <text class="sk-t" x="92" y="134" style="font-size:18px">96 in</text>
+                  <text class="sk-t" x="150" y="50" style="font-size:16px">fridge</text>
+                  <text class="sk-t" x="40" y="70" style="font-size:16px">sink</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Write with Apple Pencil</h3>
+            <p>Pen, highlighter, eraser and lasso on lined, grid or blank pages, or straight on a PDF. Ink stays editable after you save.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis pdf" aria-hidden="true">
+            <div class="form-sheet">
+              <b class="fs-title">Field trip permission</b>
+              <div class="fs-row"><span>Student</span><span class="fs-field on">Maya Rivera</span></div>
+              <div class="fs-row"><span class="fs-check"><svg class="ic"><use href="#i-check"/></svg></span><span>I give permission to attend</span></div>
+              <div class="fs-sign"><span class="sig">L. Rivera</span><div class="fs-line"></div><small>Parent signature</small></div>
+            </div>
+            <div class="chips"><span>Merge</span><span>Split</span><span>Sign</span><span>Fill forms</span><span>Password</span><span>Redact</span></div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>PDF tools for paperwork <span class="pro">Pro</span></h3>
+            <p>Fill in and sign forms, merge or split files, add a password, and redact what others shouldn't see.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis export" aria-hidden="true">
+            <ul class="files">
+              <li><span class="fb" style="--b:var(--pdf-bg);--f:var(--pdf-fg)">PDF</span><b>Harbor receipt.pdf</b><small>214 KB</small></li>
+              <li><span class="fb" style="--b:var(--jpg-bg);--f:var(--jpg-fg)">JPG</span><b>Harbor receipt.jpg</b><small>1.1 MB</small></li>
+              <li><span class="fb" style="--b:var(--txt-bg);--f:var(--txt-fg)">TXT</span><b>Harbor receipt.txt</b><span class="pro">Pro</span></li>
+              <li><span class="fb" style="--b:var(--doc-bg);--f:var(--doc-fg)">DOCX</span><b>Harbor receipt.docx</b><span class="pro">Pro</span></li>
+            </ul>
+            <div class="seg-mini"><span class="on">Letter</span><span>A4</span><span>Original size</span></div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-export"/></svg>Export it the way it's asked for</h3>
+            <p>PDF, JPEG and PNG on every plan; searchable PDF, text and Word with Pro. Letter, A4 or the original size.</p>
+          </div>
+        </article>
+
+        <article class="tile">
+          <div class="tile-vis wifi" aria-hidden="true">
+            <div class="qr-card"><svg class="qr" viewBox="-2 -2 29 29"><path id="qr-path" fill-rule="evenodd" d=""/></svg></div>
+            <div class="wifi-meta"><span><svg class="ic"><use href="#i-wifi"/></svg>Same Wi-Fi network</span><b>Code 482 913</b></div>
+          </div>
+          <div class="tile-txt">
+            <h3><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg>Wi-Fi Transfer</h3>
+            <p>Move files to and from another device on your network: scan the QR code with its camera, or type the address on a computer.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="priv-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="priv">
+        <div class="priv-lead">
+          <span class="eyebrow">Privacy</span>
+          <h2 class="h2" id="priv-title">Your pages stay yours.</h2>
+          <p class="sub">PaperTack does its work on your device. Your documents aren't sent to us to be read, sorted or stored.</p>
+        </div>
+        <ul class="priv-grid">
+          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><h3>Text recognition on the device</h3><p>Scans are read on your iPhone, iPad or Mac, in English, French and Spanish.</p></li>
+          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-user-off"/></svg></span><h3>No account to start</h3><p>Open the app and scan. There's no sign-up form and no email address to give.</p></li>
+          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><h3>Originals stay as scanned</h3><p>Crops, filters and ink are saved as edits on top. The page you captured is always there underneath.</p></li>
+          <li><span class="ic-tile"><svg class="ic" aria-hidden="true"><use href="#i-take"/></svg></span><h3>Files you can take with you</h3><p>Everything exports as ordinary PDF, JPEG or PNG, even if you stop paying for Pro.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="dev-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="lead"><span class="eyebrow">Every screen</span><h2 class="h2" id="dev-title">Made for the device in your hand.</h2></div>
+        <p class="sub">PaperTack is a native app on each device, so it behaves the way that device does: touch on iPhone, Pencil and keyboard on iPad, menus and shortcuts on the Mac.</p>
+      </div>
+      <div class="devs">
+        <article class="dev-card">
+          <div class="dev-vis" aria-hidden="true">
+            <svg viewBox="0 0 240 160"><rect x="88" y="8" width="64" height="144" rx="13" class="o-dev"/><rect x="93" y="13" width="54" height="134" rx="9" class="o-scr"/><rect x="104" y="44" width="32" height="44" rx="1.5" class="f-sheet sheet-shadow"/><rect x="109" y="51" width="16" height="3" rx="1.5" class="f-ink"/><rect x="109" y="58" width="22" height="2" rx="1" class="f-line"/><rect x="109" y="63" width="18" height="2" rx="1" class="f-line"/><rect x="109" y="68" width="22" height="2" rx="1" class="f-line"/><circle cx="120" cy="130" r="7" class="f-violet"/></svg>
+          </div>
+          <h3>iPhone</h3>
+          <p>Scan with the camera, file scans into folders, and share them from wherever you are.</p>
+        </article>
+        <article class="dev-card">
+          <div class="dev-vis" aria-hidden="true">
+            <svg viewBox="0 0 240 160"><rect x="60" y="10" width="120" height="140" rx="11" class="o-dev"/><rect x="66" y="16" width="108" height="128" rx="6" class="o-scr"/><rect x="92" y="34" width="56" height="74" rx="2" class="f-sheet sheet-shadow"/><text x="98" y="56" class="t-hand" style="font-size:13px">notes</text><rect x="98" y="62" width="40" height="2" rx="1" class="f-line"/><rect x="98" y="70" width="34" height="2" rx="1" class="f-line"/><rect x="98" y="66" width="30" height="7" rx="1" class="f-hl"/><path d="M160 120l-26-30" style="stroke:var(--ink-3);stroke-width:5;stroke-linecap:round"/></svg>
+          </div>
+          <h3>iPad</h3>
+          <p>Write with Apple Pencil, reorder pages by dragging them, and work faster with keyboard shortcuts.</p>
+        </article>
+        <article class="dev-card">
+          <div class="dev-vis" aria-hidden="true">
+            <svg viewBox="0 0 240 160"><rect x="38" y="16" width="164" height="104" rx="8" class="o-dev"/><rect x="44" y="22" width="152" height="92" rx="4" class="o-scr"/><rect x="44" y="22" width="34" height="92" class="f-card" opacity=".9"/><rect x="50" y="32" width="20" height="3" rx="1.5" class="f-line"/><rect x="50" y="40" width="22" height="3" rx="1.5" class="f-line"/><rect x="50" y="48" width="18" height="3" rx="1.5" class="f-line"/><rect x="88" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><rect x="124" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><rect x="160" y="34" width="28" height="36" rx="1.5" class="f-sheet sheet-shadow"/><path d="M22 124h196l-10 10H32z" class="f-alu"/></svg>
+          </div>
+          <h3>Mac</h3>
+          <p>Drag files in from Finder, find your way with a sidebar and menus, and export to any folder.</p>
+        </article>
+      </div>
+      <div class="dev-notes">
+        <p><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>One Pro subscription covers iPhone, iPad and Mac.</p>
+        <p><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Optional iCloud sync keeps your library on each device, using your own iCloud storage.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="pricing" aria-labelledby="price-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head center">
+        <div class="lead"><span class="eyebrow">Pricing</span><h2 class="h2" id="price-title">Free to start. Pro when the paperwork piles up.</h2></div>
+        <p class="sub">Scanning, reading and writing are free. Pro adds text recognition, PDF tools and exports without the PaperTack mark.</p>
+      </div>
+      <div class="billing">
+        <div class="seg" role="radiogroup" aria-label="Billing period">
+          <input class="sr" type="radio" name="billing" id="bill-year" value="year" checked><label for="bill-year">Yearly</label>
+          <input class="sr" type="radio" name="billing" id="bill-month" value="month"><label for="bill-month">Monthly</label>
+        </div>
+      </div>
+      <div class="plans">
+        <article class="plan">
+          <div><h3>Free</h3><p class="plan-desc">For everyday scanning and notes.</p></div>
+          <p class="price"><b>$0</b></p>
+          <p class="price-note">No account, no card.</p>
+          <a class="btn" href="#download">Download free</a>
+          <ul class="feat">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Unlimited scans and imports</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Crop, rotate and filters</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Read PDFs: find, select and copy text</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Pen, highlighter and eraser</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>PDF, JPEG and PNG export</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Up to 3 notebooks</li>
+            <li class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Exports carry a small PaperTack mark</li>
+            <li class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Shows ads on iPhone and iPad</li>
+          </ul>
+        </article>
+        <article class="plan plan-pro">
+          <div><h3>Pro</h3><p class="plan-desc">For paperwork that has to be found, signed and sent.</p></div>
+          <p class="price"><b id="pro-price">$7.99</b><span id="pro-per">/ year</span></p>
+          <p class="price-note" id="pro-note">About 67¢ a month, billed yearly.</p>
+          <a class="btn btn-pri" href="#download">Get Pro in the app</a>
+          <ul class="feat">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Everything in Free, with no ads</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Exports without the PaperTack mark</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Text recognition and search inside scans</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Searchable PDF, text and Word export</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Merge, split and extract pages</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Sign documents and fill in PDF forms</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Shapes and text markup</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Password-protected PDFs, compress and redact</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Unlimited notebooks</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>One subscription for iPhone, iPad and Mac</li>
+          </ul>
+        </article>
+      </div>
+      <p class="fineprint">Prices in US dollars. The App Store shows your local price before you subscribe. You can manage or cancel a subscription at any time in your Apple Account settings.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-title" style="padding-top:0">
+    <div class="wrap faq">
+      <div class="lead"><span class="eyebrow">FAQ</span><h2 class="h2" id="faq-title">Questions, answered.</h2></div>
+      <div class="qas">
+        <details class="qa" open>
+          <summary>Which devices does PaperTack work on?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>iPhone, iPad and Mac. On iPad it works with Apple Pencil, and on the Mac it's a full desktop app with menus and keyboard shortcuts. One Pro subscription covers all three.</p>
+        </details>
+        <details class="qa">
+          <summary>Do I need an account?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>No. Open the app and start scanning. If you turn on iCloud sync, it uses the Apple Account you're already signed in with.</p>
+        </details>
+        <details class="qa">
+          <summary>Where are my documents kept?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>In PaperTack's library on your device. With iCloud sync on, they're also kept in your private iCloud storage, which counts toward your iCloud plan.</p>
+        </details>
+        <details class="qa">
+          <summary>Can PaperTack read my handwriting?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>Not yet. Text recognition reads printed text in English, French and Spanish. Handwriting stays as ink that you can still edit, move and export.</p>
+        </details>
+        <details class="qa">
+          <summary>What happens to my documents if I cancel Pro?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>They stay where they are. You can still open and read them, and export them as PDF, JPEG or PNG. Pro tools, such as text recognition and Word export, stop working for new work.</p>
+        </details>
+        <details class="qa">
+          <summary>Which languages does the app come in?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <p>English, French and Spanish, everywhere in the app, including text recognition.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="download" aria-labelledby="cta-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-panel">
+        <div class="cta-copy">
+          <h2 class="h2" id="cta-title">Clear the desk.</h2>
+          <p class="sub">Download PaperTack free for iPhone, iPad and Mac. Your first scan doesn't need an account.</p>
+          <a class="store" href="#download" aria-label="Download PaperTack on the App Store"><small>Download on the</small><b>App Store</b></a>
+        </div>
+        <div class="fan" aria-hidden="true">
+          <div class="fan-sheet s1">
+            <i class="pl h" style="width:70%;margin-inline:auto"></i><i class="pl" style="width:50%;margin-inline:auto"></i>
+            <i class="pl gap" style="width:100%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:100%"></i>
+            <i class="pl h gap" style="width:45%;margin-left:auto"></i>
+          </div>
+          <div class="fan-sheet s2">
+            <span class="fan-hand" style="font-weight:600">Groceries</span>
+            <span class="fan-hand">eggs, oats</span>
+            <span class="fan-hand">coffee <span class="hl">beans!</span></span>
+            <span class="fan-hand">lemons</span>
+          </div>
+          <div class="fan-sheet s3">
+            <span class="fan-title">Field trip permission</span>
+            <i class="pl" style="width:100%"></i><i class="pl" style="width:86%"></i><i class="pl" style="width:100%"></i><i class="pl" style="width:64%"></i>
+            <i class="pl gap" style="width:100%"></i><i class="pl" style="width:78%"></i>
+            <span class="fan-sig">L. Rivera</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="#top"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+        <p>Scan, write and export, on iPhone, iPad and Mac.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h3>Product</h3><ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+        <div><h3>Support</h3><ul><li><a href="support.html">Help</a></li><li><a href="support.html#contact">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li></ul></div>
+      </nav>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 PaperTack</span>
+      <span>English · Français · Español</span>
+      <span>Apple, iPhone, iPad, Mac and Apple Pencil are trademarks of Apple Inc.</span>
+    </div>
+  </div>
+  <div class="wordmark" aria-hidden="true">PaperTack</div>
+</footer>
+
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  var stage = document.getElementById('stage');
+  var stageWrap = stage ? stage.parentElement : null;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var ticking = false;
+
+  function tilt() {
+    ticking = false;
+    if (!stage || !stageWrap) return;
+    if (reduce.matches) { stage.style.transform = 'none'; return; }
+    var r = stageWrap.getBoundingClientRect();
+    var vh = window.innerHeight || 800;
+    var p = (vh * 0.95 - r.top) / (vh * 0.7);
+    p = Math.max(0, Math.min(1, p));
+    stage.style.transform = 'rotateX(' + ((1 - p) * 12).toFixed(2) + 'deg) scale(' + (1.03 - 0.03 * p).toFixed(4) + ')';
+  }
+  function onScroll() {
+    if (nav) nav.classList.toggle('scrolled', window.scrollY > 24);
+    if (!ticking) { ticking = true; requestAnimationFrame(tilt); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // Before/after slider
+  var cmp = document.getElementById('cmp');
+  var range = document.getElementById('cmp-range');
+  if (cmp && range) {
+    var setPos = function () { cmp.style.setProperty('--pos', range.value + '%'); };
+    range.addEventListener('input', setPos);
+    setPos();
+  }
+
+  // Billing period
+  var prices = {
+    year: { price: '$7.99', per: '/ year', note: 'About 67¢ a month, billed yearly.' },
+    month: { price: '$0.99', per: '/ month', note: 'Billed every month. Cancel any time.' }
+  };
+  var priceEl = document.getElementById('pro-price');
+  var perEl = document.getElementById('pro-per');
+  var noteEl = document.getElementById('pro-note');
+  document.querySelectorAll('input[name="billing"]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      var p = prices[input.value];
+      if (!p || !priceEl) return;
+      priceEl.textContent = p.price; perEl.textContent = p.per; noteEl.textContent = p.note;
+    });
+  });
+
+  // A decorative QR-style code for the Wi-Fi Transfer tile (it encodes nothing)
+  var qr = document.getElementById('qr-path');
+  if (qr) {
+    var N = 25, seed = 11, d = '';
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var nearFinder = function (r, c) { return (r < 8 && c < 8) || (r < 8 && c > N - 9) || (r > N - 9 && c < 8); };
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        if (nearFinder(r, c)) continue;
+        var on = (r === 6 || c === 6) ? ((r + c) % 2 === 0) : rnd() > 0.5;
+        if (on) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+      }
+    }
+    [[0, 0], [0, N - 7], [N - 7, 0]].forEach(function (f) {
+      var y = f[0], x = f[1];
+      d += 'M' + x + ' ' + y + 'h7v7h-7zM' + (x + 1) + ' ' + (y + 1) + 'v5h5v-5zM' + (x + 2) + ' ' + (y + 2) + 'h3v3h-3z';
+    });
+    qr.setAttribute('d', d);
+  }
+})();
+</script>

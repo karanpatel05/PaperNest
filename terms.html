@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- DRAFT: remove this robots line when the page is reviewed and published. -->
+<meta name="robots" content="noindex">
+<title>Terms of use · PaperTack</title>
+<meta name="description" content="The terms for using PaperTack on iPhone, iPad and Mac, including PaperTack Pro subscriptions.">
+<link rel="icon" href="assets/app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Same tokens, nav and footer as index.html (2026-11-30 landing page spec); the body is a reading layout:
+   a dotted-paper head, then a contents column beside the text on wide screens. */
+:root{
+  --paper:#F7F7F5; --side:#F1F1EF; --card:#FFFFFF; --raised:#F0F0ED;
+  --line:#E6E6E3; --line-2:#D6D6D1;
+  --ink:#17172B; --ink-2:#5F606B; --ink-3:#86878F;
+  --violet:#7545F8; --violet-fill:#7545F8; --on-violet:#FFFFFF; --lavender:#F2EDFF;
+  --dot:#D2D2CC; --shadow:23 23 43;
+  --badge-bg:#17172B; --badge-fg:#FFFFFF;
+  --ph-ink:#B42318; --ph-bg:#FDE7E7;
+  --font-ui:"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-accent:"Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-c:10px; --r-card:14px; --r-panel:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+    --line:#2E2E33; --line-2:#3D3D44;
+    --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+    --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+    --dot:#2D2D33; --shadow:0 0 0;
+    --badge-bg:#F6F2FF; --badge-fg:#141415;
+    --ph-ink:#FFB4AB; --ph-bg:#3A1D1B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141415; --side:#0F0F10; --card:#1C1C1F; --raised:#232326;
+  --line:#2E2E33; --line-2:#3D3D44;
+  --ink:#F6F2FF; --ink-2:#A6A6AE; --ink-3:#7E7E87;
+  --violet:#C5AEFF; --violet-fill:#6839D8; --lavender:#2A2440;
+  --dot:#2D2D33; --shadow:0 0 0;
+  --badge-bg:#F6F2FF; --badge-fg:#141415;
+  --ph-ink:#FFB4AB; --ph-bg:#3A1D1B;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--paper)}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+img{display:block}
+svg{display:block}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1232px;margin-inline:auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.eyebrow::before{content:"";width:18px;height:1.5px;background:currentColor;opacity:.55}
+
+/* nav (as index.html) */
+.nav-shell{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;padding-top:12px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.nav{max-width:1200px;margin-inline:auto;height:58px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;border:1px solid transparent;border-radius:999px;transition:max-width .5s cubic-bezier(.2,.8,.2,1),background-color .3s,border-color .3s,box-shadow .3s}
+.nav-shell.scrolled .nav{max-width:860px;background:color-mix(in srgb,var(--card) 84%,transparent);border-color:var(--line);box-shadow:0 10px 30px -12px rgb(var(--shadow) / .18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px;border-radius:8px}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{display:block;padding:8px 12px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;transition:color .2s,background-color .2s}
+.nav-links a:hover{color:var(--ink);background:var(--raised)}
+.nav-cta{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:var(--badge-bg);color:var(--badge-fg);font-weight:600;font-size:14px;text-decoration:none;margin-left:6px}
+
+/* page head */
+.doc-head{position:relative;isolation:isolate;padding-block:clamp(40px,6vw,76px) clamp(28px,4vw,44px)}
+.doc-head::before{content:"";position:absolute;inset:-90px 0 0;z-index:-1;background-image:radial-gradient(var(--dot) 1.15px,transparent 1.3px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 80% at 30% 20%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 70% 80% at 30% 20%,#000 25%,transparent 75%)}
+.doc-head .lead{display:flex;flex-direction:column;gap:16px;align-items:flex-start;max-width:860px}
+.doc-title{font-size:clamp(38px,5.4vw,68px);line-height:1.02;letter-spacing:-.04em;font-weight:700;text-wrap:balance}
+.doc-title em{font-family:var(--font-accent);font-style:italic;font-weight:400;font-size:1.1em;letter-spacing:-.01em}
+.doc-sub{font-size:clamp(16px,1.35vw,18px);color:var(--ink-2);max-width:60ch;text-wrap:pretty}
+.doc-meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;color:var(--ink-3)}
+.draft{display:flex;gap:12px;align-items:flex-start;max-width:860px;margin-top:8px;padding:14px 16px;border:1.5px dashed var(--ph-ink);border-radius:var(--r-card);background:var(--ph-bg);color:var(--ink);font-size:14.5px;font-weight:500}
+.draft .ic{color:var(--ph-ink);margin-top:2px}
+.draft b{color:var(--ph-ink)}
+
+/* placeholders the owner fills in */
+.ph{font-family:var(--font-mono);font-size:.86em;font-weight:600;padding:1px 6px;border-radius:5px;border:1px dashed var(--ph-ink);color:var(--ph-ink);background:var(--ph-bg);overflow-wrap:anywhere}
+
+/* reading layout */
+.doc{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px 64px;align-items:start;padding-bottom:clamp(72px,9vw,120px)}
+.toc{position:sticky;top:96px;padding:18px 18px 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.toc h2{margin-bottom:10px;font-size:13.5px;font-weight:600}
+.toc ol{display:flex;flex-direction:column;gap:2px;counter-reset:toc}
+.toc a{display:block;padding:5px 8px;margin-inline:-8px;border-radius:8px;font-size:14px;line-height:1.35;color:var(--ink-2);text-decoration:none}
+.toc a:hover{color:var(--ink);background:var(--raised)}
+.prose{max-width:72ch}
+.prose > section{padding-top:8px;margin-bottom:44px}
+.prose h2{font-size:clamp(22px,2.2vw,28px);line-height:1.2;letter-spacing:-.02em;font-weight:600;margin-bottom:14px}
+.prose h3{font-size:17px;font-weight:600;margin:22px 0 8px}
+.prose p{color:var(--ink-2);margin-bottom:12px;text-wrap:pretty}
+.prose p strong,.prose li strong{color:var(--ink);font-weight:600}
+.prose ul,.prose ol{margin:0 0 14px;padding-left:22px;color:var(--ink-2)}
+.prose ul{list-style:disc}
+.prose ol{list-style:decimal}
+.prose li{margin-bottom:6px;padding-left:2px}
+.prose li::marker{color:var(--ink-3)}
+.prose a{color:var(--violet);font-weight:600;text-decoration:none}
+.prose a:hover{text-decoration:underline;text-underline-offset:3px}
+.prose .caps{text-transform:uppercase;font-size:.92em;letter-spacing:.01em}
+.summary{padding:22px 24px;margin-bottom:44px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.summary h2{font-size:18px;margin-bottom:10px}
+.summary ul{margin-bottom:0}
+.table-wrap{overflow-x:auto;margin:6px 0 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;font-weight:600;color:var(--ink);background:var(--raised)}
+td{color:var(--ink-2)}
+td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.pro{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--lavender);color:var(--violet);font-size:11.5px;font-weight:700;letter-spacing:.01em;vertical-align:1px}
+
+/* support page */
+.contact{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding:clamp(22px,3vw,32px);margin-bottom:44px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel)}
+.contact h2{margin-bottom:6px}
+.contact p{margin:0}
+.qa{border-bottom:1px solid var(--line)}
+.qa:first-of-type{border-top:1px solid var(--line)}
+.qa summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-size:17px;font-weight:600;cursor:pointer;list-style:none;color:var(--ink)}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary .ic{color:var(--ink-3);transition:transform .25s}
+.qa[open] summary .ic{transform:rotate(45deg)}
+.qa .answer{padding:0 44px 14px 0}
+
+/* footer (as index.html) */
+.foot{padding-top:64px;border-top:1px solid var(--line);overflow:hidden}
+.foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 48px}
+.foot-brand{display:flex;flex-direction:column;gap:12px;max-width:320px}
+.foot-brand p{font-size:14.5px;color:var(--ink-2)}
+.foot-cols{display:flex;gap:56px}
+.foot-cols h3{margin-bottom:12px;font-size:13.5px;font-weight:600}
+.foot-cols ul{display:flex;flex-direction:column;gap:8px}
+.foot-cols a,.foot-cols span{font-size:14.5px;color:var(--ink-2);text-decoration:none}
+.foot-cols a:hover,.foot-cols a[aria-current="page"]{color:var(--ink)}
+.foot-base{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.wordmark{padding-top:28px;font-weight:700;font-size:clamp(68px,18.5vw,290px);line-height:.78;letter-spacing:-.06em;text-align:center;white-space:nowrap;color:var(--line);user-select:none;-webkit-mask-image:linear-gradient(to bottom,#000 35%,transparent 96%);mask-image:linear-gradient(to bottom,#000 35%,transparent 96%)}
+
+@media (max-width:900px){
+  .doc{grid-template-columns:1fr}
+  .toc{position:static}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .nav-cta{margin-left:auto}
+}
+@media (max-width:640px){
+  .foot-cols{gap:40px}
+  .qa .answer{padding-right:0}
+  td:first-child{white-space:normal}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
+</svg>
+
+<header class="nav-shell" id="nav">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html#how">How it works</a></li>
+      <li><a href="index.html#features">Features</a></li>
+      <li><a href="index.html#pricing">Pricing</a></li>
+      <li><a href="index.html#faq">FAQ</a></li>
+    </ul>
+    <a class="nav-cta" href="index.html#download">Download</a>
+  </nav>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <div class="doc-head">
+    <div class="lead">
+      <span class="eyebrow">Legal</span>
+      <h1 class="doc-title">Terms of <em>use</em></h1>
+      <p class="doc-sub">The rules for using PaperTack on iPhone, iPad and Mac, and how PaperTack Pro subscriptions work.</p>
+      <p class="doc-meta"><span>Effective <span class="ph">[[OWNER: effective date]]</span></span><span>Applies to PaperTack for iPhone, iPad and Mac, and to this website</span></p>
+      <p class="draft"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span><b>Draft, not yet in effect.</b> These terms must be reviewed by a lawyer before they are published. Text in red boxes is for the owner to fill in.</span></p>
+    </div>
+  </div>
+
+  <div class="doc">
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#agreement">Agreement</a></li><li><a href="#free-pro">Free and Pro</a></li><li><a href="#subscriptions">Subscriptions</a></li><li><a href="#cancel">Managing and cancelling</a></li><li><a href="#refunds">Refunds</a></li><li><a href="#after-pro">If Pro ends</a></li><li><a href="#content">Your content</a></li><li><a href="#acceptable-use">Acceptable use</a></li><li><a href="#automated">Automated features</a></li><li><a href="#third-parties">Other services</a></li><li><a href="#warranty">No warranty</a></li><li><a href="#liability">Limitation of liability</a></li><li><a href="#apple">Apple</a></li><li><a href="#law">Governing law</a></li><li><a href="#changes">Changes to these terms</a></li><li><a href="#contact">Contact</a></li></ol></nav>
+    <article class="prose">
+
+      <section id="agreement">
+        <h2>Agreement</h2>
+        <p>PaperTack is provided by <span class="ph">[[OWNER: legal name or company]]</span> (“we”, “us”). By downloading or using PaperTack, you agree to these terms.</p>
+        <p>Your licence to use the app comes from <a href="https://www.apple.com/legal/internet-services/itunes/appstore/dev/stdeula/">Apple’s Licensed Application End User License Agreement</a> (the “Standard EULA”), which applies to apps from the App Store. These terms add to the Standard EULA. If they conflict, the Standard EULA governs. <span class="ph">[[OWNER: with your lawyer, confirm you keep Apple’s Standard EULA rather than a custom one]]</span></p>
+        <p>How we handle your information is described in our <a href="privacy.html">Privacy Policy</a>.</p>
+      </section>
+
+      <section id="free-pro">
+        <h2>Free and Pro</h2>
+        <p>PaperTack is free to download. The free version includes scanning, importing, reading, writing with a pen, highlighter and eraser, ordinary PDF, JPEG and PNG export, and up to three notebooks. Free exports carry a small PaperTack mark. On iPhone and iPad, the free version shows ads.</p>
+        <p><strong>PaperTack Pro</strong> adds text recognition and search inside scans; searchable PDF, text and Word export; merging, splitting and extracting pages; signing documents and saving filled-in forms; shapes and text markup; password-protected PDFs, compression and redaction; unlimited notebooks; exports without the PaperTack mark; and no ads. The current list is on our <a href="index.html#pricing">pricing</a> section and in the app.</p>
+        <p>We may add, change or remove features over time. If we remove a Pro feature you paid for during your current subscription period, <span class="ph">[[OWNER: with your lawyer, decide what you offer, if anything]]</span>.</p>
+      </section>
+
+      <section id="subscriptions">
+        <h2>Subscriptions</h2>
+        <p>PaperTack Pro is an auto-renewing subscription sold through the App Store:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Renews</th></tr></thead>
+            <tbody>
+              <tr><td>PaperTack Pro, monthly</td><td>US $0.99 a month</td><td>Every month</td></tr>
+              <tr><td>PaperTack Pro, yearly</td><td>US $7.99 a year</td><td>Every year</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Prices</strong> are in US dollars. The App Store shows the price in your currency, with any taxes, before you subscribe, and that is the price you pay.</li>
+          <li><strong>Payment</strong> is made through your Apple Account when you confirm the purchase.</li>
+          <li><strong>Renewal.</strong> Your subscription renews automatically at the end of each period unless you cancel it at least 24 hours before the period ends. Apple charges the renewal within the 24 hours before the new period begins. If the price changes, Apple tells you first and asks for your consent where required.</li>
+          <li><strong>Free trial.</strong> If a free trial is offered, the App Store shows its length and the price that follows before you start. Unless you cancel at least 24 hours before the trial ends, the subscription begins and you are charged.</li>
+          <li><strong>Your devices.</strong> One subscription unlocks Pro in PaperTack on the iPhone, iPad and Mac signed in to the same Apple Account.</li>
+          <li><strong>Restoring.</strong> To bring Pro back on a new or reset device, choose Profile → Restore Purchases.</li>
+        </ul>
+      </section>
+
+      <section id="cancel">
+        <h2>Managing and cancelling</h2>
+        <p>Apple manages your subscription. You can change or cancel it at any time:</p>
+        <ul>
+          <li><strong>In PaperTack:</strong> Profile → Manage Subscription.</li>
+          <li><strong>On iPhone or iPad:</strong> Settings → your name → Subscriptions → PaperTack.</li>
+          <li><strong>On a Mac:</strong> App Store → your name → Subscriptions → PaperTack.</li>
+        </ul>
+        <p>Apple explains this in <a href="https://support.apple.com/en-us/118428">If you want to cancel a subscription from Apple</a>. If you cancel, you keep Pro until the end of the period you’ve paid for, and you are not charged again.</p>
+      </section>
+
+      <section id="refunds">
+        <h2>Refunds</h2>
+        <p>Because Apple handles all payments, refunds are handled by Apple under its own policies. You can ask for one at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>, as Apple describes in <a href="https://support.apple.com/en-us/118223">Request a refund for apps or content that you bought from Apple</a>. We can’t issue refunds ourselves.</p>
+      </section>
+
+      <section id="after-pro">
+        <h2>If Pro ends</h2>
+        <p>Your documents stay where they are. You can still open and read them and export them as PDF, JPEG or PNG. Notebooks beyond the free three remain and stay readable. Pro tools stop working for new work, free exports carry the PaperTack mark again, and on iPhone and iPad ads return. Nothing you made with Pro is deleted or changed.</p>
+      </section>
+
+      <section id="content">
+        <h2>Your content</h2>
+        <p>What you scan, import, write and record in PaperTack is yours. We don’t claim any rights to it, and we never receive it: it stays on your devices and, if you turn on sync, in your own iCloud storage.</p>
+        <p>You are responsible for keeping copies of anything important. iCloud sync is not a backup: a document deleted on one device is deleted on the others. Use Export All Documents or Automatic Backup to keep a copy somewhere safe.</p>
+      </section>
+
+      <section id="acceptable-use">
+        <h2>Acceptable use</h2>
+        <p>Use PaperTack only in ways that are lawful. In particular, don’t use it to:</p>
+        <ul>
+          <li>copy, scan or share documents you don’t have the right to, or infringe anyone’s copyright, trademark, privacy or other rights;</li>
+          <li>forge signatures or alter documents to deceive anyone;</li>
+          <li>get around the limits of the free version or the protections of a document someone else made;</li>
+          <li>copy, modify, reverse-engineer or redistribute the app, except as the Standard EULA or the law allows;</li>
+          <li>interfere with the ads in the free version, for example by tapping them in bad faith or with automated tools;</li>
+          <li>use Wi-Fi Transfer or the built-in browser to reach devices, networks or websites you aren’t allowed to use.</li>
+        </ul>
+      </section>
+
+      <section id="automated">
+        <h2>Automated features</h2>
+        <p>Text recognition, handwriting reading, transcription, compression, comparison and form filling are automated and can make mistakes. Check the results before you rely on them.</p>
+        <p><strong>Redaction:</strong> before you share a redacted document, open the exported file and check that everything you meant to hide is gone.</p>
+      </section>
+
+      <section id="third-parties">
+        <h2>Other services</h2>
+        <p>PaperTack works with services we don’t control, each under its own terms: Apple’s App Store and iCloud, Google’s ads in the free iPhone and iPad app, and the websites you open in the built-in browser. We aren’t responsible for those services or for content on other websites.</p>
+      </section>
+
+      <section id="warranty">
+        <h2>No warranty</h2>
+        <p class="caps">To the fullest extent the law allows, PaperTack is provided “as is” and “as available”, without warranties of any kind, express or implied, including any warranty of merchantability, fitness for a particular purpose, accuracy, or non-infringement. We don’t promise that the app will be uninterrupted or error-free or that it will never lose data.</p>
+        <p>Some places don’t allow these exclusions, so some of them may not apply to you. Nothing in these terms limits rights you have under consumer protection laws that can’t be waived.</p>
+      </section>
+
+      <section id="liability">
+        <h2>Limitation of liability</h2>
+        <p class="caps">To the fullest extent the law allows, we won’t be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of data, documents, profits or business, arising from your use of PaperTack, even if we were told such damage was possible. Our total liability for any claim relating to PaperTack is limited to the amount you paid for PaperTack Pro in the 12 months before the claim <span class="ph">[[OWNER: with your lawyer, confirm this cap]]</span>.</p>
+        <p>Some places don’t allow these limits, so they may not apply to you.</p>
+      </section>
+
+      <section id="apple">
+        <h2>Apple</h2>
+        <p>These terms are between you and us, not Apple. Apple is not responsible for PaperTack or its content, for maintenance or support, or for any claims about it, except as the Standard EULA provides. Apple and its subsidiaries are third-party beneficiaries of the Standard EULA and may enforce it.</p>
+      </section>
+
+      <section id="law">
+        <h2>Governing law</h2>
+        <p>These terms are governed by the laws of <span class="ph">[[OWNER: governing-law jurisdiction]]</span>, without regard to its conflict-of-law rules. Disputes will be resolved in the courts of <span class="ph">[[OWNER: courts or venue]]</span>. If you are a consumer, you also keep the protection of the mandatory laws of the place where you live.</p>
+      </section>
+
+      <section id="changes">
+        <h2>Changes to these terms</h2>
+        <p>We may update these terms. We’ll post the new version on this page and change the effective date. If a change is significant, we’ll also tell you <span class="ph">[[OWNER: how, for example in the app or on this website]]</span>. If you keep using PaperTack after a change takes effect, the new terms apply.</p>
+      </section>
+
+      <section id="contact">
+        <h2>Contact</h2>
+        <p><span class="ph">[[OWNER: legal name or company]]</span><br><span class="ph">[[OWNER: postal address]]</span><br>Email: <span class="ph">[[OWNER: support email]]</span></p>
+      </section>
+
+    </article>
+  </div>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="index.html"><img src="assets/app-icon.png" alt="" width="30" height="30"><span>PaperTack</span></a>
+        <p>Scan, write and export, on iPhone, iPad and Mac.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Footer">
+        <div><h3>Product</h3><ul><li><a href="index.html#how">How it works</a></li><li><a href="index.html#features">Features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="index.html#faq">FAQ</a></li></ul></div>
+        <div><h3>Support</h3><ul><li><a href="support.html">Help</a></li><li><a href="support.html#contact">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html" aria-current="page">Terms of use</a></li></ul></div>
+      </nav>
+    </div>
+    <div class="foot-base">
+      <span>© 2026 PaperTack</span>
+      <span>English · Français · Español</span>
+      <span>Apple, iPhone, iPad, Mac and Apple Pencil are trademarks of Apple Inc.</span>
+    </div>
+  </div>
+  <div class="wordmark" aria-hidden="true">PaperTack</div>
+</footer>
+
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  function onScroll() { if (nav) nav.classList.toggle('scrolled', window.scrollY > 24); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+</script>
+</body>
+</html>
