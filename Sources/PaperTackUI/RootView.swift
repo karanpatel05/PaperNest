@@ -726,7 +726,10 @@ public struct RootView: View {
     private func sidebarLabel(_ title: String, glyph: TwoToneGlyph, destination: SidebarDestination) -> some View {
         let selected = sidebarBinding.wrappedValue == destination
         Group {
-            if usesLargeSidebar {
+            // Words only at accessibility sizes, on the phone's Files tab as
+            // in the iPad's sidebar: beside the glyph, a folder's name broke
+            // in the middle ("Coursewo" / "rk", accessibility audit, 2026-12-04).
+            if dynamicTypeSize.isAccessibilitySize {
                 Text(title).fixedSize(horizontal: false, vertical: true)
             } else {
                 Label {

@@ -215,13 +215,21 @@ struct LibraryView: View {
         }
     }
 
+    /// Side by side, or one above the other when the two do not fit: side by
+    /// side at the largest text sizes, "Recent" and "Favorites" broke in the
+    /// middle of the word (accessibility audit, 2026-12-04).
     private var documentFilters: some View {
-        HStack(spacing: 4) {
-            scopeButton(L10n.homeRecent, symbol: "clock", scope: .all, identifier: "library-filter-recent")
-            scopeButton(L10n.favorites, symbol: "star", scope: .favorites, identifier: "library-filter-favorites")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { filterButtons }
+            VStack(spacing: 4) { filterButtons }
         }
         .padding(4)
         .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.controlRadius))
+    }
+
+    @ViewBuilder private var filterButtons: some View {
+        scopeButton(L10n.homeRecent, symbol: "clock", scope: .all, identifier: "library-filter-recent")
+        scopeButton(L10n.favorites, symbol: "star", scope: .favorites, identifier: "library-filter-favorites")
     }
 
     private func scopeButton(_ title: String, symbol: String, scope: LibraryStore.Scope, identifier: String) -> some View {
@@ -273,7 +281,9 @@ struct LibraryView: View {
                                     Text(folder.name).font(.app(.subheadline).weight(.medium)).lineLimit(2)
                                     Text(L10n.itemCount(model.counts.folders[folder.id, default: 0]))
                                         .font(.app(.caption)).foregroundStyle(Theme.secondaryText)
-                                }.frame(width: dynamicTypeSize.isAccessibilitySize ? 180 : 100).frame(minHeight: 76)
+                                }
+                                    .modifier(FolderCardWidth(accessibilitySize: dynamicTypeSize.isAccessibilitySize))
+                                    .frame(minHeight: 76)
                                     .padding(12)
                                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
                                     .overlay { RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.border, lineWidth: 1) }
@@ -950,5 +960,21 @@ struct LibraryPresentations: ViewModifier {
 
     private var errorBinding: Binding<Bool> {
         Binding(get: { model.presentedError != nil }, set: { if !$0 { model.presentedError = nil } })
+    }
+}
+
+/// A folder card's width in the library's row of folders: 100 points, or at
+/// accessibility sizes as wide as the name needs, from 180 up to 320 (the row
+/// scrolls sideways). A fixed 180 broke a one-word name in the middle at the
+/// largest size ("Coursew" / "ork", accessibility audit, 2026-12-04).
+private struct FolderCardWidth: ViewModifier {
+    let accessibilitySize: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if accessibilitySize {
+            content.frame(minWidth: 180, maxWidth: 320)
+        } else {
+            content.frame(width: 100)
+        }
     }
 }

@@ -1,3 +1,47 @@
+## 2026-12-04 — Accessibility pass, slice 5: words broken mid-word at the largest size, in the Files tab and the library (Claude, feature engineer, PM team)
+
+Release checklist item 17. Found in slice 4's audit at the largest text size (Accessibility XXXL); the PM asked for it next.
+
+**Fixed**
+- **The Files tab's rows** (`RootView.sidebarLabel`). Beside the glyph, a folder's name broke in the middle ("Coursewo" / "rk"). At accessibility sizes the rows now show words only, on the phone as well as on the iPad. The iPad's sidebar already did this (`usesLargeSidebar`); the phone's Files tab kept its glyphs.
+  - At XXXL: "All Documents" fits on one line, "Recently" / "Deleted" wraps between words, and "Coursework" is whole.
+  - New Folder keeps its glyph; its two words wrap cleanly.
+- **The library's Recent and Favorites filters** (`LibraryView.documentFilters`). Side by side they broke as "Rece" / "nt" and "Favor" / "ites". They now stack when the two don't fit side by side.
+- **The library's folder cards** (`FolderCardWidth`). At accessibility sizes a card was a fixed 180 points wide, and "Coursework" broke as "Coursew" / "ork". The cards sit in a row that scrolls sideways, so a card is now as wide as its name needs, from 180 up to 320 points.
+- **Default size:** unchanged. The filters stay side by side, and a folder card stays 100 points wide (test and screenshots).
+
+**The tests** (`AccessibilityTargetsUITests`, two new)
+- `testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole`, at XXXL:
+  - Xcode's clipped-text audit must not flag the folder row.
+  - In the library, Favorites must sit under Recent.
+  - The folder card must be wider than the old 204 points (180 plus its padding).
+  - The audit still flags All Documents, which is whole on screen, so the check covers the folder row only.
+- `testAtTheDefaultSizeTheLibraryFiltersStaySideBySide`: the filters are on one line, and the folder card is 124 points wide.
+
+**Audit counts at XXXL** (the probe, on the same screens as slice 4)
+
+| Kind | Before | After |
+|---|---|---|
+| Clipped text | 6 | 5: All Documents, and the four false positives from slice 4 (placeholders, the editor panel) |
+| Dynamic Type | 12 | 11 (Recent, Favorites and the folder card were among them) |
+
+Element detection ("Potentially inaccessible text", with no element named) showed up on Profile, Settings and the paywall in this run, in screens this slice doesn't touch; in slice 4's runs it was the browser alone. The flag moves between runs. It is left for the VoiceOver slice.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, plus slice 4 (`048e397`) and this commit. All runs were on iPhone 17 Pro, in English. The commits since (`1284888` to `d1c88ba`) touch none of this slice's files.
+
+| Check | Result |
+|---|---|
+| The two new tests on HEAD's app | **The XXXL test failed on all three counts:** the audit flagged the folder row (and All Documents and Recently Deleted), the filters were side by side (Favorites at y 200 beside Recent), and the folder card was 204 points wide. The default-size test passed. |
+| After the fix: `AccessibilityTargetsUITests` (5), `ApprovedLibraryUITests` (2), `FolderNoteUITests` (1), and `AppUITests` `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testBottomFilesReachesFolderCreationInEmptyLibrary`, `testSidebarNavigationKeepsWorkingAfterGoingBack`, `testPremiumHomeAtLargestTextSize` and `testImportDestinationTextClippingAudit` | **13 passed, once the Files check covered only the folder row** (in the first run it failed on the All Documents flag); the UI test build had no warnings. |
+| The audit probe at XXXL and at the default size | Counts above. **Default size: the Files tab and the library look as before** (screenshots). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- The Mac by eye: `sidebarLabel` reads the text size there too, but the Mac has no accessibility text sizes.
+- iPad: its sidebar already had words only. Left for QA's batch check, with French and Spanish.
+
 ## 2026-12-04 — Privacy manifest and logs: the manifest against the code, the tracking keys, Google's consent SDK pinned (release checklist) (Claude, release engineer, PM team)
 
 Release checklist, "Privacy manifest and App Privacy answers confirmed. No document text or identifiers in logs". It includes the PM's additions from the release docs writer's findings. Clean copy at `2809ef3` plus this slice; Xcode 27.2.

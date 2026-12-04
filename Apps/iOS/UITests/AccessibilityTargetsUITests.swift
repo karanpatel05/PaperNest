@@ -77,6 +77,77 @@ import PaperTackStore
         shot.name = "browser-axxxl"; shot.lifetime = .keepAlways; add(shot)
     }
 
+    private func openAllDocuments(_ app: XCUIApplication) {
+        if !element("home-files", in: app).exists, app.buttons["home-navigation-menu"].waitForExistence(timeout: 30) {
+            app.buttons["home-navigation-menu"].tap() // the tab bar is a Library menu at accessibility sizes
+        }
+        let files = element("home-files", in: app)
+        XCTAssertTrue(files.waitForExistence(timeout: 30), "no Files")
+        files.tap()
+        let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
+        XCTAssertTrue(documents.waitForExistence(timeout: 10), "no All Documents in Files")
+        documents.tap()
+    }
+
+    private func folderCard(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@",
+                                         "library-folder-", "library-folder-parent")).firstMatch
+    }
+
+    /// Found by the audit at the largest text size (2026-12-04): words broke
+    /// in the middle in the Files tab ("Coursewo" / "rk") and the library
+    /// ("Rece" / "nt", "Favor" / "ites", "Coursew" / "ork"). The Files rows
+    /// show words only, the two filters stack, and a folder card is as wide
+    /// as its name needs (it was a fixed 180 points, 204 with its padding).
+    func testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole() async throws {
+        let app = launch(try await library(), size: "UICTContentSizeCategoryAccessibilityXXXL")
+        defer { app.terminate() }
+        if !element("home-files", in: app).exists, app.buttons["home-navigation-menu"].waitForExistence(timeout: 30) {
+            app.buttons["home-navigation-menu"].tap()
+        }
+        let files = element("home-files", in: app)
+        XCTAssertTrue(files.waitForExistence(timeout: 30), "no Files")
+        files.tap()
+        XCTAssertTrue(element("sidebar-folder", in: app).waitForExistence(timeout: 10), "no folder row")
+        // The folder row is the one whose word broke. The audit also flags
+        // All Documents, which is whole on screen (TEST_MATRIX, slice 5).
+        var clipped: [String] = []
+        try app.performAccessibilityAudit(for: .textClipped) { issue in
+            if issue.element?.identifier == "sidebar-folder" { clipped.append(issue.element?.label ?? "") }
+            return true
+        }
+        XCTAssertEqual(clipped, [], "the folder's name is cut off")
+        let rows = XCTAttachment(screenshot: app.screenshot())
+        rows.name = "files-axxxl"; rows.lifetime = .keepAlways; add(rows)
+
+        let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
+        XCTAssertTrue(documents.waitForExistence(timeout: 10), "no All Documents in Files")
+        documents.tap()
+        let recent = element("library-filter-recent", in: app), favorites = element("library-filter-favorites", in: app)
+        XCTAssertTrue(recent.waitForExistence(timeout: 10) && favorites.exists, "no filters")
+        XCTAssertGreaterThanOrEqual(favorites.frame.minY, recent.frame.maxY - 1,
+                                    "the filters are side by side: Recent \(recent.frame), Favorites \(favorites.frame)")
+        let card = folderCard(in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "no folder card")
+        XCTAssertGreaterThan(card.frame.width, 205, "the folder card is \(card.frame.width) points wide")
+        let library = XCTAttachment(screenshot: app.screenshot())
+        library.name = "library-axxxl"; library.lifetime = .keepAlways; add(library)
+    }
+
+    /// At the default size nothing of that changes: the filters side by side,
+    /// a folder card 100 points wide (124 with its padding).
+    func testAtTheDefaultSizeTheLibraryFiltersStaySideBySide() async throws {
+        let app = launch(try await library())
+        defer { app.terminate() }
+        openAllDocuments(app)
+        let recent = element("library-filter-recent", in: app), favorites = element("library-filter-favorites", in: app)
+        XCTAssertTrue(recent.waitForExistence(timeout: 10) && favorites.exists, "no filters")
+        XCTAssertEqual(favorites.frame.minY, recent.frame.minY, accuracy: 1, "the filters are not side by side")
+        let card = folderCard(in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "no folder card")
+        XCTAssertEqual(card.frame.width, 124, accuracy: 1)
+    }
+
     /// At an accessibility size, See All goes under the heading, which keeps
     /// its words whole, rather than squeezing it beside the heading.
     func testAtAnAccessibilitySizeSeeAllGoesUnderTheHeading() async throws {
