@@ -404,7 +404,8 @@ struct LibraryView: View {
             .buttonStyle(.plain)
             .fixedSize()
             .padding(.trailing, layout == .grid ? 0 : 6)
-            .accessibilityLabel(L10n.more)
+            // Which document, as Home's menus say (accessibility pass, 2026-12-04).
+            .accessibilityLabel(L10n.more + ", " + summary.item.name)
             .accessibilityIdentifier("item-more")
             }
         }

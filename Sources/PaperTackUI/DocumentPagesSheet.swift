@@ -61,7 +61,8 @@ struct DocumentPagesSheet: View {
                             .menuStyle(.borderlessButton)
                             .fixedSize()
                             #endif
-                            .accessibilityLabel(L10n.more)
+                            // Which page, as the documents' menus say (accessibility pass, 2026-12-04).
+                            .accessibilityLabel(L10n.more + ", " + L10n.pageLabel(index + 1, of: model.pages.count))
                             .accessibilityIdentifier("pages-more-\(index + 1)")
                         }
                         .padding(10)

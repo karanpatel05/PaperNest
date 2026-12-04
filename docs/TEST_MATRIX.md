@@ -1,3 +1,47 @@
+## 2026-12-04 — Accessibility pass, slice 6: VoiceOver labels, values and order (Claude, feature engineer, PM team)
+
+Release checklist item 17, the PM's VoiceOver item. It covered Home, the library, the editor and its title menu, Import, Settings, Profile and the paywall, the browser, and the Files tab.
+
+**How it was checked**
+- **Code** (no simulator, while QA had the iPhone):
+  - Every icon-only button on these screens. All have a label, set a few lines below the image or by the `Label` around it.
+  - No tap gesture standing in for a button.
+  - Selection reported as a value or trait: the editor's tools, the library's filters, the browser's tabs and panels, Document Tools' toggle, and selecting library items.
+  - Drag-only controls offer another way: the page swipe has the page arrows, the Zoom Window has Back, Next and New Line, the shape sheet has position sliders. Drawing surfaces (ink, signature, redaction) are drawing by nature.
+- **Accessibility trees:** the audit probe saved each screen's tree on the iPhone at the default size. The scan looked for unlabelled controls, labels that are symbol names, pictures standing alone, and duplicate labels on one screen.
+  - The unlabelled controls were all the inner half of a labelled system control, where VoiceOver stops on the labelled outer element: a menu's button (Home's and the library's Import File, the editor's open documents), and the toggle inside Settings' Require Face ID row.
+  - **The test framework's tree is not VoiceOver's view.** It lists pictures the code hides from VoiceOver (the brand mark, the browser address field's globe; both `accessibilityHidden`), and pictures inside buttons, which VoiceOver reads as part of the button. Those were not counted.
+
+**Fixed: menus labelled only "More"**
+- Home's recent documents (the phone's list) and the library's documents and notebooks each had a menu labelled "More". VoiceOver read a row of identical buttons, and nothing said which document each was for.
+- They now name it, as Home's grid already did: "More, Biology". The Pages list's menus name the page: "More, Page 2 of 3".
+- No new strings: it is `L10n.more` plus the name, in every language.
+
+**Left as they are**
+- The browser: the untitled tab and the button that adds a tab are both "New Tab". The tab's value is "Selected", and the button's label is also its tooltip. Minor; not changed.
+- Two "text not represented in accessibility" flags on Settings, and one each on Profile and the paywall in an earlier run. No element is named, the trees under these sheets also hold Home and Profile, and the flags move between runs. Not pinned to anything.
+- Reading order: checked in the code only. The screens are stacks laid out in reading order, and nothing on them changes the order (`accessibilitySortPriority` is used nowhere on these screens). Not checked with VoiceOver itself.
+
+**The test** (`VoiceOverLabelsUITests.testEachDocumentsMoreMenuSaysWhichDocument`, new)
+- On Home, there must be a "More, Biology" and a "More, Art History", and no menu labelled only "More".
+- In Notes, the item menus must be exactly "More, Biology" and "More, Art History".
+- The Pages list's label has no test: that sheet is reached by scrolling the tools panel. It is the same one-line pattern.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, plus slices 4 and 5 (`048e397`, `1b8b016`) and this commit. The commits since touch none of this slice's files. All runs were on iPhone 17 Pro, in English, with the claim released after each run.
+
+| Check | Result |
+|---|---|
+| The new test on HEAD's app | **Failed three ways:** no "More, Art History" on Home, two menus labelled only "More" there, and Notes' item menus were all "More". |
+| The new test and nearby UI tests with the fix | **All passed, the UI test build without warnings:** `VoiceOverLabelsUITests` (1); `AppUITests` `testAFolderMadeInTheSidebarHoldsAMovedDocument` and `testHomeRecentOpensADocumentAndSeeAllShowsTheGrid`; `ReadOnlyUITests.testTheLibraryHasNoRenameForAReadOnlyDocument`. `AppUITests.testDocumentPagesDuplicateReorderDeleteAndExtract`, which uses the Pages list's menu by its identifier, **failed once** (it waited 10 s for page 1 to show as selected after Move Up), then **passed** when rerun on the same build (69 s). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- VoiceOver itself, on a device or in the simulator.
+- iPad, and the Mac with Accessibility Inspector. The Mac check waits on screen access; the request went unanswered.
+- French and Spanish: left for QA's batch check. The names are the documents' own.
+
 ## 2026-12-04 — The Mac app as it would ship, rerun at `53115ff` (release checklist) (Claude, release engineer, PM team)
 
 The checks from "The Mac app as it would ship" (at `0d3ad13`), run again at HEAD `53115ff` in a clean copy outside the iCloud checkout. Since `0d3ad13` the core engineer's recovery work landed (`1fca858`, `e8a1fa0`, `87fd2df`), including code that runs at launch: `AppEnvironment`, `AssetFileStore`, `LibraryStore`'s integrity check, `AutoBackup`. So did slice 3's privacy manifest and the ads changes (the ads are iOS-only). No schema migration landed. Signed to run locally (ad hoc), as before. No code changed.

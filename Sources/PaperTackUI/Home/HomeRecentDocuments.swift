@@ -77,7 +77,9 @@ struct HomeRecentList<Actions: View>: View {
                     }
                     .menuStyle(.borderlessButton)
                     .foregroundStyle(Theme.navy)
-                    .accessibilityLabel(L10n.more)
+                    // Which document, as the grid's menu says: a row of plain
+                    // "More" buttons left VoiceOver users guessing.
+                    .accessibilityLabel(L10n.more + ", " + summary.item.name)
                 }
                 .padding(4)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
