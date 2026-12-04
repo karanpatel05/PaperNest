@@ -59,12 +59,20 @@ import PaperTackStore
     func testAtTheLargestSizeTheBrowsersPrivacyNoteIsWhole() async throws {
         let app = launch(try await library(), size: "UICTContentSizeCategoryAccessibilityXXXL")
         defer { app.terminate() }
-        let menu = app.buttons["home-navigation-menu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 30), "no Library menu at this size")
-        menu.tap()
-        let browser = element("browser-tab", in: app)
-        XCTAssertTrue(browser.waitForExistence(timeout: 5), "no Web Browser in the Library menu")
-        browser.tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad has the web browser in its sidebar, and no Library menu
+            // (TEST_MATRIX, QA, 2026-12-04).
+            let row = element("sidebar-web", in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "no Web Browser in the sidebar at this size")
+            row.tap()
+        } else {
+            let menu = app.buttons["home-navigation-menu"]
+            XCTAssertTrue(menu.waitForExistence(timeout: 30), "no Library menu at this size")
+            menu.tap()
+            let browser = element("browser-tab", in: app)
+            XCTAssertTrue(browser.waitForExistence(timeout: 5), "no Web Browser in the Library menu")
+            browser.tap()
+        }
         let note = element("web-privacy", in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 15), "no privacy note")
         var clipped: [String] = []
@@ -158,8 +166,15 @@ import PaperTackStore
         XCTAssertTrue(heading.waitForExistence(timeout: 30), "no Recent Documents heading")
         XCTAssertTrue(seeAll.waitForExistence(timeout: 5), "no See All")
         XCTAssertEqual(heading.label, "Recent Documents")
-        XCTAssertGreaterThanOrEqual(seeAll.frame.minY, heading.frame.maxY - 2,
-                                    "See All is beside the heading: heading \(heading.frame), See All \(seeAll.frame)")
+        if seeAll.frame.minY < heading.frame.maxY - 2 {
+            // Beside it only where both fit on one line: an iPad has the room,
+            // and ViewThatFits keeps See All there (TEST_MATRIX, QA, 2026-12-04).
+            // The heading is then one line, as tall as My Folders' short one.
+            let oneLine = element("home-folders-heading", in: app)
+            XCTAssertTrue(oneLine.waitForExistence(timeout: 5), "no My Folders heading")
+            XCTAssertEqual(heading.frame.height, oneLine.frame.height, accuracy: 2,
+                           "See All is beside a heading that wraps: heading \(heading.frame), See All \(seeAll.frame)")
+        }
         XCTAssertGreaterThanOrEqual(seeAll.frame.height, 44)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "home-headings-axxl"; shot.lifetime = .keepAlways; add(shot)

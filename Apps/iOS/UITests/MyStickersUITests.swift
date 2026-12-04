@@ -48,6 +48,21 @@ import PaperTackStore
         return button
     }
 
+    /// Whether "Saved to My Stickers" was seen. It shows for 2.5 s. XCTest's
+    /// wait for the app to settle after the tap took most of that, and
+    /// `waitForExistence` first looks a second after it starts, so the notice
+    /// had gone by then (iPad, TEST_MATRIX, QA, 2026-12-04). This looks at once,
+    /// then every tenth of a second.
+    private func sawTheSavedNotice(_ app: XCUIApplication) -> Bool {
+        let notice = app.descendants(matching: .any)["selection-sticker-saved"]
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            if notice.exists { return true }
+            usleep(100_000)
+        }
+        return false
+    }
+
     /// Lasso → Select All, and the selection's ⋯ menu opened.
     private func selectEverythingAndOpenItsMenu(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let lasso = tool("studio-tool-lasso", in: app)
@@ -72,8 +87,7 @@ import PaperTackStore
         XCTAssertTrue(save.waitForExistence(timeout: 5), "no Save as Sticker in the selection's menu")
         XCTAssertEqual(save.label, "Save as Sticker")
         save.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["selection-sticker-saved"].waitForExistence(timeout: 10),
-                      "no word that the sticker was saved")
+        XCTAssertTrue(sawTheSavedNotice(app), "no word that the sticker was saved")
         snap(app, "saved")
         var kept = try await store.savedPictureStamps()
         for _ in 0..<20 where kept.isEmpty {
@@ -129,7 +143,7 @@ import PaperTackStore
             XCTAssertTrue(item.waitForExistence(timeout: 5), language)
             XCTAssertEqual(item.label, save, language)
             item.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["selection-sticker-saved"].waitForExistence(timeout: 10), language)
+            XCTAssertTrue(sawTheSavedNotice(app), "\(language): no word that the sticker was saved")
             app.buttons["studio-tool-select"].tap()
             tool("studio-tool-sticker", in: app).tap()
             XCTAssertTrue(app.buttons["sticker-mine-0"].waitForExistence(timeout: 10), language)

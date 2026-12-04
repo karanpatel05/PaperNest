@@ -2287,11 +2287,14 @@ extension AppUITests {
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Placement focuses the caret immediately")
         editor.typeText("On paper")
-        app.buttons["inline-text-bold"].tap()
+        // After typing, the headless iPad's keyboard can turn into its
+        // suggestion bar and the page drops about 170 points: the taps wait
+        // until the bar has stopped moving (SettledTap.swift).
+        app.buttons["inline-text-bold"].tapWhenSettled(in: app)
         XCTAssertEqual(app.buttons["inline-text-bold"].value as? String, "Selected")
         editor.typeText(" now")
         XCTAssertEqual(editor.value as? String, "On paper now", "Formatting preserves the caret")
-        app.buttons["inline-text-done"].tap()
+        app.buttons["inline-text-done"].tapWhenSettled(in: app)
         XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
         let mark = app.buttons["inline-text-object"].firstMatch
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
