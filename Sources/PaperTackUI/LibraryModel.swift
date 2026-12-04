@@ -460,13 +460,19 @@ public final class LibraryModel {
             } catch let error as ImportError {
                 failures.append(error)
             } catch {
-                failures.append(.unreadable(filename: url.lastPathComponent))
+                failures.append(Self.importFailure(error, filename: url.lastPathComponent))
             }
         }
         session.didChange()
         report(failures)
         if chooseLocation, let firstImported { await openImported(firstImported) }
         return imported
+    }
+
+    /// An import failure that is not an `ImportError`: a full disk said as
+    /// one, anything else as a file that could not be read.
+    static func importFailure(_ error: any Error, filename: String) -> ImportError {
+        StoreError.isOutOfSpace(error) ? .notEnoughSpace(filename: filename) : .unreadable(filename: filename)
     }
 
     /// Imports in-memory image data (paste, camera) as one new document.
@@ -553,7 +559,7 @@ public final class LibraryModel {
             } catch let error as ImportError {
                 failures.append(error)
             } catch {
-                failures.append(.unreadable(filename: photo.name))
+                failures.append(Self.importFailure(error, filename: photo.name))
             }
         }
         for video in videos {
@@ -563,7 +569,7 @@ public final class LibraryModel {
             } catch let error as ImportError {
                 failures.append(error)
             } catch {
-                failures.append(.unreadable(filename: video.lastPathComponent))
+                failures.append(Self.importFailure(error, filename: video.lastPathComponent))
             }
         }
         session.didChange()
@@ -812,23 +818,34 @@ public final class LibraryModel {
             // A backup from before flashcards were removed holds their decks
             // as CSV files with pictures beside them: left out.
             let oldFlashcards = OldFlashcardBackupFiles.among(files)
+            // A full disk is said, file by file, rather than leaving the
+            // folder short with nothing to tell why.
+            var noRoom: [ImportError] = []
             for url in files.sorted(by: { $0.path < $1.path }) where !oldFlashcards.contains(url) {
                 do {
                     _ = try await env.importer.importItem(.file(url), folderID: folder.id)
+                } catch ImportError.notEnoughSpace(let name) {
+                    noRoom.append(.notEnoughSpace(filename: name))
                 } catch {
                     // Word and Excel become pages where they can; anything we
                     // cannot make pages from is still kept.
                     if await importOfficeDocument(url, folderID: folder.id) == nil {
-                        _ = try? await FileItemImporter(store: env.store).importFile(at: url, into: folder.id)
+                        do {
+                            _ = try await FileItemImporter(store: env.store).importFile(at: url, into: folder.id)
+                        } catch ImportError.notEnoughSpace(let name) {
+                            noRoom.append(.notEnoughSpace(filename: name))
+                        } catch {}
                     }
                 }
             }
             session.didChange()
             await reload()
             sidebarSelection = .folder(folder.id)
+            report(noRoom)
             return true
         } catch {
-            presentedError = PresentedError(title: L10n.genericErrorTitle, message: L10n.extractArchiveFailed)
+            presentedError = PresentedError(title: L10n.genericErrorTitle,
+                                            message: StoreError.isOutOfSpace(error) ? L10n.importNoSpace : L10n.extractArchiveFailed)
             return false
         }
     }

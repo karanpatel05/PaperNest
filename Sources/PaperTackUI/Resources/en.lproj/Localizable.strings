@@ -2045,3 +2045,8 @@
 "webBookmarks.imported" = "Bookmarks imported: %lld";
 "webBookmarks.importNone" = "No new bookmarks were found in that file.";
 "webBookmarks.importFailed" = "That file couldn’t be read as bookmarks.";
+
+/* Recovery: a full disk during import, export or backup */
+"error.import.noSpace" = "There isn’t enough space on this device to keep the file. Free up some space, then import it again.";
+"export.noSpace" = "There isn’t enough space on this device to write the export. Free up some space, then try again.";
+"autoBackup.noSpace" = "The last backup couldn’t be saved because there isn’t enough space. Free up some space, and PaperTack will try again later.";

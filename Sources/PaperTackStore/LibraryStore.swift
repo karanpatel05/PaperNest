@@ -61,17 +61,26 @@ public actor LibraryStore {
 
     public func schemaVersion() throws -> Int { try db.userVersion }
 
-    /// SQLite's own consistency check plus a check that every referenced
-    /// local asset file exists.
+    /// The library's consistency, as a list of what is wrong (empty when
+    /// nothing is): SQLite's own check, every foreign key, and every original
+    /// accounted for. An asset row on this device whose file is missing is
+    /// "missing asset <sha>"; an original something names (a page or its
+    /// history, a file item, a placed image, a saved template or stamp, a
+    /// recording) with no row at all is "missing asset row <sha>". A file no
+    /// row names is not a problem: it is what an interrupted write leaves,
+    /// and the launch sweep takes it.
     public func integrityCheck() throws -> [String] {
         var problems = try db.query("PRAGMA quick_check") { $0.text(0) }.filter { $0 != "ok" }
-        let referenced = try db.query("""
-            SELECT DISTINCT a.id, a.kind FROM assets a
-            JOIN pages p ON p.asset_id = a.id
-            WHERE a.availability = 'local'
-            """) { (AssetID(sha256: $0.text(0)), AssetKind(rawValue: $0.text(1)) ?? .pdf) }
-        for (id, kind) in referenced where !FileManager.default.fileExists(atPath: assets.url(for: id, kind: kind).path) {
-            problems.append("missing asset \(id.sha256)")
+        problems += try db.query("PRAGMA foreign_key_check") { "broken reference in \($0.text(0))" }
+        let rows = try db.query("SELECT id, kind, availability FROM assets ORDER BY id") {
+            (id: AssetID(sha256: $0.text(0)), kind: AssetKind(rawValue: $0.text(1)) ?? .pdf, local: $0.text(2) == "local")
+        }
+        for row in rows where row.local && !FileManager.default.fileExists(atPath: assets.url(for: row.id, kind: row.kind).path) {
+            problems.append("missing asset \(row.id.sha256)")
+        }
+        let described = Set(rows.map(\.id))
+        for id in try referencedAssetIDs().subtracting(described).sorted(by: { $0.sha256 < $1.sha256 }) {
+            problems.append("missing asset row \(id.sha256)")
         }
         return problems
     }
@@ -1153,26 +1162,35 @@ public actor LibraryStore {
         }
     }
 
-    func deleteUnreferencedAssetRows() throws -> [(AssetID, AssetKind)] {
-        let keptAside = try assetsKeptAside()
-        // Placed images inside page objects also reference assets.
-        let placed = Set(try db.query("SELECT payload_json FROM page_objects WHERE kind = 'image'") {
+    /// Every original something in the library names: a page, a page's
+    /// history, a file item, a placed image (inside a page object's payload,
+    /// which no foreign key covers), and what is kept aside: a saved template
+    /// or picture stamp, a recording. The sweep keeps these and the
+    /// integrity check asks each to be there, from this one list.
+    func referencedAssetIDs() throws -> Set<AssetID> {
+        var referenced = Set(try db.query("""
+            SELECT asset_id FROM pages WHERE asset_id IS NOT NULL
+            UNION SELECT asset_id FROM page_content_history WHERE asset_id IS NOT NULL
+            UNION SELECT asset_id FROM file_items
+            """) { AssetID(sha256: $0.text(0)) })
+        referenced.formUnion(try db.query("SELECT payload_json FROM page_objects WHERE kind = 'image'") {
             try decoder.decode(PageObject.Payload.self, from: Data($0.text(0).utf8))
         }.compactMap { payload -> AssetID? in
             if case .image(let placed) = payload { return placed.assetID }
             return nil
         })
-        let unreferenced = try db.query("""
-            SELECT a.id, a.kind FROM assets a
-            WHERE NOT EXISTS (SELECT 1 FROM pages p WHERE p.asset_id = a.id)
-              AND NOT EXISTS (SELECT 1 FROM page_content_history h WHERE h.asset_id = a.id)
-              AND NOT EXISTS (SELECT 1 FROM file_items f WHERE f.asset_id = a.id)
-            """) { (AssetID(sha256: $0.text(0)), AssetKind(rawValue: $0.text(1)) ?? .pdf) }
-            .filter { !placed.contains($0.0) }
-            // A saved template or picture stamp keeps its originals; deleting
-            // one would also trip `saved_templates.asset_id`'s or
-            // `saved_picture_stamps.asset_id`'s foreign key.
-            .filter { !keptAside.contains($0.0) }
+        // A saved template or picture stamp keeps its originals; deleting
+        // one would also trip `saved_templates.asset_id`'s or
+        // `saved_picture_stamps.asset_id`'s foreign key.
+        referenced.formUnion(try assetsKeptAside())
+        return referenced
+    }
+
+    func deleteUnreferencedAssetRows() throws -> [(AssetID, AssetKind)] {
+        let referenced = try referencedAssetIDs()
+        let unreferenced = try db.query("SELECT id, kind FROM assets") {
+            (AssetID(sha256: $0.text(0)), AssetKind(rawValue: $0.text(1)) ?? .pdf)
+        }.filter { !referenced.contains($0.0) }
         for (id, _) in unreferenced {
             try db.run("DELETE FROM assets WHERE id = ?", [.text(id.sha256)])
         }

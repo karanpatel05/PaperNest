@@ -237,7 +237,8 @@ final class AutoBackup {
         } catch is CancellationError {
             state = .idle
         } catch {
-            fail(FileManager.default.fileExists(atPath: folder.path) ? L10n.autoBackupFailed : L10n.autoBackupFolderMissing,
+            fail(StoreError.isOutOfSpace(error) || error as? ExportError == .notEnoughSpace ? L10n.autoBackupNoSpace
+                 : FileManager.default.fileExists(atPath: folder.path) ? L10n.autoBackupFailed : L10n.autoBackupFolderMissing,
                  at: now)
         }
     }

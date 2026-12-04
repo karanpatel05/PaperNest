@@ -263,6 +263,9 @@ public enum ExportPurpose: Sendable {
 public enum ExportError: Error, Equatable, Sendable {
     case noPages
     case writeFailed
+    /// The disk is full: the file could not be written whole. Nothing
+    /// partial is left behind (`Exporter.classified`).
+    case notEnoughSpace
     /// A page comes from a PDF whose author does not allow copying, and the
     /// format asked for would hand its words or pictures out unprotected.
     /// Only a PDF can keep the author's limits, so only a PDF is written.

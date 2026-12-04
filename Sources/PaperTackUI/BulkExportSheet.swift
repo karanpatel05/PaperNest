@@ -25,7 +25,8 @@ final class BulkExportModel {
         case idle
         case exporting(ExportProgress)
         case ready(ExportOutput)
-        case failed
+        /// What went wrong, as a sentence (`ExportSheet.message(forFailure:)`).
+        case failed(String)
     }
 
     let session: LibrarySession
@@ -110,7 +111,7 @@ final class BulkExportModel {
             } catch is CancellationError {
                 if run == mine { phase = .idle }
             } catch {
-                if run == mine { phase = .failed }
+                if run == mine { phase = .failed(ExportSheet.message(forFailure: error)) }
             }
         }
     }
@@ -308,8 +309,8 @@ struct BulkExportSheet: View {
                 .buttonStyle(.bordered)
                 .controlSize(.large)
             }
-        case .failed:
-            Text(L10n.exportFailed)
+        case .failed(let message):
+            Text(message)
                 .foregroundStyle(Theme.danger)
                 .accessibilityIdentifier("bulk-export-status")
         }

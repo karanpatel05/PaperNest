@@ -1,5 +1,6 @@
 import PaperTackCore
 import PaperTackExport
+import PaperTackStore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -709,8 +710,16 @@ struct ExportSheet: View {
         case .printingNotAllowed: L10n.restrictedPrintRefused
         case .archivalNotPossible: L10n.archivalNotPossible
         case .archivalCheckFailed: L10n.archivalCheckFailed
+        case .notEnoughSpace: L10n.exportNoSpace
         case .noPages, .writeFailed, .archiveTooLarge: L10n.exportFailed
         }
+    }
+
+    /// Any export failure as a sentence: a refusal says what it is, a full
+    /// disk says so, and anything else is the export that could not be done.
+    nonisolated static func message(forFailure error: any Error) -> String {
+        if let export = error as? ExportError { return message(for: export) }
+        return StoreError.isOutOfSpace(error) ? L10n.exportNoSpace : L10n.exportFailed
     }
 
     @ViewBuilder
@@ -1228,7 +1237,7 @@ struct ExportSheet: View {
                 // a bug that is not there.
                 phase = .failed(Self.message(for: error))
             } catch {
-                phase = .failed(L10n.exportFailed)
+                phase = .failed(Self.message(forFailure: error))
             }
         }
     }

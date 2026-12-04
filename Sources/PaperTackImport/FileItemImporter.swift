@@ -59,12 +59,20 @@ public struct FileItemImporter: Sendable {
         let asset: AssetFileStore.StagedAsset
         do {
             asset = try staged.get()
+        } catch where StoreError.isOutOfSpace(error) {
+            // Read, but the copy could not be kept: a full disk, not a file
+            // that cannot be read.
+            throw ImportError.notEnoughSpace(filename: description.originalFilename)
         } catch {
             throw ImportError.unreadable(filename: description.originalFilename)
         }
 
-        return try await store.createFileItem(named: description.itemName, folderID: folderID, asset: asset,
-                                              uti: description.uti,
-                                              originalFilename: description.originalFilename)
+        do {
+            return try await store.createFileItem(named: description.itemName, folderID: folderID, asset: asset,
+                                                  uti: description.uti,
+                                                  originalFilename: description.originalFilename)
+        } catch where StoreError.isOutOfSpace(error) {
+            throw ImportError.notEnoughSpace(filename: description.originalFilename)
+        }
     }
 }

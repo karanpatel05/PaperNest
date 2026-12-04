@@ -24,11 +24,15 @@ public enum ImportError: Error, Equatable, Sendable {
     case restrictedPDF(filename: String)
     /// Dimensions beyond what the app can safely decode.
     case tooLarge(filename: String)
+    /// The disk is full: the file could not be kept. Nothing of it was added,
+    /// and importing it again once there is room works.
+    case notEnoughSpace(filename: String)
 
     public var filename: String {
         switch self {
         case .unsupportedType(let f), .unreadable(let f), .damaged(let f), .empty(let f), .passwordRequired(let f),
-             .incorrectPassword(let f), .protectedPDFUnsupported(let f), .restrictedPDF(let f), .tooLarge(let f):
+             .incorrectPassword(let f), .protectedPDFUnsupported(let f), .restrictedPDF(let f), .tooLarge(let f),
+             .notEnoughSpace(let f):
             f
         }
     }

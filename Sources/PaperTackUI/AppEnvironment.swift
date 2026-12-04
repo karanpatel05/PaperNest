@@ -308,6 +308,7 @@ extension ImportError {
         case .protectedPDFUnsupported: L10n.importProtectedUnsupported
         case .restrictedPDF: L10n.importRestricted
         case .tooLarge: L10n.importTooLarge
+        case .notEnoughSpace: L10n.importNoSpace
         }
     }
 }

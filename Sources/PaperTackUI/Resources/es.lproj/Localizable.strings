@@ -2045,3 +2045,8 @@
 "webBookmarks.imported" = "Marcadores importados: %lld";
 "webBookmarks.importNone" = "No hay marcadores nuevos en ese archivo.";
 "webBookmarks.importFailed" = "Ese archivo no se puede leer como marcadores.";
+
+/* Recovery: a full disk during import, export or backup */
+"error.import.noSpace" = "No hay espacio suficiente en este dispositivo para guardar el archivo. Libera espacio y vuelve a importarlo.";
+"export.noSpace" = "No hay espacio suficiente en este dispositivo para escribir la exportación. Libera espacio y vuelve a intentarlo.";
+"autoBackup.noSpace" = "No se pudo guardar el último respaldo por falta de espacio. Libera espacio y PaperTack lo intentará de nuevo más tarde.";

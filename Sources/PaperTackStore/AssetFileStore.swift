@@ -55,9 +55,9 @@ public struct AssetFileStore: Sendable {
         }
 
         let dir = finalURL.deletingLastPathComponent()
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let temp = stagingURL.appendingPathComponent(UUID().uuidString)
         do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             try Self.writeSynchronously(data, to: temp)
             try fm.moveItem(at: temp, to: finalURL)
             try Self.fsyncDirectory(dir)
@@ -65,7 +65,7 @@ public struct AssetFileStore: Sendable {
             try? fm.removeItem(at: temp)
             // Another writer may have won the race with identical bytes.
             if fm.fileExists(atPath: finalURL.path) { return staged }
-            throw StoreError.io("Could not store asset: \(error.localizedDescription)")
+            throw Self.writeFailure(error, "Could not store asset")
         }
         return staged
     }
@@ -77,26 +77,33 @@ public struct AssetFileStore: Sendable {
     public func store(contentsOf source: URL, kind: AssetKind, originalFilename: String?) throws -> StagedAsset {
         let fm = FileManager.default
         let temp = stagingURL.appendingPathComponent(UUID().uuidString)
-        guard fm.createFile(atPath: temp.path, contents: nil) else {
-            throw StoreError.io("Could not create a staging file")
-        }
+        do { try Self.createEmptyFile(at: temp) } catch { throw Self.writeFailure(error, "Could not create a staging file") }
 
         var digest = SHA256()
         var byteCount: Int64 = 0
         do {
-            let reader = try FileHandle(forReadingFrom: source)
+            let reader: FileHandle
+            do { reader = try FileHandle(forReadingFrom: source) } catch { throw ReadFailure(underlying: error) }
             defer { try? reader.close() }
             let writer = try FileHandle(forWritingTo: temp)
             defer { try? writer.close() }
-            while let chunk = try reader.read(upToCount: Self.copyBufferSize), !chunk.isEmpty {
+            while true {
+                let chunk: Data?
+                do { chunk = try reader.read(upToCount: Self.copyBufferSize) } catch { throw ReadFailure(underlying: error) }
+                guard let chunk, !chunk.isEmpty else { break }
                 digest.update(data: chunk)
                 try writer.write(contentsOf: chunk)
                 byteCount += Int64(chunk.count)
             }
             try writer.synchronize()
-        } catch {
+        } catch let failure as ReadFailure {
             try? fm.removeItem(at: temp)
-            throw StoreError.io("Could not read \(source.lastPathComponent): \(error.localizedDescription)")
+            throw StoreError.io("Could not read \(source.lastPathComponent): \(failure.underlying.localizedDescription)")
+        } catch {
+            // The source was read; the copy could not be written, which on a
+            // full disk is a want of space, not a file that cannot be read.
+            try? fm.removeItem(at: temp)
+            throw Self.writeFailure(error, "Could not store \(source.lastPathComponent)")
         }
 
         let id = AssetID(sha256: digest.finalize().map { String(format: "%02x", $0) }.joined())
@@ -116,19 +123,31 @@ public struct AssetFileStore: Sendable {
         }
 
         let dir = finalURL.deletingLastPathComponent()
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
             try fm.moveItem(at: temp, to: finalURL)
             try Self.fsyncDirectory(dir)
         } catch {
             try? fm.removeItem(at: temp)
             if fm.fileExists(atPath: finalURL.path) { return staged }
-            throw StoreError.io("Could not store asset: \(error.localizedDescription)")
+            throw Self.writeFailure(error, "Could not store asset")
         }
         return staged
     }
 
     static let copyBufferSize = 1 << 20
+
+    /// A failure reading the source of `store(contentsOf:)`, told apart from
+    /// a failure writing its copy.
+    private struct ReadFailure: Error {
+        let underlying: any Error
+    }
+
+    /// A write that failed: `.noSpace` when the disk is full, so the caller
+    /// can say so, and otherwise what went wrong.
+    static func writeFailure(_ error: any Error, _ what: String) -> StoreError {
+        StoreError.isOutOfSpace(error) ? .noSpace : .io("\(what): \(error.localizedDescription)")
+    }
 
     public func read(_ id: AssetID, kind: AssetKind) throws -> Data {
         let fileURL = url(for: id, kind: kind)
@@ -178,13 +197,19 @@ public struct AssetFileStore: Sendable {
     }
 
     static func writeSynchronously(_ data: Data, to url: URL) throws {
-        guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
-            throw StoreError.io("Could not create \(url.lastPathComponent)")
-        }
+        try createEmptyFile(at: url)
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
         try handle.write(contentsOf: data)
         try handle.synchronize()
+    }
+
+    /// Creates an empty file, failing with the system's reason (`ENOSPC` on
+    /// a full disk) where `FileManager.createFile` gives only false.
+    static func createEmptyFile(at url: URL) throws {
+        let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL, 0o644)
+        guard fd >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        close(fd)
     }
 
     static func fsyncDirectory(_ url: URL) throws {

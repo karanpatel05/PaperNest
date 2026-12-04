@@ -17,7 +17,8 @@ final class SettingsModel {
         case idle
         case exporting(ExportProgress)
         case ready(ExportOutput)
-        case failed
+        /// What went wrong, as a sentence (`ExportSheet.message(forFailure:)`).
+        case failed(String)
     }
 
     let session: LibrarySession
@@ -55,7 +56,7 @@ final class SettingsModel {
             } catch is CancellationError {
                 backup = .idle
             } catch {
-                backup = .failed
+                backup = .failed(ExportSheet.message(forFailure: error))
             }
         }
     }
@@ -328,9 +329,9 @@ public struct SettingsView: View {
                 }
                 .buttonStyle(.borderless)
             }
-        case .failed:
+        case .failed(let message):
             HStack {
-                Text(L10n.exportFailed).foregroundStyle(Theme.danger)
+                Text(message).foregroundStyle(Theme.danger)
                 Spacer()
                 Button(L10n.ok) { model.finishBackup() }
             }

@@ -46,8 +46,27 @@ public struct DocumentImporter: Sendable {
     }
 
     /// Validates `source` and durably stores its original. Nothing is visible
-    /// in the library until the result is committed.
+    /// in the library until the result is committed. A full disk is
+    /// `ImportError.notEnoughSpace`, with nothing kept.
     public func prepare(_ source: Source, password: String? = nil) throws -> Prepared {
+        do {
+            return try prepareUnchecked(source, password: password)
+        } catch where StoreError.isOutOfSpace(error) {
+            throw ImportError.notEnoughSpace(filename: source.displayName)
+        }
+    }
+
+    /// The store's want of space, while committing what `prepare` kept, said
+    /// as the import's. The original already written is left for the sweep.
+    private func committing<T>(_ filename: String, _ commit: () async throws -> T) async throws -> T {
+        do {
+            return try await commit()
+        } catch where StoreError.isOutOfSpace(error) {
+            throw ImportError.notEnoughSpace(filename: filename)
+        }
+    }
+
+    private func prepareUnchecked(_ source: Source, password: String?) throws -> Prepared {
         var data = try loadData(source)
         let name = source.displayName
         guard !data.isEmpty else { throw ImportError.empty(filename: name) }
@@ -109,8 +128,10 @@ public struct DocumentImporter: Sendable {
     /// Imports one file or data blob as a new document.
     public func importItem(_ source: Source, password: String? = nil, folderID: FolderID? = nil) async throws -> LibraryItem {
         let prepared = try prepare(source, password: password)
-        return try await store.createItem(kind: .document, name: prepared.suggestedName, folderID: folderID,
-                                          pages: prepared.pages, assets: prepared.assets)
+        return try await committing(source.displayName) {
+            try await store.createItem(kind: .document, name: prepared.suggestedName, folderID: folderID,
+                                       pages: prepared.pages, assets: prepared.assets)
+        }
     }
 
     /// Combines several images (e.g. one camera scan session) into a single
@@ -118,7 +139,9 @@ public struct DocumentImporter: Sendable {
     public func importScan(images: [Data], name: String, folderID: FolderID? = nil) async throws -> LibraryItem {
         guard !images.isEmpty else { throw ImportError.empty(filename: name) }
         let prepared = try await prepareAll(images.enumerated().map { .data($1, name: "\(name) \($0 + 1)") })
-        return try await store.createItem(kind: .document, name: name, folderID: folderID, pages: prepared.pages, assets: prepared.assets)
+        return try await committing(name) {
+            try await store.createItem(kind: .document, name: name, folderID: folderID, pages: prepared.pages, assets: prepared.assets)
+        }
     }
 
     /// Adds the pages of `source` to an existing item after `pageID`
@@ -126,7 +149,9 @@ public struct DocumentImporter: Sendable {
     @discardableResult
     public func insertPages(from source: Source, password: String? = nil, into itemID: ItemID, after pageID: PageID?) async throws -> [Page] {
         let prepared = try prepare(source, password: password)
-        return try await store.insertPages(prepared.pages, into: itemID, after: pageID, assets: prepared.assets)
+        return try await committing(source.displayName) {
+            try await store.insertPages(prepared.pages, into: itemID, after: pageID, assets: prepared.assets)
+        }
     }
 
     /// Reads the bytes behind `source`, e.g. to keep a protected PDF in

@@ -1,3 +1,66 @@
+## 2026-12-04 — Recovery: a full disk and an import cut off (release checklist item 19) (Claude, core engineer, PM team)
+
+Owner: "Start the recovery tests now". PM's brief: a full disk and write failures during import, export and backup, and an import cut off partway as if the app quit. The library must stay consistent, with no row pointing to a missing file, and the person must get a clear error.
+
+**How it was tested**
+- **A real disk that fills:** `SmallDisk` (in `RecoveryTests`, Mac only) makes a 16 MB HFS+ disk image with `hdiutil`, mounts it for the test (no administrator rights needed) and always detaches it.
+  - It is filled by writing until the volume refuses another byte (`ENOSPC`), not to a size.
+  - Each case runs twice: with **not a byte free**, and with **192 KB free**, so a write starts and runs out partway.
+- **The database full after the file is written:** SQLite's own page limit (`PRAGMA max_page_count`) on the store's connection, which gives a real `SQLITE_FULL`.
+- **An import cut off:** each state a quit can leave, made as it would be, then the library reopened.
+- A real one too: the seeding tool (`papertack-seed`, the app's importer) importing 40 photos of 3 MB into one library, killed with `kill -9` at a random moment, six rounds into the same library, then the library checked as the app finds it (the opt-in `RecoveryStoreTests.aLibraryAKilledImportLeftIsWhole`, `PAPERTACK_RECOVERY_LIBRARY=<library>`).
+- **"Consistent"** is `LibraryStore.integrityCheck()`, widened by this slice (below).
+
+**What was wrong, and the fixes**
+- **A PDF export on a nearly full disk was handed over cut short.**
+  - With 192 KB free, "PDF as it is" and "PDF redrawn on A4" of a 3 MB photo came back as successes: 8,802-byte files that open with their page and without the picture. The archive (Export All) held the same cut-short PDF (8,918 bytes).
+  - The cause: a PDF context writing to a URL reports no write error. It dropped the one write the disk refused, the picture's stream, and still finished the file.
+  - The fix: the drawn PDF is written through `CheckedFileConsumer`, which keeps the first refused write; the export then fails as not enough space.
+- **A full disk was called something else:**
+  - a kept file (video, spreadsheet) copied onto a full disk: "The file couldn't be read…", because the copy's write failure was reported as a read failure;
+  - an export: "The export couldn't be completed."; automatic backup: "…will try again later." with no reason;
+  - restoring a backup ZIP onto a full disk: files left out of the folder without a word.
+- **Now one error everywhere:**
+  - `StoreError.noSpace`, and `StoreError.isOutOfSpace` recognising `ENOSPC`, `EDQUOT`, Foundation's out-of-space error (directly or underlying) and `SQLITE_FULL`;
+  - `ImportError.notEnoughSpace` from both importers;
+  - `ExportError.notEnoughSpace`, decided before the partial folder is removed (a writer that gives no reason, failing with the volume all but full, counts too);
+  - asset writes keep the system's reason: the staging file is made with `open(2)`, where `FileManager.createFile` gave only false.
+- **What people see** (new strings in en, fr and es):
+  - import: "There isn't enough space on this device to keep the file. Free up some space, then import it again.", in the import alert with the file's name;
+  - export, Export All and the bulk export: "There isn't enough space on this device to write the export. Free up some space, then try again.";
+  - automatic backup: "The last backup couldn't be saved because there isn't enough space. Free up some space, and PaperTack will try again later.";
+  - restoring a backup ZIP reports the files a full disk stopped.
+- **Nothing partial is left,** as before; the tests now pin it:
+  - an export's folder is removed on failure;
+  - a backup copy that fails for space leaves nothing in the backup folder (`FileManager.copyItem` removes what it wrote).
+- **The consistency check:**
+  - it covers every original, whatever names it: pages, page history, file items, placed images, saved templates and picture stamps, recordings;
+  - it adds `PRAGMA foreign_key_check`;
+  - before, it looked only at originals a page names;
+  - it and the launch sweep now share one list of references (`referencedAssetIDs`), so they cannot drift apart.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `3eaad4f` plus this commit. `0d3ad13` landed after the runs (a StoreKit test, its fixture, `project.yml` and docs, no app code); `RecoveryTests` and `RecoveryStoreTests` passed again on it.
+
+| Check | Result |
+|---|---|
+| New `RecoveryTests` (6, Mac only; a 16 MB HFS+ image, each case at 0 and 192 KB free) | **Passed.**<br>• **Import:** a 3 MB photo and a 256 KB kept file onto the full disk: `ImportError.notEnoughSpace` for each (not "unreadable"), the library still holding only the document imported before, nothing in staging, `integrityCheck` empty. With room, both land on the same library.<br>• **The import alert** (through `LibraryModel.importFiles`): title "Couldn't Import "Scan.pdf"", message the new no-space sentence; nothing added. With room, the same import works.<br>• **Restoring a backup ZIP** (`extractArchive`) of two 3 MB photos at 192 KB free: the alert lists both files as not enough space; no half-made document; consistent.<br>• **Export:** "PDF as it is", "PDF redrawn on A4", JPEG and an archive: each `ExportError.notEnoughSpace`, nothing left in the export folder. With room, each opens whole (PDF page count; every image decodes).<br>• **Backup copy** (`AutoBackup.place`) of a 2 MB archive: fails with the disk's reason, nothing left in the folder; with room it is written.<br>• **Automatic backup** at 192 KB free: "The last backup couldn't be saved because there isn't enough space…", nothing counted as written, the next try held off; with room, saved. |
+| **Before the fix** | With 192 KB free, the export test failed: "PDF as it is" and "PDF redrawn on A4" were each handed over as an 8,802-byte file, and the archive as 8,918 bytes, all from a 3 MB photo. With not a byte free every format already failed, as Foundation's out-of-space error (the export's folder could not be made), so only the nearly-full case reached the writers. |
+| New `RecoveryStoreTests` (4, and 1 opt-in) | **Passed.**<br>• **The check:** a page's, a file item's and a recording's files removed give one "missing asset" each, and a placed image naming nothing gives "missing asset row"; a file no row names is not a problem, and the sweep takes it.<br>• **`SQLITE_FULL` after the file is written** (400 pages past SQLite's page limit): the error is out of space, no item, page or asset row is left, the check is clean, the sweep takes the file, and the same connection writes the document once the limit is lifted.<br>• **An import cut off as if the app quit:** after reopening, the first document reads back whole and the check is clean. The fourth, imported again, replaces its cut-short file and verifies. Within the hour the sweep takes nothing; an hour on it takes the uncommitted file and the half-written staging file. |
+| **The real `kill -9` run** | Six rounds of 40 photos: five killed mid-import (after 0.35–1.36 s), one finished first. The check: `RECOVERY \| documents 146 \| originals read back 146 \| files no row named 0 \| left in staging 0 \| swept 0`. Every document's original matched its checksum, and the check was clean before and after the sweep. No kill happened to land between an original's write and its commit, so that state is covered by the store test above, not by this run. |
+| **Mutations** (each restored) | **7 of 8 caught.**<br>• The importer's mapping removed: `.noSpace` reaches the caller.<br>• The file item importer's mapping removed: "unreadable".<br>• The asset store's `.noSpace` removed: "Could not store asset…".<br>• The export's classification removed: the four export checks fail.<br>• The automatic backup's message removed: "will try again later".<br>• The check back to pages only: the check test fails.<br>• The restore's report removed: the restore test fails.<br>• **Not caught:** removing a copy cut short from the backup folder. `FileManager.copyItem` already leaves nothing when it fails for space (measured at 192 KB free), so that cleanup was taken out rather than kept untested. It could also have removed a file someone else made under the same name. |
+| `RecoveryTests`, `ArchiveExtractionTests`, `AutoBackupTests`, `BulkExportTests`, `SharedAssetBackupTests`, `LocalizationTests` | **33 tests, 0 failures** (the final code, with the restore test). |
+| `./scripts/test.sh`, whole suite | **2,510 tests, 0 failures, 0 warnings** (740, 74, 426, 361, 391, 518). Run before the restore test was added; it and the six suites above passed afterwards. |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` (shared iPhone 17 Pro) | **Built**, no warnings (`TEST BUILD SUCCEEDED`). |
+| `./scripts/build-mac-app.sh` | **Built**, no warnings. |
+| iPad, French and Spanish | **Not run: left for QA's batch check.** What changed on screen: the failure message in the import alert, the export sheet, Settings' Export All and automatic backup, and the bulk export. The French and Spanish sentences are longer than the ones they replace. |
+
+**Not verified:**
+- **Low memory:** not tested.
+- **On a device: not run (no device).** Device script 4 in `docs/DEVICE_TEST_SCRIPTS.md` has the steps.
+- **iOS's own disk:** the disk image is HFS+ on the Mac. iOS uses APFS, where a full disk gives the same `ENOSPC`, and where purgeable space can make room that a disk image does not have.
+- **Compression's own screen** (Compress) still says its own failure message on a full disk; Export All and the bulk export with a preset do say the disk is full.
 ## 2026-12-04 — Subscriptions against the local StoreKit store, and the owner's prices (release checklist M5) (Claude, release engineer, PM team)
 
 Release checklist M5, local part. **Apple's local StoreKit store only:** no sandbox, no TestFlight, no App Store. `Subscriptions.plist` is unchanged (no product IDs, no legal URLs), so purchasing stays off in every build.

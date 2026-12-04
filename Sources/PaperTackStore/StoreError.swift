@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 
 public enum StoreError: Error, Equatable, Sendable {
     case database(code: Int32, message: String)
@@ -38,7 +39,59 @@ public enum StoreError: Error, Equatable, Sendable {
     /// name stays as it is until editing is allowed.
     case readOnly
     case io(String)
+    /// The disk is full: a write was refused for want of space. Whatever was
+    /// being written is left out whole, so nothing names a partial file.
+    case noSpace
     /// A migration left dangling references behind; the library is rolled
     /// back to its previous, consistent version.
     case migrationBrokeReferences(String)
+}
+
+extension StoreError {
+    /// Whether `error` is the disk being full, wherever it came from: this
+    /// store's own `.noSpace`, SQLite's `SQLITE_FULL`, POSIX `ENOSPC` or
+    /// `EDQUOT`, or Foundation's out-of-space error, directly or as the
+    /// underlying error of another. One question every caller asks, so a
+    /// full disk is said as one in import, export and backup alike.
+    public static func isOutOfSpace(_ error: any Error) -> Bool {
+        isOutOfSpace(error, depth: 0)
+    }
+
+    private static func isOutOfSpace(_ error: any Error, depth: Int) -> Bool {
+        guard depth < 8 else { return false }
+        if let store = error as? StoreError {
+            switch store {
+            case .noSpace: return true
+            // Extended result codes are on: compare the primary code.
+            case .database(let code, _): return code & 0xff == SQLITE_FULL
+            default: return false
+            }
+        }
+        let ns = error as NSError
+        if ns.domain == NSPOSIXErrorDomain, ns.code == Int(ENOSPC) || ns.code == Int(EDQUOT) { return true }
+        if ns.domain == NSCocoaErrorDomain, ns.code == NSFileWriteOutOfSpaceError { return true }
+        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return isOutOfSpace(underlying, depth: depth + 1)
+        }
+        return false
+    }
+
+    /// Whether the volume holding `url` is all but full: for writers that
+    /// fail with no reason given (a PDF context, PDFKit's `write(to:)`), the
+    /// one way to tell a full disk from another failure. Asked straight after
+    /// the failure, before anything written is cleaned up.
+    public static func volumeIsNearlyFull(at url: URL) -> Bool {
+        var probe = url
+        while !FileManager.default.fileExists(atPath: probe.path), probe.pathComponents.count > 1 {
+            probe = probe.deletingLastPathComponent()
+        }
+        guard let free = try? probe.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+        else { return false }
+        return free < nearlyFullBytes
+    }
+
+    /// Below this much free space a failed write is taken to be for want of
+    /// space. A write that ran out stopped at the volume's last free block,
+    /// so what is left then is a few blocks at most.
+    static let nearlyFullBytes = 16 << 20
 }

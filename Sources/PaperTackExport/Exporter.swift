@@ -90,7 +90,11 @@ public struct Exporter: Sendable {
             throw ExportError.watermarkNotSupported
         }
         let directory = temporaryRoot.appendingPathComponent("PaperTackExport-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            throw Self.classified(error, writingTo: temporaryRoot)
+        }
         do {
             let base = ExportNaming.baseName(itemName)
             let files: [URL] = switch options.format {
@@ -118,9 +122,29 @@ public struct Exporter: Sendable {
             }
             return ExportOutput(directory: directory, files: files)
         } catch {
+            let classified = Self.classified(error, writingTo: directory)
             try? FileManager.default.removeItem(at: directory)
-            throw error
+            throw classified
         }
+    }
+
+    /// A failed export said as a full disk where it was one: the error says
+    /// so, or a writer that gives no reason (a PDF context, PDFKit, the
+    /// archive's file) failed with the volume all but full. Asked before the
+    /// partial files are removed, while they still take up the space they
+    /// ran out of. Refusals and cancelling pass through as they are.
+    static func classified(_ error: any Error, writingTo directory: URL) -> any Error {
+        if StoreError.isOutOfSpace(error) { return ExportError.notEnoughSpace }
+        let isWriteFailure: Bool
+        switch error {
+        case ExportError.writeFailed: isWriteFailure = true
+        case is ExportError, is CancellationError: isWriteFailure = false
+        default:
+            let ns = error as NSError
+            isWriteFailure = ns.domain == NSPOSIXErrorDomain
+                || (ns.domain == NSCocoaErrorDomain && (NSFileWriteUnknownError...NSFileWriteVolumeReadOnlyError).contains(ns.code))
+        }
+        return isWriteFailure && StoreError.volumeIsNearlyFull(at: directory) ? ExportError.notEnoughSpace : error
     }
 
     // MARK: - PDF
@@ -229,7 +253,12 @@ public struct Exporter: Sendable {
             info[kCGPDFContextUserPassword] = password
             info[kCGPDFContextOwnerPassword] = password
         }
-        guard let ctx = CGContext(url as CFURL, mediaBox: &defaultBox, info as CFDictionary) else { throw ExportError.writeFailed }
+        // Through a consumer that keeps a refused write: a context writing to
+        // the URL itself drops what a full disk refuses and still finishes
+        // the file (`CheckedFileConsumer`).
+        let (file, consumer) = try CheckedFileConsumer.create(at: url)
+        defer { file.close() }
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &defaultBox, info as CFDictionary) else { throw ExportError.writeFailed }
         var closed = false
         defer { if !closed { ctx.closePDF() } }
         // The catalog then points at a metadata stream, which `PDFArchive.finish`
@@ -412,6 +441,7 @@ public struct Exporter: Sendable {
         }
         ctx.closePDF()
         closed = true
+        try file.finish()
         // Every page copied untouched, in the source's own order, all of
         // them, and nothing else asked for: this export *is* the file that
         // was imported. Hand that back rather than the rebuild, which would

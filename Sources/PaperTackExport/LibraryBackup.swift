@@ -85,7 +85,11 @@ extension Exporter {
         guard !exportable.isEmpty else { throw ExportError.noPages }
         let totalPages = exportable.reduce(0) { $0 + $1.weight }
         let directory = temporaryRoot.appendingPathComponent("PaperTackExport-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            throw Self.classified(error, writingTo: temporaryRoot)
+        }
         do {
             let archive = directory.appendingPathComponent("\(ExportNaming.baseName(archiveName, fallback: "Backup")).zip")
             let zip = try ZipWriter(url: archive)
@@ -130,8 +134,9 @@ extension Exporter {
             try zip.finish()
             return ExportOutput(directory: directory, files: [archive])
         } catch {
+            let classified = Self.classified(error, writingTo: directory)
             try? FileManager.default.removeItem(at: directory)
-            throw error
+            throw classified
         }
     }
 }
