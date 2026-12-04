@@ -41,11 +41,55 @@ From `~/Library/Caches/PaperTack/verify-qa`, a git-free copy of `c2bb37f` with o
 | Probe on `046CA563` (twice), and the Simulator tool's tap | `pen.tap()` armed the **highlighter**, with the pen at x 316–360 in both the hierarchy and the screenshot. The Simulator tool's tap at (338, 178) armed the **pen**. |
 | The five and the probe on iPad Pro 13 iOS 27.0 (`6528AE8B`), HEAD's tests (Measure with a 1% check at the time) | **All passed** (notebook tools 82 s, inline contextual 320 s, inline placement 85 s, Measure 73 s, SelectTool 43 s). The probe's pen tap armed the pen. Measure's screenshot reads exactly "25 ft" and "150 sq ft", so the 1% check was dropped again. |
 
+**Follow-up, 2026-12-04: the three Flashcards card-editor tests fixed (`ed11554`), and the full baseline** (asked by the PM).
+
+The card-editor tests failed on the iPad because the editor's sheet moves with the keyboard (above, in the batch check).
+- **`tapSettled(_:in:)`** reads a control's frame afresh until it is the same twice. It taps only when the control is hittable and above the keyboard, and scrolls the editor's form up otherwise. It is used for the back field, Save, and the picture test's front field and "On the Back".
+- **The picture test now moves the picture to the back before typing.** The first version failed on the iPhone: "On the Back" sat at y 728–780 under the keyboard (from y 583), and four swipes of the form did not lift it.
+- Test code only.
+
+| Check | Result |
+|---|---|
+| The three tests, iPad Pro 13 iOS 27.0 (`6528AE8B`), 3 runs in a row, final code (load 2–5) | **9 of 9 passed** (make and study 42–43 s, lasso 40–43 s, picture 56–60 s). |
+| The same, iPhone 17 Pro iOS 26.5 (`63992C10`), final code | **3 of 3 passed** (35, 35, 53 s). |
+| `./scripts/test.sh` (a copy of `776a832`) | **2,534 tests in 6 runs (752, 86, 433, 358, 380, 525), 0 failures**, no warning lines. Incremental SwiftPM build. |
+| The iOS build inside `ui-test-ios.sh`, from a deleted derived-data folder (arm64, for the iPad) | **No compiler warnings.** The log's only `warning:` lines are the App Intents tool notice and four runtime messages printed during tests: two UIKit export notes and two AVAudioSession notes. |
+| `./scripts/ui-test-ios.sh 6528AE8B`, iPad Pro 13 iOS 27.0, 23:48–06:23 (load 3–10) | **429 tests: 386 passed, 35 failed, 8 skipped.** The skips are iPhone-only tests, plus one Wi-Fi test that skips without a reachable address. The runner restarted 14 times. Among the passes: both `CalloutUITests`, `SelectToolUITests.testWithSelectAFingerMovesThroughThePagesAndAddsOne`, `MeasureUITests`, `RedactUITests`, `FilePicturesUITests` and all 8 `ReadOnlyUITests`. |
+| The 32 failures other than Flashcards, run again alone after re-seeding (load 3–5) | **8 passed**, so they are flaky or depend on test order: CompactNotebookTools, LibraryLayoutSwitch, Settings, ShapeUndo, Bookmarks, FilesFolder, and both PhotosVideo tests. **24 failed again.** |
+
+**The 24 that fail again, by cause.** No app bug was confirmed. One OS risk is flagged at the end.
+- **The keyboard moves a sheet or alert while a tap is aimed at it (10).** This is the pattern fixed for Flashcards, on this headless iPad. The tests are wrong; not each one was proven separately.
+  - Create after typing a notebook name: `testLargeTextNotebookCreationFromNotes`, `testLargeTextShapeSlidersAndSystemColorPicker`.
+  - "Lined" after typing the name: `testNotebookPagesAddCancelUndoRedoAndReopenInAllLanguages`. The notebook got the wrong paper.
+  - Cancel after typing: `testPageCommentsEditCancelDeleteUndoAndReopenInAllLanguages`, which reopened with " cancelledReview this page".
+  - A Save, Done, Go or OK after typing:
+    - the reply's Save in `CommentRepliesUITests`;
+    - the inline Done in `TextEditUITests`;
+    - Go to Page's Go in `TwoPageViewUITests`;
+    - the bookmark rename's OK in `WebPageUITests.testBookmarksKeepPagesAndOpenThem`;
+    - the name prompt's Save in `SavedTemplatesUITests` (nothing was saved).
+  - Likely the same: `testInlineTextHandlesMoveResizeAndOutsideTapSaves`, a resize drag right after typing.
+- **The tool panel can't be swiped on iPad (3).** `testRoundEraserSizesPartialEraseUndoAndReopen`, `EditorWorkspaceUITests.testTwoFingerContactDoesNotDrawAndSingleFingerStillWrites` and `HandwritingUITests.testTheSheetAtTheLargestTextSize` all fail with "visible frame is empty" on `tool-panel-scroll`. Recorded on iPad for the Handwriting test since 2026-11-30.
+- **Accessibility audits (3).**
+  - `testAnnotationSheetsAccessibilityAudit` and `testVisibleAnnotationStyleContrast` are the "design findings" recorded on 2026-11-22, unchanged.
+  - `DocumentUtilitiesUITests.testThePanelPassesAnAccessibilityAudit` flags the Measure tile for contrast. Its element screenshot shows the tile like the others. Not judged.
+- **Test setup and fixtures (5).**
+  - `testPDFFormFilledCopyReopensWithFields`: its library comes from `scripts/seed-pdf-workspace-ui.sh`, which `ui-test-ios.sh` never runs, so the app made an empty library.
+  - `testExportTilesSelectOneAtATimeAndCopyConfirms` swipes the middle of the screen. On iPad Export sits in the right-hand column, so the Pages row never scrolls into view.
+  - `PresentationUITests.testPresentingInFrenchAndSpanish`: at the largest text the title menu runs off the screen now that Contents, Hide Toolbars and Read Only are in it. "Presentar" is below the fold, and the test does not scroll the menu.
+  - `WiFiTransferUITests.testAComputerOnTheNetworkSendsAndTakesFiles`: the notice is the list's last row, which is not built until scrolled to on the iPad's sheet. The test checks `exists` without scrolling.
+  - `ContentsUITests.testContentsListsTheFilesOwnAndYourPagesAndGoesToThem`: the test writes its outline in the runner, and on iOS 27.0 PDFKit's `dataRepresentation()` drops it. A probe had 2 entries before writing and none after re-reading. A PDF with an outline made on the Mac shows both entries in Contents on the same iPad.
+- **Environment (2).**
+  - `HandwritingUITests.testHandwritingIsReadCorrectedInsertedAndUndone`: Vision reads nothing from the synthetic print on the iOS 27.0 simulator, as recorded on 2026-11-23.
+  - `WebPageUITests.testWhatCannotBeOpenedIsSaid`: the failure screen appears but does not say "can't be opened". The wording behind iOS 27's WebKit error was not checked.
+- **Not found (1):** `MyStickersUITests.testMyStickersInFrenchAndSpanish`. After Save as Sticker in French, the "saved" notice did not appear, twice.
+- **OS risk, not verified:** PDF export keeps a document's table of contents, but that is proven only on the Mac (`PDFPassThroughTests`), and it writes with PDFKit, which drops outlines in `dataRepresentation()` on iOS 27.0. A PDF exported on iOS 27 may lose its contents.
+- **Possible app issue, not verified:** in Make Flashcard on iPhone, with the keyboard up, the form could not lift "On the Back" above the keyboard.
+
 **Not verified:**
-- The full baseline (`./scripts/test.sh`, `./scripts/ui-test-ios.sh`): not run yet, to be run when the load is low.
-- The two Measure changes on the iPhone (iPad only).
+- The full UI baseline on an iPhone: it ran on the iPad only. So the two Measure changes were run on the iPad only.
 - Why XCUITest's taps land off on the iOS 26.5 iPad: not found. The iOS 27.0 iPad is used instead.
-- `CalloutUITests` and the notebook-swipe flake, as above.
+- Fixes for the 24 tests above: none made. The keyboard group could take `tapSettled`'s pattern.
 
 ## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
 
