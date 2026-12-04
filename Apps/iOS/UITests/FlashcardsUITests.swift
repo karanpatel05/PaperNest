@@ -32,6 +32,43 @@ import PaperTackStore
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// Taps a control of the card editor once its sheet has stopped moving and
+    /// the control is clear of the keyboard. On a headless iPad the keyboard
+    /// switches between its suggestion bar and the docked keyboard while a test
+    /// types, and the editor's sheet moves about 220 points with it: a tap aimed
+    /// at where Save was landed elsewhere, and "On the Back" sat under the
+    /// docked keyboard, which XCTest still calls hittable (TEST_MATRIX, QA,
+    /// 2026-12-03). The frame is read afresh until it is the same twice; a
+    /// control under the keyboard is scrolled above it first.
+    private func tapSettled(_ control: XCUIElement, in app: XCUIApplication,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        let form = app.collectionViews.containing(.textField, identifier: "flashcard-front").firstMatch
+        for _ in 0..<4 {
+            var frame: CGRect?
+            var last: CGRect?
+            let deadline = Date().addingTimeInterval(8)
+            while frame == nil, Date() < deadline {
+                if control.exists {
+                    let now = control.frame
+                    if now == last { frame = now } else { last = now }
+                }
+                usleep(400_000)
+            }
+            guard let frame else { break }
+            let keyboard = app.keyboards.firstMatch
+            let keyboardTop = keyboard.exists ? keyboard.frame.minY : .greatestFiniteMagnitude
+            if frame.maxY <= keyboardTop - 4, control.isHittable {
+                control.tap()
+                return
+            }
+            if form.exists { form.swipeUp(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+        }
+        let keyboard = app.keyboards.firstMatch
+        XCTFail("\(control) did not come to rest in sight and clear of the keyboard: at \(control.frame), "
+                + "keyboard \(keyboard.exists ? keyboard.frame : .zero), editor \(form.exists ? form.frame : .zero)",
+                file: file, line: line)
+    }
+
     /// The navigation bar's Back, named for the screen it goes back to
     /// ("Back" when that screen has no title). Not the bar's first button:
     /// on an iPad that can be the sidebar's.
@@ -78,10 +115,10 @@ import PaperTackStore
         front.tap()
         front.typeText("Mitochondria")
         let back = app.textFields.matching(identifier: "flashcard-back").firstMatch
-        back.tap()
+        tapSettled(back, in: app)
         back.typeText("The power plant of the cell")
         snap(app, "editor")
-        app.buttons["flashcard-save"].tap()
+        tapSettled(app.buttons["flashcard-save"], in: app)
         let row = element("flashcard-0", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the card is not listed")
         XCTAssertTrue(wait(5) { self.element("flashcards-summary", in: app).label.contains("New: 1") },
@@ -220,10 +257,10 @@ import PaperTackStore
         snap(app, "selection-editor")
 
         let back = app.textFields.matching(identifier: "flashcard-back").firstMatch
-        back.tap()
+        tapSettled(back, in: app)
         back.typeText("Energy")
         let expectedFront = front.value as? String ?? ""
-        app.buttons["flashcard-save"].tap()
+        tapSettled(app.buttons["flashcard-save"], in: app)
         // Said for 2.5 s once the editor has closed: looked for at once.
         XCTAssertTrue(element("selection-flashcard-added", in: app).waitForExistence(timeout: 10), "nothing said the card was added")
         XCTAssertFalse(front.exists, "the editor did not close")
@@ -244,7 +281,7 @@ import PaperTackStore
     }
 
     /// A drawing (a scribble, no words) lassoed: Make Flashcard… puts its
-    /// picture on the front; typed a question, moved to the back, saved. In
+    /// picture on the front; moved to the back, a question typed, saved. In
     /// the library the card has the picture on its back, a PNG of the
     /// drawing; studied, the front has no picture and the back shows it.
     func testAPictureOfADrawingGoesOnTheCard() async throws {
@@ -300,14 +337,17 @@ import PaperTackStore
         XCTAssertEqual(picture.value as? String, "Front", "the picture starts on the front")
         // The scribble is pen ink, so it is read too; wait for that to end.
         XCTAssertTrue(wait(60) { !self.element("flashcard-reading", in: app).exists }, "the reading did not end")
-        front.tap()
-        front.typeText("Label this")
+        // The picture is moved before the question is typed. With the keyboard
+        // up, "On the Back" sat under it, and on an iPhone four swipes of the
+        // form did not bring it above the keyboard (row at y 728–780, keyboard
+        // from 583; 2026-12-04).
         let toBack = element("flashcard-picture-back", in: app)
-        if !toBack.isHittable { app.swipeUp() }
-        toBack.tap()
+        tapSettled(toBack, in: app)
         XCTAssertTrue(wait(5) { picture.value as? String == "Back" }, "picture: \(picture.value ?? "")")
+        tapSettled(front, in: app)
+        front.typeText("Label this")
         snap(app, "picture-editor")
-        app.buttons["flashcard-save"].tap()
+        tapSettled(app.buttons["flashcard-save"], in: app)
         XCTAssertTrue(element("selection-flashcard-added", in: app).waitForExistence(timeout: 10), "nothing said the card was added")
 
         let store = try LibraryStore(directory: directory)
