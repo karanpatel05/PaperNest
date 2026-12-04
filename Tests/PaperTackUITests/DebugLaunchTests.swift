@@ -76,6 +76,12 @@ import PaperTackCore
     }
 
     /// Shown once, then closed: it stays closed.
+    ///
+    /// The hook stops at its first check that finds the document on screen.
+    /// The test waits for that, not a fixed 120 ms, which a loaded machine
+    /// could pass before the first 50 ms check had run (TEST_MATRIX, QA,
+    /// 2026-12-04). With 200 checks to spare (10 s), a hook that kept going
+    /// would still be running when the 5 s wait ends.
     @Test func onceShownItIsLeftAlone() async throws {
         let (root, session) = await session()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -83,11 +89,17 @@ import PaperTackCore
         let id = try await model.createNotebook(named: "Journal", template: .blank)
         model.sidebarSelection = .all
         model.path = []
-        let opening = Task { @MainActor in await DebugLaunch.open(id, in: model, attempts: 6, delay: .milliseconds(50)) }
-        try await Task.sleep(for: .milliseconds(120))
+        let stopped = Flag()
+        let opening = Task { @MainActor in
+            await DebugLaunch.open(id, in: model, attempts: 200, delay: .milliseconds(50))
+            stopped.value = true
+        }
+        #expect(await waitFor(timeout: .seconds(5)) { stopped.value }, "the hook kept opening it after it was shown")
         #expect(model.path.last == id)
         model.path = []  // closed
         await opening.value
         #expect(model.path.isEmpty, "opened again after it had been shown and closed")
     }
+
+    @MainActor private final class Flag { var value = false }
 }
