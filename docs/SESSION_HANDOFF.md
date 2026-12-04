@@ -58,6 +58,11 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — test health and the first batch check (QA, PM team, 2026-12-03). COMMITTED: the test fixes in `94e90e2` and `fec3f6f`, the results in the commit that carries this line; not pushed; files free. Test code only.** `AppUITests.showAllDocuments` waits until Home has gone. Redact's switch is brought wholly into sight before it is flipped. Measure picks Distance (the app keeps the last kind) and waits for the keyboard. FilePictures has no Sendable warnings. `SelectToolUITests.swift` is unchanged.
+- **For anyone running iPad UI tests:** use iPad Pro 13 (M5) iOS 27.0 `6528AE8B` by UDID. On the iOS 26.5 iPad `046CA563`, XCUITest's taps land about 46 points right of their target.
+- **Batch check:** passed on iPad: `ReadOnlyUITests` 8/8, `HideToolbarsUITests` 3/3, and Flashcards' navigation and Home tests. French and Spanish were looked at at iPhone width for the new failed-read message. Three `FlashcardsUITests` that type into the card editor fail on the headless iPad; the cause is the keyboard moving the sheet, not the app (reported to the PM).
+- Results: top entry of `docs/TEST_MATRIX.md`, and the batch lines in each slice's entry.
+
 **Claude released — a read-only document locked from outside the editor too (owner: "Yes, lock everything except reading"; core engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** The store refuses `rename` and making, editing or deleting a flashcard for a document left read only (`StoreError.readOnly`); studying and organising (Favorite, label, folder, Recently Deleted) stay allowed. All Documents' and Home's menus leave Rename out (`ItemSummary.isReadOnly`); locking reloads the screens (`LibrarySession.deviceStateDidChange`). The Flashcards place's deck sheet has no New, Edit or Delete for such a deck (`FlashcardDeck.itemIsReadOnly`, read with the cards). Details: TEST_MATRIX "A read-only document locked from outside the editor too".
 
 **Claude released — Flashcards: the review's leads on `0a0464e` and `d683864` (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; one new string (`flashcards.readFailed`).**

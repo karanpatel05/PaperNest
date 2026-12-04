@@ -1,3 +1,52 @@
+## 2026-12-03 — Test health: four failing UI tests, FilePictures' warnings, five iPad failures explained (Claude, QA, PM team)
+
+Asked by the PM session. Test code only; no app change.
+
+**What was wrong, and what changed**
+- **`AppUITests.testNotebookCreationOpensAndSurvivesRelaunch` (iPhone, line 41): the test.** The step log shows the race. See All was tapped at 17.45 s, and at 18.22 s `homeNewNote`'s `exists` check found Home's New Note. No Home-tab query follows. Then Home was gone for the whole 15 s wait. A phone keeps Home in the hierarchy while it pushes All Documents over it, so the check saw the button on its way out and skipped the Home tab. `showAllDocuments` now waits until See All is gone. That helper has 15 calls in 10 tests, and all of them were run.
+- **`RedactUITests.testKeepingOverlappingMarksShowsWarningInFrenchAndSpanish` (line 232): the test.**
+  - The review's scroll view ends at y 744.7. The overlapping-marks switch row runs from 740.7 to 781, with its knob at 746.7–774.7, under the pinned footer (the Undo warning and Apply). `isHittable` was true on the 4 points in sight, so the test never scrolled, and its tap landed on the footer. The switch stayed on ("Sélectionné").
+  - A first change that only tapped the knob (`flipSwitch`) still failed the same way, which is how the footer was found.
+  - The test also measured against `app.scrollViews.firstMatch`, which is the document's page behind the Redact screen.
+  - New `reveal(_:in:)` scrolls the review's own scroll view until the switch, and then the warning, are wholly between Cancel and the footer. The switch is flipped on its knob.
+- **`FilePicturesUITests.swift:71`: the warning.** The Quick Look request is not `Sendable` and was captured by the timer's `@Sendable` closure. The timer now gets a `nonisolated(unsafe)` copy, which it only hands back to `cancel`.
+- **`MeasureUITests.testMeasureADistanceAndAnAreaAtAScale` (iPad, "nothing saved on a rerun"): the test.** Measure keeps its last kind between openings (`@AppStorage("measure.kind")`), and the test ends on Area. On every later run on the same simulator, its two distance taps started an outline. Nothing was saved, and the area came out at 324.48 sq ft (323.39 in the earlier session's rerun). The test now picks Distance first. It passes only on a simulator's first run without that. Its `retype` also taps a number field until the field has the keyboard: on iPad the scale sheet slides up when the keyboard docks, and a tap on the second field during the slide left the first one focused.
+- **The other iPad failures (`SelectToolUITests.testADrawingToolTakesOverAndSelectTakesBack`, `AppUITests.testCompactNotebookToolsAndPenControls`, `testInlineTextPlacementFormattingAndReopen`, `testInlineTextContextualControlsDeletionHistoryAndMorePDFTool`, and Measure's 24.97 ft): neither the test nor the app, but the simulator.**
+  - All were recorded on iPad Pro 13-inch (M5) **iOS 26.5**, `046CA563`. The earlier session's four result bundles all name it.
+  - There, XCUITest's synthesized taps land about 46 points right of the point asked for.
+  - **Probe** (a throwaway UI test, not committed), run twice: the pen's accessibility frame is x 316–360, and the screenshot shows the pen icon exactly there. `pen.tap()` armed the **highlighter**, and a second tap opened the highlighter's settings.
+  - **The Simulator tool's own tap** at (338, 178) on the same screen armed the **pen**, so the app's hit areas are right.
+  - **On iPad Pro 13-inch (M5) iOS 27.0, `6528AE8B`**, the probe's pen tap arms the pen. All five pass there, Measure reading exactly 25 ft and 150 sq ft.
+  - **Measure's scale sheet on 26.5:** iPadOS 26's number pad also opens as a popover with a full-screen dismiss region, which swallowed the next tap.
+  - The iPhone 17 Pro on iOS 26.5 (`63992C10`) taps correctly.
+  - **Use `6528AE8B` (by UDID) for iPad UI tests.** Both iPads are called "iPad Pro 13-inch (M5)", and `ui-test-one.sh --device <name>` can pick either.
+- **Not in the five:** `CalloutUITests.testACalloutIsPlacedTypedAndItsPointMoved` (iPhone) and the occasional `SelectToolUITests.testWithSelectAFingerMovesThroughThePagesAndAddsOne` (both in the swipe entry). Not looked at here; left for the full baseline.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-qa`, a git-free copy of `c2bb37f` with only these four test files changed (checked file by file). The later commits touch none of them; the copy was synced to `fec3f6f` for the re-seeded reruns. Committed as `94e90e2` (AppUITests, RedactUITests) and `fec3f6f` (MeasureUITests, FilePicturesUITests). `SelectToolUITests.swift` is unchanged.
+
+| Check | Result |
+|---|---|
+| Reproduced on HEAD `c2bb37f`, iPhone 17 Pro iOS 26.5 (`63992C10`) | **Both failed as reported:** the notebook test at line 41, Redact at line 232. |
+| `testNotebookCreationOpensAndSurvivesRelaunch` after the fix | **Passed** on iPhone 17 Pro (207 s, load 80–200) and on iPad Pro 13 iOS 27.0 (64 s). |
+| Every `showAllDocuments` caller (10 tests), iPhone 17 Pro | **9 passed.** `testLibraryLayoutSwitchStillOpensDocumentsAndEditingTools` failed at the Export sheet with "Timed out while evaluating UI query" (load about 150). The app's main thread was idle (sampled), and See All had already done its job. **Passed** when run alone at load 9 (46 s). |
+| The same 10, iPad Pro 13 iOS 27.0 (`6528AE8B`) | **6 passed** (file item, bulk export, split, layout, notebook, settings). The other 4 read `/tmp` libraries that the iPhone run had already changed ("Crop target 2 2" where "Crop target 2" was expected): DuplicateMerge, LocalizedSelection, OCR, Tools merge. Re-seeded (`PAPERTACK_SEED_ONLY=1 scripts/ui-test-ios.sh`, no other run going) and run again on a copy of `197abb5`: **all 4 passed** (DuplicateMerge 92 s, LocalizedSelection 116 s, OCR 37 s, Tools merge 37 s). |
+| Redact, the first change (knob tap only), iPhone 17 Pro | **Failed the same way:** "the switch reads Sélectionné". The hierarchy showed the switch under the footer. |
+| Redact, final (reveal, then knob) | **Passed** on iPhone 17 Pro (62 s, both languages) and iPad Pro 13 iOS 27.0 (112 s). |
+| `FilePicturesUITests` warnings, iOS `build-for-testing` for an iPhone 17 Pro (arm64 only) | **Before:** `FilePicturesUITests.swift:71`, capture of the non-`Sendable` `QLThumbnailGenerator.Request` in a `@Sendable` closure, and `:1`'s suggestion to add `@preconcurrency`. **After:** the file recompiled with no warning. The only `warning:` line left is the tool notice `appintentsmetadataprocessor: Metadata extraction skipped`, not a compiler warning. x86_64 was not built. |
+| `FilePicturesUITests` (2), iPad Pro 13 iOS 27.0 | **Passed** (Quick Look test 147 s, tiles 101 s) after rebooting the simulator. Before the reboot the Quick Look test failed there (no web page picture at any size; a 64×64 video picture), and the next test hung for 15 minutes in XCTest's "wait for idle" while the app sat idle. The simulator was rebooted, and both ran again. |
+| Measure, the rerun case, iPad Pro 13 iOS 27.0 with `measure.kind` = `area` already stored | **Before:** failed, "the distance was not saved", area 324.48 sq ft. **After** (Distance picked first): one run failed earlier, typing into the scale sheet ("no keyboard focus" on "In reality" while "On paper" kept it, the docked keyboard having moved the sheet). `retype` now taps until the field has the keyboard. **Passed** (67 s). The iPhone was not run with these two changes. |
+| iPad Pro 13 iOS 26.5 (`046CA563`), the five as found (load 20–40) | **All five failed**: SelectTool as recorded; CompactNotebookTools at the sidebar's Notes row; both inline text tests with no editor after Text Box and a page tap; Measure at the scale sheet ("not hittable": iPadOS 26's number-pad popover and its full-screen dismiss region). |
+| Probe on `046CA563` (twice), and the Simulator tool's tap | `pen.tap()` armed the **highlighter**, with the pen at x 316–360 in both the hierarchy and the screenshot. The Simulator tool's tap at (338, 178) armed the **pen**. |
+| The five and the probe on iPad Pro 13 iOS 27.0 (`6528AE8B`), HEAD's tests (Measure with a 1% check at the time) | **All passed** (notebook tools 82 s, inline contextual 320 s, inline placement 85 s, Measure 73 s, SelectTool 43 s). The probe's pen tap armed the pen. Measure's screenshot reads exactly "25 ft" and "150 sq ft", so the 1% check was dropped again. |
+
+**Not verified:**
+- The full baseline (`./scripts/test.sh`, `./scripts/ui-test-ios.sh`): not run yet, to be run when the load is low.
+- The two Measure changes on the iPhone (iPad only).
+- Why XCUITest's taps land off on the iOS 26.5 iPad: not found. The iOS 27.0 iPad is used instead.
+- `CalloutUITests` and the notebook-swipe flake, as above.
+
 ## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
 
 Owner: "Yes, lock everything except reading". Asked by the PM after "Read Only locks everything except reading", which locked the editor only.
@@ -23,7 +72,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `fec3
 | New iOS `ReadOnlyUITests.testTheLibraryHasNoRenameForAReadOnlyDocument`, shared iPhone 17 Pro, English (first run, on `250912a`) | **Passed** (41 s). All Documents' menu offers Rename. The document is opened and made read only; back in All Documents its menu has no Rename. Add to Favorites and Remove from Favorites work from it while read only, which also closes each menu. The first run failed on the test itself: a tap on the window's top edge did not close the menu. The test now closes each menu by choosing Favorite. |
 | iOS UI tests on the shared iPhone 17 Pro, English, on `fec3f6f` with the Flashcards place lock: `testTheLibraryHasNoRenameForAReadOnlyDocument`, new `testTheFlashcardsPlaceLocksAReadOnlyDocumentsDeck`, `testRenamePropertiesAndFlashcardsAreLocked` | **Passed, 3 of 3** (43 s, 27 s, 52 s). New Flashcards place test: from Home's Flashcards card, the read-only Biology deck lists its card to study, with no New and no row that opens; the editable Art deck beside it has New and its card opens. |
 | iOS Simulator build; Mac app | iOS: `xcodebuild build-for-testing -scheme PaperTack-iOS` **built**, no warnings, on `250912a` and again for the last UI run. Mac: `./scripts/build-mac-app.sh` **built**, no warnings, on the final code. |
-| iPad, French and Spanish | **Not run: left for QA's batch check.** No new strings. |
+| iPad, French and Spanish (QA's batch check: iPad Pro 13 iOS 27.0 `6528AE8B`, a copy of `197abb5`) | **`ReadOnlyUITests` passed, 8 of 8**, the two new tests included (no Rename 39 s, the Flashcards place 19 s), and `testTheSwitchAndTheBarInFrenchAndSpanish` (39 s). No new strings, so nothing else to look at in French and Spanish. |
 
 **Not verified:** the Mac's library menu by hand; Home's menu (same change as All Documents', not driven by a test); a rename arriving from another device for a document read only here (sync's apply path is not changed, but nothing was run against it).
 ## 2026-12-03 — Flashcards: the review's leads on `0a0464e` and `d683864` (Claude, feature engineer, PM team)
@@ -59,9 +108,16 @@ All runs used `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HE
 | Lead 2 by hand, iPhone 17 Pro, HEAD build | See lead 2: the received file opened over Flashcards, and Back worked, from Home and from Files. |
 | `./scripts/build-mac-app.sh`; iOS Simulator build (`sim-try.sh`) | **Built, no warnings** (HEAD `250912a` plus this change). |
 
-**Not run: left for QA's batch check:**
-- iPad. The navigation test has a new iPad-only step for lead 3, not run.
-- French and Spanish (the new string included).
+**QA's batch check** (iPad Pro 13 iOS 27.0 `6528AE8B`, a git-free copy of `fec3f6f`; the shared iPhone 17 Pro for French and Spanish):
+- **`FlashcardsUITests` on iPad: 2 of 5 passed.** `testFlashcardsInTheNavigation`, with lead 3's iPad step, passed (45 s), and so did `testTheLibrarysFlashcardsFromHome` (36 s).
+- **Failed:** `testMakeACardStudyItAndNothingIsDue` and `testAPictureOfADrawingGoesOnTheCard` (twice each), and `testMakeACardFromTheLassoSelection` (once in two runs).
+- **Cause, as far as found: the test environment, not the app.**
+  - A throwaway probe made the same card from the title menu's Flashcards… and saved it both times: the card was in the library and the editor closed.
+  - On this headless iPad, the keyboard switches between the hardware keyboard's suggestion bar and the docked software keyboard during the tests. The card editor's sheet moves with it.
+  - The make-and-study test's own screenshot, just before Save, shows the sheet centred with only the bar. Its failure hierarchy seconds later shows the keyboard docked, the sheet moved up 220 points, and the editor still open.
+  - In the picture test, "On the Back" was under the docked keyboard when it was tapped.
+  - Reported to the PM. The tests are unchanged.
+- **French and Spanish at iPhone width, looked at** (iPhone 17 Pro, 402 points; the library's flashcards table dropped behind the running app): "Impossible de lire les cartes mémoire." and "No se pudieron leer las tarjetas de estudio." each wrap onto two centred lines under the warning sign. Nothing is cut off.
 
 **Not verified:**
 - A real click in the Mac sidebar's empty space (lead 1).
@@ -110,7 +166,7 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `94e9
 | iOS `xcodebuild build-for-testing -scheme PaperTack-iOS`; `./scripts/build-mac-app.sh` | **Both built.** The app has no warnings. The UI tests' only warnings are the two Sendable ones already in `FilePicturesUITests.swift` (QA's claim). |
 | iOS UI tests on the shared iPhone 17 Pro (`scripts/ui-test-one.sh`, English) | **Passed, 6 of 6.** <br>• Earlier tests still pass: the tools put away, and reopening read only.<br>• `testDocumentToolsOffersTheReadingToolsAndExportOpens`: the seven reading tools are offered and ten writing ones are not; Export opens; Layers opens; still read only.<br>• `testRenamePropertiesAndFlashcardsAreLocked`: Rename is in the menu, then gone once read only; the four description fields are not text fields; a card can be studied, with no New and no row to open. Run again after the deck's lock became a property set by `init(document:)` (no change in behaviour): passed.<br>• `testThePencilDoesNothingWhileReadOnly`: squeeze, eraser, colour and previous keys do nothing; after Allow Editing Select is in hand with no palette or settings up, and the eraser key works again.<br>• `HideToolbarsUITests.testReadAloudCanBeStoppedWhileTheToolbarsAreHidden`: Read Aloud paused on a 12-page document, toolbars hidden; the corner button is below Read Aloud's bar and does not overlap Stop; Stop ends it. |
 | The same on an iPad Air 13 (M4), iOS 26.5, earlier the same day | **5 of 7 passed**, including Export opening in the iPad's tools column in Read Only. The other two were test faults, both fixed in the run above: Properties found by identifier in the iPad's menu, and three one-line pages read before the toolbars were hidden. Not run again on iPad: **left for QA's batch check** (team rule, 2026-12-03). |
-| French and Spanish | **Not run: left for QA's batch check** (`ReadOnlyUITests.testTheSwitchAndTheBarInFrenchAndSpanish` passed on the iPad Air in the earlier run). No new strings. |
+| French and Spanish, and the iPad (QA's batch check: iPad Pro 13 iOS 27.0 `6528AE8B`, a copy of `fec3f6f`) | **Passed.** `ReadOnlyUITests` 6 of 6, `testTheSwitchAndTheBarInFrenchAndSpanish` included (39 s). `HideToolbarsUITests` 3 of 3, its French and Spanish test included. No new strings. |
 
 **Not verified:**
 - the Mac by hand: Edit → Undo off after Read Only, Page → Find bringing the toolbars back, the page strip without drag;
@@ -142,6 +198,8 @@ All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `d683
 | `./scripts/test.sh`, whole suite | **2,525 tests, 0 failures, 0 warnings, in two runs.** The first run stopped at 0% CPU in the UI bundle (load 150–180): five tests waited on the Neural Engine, four of them Vision recognition (`RecognitionWorkflowTests`, `OCRPanelTests`, `RecognitionLaunchTests`) and `TransferServerTests.stoppingEndsTheTransfer`. Nothing in the sample was app code. The other five bundles passed (86, 430, 358, 380, 525). `--filter "PaperTackUITests\."` at load 20: **746 passed**, the five in 0.2–9 s. |
 | iOS Simulator build | `xcodebuild build-for-testing -scheme PaperTack-iOS` for an iPhone 17 Pro simulator: **built.** The app has no warnings; the UI tests' only ones are `FilePicturesUITests.swift`'s two Sendable warnings, already there and claimed by QA. |
 | After `0a0464e`: `./scripts/test.sh --filter "PaperTackUITests\.\|ReadOnlyItemTests\|ReadingPositionTests"`, and the iOS build-for-testing again | **746 + 18 passed, 0 failures, 0 warnings; built.** |
+
+**QA's batch check** (iPad Pro 13 iOS 27.0 `6528AE8B`, copies of `fec3f6f` and then `197abb5`): `testADocumentLeftReadOnlyOpensReadOnlyAgain` **passed** both times (51 s, 50 s). No new strings.
 
 **Not verified:** the Mac by hand. Two windows on one document: locking in one changes the other only when it is opened again. Real iCloud (nothing is sent, which `ReadOnlyItemTests` pins against the pretend outbox).
 
@@ -187,7 +245,7 @@ All from `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD pl
 
 **Not verified:**
 - VoiceOver itself. Only AXPress, the press it sends, was tried.
-- The iPad after the fixes. Its UI tests ran before them; the iPad that was free was QA's.
+- The iPad after the fixes: run since by QA's batch check (iPad Pro 13 iOS 27.0 `6528AE8B`, a copy of `fec3f6f`). `testFlashcardsInTheNavigation` (45 s) and `testTheLibrarysFlashcardsFromHome` (36 s) **passed**.
 - The Mac in light mode. The system was in dark; light was seen on iPhone and iPad.
 - Accessibility text sizes on the iPad and the Mac.
 
