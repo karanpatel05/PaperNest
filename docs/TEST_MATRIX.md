@@ -1,3 +1,18 @@
+## 2026-12-04 — The Mac app as it would ship, rerun at `53115ff` (release checklist) (Claude, release engineer, PM team)
+
+The checks from "The Mac app as it would ship" (at `0d3ad13`), run again at HEAD `53115ff` in a clean copy outside the iCloud checkout. Since `0d3ad13` the core engineer's recovery work landed (`1fca858`, `e8a1fa0`, `87fd2df`), including code that runs at launch: `AppEnvironment`, `AssetFileStore`, `LibraryStore`'s integrity check, `AutoBackup`. So did slice 3's privacy manifest and the ads changes (the ads are iOS-only). No schema migration landed. Signed to run locally (ad hoc), as before. No code changed.
+
+| Command | Outcome |
+|---|---|
+| `xcodebuild archive -project PaperTack.xcodeproj -scheme PaperTack-macOS -destination 'generic/platform=macOS' -archivePath ~/Library/Caches/PaperTack/release-mac/PaperTack-head.xcarchive` | **ARCHIVE SUCCEEDED.** No compiler warnings; only the build tool's "Metadata extraction skipped, no AppIntents.framework dependency found" notice, as in earlier builds. |
+| `codesign --verify --strict --deep -vvv` on the archived app | **"valid on disk", "satisfies its Designated Requirement".** |
+| `codesign -dv --verbose=4`, `codesign -d --entitlements -`, `lipo -archs` | `flags=0x10002(adhoc,runtime)`: **Hardened Runtime on.** The same six sandbox entitlements, no `get-task-allow`, universal (x86_64, arm64). The bundle's `PrivacyInfo.xcprivacy` is slice 3's: tracking false, the four reason categories. |
+| `spctl --assess --type execute -vv` | **"rejected"**, as expected for ad hoc. |
+| The archived app started directly, against the throwaway library its `0d3ad13` build made at 13:41 in `~/Library/Containers/com.example.papertack` | **Up after 10 s with its 900×572 window.** It reopened the library in its container (`Library.sqlite-shm` touched at 14:50:45), through the new launch-time recovery code. Nothing on stdout. **Quit cleanly on SIGTERM.** No crash report. |
+| `/usr/bin/log show` for that process and for sandbox refusals | **No sandbox refusal by PaperTack.** As before: App Intents can't reach `linkd`, and one kernel `IOUC AppleNVMeEANUC failed MACF` line. The only `deny` lines came from a system agent (`GamePolicyAgent`) reading other build folders under `~/Library/Caches/PaperTack`, not from PaperTack. |
+
+**Not run / limits:** as at `0d3ad13`. The owner's distribution signing, upload, TestFlight and notarization are theirs (`docs/APPLE_SETUP.md` §6). The signed iCloud-on build needs their certificate and profile. The launch reopened an existing library rather than making a new one; the new-library path ran at `0d3ad13`.
+
 ## 2026-12-04 — Strings format: .strings kept for the first release (release checklist) (Claude, release engineer, PM team)
 
 Release checklist, "String Catalog migration done (or `.strings` kept deliberately)". **The PM's decision (2026-12-04): keep `.strings` and `.stringsdict` deliberately, rather than migrate to String Catalogs now.** No code or strings changed.
