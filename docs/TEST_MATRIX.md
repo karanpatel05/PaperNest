@@ -1,3 +1,29 @@
+## 2026-12-04 — Card editor: "On the Back" with the keyboard up on iPhone (Claude, feature engineer, PM team)
+
+Owner: "Fix those two bugs first". The report (QA, 2026-12-04): in Make Flashcard on an iPhone, with the keyboard up, the form could not lift "On the Back" above the keyboard.
+
+**Outcome: not a bug in the app; nothing in it changed.** A new UI test reproduced the report's failure, and measurements showed the cause was in how the test scrolled.
+- **The report's failure reproduced.** With "Label this" typed on the front, "On the Back" sat at y 728–780 and the keyboard began at 583. Five `swipeUp()` calls on the form's element moved nothing, the front field included.
+- **The form does make room for the keyboard.** A throwaway diagnostic (not committed) read the form's own geometry: bottom safe area 34 and height 708 before the keyboard, 335 and 407 with it.
+- **A drag scrolls it.** A drag by coordinates in the part of the form above the keyboard moved "On the Back" from y 728 to 438. It took the tap with the keyboard still up, and the card saved with its picture on the back.
+- **So the fault was the test's scroll:** XCUITest's element swipe on this form, with the keyboard up. A person's drag works.
+- **New `FlashcardEditorKeyboardUITests.testOnTheBackComesAboveTheKeyboard`** keeps this covered. It types on the front, drags the form up from just above the keyboard (five drags at most), then requires "On the Back" to be wholly above the keyboard and hittable, the tap to move the picture, and the saved card to have its picture on the back. It taps the front field again until the keyboard is up, since one run's first tap landed while the sheet was still settling.
+- **For `FlashcardsUITests` (QA's file, not changed):** `testAPictureOfADrawingGoesOnTheCard` moves the picture before typing to avoid this. A coordinate drag would let it type first again.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `56830f4` plus the new test file. The app code was HEAD's.
+
+| Check | Result |
+|---|---|
+| The new test as first written (element `swipeUp()`), iPhone 17 Pro iOS 26.5 | **Failed**, as reported: "On the Back stayed under the keyboard: at (16.0, 727.7, 370.0, 52.0), keyboard from 583.0, editor (0.0, 62.0, 402.0, 812.0)". |
+| Probe with the safe-area diagnostic and coordinate drags (throwaway, copy only), iPhone 17 Pro | **Passed.** The form's safe area and height, and the drag's effect, are given above. One earlier probe run failed before typing: its single tap on the front brought no keyboard. |
+| `FlashcardEditorKeyboardUITests`, final, iPhone 17 Pro, English | **Passed** (48 s). |
+
+**Not run: left for QA's batch check:** iPad.
+
+**Not verified:** why XCUITest's element swipe does not scroll this form while the keyboard is up.
+
 ## 2026-12-04 — An exported PDF keeps its description on iOS 27 (Claude, core engineer, PM team)
 
 Owner: "Fix those two bugs first"; PM: "Finish the PDF outline bug". Found while checking the outline (the entry below this one): on iOS 27.0 an exported PDF lost the description set in Properties.

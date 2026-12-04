@@ -58,6 +58,13 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the card editor's "On the Back" with the keyboard up on iPhone (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. Test code only; no app change.**
+- Not a bug in the app. The form makes room for the keyboard, and a drag brings "On the Back" above it.
+- What failed was XCUITest's element `swipeUp()` on the form while the keyboard is up.
+- New test `FlashcardEditorKeyboardUITests` covers it with a coordinate drag.
+- `FlashcardsUITests`' picture test (QA's) could type first again with a coordinate drag.
+- Results: TEST_MATRIX "Card editor: On the Back".
+
 **Claude released — an exported PDF keeps its description on iOS 27 (core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** iOS 27.0's PDFKit writes no description set on a document opened from a file; `Exporter.writeCopy` now saves through `PDFKitSave` (written plainly, the description added as an incremental Info update where it is missing, then encrypted from that file when asked). Nothing is added on the Mac. `OutlineExportTests` (11) passes on the iOS 27.0 iPad and the Mac. Details: TEST_MATRIX "An exported PDF keeps its description on iOS 27".
 
 **Claude released — bug check: an exported PDF and its table of contents on iOS 27 (core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. Tests and `project.yml` only, no app change.** Not reproduced: on the iOS 27.0 iPad the outline and a page link survive all five exports that hand the file back. **Found instead, not fixed:** on iOS 27.0 the description set in Properties is lost whenever PDFKit writes the original again (kept when rebuilt, kept on the Mac); reported to the PM. `OutlineExportTests` runs on the Mac and in the iOS `PaperTack-Canvas` bundle, from a PDF written by hand (`Tests/Support/HandWrittenPDF.swift`). Details: TEST_MATRIX "Bug check: does an exported PDF lose its table of contents on iOS 27?".
