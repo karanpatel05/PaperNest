@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the iPad baseline's test-side failures (QA, PM team, 2026-12-04). COMMITTED: the fixes in `e652af4`, the results in the commit that carries this line; not pushed; files free. Test code and one seeding step in `scripts/ui-test-ios.sh`; no app change; `FlashcardsUITests.swift` untouched.** New shared helpers in `Apps/iOS/UITests/SettledTap.swift`: `tapWhenSettled` (tap once a control has stopped moving and is clear of the keyboard), `tapUntilClosed` (for an alert's buttons) and `dragUp` (scroll an iPad tool panel, where XCTest refuses `swipeUp()`). **Anyone writing an iPad UI test that taps a sheet or alert after typing should use them.** Of the 18 test-side failures, 17 passed on the iPad after the fix; the 18th, the large-text handwriting sheet, now stops at the iOS 27.0 simulator's handwriting recognition. Found and reported to the PM, not fixed: the inline text handles likely don't keep to the finger (the same drag resized the box by +3.5 to +30 points); the large-text shape test's system colour picker does not appear (cause not found). Results: QA's test-health entry in `docs/TEST_MATRIX.md`.
+
 **Claude released — the card editor's "On the Back" with the keyboard up on iPhone (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. Test code only; no app change.**
 - Not a bug in the app. The form makes room for the keyboard, and a drag brings "On the Back" above it.
 - What failed was XCUITest's element `swipeUp()` on the form while the keyboard is up.

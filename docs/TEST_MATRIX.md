@@ -194,7 +194,54 @@ The card-editor tests failed on the iPad because the editor's sheet moves with t
 **Not verified:**
 - The full UI baseline on an iPhone: it ran on the iPad only. So the two Measure changes were run on the iPad only.
 - Why XCUITest's taps land off on the iOS 26.5 iPad: not found. The iOS 27.0 iPad is used instead.
-- Fixes for the 24 tests above: none made. The keyboard group could take `tapSettled`'s pattern.
+- Fixes for the 24 tests above: in the next follow-up.
+
+**Follow-up, 2026-12-04: the 24 that failed again, fixed where the test was at fault** (asked by the PM: test code and the test scripts only, never the app). Committed as `e652af4`. `FlashcardsUITests.swift` is unchanged: the owner is removing flashcards, so its own `tapSettled` stays until the file goes.
+
+**What changed**
+- **A shared helper, `Apps/iOS/UITests/SettledTap.swift`.**
+  - `tapWhenSettled(in:scrolling:atItsCentre:)` reads a control's frame until it is the same twice, 0.4 s apart. It taps only when the control is hittable and above the keyboard's top. Given the form the control sits in, it scrolls that form when the control is under the keyboard or not built yet.
+  - `tapUntilClosed(_:in:)` taps an alert's button at its settled centre, at most three times, until the alert closes.
+  - `dragUp(in:)` scrolls a scroll view with a drag inside its own frame.
+- **The keyboard group (10).** Every tap aimed at a sheet or alert right after typing now waits for it to settle:
+  - Create, in both large-text tests;
+  - "Lined" and Create, in the notebook pages test;
+  - the page comment's Save, row, Cancel and Delete (Delete is the editor's last row: in Spanish on the iPad it is not built until the form is scrolled);
+  - the reply's Save and the reply itself, in `CommentRepliesUITests`;
+  - the inline Done, in `TextEditUITests`;
+  - Go, in `TwoPageViewUITests`;
+  - the bookmark rename's OK, in `WebPageUITests`;
+  - the inline text handles' Done; their drags start once the handle is still.
+  - **`SavedTemplatesUITests`'s name prompt needed more.** Its Save, tapped as an element while the keyboard moved the alert, had no hit point. XCTest then took the app's own alert for an interruption, and its default handler tapped **Cancel**: nothing was saved. A tap at the settled centre missed once too, because the alert moved again. `tapUntilClosed` taps the centre until the alert closes.
+- **Setup and fixtures (5).**
+  - `ui-test-ios.sh` seeds `/tmp/papertack-pdf-workspace-ui` with `Tests/Fixtures/Interactive Form.pdf`, above the `PAPERTACK_SEED_ONLY` line, so a seed-only run makes it too.
+  - Export Tiles scrolls by dragging inside the options list (on the iPad, the right-hand column), not the middle of the screen.
+  - Presentation, at the largest text: the title menu is a panel about 520 points tall under the title, and its later items are built only when scrolled to. The test drags inside that panel until "Presentar" appears. A first try dragged below the menu and failed.
+  - Wi-Fi Transfer scrolls the list down to the notice, checks it, and scrolls back until the address is in sight.
+  - Contents writes its outlined PDF with Core Graphics (`CGPDFContextSetOutline`). On iOS 27.0 PDFKit drops an outline built in memory; a probe of the Core Graphics file read back two entries. The core engineer has since shown that export keeps an outline it read (`0967858`), so the OS risk flagged above does not hold for export.
+- **Tool panels (3).** The round eraser, two-finger contact and large-text handwriting tests scroll the panel with `dragUp` instead of `swipeUp()`, which XCTest refuses on the iPad ("visible frame is empty").
+
+**Results** (from `~/Library/Caches/PaperTack/verify-qa`, a git-free copy of `56830f4` with only these files changed; `0967858`, `44248b2` and `b51682f` touch none of them)
+
+| Check | Result |
+|---|---|
+| The keyboard group, iPad Pro 13 iOS 27.0 (`6528AE8B`), one run each | **10 of 10 got past the step that failed in the baseline and passed.** NotebookPages took 628 s. PageComments took 2,506 s: after typing into the comment's text view, XCTest waited 60 s at several steps for "App animations complete", with the app's CPU at 0%. Slow, not failing. SavedTemplates passed only after `tapUntilClosed`. Two of the ten failed in later runs for other reasons, below. |
+| Setup and fixtures, iPad, one run each | **5 of 5 passed:** PDF form, Export Tiles, Wi-Fi, Contents, and Presentation (after its second change). |
+| Tool panels, iPad | **Round eraser and two-finger contact passed.** `HandwritingUITests.testTheSheetAtTheLargestTextSize` gets past the panel now, then stops waiting for handwriting recognition. Recognition never finishes on the iOS 27.0 simulator: the environment failure below. |
+| The 16 of these that also run on the iPhone, iPhone 17 Pro iOS 26.5 (`63992C10`), after re-seeding | **14 passed:** large-text notebook creation, notebook pages, page comments (360 s), PDF form, Export Tiles, round eraser, comment replies, Contents, the large-text handwriting sheet (recognition works on iOS 26.5), Presentation, saved templates, text edit, bookmarks, Wi-Fi. **2 failed:** the inline text handles and the large-text shape test, below. The three Flashcards tests were in the same run; their results are not counted. |
+| **`testInlineTextHandlesMoveResizeAndOutsideTapSaves`: likely an app bug.** iPad 4 runs, iPhone 1 | **Passed 2 of 4 on the iPad; failed on the iPhone.** The iPad failures: once the resize did not take, once the move. On the iPhone a 40 × 35 point resize drag grew the box by about 8 × 8 points, where the test wants more than 15 × 12. In the screen recording the handle moved 8 points while the finger moved 40. |
+| A probe (a throwaway test, not committed): the same 30-point drag of the resize handle, four times | **The box grew by a different amount each time for the same drag.** iPad: +8, +3.5, +21, +30, and after a reboot +30, +30, +5, +3.5. iPhone: +14, +13, +13, +13. A handle that kept to the finger would give +30 every time. **The likely cause, from the code:** in `InlineTextOverlay.handle`, the `DragGesture` uses its default local coordinate space, on a handle that `.position` moves with the box. So each drag event is measured from a handle that the previous event already moved, and the result depends on when the screen redraws. The move handle is built the same way. Not changed: app code. |
+| **`testLargeTextShapeSlidersAndSystemColorPicker`: the colour picker does not appear.** iPhone 2 runs, iPad 2 more | **Failed 4 times at the same step, though it passed on the iPad in the group run.** The custom colour's well takes the tap: the iPhone recording shows its pressed state. No system colour picker appears within the test's 5 s. On the iPhone the well sat at y 858 of 874 the first time. A trial change kept it 40 points above the bottom (it then sat at y 592–682), and the test failed the same way, so that change was reverted. The iPad failed once before and once after a reboot. Load was 30–110 during these runs, against 3–10 for the pass. These changes end before the picker. **Cause not found.** |
+
+**Left as they are**
+- **Environment (2):** `HandwritingUITests.testHandwritingIsReadCorrectedInsertedAndUndone` (Vision reads nothing on the iOS 27.0 simulator) and `WebPageUITests.testWhatCannotBeOpenedIsSaid` (the wording behind iOS 27's WebKit error). Not run again.
+- **Accessibility audits (3):** not touched, as asked.
+- **`MyStickersUITests.testMyStickersInFrenchAndSpanish`:** passed unchanged on the iPad when run again. Flaky; no app issue seen.
+
+**Not verified**
+- Go to Page and the two-finger test run on the iPad only, so they had no iPhone run.
+- Whether the inline text handles really lag the finger by hand on a device: only XCTest's drags were measured.
+- Why the system colour picker does not appear in the shape test.
 
 ## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
 
