@@ -9,8 +9,9 @@ import UserMessagingPlatform
 
 /// Google's ads in the free version on iPhone and iPad. Owner, 2026-11-29:
 /// a banner under Home and the library lists, a full-screen ad after a
-/// finished export at most once every five minutes, and personalised ads
-/// behind Apple's tracking prompt.
+/// finished export at most once every five minutes, and Apple's tracking
+/// prompt. Owner, 2026-12-04: ads are personalised only when tracking is
+/// allowed (`AdPersonalization`); everyone else's are non-personalised.
 ///
 /// Nothing here runs for a Pro user or in a build without AdMob ad units.
 /// PaperTackUI asks for the banner only while `Ads.seesAds`, and `install`
@@ -35,20 +36,24 @@ final class GoogleAds: NSObject, AdService {
     @ObservationIgnored private var isLoadingInterstitial = false
 
     /// Installs Google's ads when this build has AdMob ad units
-    /// (`Config/Base.xcconfig`). Debug builds take `-PaperTackDebugAds YES`
-    /// for Google's test units. `isLocked` is the app lock: nothing is shown
-    /// over it.
+    /// (`Config/Base.xcconfig`). A debug build never requests live ads unless
+    /// launched with `-PaperTackDebugLiveAds YES`: where the owner's units
+    /// would be used it uses Google's test units, and `-PaperTackDebugAds YES`
+    /// asks for them with any app ID (`AdUnits.resolve`). `isLocked` is the
+    /// app lock: nothing is shown over it.
     static func install(isLocked: @escaping @MainActor () -> Bool) {
         let info = Bundle.main.infoDictionary ?? [:]
         #if DEBUG
-        let useTestAds = UserDefaults.standard.bool(forKey: "PaperTackDebugAds")
+        let defaults = UserDefaults.standard
+        let build = AdUnits.Build.debug(testUnits: defaults.bool(forKey: "PaperTackDebugAds"),
+                                        liveUnits: defaults.bool(forKey: "PaperTackDebugLiveAds"))
         #else
-        let useTestAds = false
+        let build = AdUnits.Build.release
         #endif
         guard let units = AdUnits.resolve(appID: info["GADApplicationIdentifier"] as? String,
                                           banner: info["PaperTackAdMobBannerUnit"] as? String,
                                           interstitial: info["PaperTackAdMobInterstitialUnit"] as? String,
-                                          useTestAds: useTestAds) else { return }
+                                          build: build) else { return }
         Ads.service = GoogleAds(units: units, isLocked: isLocked)
     }
 
@@ -94,20 +99,36 @@ final class GoogleAds: NSObject, AdService {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
         guard Ads.seesAds else { return }
+        #if DEBUG
+        let testDevices = Self.debugTestDevices
+        if !testDevices.isEmpty { MobileAds.shared.requestConfiguration.testDeviceIdentifiers = testDevices }
+        #endif
         _ = await MobileAds.shared.start()
         isReady = true
         await loadInterstitial()
     }
 
     #if DEBUG
+    /// `-PaperTackDebugAdsTestDevices <id>,<id>` (`AdDebugOptions`): the IDs
+    /// Google's SDK and consent form print in Xcode's console on a real
+    /// device. That device then gets test ads, and the debug geography below
+    /// works on it. The Simulator is a test device already.
+    private static var debugTestDevices: [String] {
+        AdDebugOptions.testDeviceIdentifiers(UserDefaults.standard.string(forKey: "PaperTackDebugAdsTestDevices"))
+    }
+
     /// `-PaperTackDebugAdsGeography EEA|regulatedUSState|other` shows the
-    /// consent flow as in that place (the Simulator is a test device), and
-    /// `-PaperTackDebugAdsResetConsent YES` forgets earlier answers.
+    /// consent flow as in that place (on the Simulator, or on a device
+    /// registered above), and `-PaperTackDebugAdsResetConsent YES` forgets
+    /// earlier answers.
     private static func applyDebugSettings(to parameters: RequestParameters, consent: ConsentInformation) {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "PaperTackDebugAdsResetConsent") { consent.reset() }
-        guard let place = defaults.string(forKey: "PaperTackDebugAdsGeography") else { return }
+        let place = defaults.string(forKey: "PaperTackDebugAdsGeography")
+        let testDevices = debugTestDevices
+        guard place != nil || !testDevices.isEmpty else { return }
         let settings = DebugSettings()
+        if !testDevices.isEmpty { settings.testDeviceIdentifiers = testDevices }
         switch place {
         case "EEA": settings.geography = .EEA
         case "regulatedUSState": settings.geography = .regulatedUSState
@@ -117,6 +138,31 @@ final class GoogleAds: NSObject, AdService {
         parameters.debugSettings = settings
     }
     #endif
+
+    /// Every banner and full-screen ad request: non-personalised (`npa=1`)
+    /// unless tracking is allowed, read afresh each time because it can be
+    /// changed in Settings. Where Google's consent form applies, its answer
+    /// still governs; this only ever narrows it.
+    static func request() -> Request {
+        let request = Request()
+        let parameters = AdPersonalization.requestParameters(tracking: trackingPermission())
+        if !parameters.isEmpty {
+            let extras = Extras()
+            extras.additionalParameters = parameters
+            request.register(extras)
+        }
+        return request
+    }
+
+    private static func trackingPermission() -> AdTrackingPermission {
+        switch ATTrackingManager.trackingAuthorizationStatus {
+        case .authorized: .authorized
+        case .denied: .denied
+        case .restricted: .restricted
+        case .notDetermined: .notDetermined
+        @unknown default: .notDetermined
+        }
+    }
 
     /// Waits until the app is in front, unlocked, and nothing is presented
     /// over the library: no sheet, no first Pro offer, no lock.
@@ -168,7 +214,7 @@ final class GoogleAds: NSObject, AdService {
         isLoadingInterstitial = true
         defer { isLoadingInterstitial = false }
         do {
-            let ad = try await InterstitialAd.load(with: units.interstitial, request: Request())
+            let ad = try await InterstitialAd.load(with: units.interstitial, request: Self.request())
             ad.fullScreenContentDelegate = self
             interstitial = ad
             interstitialLoadedAt = .now
@@ -268,7 +314,7 @@ private struct BannerViewContainer: UIViewRepresentable {
         let banner = BannerView(adSize: size)
         banner.adUnitID = unitID
         banner.delegate = context.coordinator
-        banner.load(Request())
+        banner.load(GoogleAds.request())
         return banner
     }
 

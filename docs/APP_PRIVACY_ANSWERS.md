@@ -60,7 +60,7 @@ From [Apple's App Privacy Details page](https://developer.apple.com/app-store/ap
 
 **Related facts from Google:**
 - If the user declines Apple's tracking prompt, "The Google Mobile Ads SDK doesn't send IDFA in the ad request" ([IDFA](https://developers.google.com/admob/ios/privacy/idfa)).
-- Coarse location collection is on by default since 13.12.0. Ad requests are personalised by default ([targeting](https://developers.google.com/admob/ios/targeting)). PaperTack never asks for location permission, so only the IP-derived location applies.
+- Coarse location collection is on by default since 13.12.0. Ad requests are personalised by default ([targeting](https://developers.google.com/admob/ios/targeting)). **PaperTack overrides that since 2026-12-04** (owner: "Yes, non-personalised"): every request carries `npa=1`, Google's non-personalised signal, unless tracking is allowed (`AdPersonalization`, `GoogleAds.request()`). This changes no answer in the table below. Google still collects the same types for non-personalised ads, and tracking still applies to people who allow it. PaperTack never asks for location permission, so only the IP-derived location applies.
 - The publisher first-party ID is on by default ([privacy strategies](https://developers.google.com/admob/ios/privacy/strategies)). PaperTack doesn't turn it off.
 
 ### Proposed answers
@@ -86,7 +86,7 @@ Notes on these answers:
 - **Pro users** don't get the SDK started (`AdAudience.seesAds`, `GoogleAds.prepare()`). The label still has to describe the free app.
 - **Purchases → Purchase History: not collected.** StoreKit runs on the device and no purchase data leaves it through PaperTack. Apple's own records of the purchase are Apple's ([App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)).
 - **User Content (photos, audio, other content) and Browsing History: not collected.** They stay on the device or in the user's private iCloud; see "How collected is decided" above.
-- **App Tracking Transparency:** the free app shows Apple's prompt after Google's consent step, never at launch, and never to a Pro user (`GoogleAds.gatherConsentThenStart`). Declining changes nothing in the app, which keeps to [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#5.1.2) ("must not require" tracking to unlock features).
+- **App Tracking Transparency:** the free app shows Apple's prompt after Google's consent step, never at launch, and never to a Pro user (`GoogleAds.gatherConsentThenStart`). Declining changes nothing in the app, which keeps to [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#5.1.2) ("must not require" tracking to unlock features). The only effect is that its ads are requested as non-personalised (`npa=1`), as they are for anyone who hasn't allowed tracking.
 
 ### Privacy Choices URL (optional field)
 

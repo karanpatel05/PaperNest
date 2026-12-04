@@ -65,18 +65,44 @@ public struct AdUnits: Equatable, Sendable {
     public static let googleTest = AdUnits(banner: "ca-app-pub-3940256099942544/2435281174",
                                            interstitial: "ca-app-pub-3940256099942544/4411468910")
 
+    /// What kind of build asks for ads, and what its developer asked for.
+    public enum Build: Equatable, Sendable {
+        /// App Store and TestFlight: the owner's units or none. Launch
+        /// options are never read.
+        case release
+        /// A development build. `testUnits` is `-PaperTackDebugAds YES`,
+        /// `liveUnits` is `-PaperTackDebugLiveAds YES`.
+        case debug(testUnits: Bool, liveUnits: Bool)
+    }
+
     /// The units to request, or nil for no ads at all, in which case the SDK
     /// is never started.
     ///
-    /// - `useTestAds`: debug builds only (`-PaperTackDebugAds YES`). Google's
-    ///   test units, with whatever valid app ID the build has.
-    /// - Otherwise the owner's own: a real app ID (not Google's sample) and
-    ///   both units, none of them Google's test publisher. With one missing,
-    ///   an ad would be requested under the wrong account or not at all, so
-    ///   none is.
-    public static func resolve(appID: String?, banner: String?, interstitial: String?, useTestAds: Bool) -> AdUnits? {
+    /// - The owner's own need a real app ID (not Google's sample) and both
+    ///   units, none of them Google's test publisher. With one missing, an ad
+    ///   would be requested under the wrong account or not at all, so none is.
+    /// - A release build uses the owner's own, or none.
+    /// - A debug build never asks for live ads unless told to by name
+    ///   (`liveUnits`): a debug build on the owner's own iPhone or iPad would
+    ///   otherwise show live ads, and a tap there risks the AdMob account
+    ///   (PM, 2026-12-04). Where the owner's units would have been used,
+    ///   Google's test units are used instead. `testUnits` asks for the test
+    ///   units with whatever valid app ID the build has, and wins over
+    ///   `liveUnits`. With neither and no units of the owner's, no ads, as before.
+    public static func resolve(appID: String?, banner: String?, interstitial: String?, build: Build) -> AdUnits? {
         guard let appID = clean(appID), isAppID(appID) else { return nil }
-        if useTestAds { return googleTest }
+        let owners = ownersUnits(appID: appID, banner: banner, interstitial: interstitial)
+        switch build {
+        case .release:
+            return owners
+        case .debug(let testUnits, let liveUnits):
+            if testUnits { return googleTest }
+            if liveUnits { return owners }
+            return owners == nil ? nil : googleTest
+        }
+    }
+
+    private static func ownersUnits(appID: String, banner: String?, interstitial: String?) -> AdUnits? {
         guard !appID.hasPrefix(googleSamplePublisher),
               let banner = clean(banner), isUnitID(banner), !banner.hasPrefix(googleSamplePublisher),
               let interstitial = clean(interstitial), isUnitID(interstitial),
@@ -101,6 +127,45 @@ public struct AdUnits: Equatable, Sendable {
         guard value.hasPrefix(prefix) else { return false }
         let parts = value.dropFirst(prefix.count).split(separator: separator, omittingEmptySubsequences: false)
         return parts.count == 2 && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isASCIIDigit) }
+    }
+}
+
+/// Apple's App Tracking Transparency answer, as PaperTackCore sees it.
+public enum AdTrackingPermission: Sendable, CaseIterable {
+    case authorized, denied, restricted, notDetermined
+}
+
+/// Personalised ads or not. Owner, 2026-12-04 ("Yes, non-personalised"):
+/// someone who has not allowed tracking gets non-personalised ads.
+public enum AdPersonalization {
+    /// Personalised ads only when tracking is allowed. Denied, restricted,
+    /// and not asked yet (the prompt not shown, or not answered) all mean
+    /// non-personalised. Where Google's consent form applies (EEA, UK,
+    /// Switzerland), its answer still governs; this can only narrow it.
+    public static func nonPersonalizedOnly(tracking: AdTrackingPermission) -> Bool {
+        tracking != .authorized
+    }
+
+    /// The extra parameters for every banner and full-screen ad request:
+    /// Google's `npa=1` asks for non-personalised ads.
+    public static func requestParameters(tracking: AdTrackingPermission) -> [String: String] {
+        nonPersonalizedOnly(tracking: tracking) ? ["npa": "1"] : [:]
+    }
+}
+
+/// Debug launch options for Google's ads.
+public enum AdDebugOptions {
+    /// `-PaperTackDebugAdsTestDevices <id>,<id>`: the device IDs Google's SDK
+    /// and its consent form print in Xcode's console the first time they run
+    /// on a real device. Registered, that iPhone or iPad gets test ads, and
+    /// the consent form's debug geography works on it. Commas or spaces
+    /// separate them; repeats and blanks are dropped.
+    public static func testDeviceIdentifiers(_ value: String?) -> [String] {
+        guard let value else { return [] }
+        var seen = Set<String>()
+        return value.split(whereSeparator: { $0 == "," || $0.isWhitespace })
+            .map(String.init)
+            .filter { seen.insert($0).inserted }
     }
 }
 

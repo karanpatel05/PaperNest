@@ -43,7 +43,7 @@ Then tick the matching item in `docs/RELEASE_CHECKLIST.md` only when every step 
 2. In Xcode, open `PaperTack.xcodeproj`. Choose the **PaperTack-iOS** scheme, then choose the device in the run-destination menu.
    - If the device isn't listed, choose **Manage Devices…** (Device Hub in current Xcode), select the device and click **Pair** ([Apple: Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub)).
 3. If Xcode asks for **Developer Mode**, turn it on: on the device, Settings → Privacy & Security → Developer Mode → on → Restart. After the restart, tap **Enable** and enter the passcode ([Apple: Enabling Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)). The switch appears only once the device has been paired.
-4. **Arguments for routine runs:** Product → Scheme → Edit Scheme → Run → Arguments. Add `-PaperTackDebugAds YES` and keep it on for every run. If you ever make Pro purchasable in a debug build (script 5), this keeps ads on Google's test units, never your live ones.
+4. **Arguments for routine runs:** none are needed for ads. Since 2026-12-04 a debug build always uses Google's test ad units, even with your real AdMob IDs in `Signing.local.xcconfig`. It asks for your live units only when launched with `-PaperTackDebugLiveAds YES`, so **never add that argument**. `-PaperTackDebugAds YES` still works: it asks for test ads even in a build without your IDs.
 5. Press **Run** (⌘R).
 
 **Expected:**
@@ -249,7 +249,7 @@ Checklist item: "Storage-full, low-memory and interrupted-import recovery tested
    - **(a) The release way.** Put the two real product IDs and published `https://` privacy and terms addresses in `Sources/PaperTackUI/Resources/Subscriptions.plist`. This waits on hosting the site (see the release docs report).
    - **(b) Debug only, before the site exists.** Keep the **PaperTack-iOS** scheme, which has no local StoreKit file, and add `-PaperTackDebugProProducts <monthly ID>,<yearly ID>` with your real IDs to its Run arguments. This should load the real products from the sandbox; **it hasn't been tried yet**, so record what happens.
    - Don't use the `PaperTack-Subscriptions` scheme on a device. It runs against local test products and a `/tmp` library meant for the Simulator.
-3. **Keep `-PaperTackDebugAds YES` in the Run arguments** (script 0). As soon as Pro can be bought, a free user sees ads. With your real AdMob IDs in `Signing.local.xcconfig`, a debug build without this argument would show **live** ads.
+3. **Ads in this debug build are Google's test ads** (script 0). As soon as Pro can be bought, a free user sees ads, labelled "Test mode". A debug build requests your live ads only with `-PaperTackDebugLiveAds YES`, so **don't add it**.
 
 **Steps:**
 1. Launch PaperTack and open Profile, then the Pro offer.
@@ -292,7 +292,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
 
 **Step 0 — before anything else, register each test device in AdMob** ([AdMob: add a test device](https://support.google.com/admob/answer/9691433)):
 1. Allow tracking for PaperTack on the device. AdMob recognises a test device by its advertising identifier (IDFA), and Google's SDK sends it only when tracking is allowed ([Google: IDFA](https://developers.google.com/admob/ios/privacy/idfa)). Also check that Settings → Privacy & Security → Tracking → **Allow Apps to Request to Track** is on before the first launch.
-2. Find the device's IDFA. Apple's Settings don't show it, as Google notes. PaperTack doesn't show it either. This needs a small debug addition from the engineers, or an IDFA viewer app you trust.
+2. Find the device's IDFA. Apple's Settings don't show it, as Google notes. PaperTack doesn't show it either. You need an IDFA viewer app you trust. (A *debug* build doesn't need any of this: it shows only test ads, and "Ads in a debug build on your device" below registers the device for the consent form.)
 3. In AdMob: Settings → **Test devices** → **Add test device**. Give it a name, choose iOS, enter the IDFA, choose an Ad Inspector gesture (Shake, or Flick twice), and Save.
 4. Wait. Google says registration can take up to an hour, sometimes 24 hours.
 
@@ -308,6 +308,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
    *Expected:*
    - In the US and Canada, normally no consent form appears.
    - Apple's tracking prompt appears once, with nothing else on screen and never at launch. It reads: "PaperTack is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads." Choose **Allow** on a test device (see step 0).
+   - Since 2026-12-04, ads are personalised only when tracking is allowed. After **Ask App Not to Track**, or with tracking off in Settings, every ad is requested as non-personalised (Google's `npa=1`). The ads still appear and look the same. To check, turn PaperTack's tracking off in Settings → Privacy & Security → Tracking: the banner must keep showing.
 2. Look at the bottom of Home, Folders and the library's lists.
    *Expected:* a banner with a **Test mode** label. If there's no label, don't tap; wait for registration and try later.
 3. Open a document, the scanner and a sheet.
@@ -336,8 +337,14 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
     - with Pro, the card is gone;
     - no tracking prompt.
 
-**What can't be checked on a device yet:**
-- **Google's consent form.** Its debug geography (`-PaperTackDebugAdsGeography EEA`) only works on devices registered as UMP test devices, and the app has no way to register one yet ([Google: UMP testing](https://developers.google.com/admob/ios/privacy)). Check the form in the Simulator instead, which counts as a test device. Use a debug build with `-PaperTackDebugAds YES -PaperTackDebugProProducts test.papertack.pro.monthly,test.papertack.pro.yearly -PaperTackDebugAdsGeography EEA -PaperTackDebugAdsResetConsent YES` (`docs/PRO_SUBSCRIPTIONS.md`).
+**Ads in a debug build on your device** (Google's consent form as in Europe; test ads only):
+1. Run a debug build on the device with Pro purchasable (script 5, step 2). Add `-PaperTackDebugAdsResetConsent YES` to the Run arguments.
+2. Open Home and watch Xcode's console. The first time the consent form and the ads load, Google's SDKs print this device's ID in a line that mentions `testDeviceIdentifiers`. Copy every ID they print.
+3. Add `-PaperTackDebugAdsTestDevices <ID>` to the Run arguments, with several IDs separated by commas, and `-PaperTackDebugAdsGeography EEA`. Run again.
+   *Expected:* Google's consent form appears as it would in Europe, and the banner shows a test ad ("Test mode"). Profile shows **Ad Privacy Choices**, and it reopens the form.
+4. Remove `-PaperTackDebugAdsGeography` and `-PaperTackDebugAdsResetConsent` when done.
+
+The Simulator counts as a test device already, so there steps 1 and 3 are enough without an ID (`docs/PRO_SUBSCRIPTIONS.md`).
 - Apple's tracking prompt appears only once per install. To see it again, delete and reinstall the app.
 
 **Record:**

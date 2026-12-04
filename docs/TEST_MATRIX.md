@@ -1,3 +1,43 @@
+## 2026-12-04 — Ads: debug builds never request live ads; non-personalised ads without tracking (Claude, release engineer, PM team)
+
+Two requests from the PM, built together because they meet in `GoogleAds.swift`.
+1. **Ads safety in debug builds.** The owner's real AdMob IDs are now in `Config/Signing.local.xcconfig`. With them, a debug build used the live units unless `-PaperTackDebugAds YES` was passed. On the owner's own iPhone or iPad that means live ads, and a tap there risks the AdMob account.
+2. **Owner's decision, "Yes, non-personalised":** someone who doesn't allow tracking gets non-personalised ads.
+
+**What changed**
+- `AdUnits.resolve(appID:banner:interstitial:build:)` (PaperTackCore) replaces `…useTestAds:`.
+  - **Release builds: unchanged.** The owner's units, or none; launch options are never read.
+  - **Debug builds:** where the owner's units would be used, Google's test units are used instead. Live units only with **`-PaperTackDebugLiveAds YES`**. `-PaperTackDebugAds YES` still asks for the test units with any valid app ID, and wins over the live option. Without the owner's units and without `-PaperTackDebugAds`, no ads, as before.
+  - So whether a debug build shows ads is unchanged in every setup; only which units. UI tests that don't ask for ads still see none, and no new tracking prompt appears in them.
+- `AdPersonalization` (PaperTackCore): personalised only when App Tracking Transparency is `.authorized`. Denied, restricted, and not asked or not answered all give `["npa": "1"]`.
+  - `GoogleAds.request()` builds every banner and full-screen request. It registers an `Extras` with those parameters, the API in the SDK 13.13.0 headers (`GADExtras.additionalParameters`, `GADRequest registerAdNetworkExtras:`).
+  - The tracking status is read for each request, because it can change in Settings.
+  - In the EEA, UK and Switzerland, Google's consent form and its TCF answer still govern; `npa` only narrows.
+- `AdDebugOptions.testDeviceIdentifiers` and **`-PaperTackDebugAdsTestDevices <id>,<id>`** (debug only). They set `MobileAds.shared.requestConfiguration.testDeviceIdentifiers` before the SDK starts, and the consent form's `DebugSettings.testDeviceIdentifiers`. A real device can then show the consent form under `-PaperTackDebugAdsGeography EEA`, which before worked only in the Simulator.
+- Docs:
+  - `docs/PRO_SUBSCRIPTIONS.md` (ads section): both rules and the new options;
+  - `docs/DEVICE_TEST_SCRIPTS.md`: scripts 0, 5 and 6, plus a new "Ads in a debug build on your device";
+  - `docs/APP_PRIVACY_ANSWERS.md`: two notes. **No answer changes:** Google collects the same types for non-personalised ads, and tracking still applies to people who allow it.
+
+**Results** (clean copy at `048e397` plus this change; Xcode 27.2)
+
+| Command | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "AdPolicyTests\|AdsGateTests"` | **Passed: 18 + 6 tests.** New cases: a debug build with the owner's units gets Google's test units; live units only by name, and test units win when both are asked for; a debug build without the owner's units shows no ads unless asked; a release build never gets test units; personalised only when `.authorized`, for every `AdTrackingPermission` case; test-device IDs are split, trimmed and de-duplicated. |
+| `xcodebuild build -scheme PaperTack-iOS -configuration Debug -destination 'generic/platform=iOS Simulator'` | **BUILD SUCCEEDED, no warnings.** |
+| The same, `-configuration Release` (the `#else` path: `.release`, no debug options) | **BUILD SUCCEEDED, no warnings.** |
+| `./scripts/test.sh` (full) | **2,523 of 2,524 passed, no warnings.** Failed: `AudioExtractionJobTests.cancellingAddsNothing`. Under load (averages 20–30) the 10-minute conversion can finish before the cancel lands. It **passed 3 of 3 runs alone** straight after. Not touched by this change; reported as flaky. |
+| `AdsUITests` (Simulator) | **Not run.** The shared iPhone was claimed by the feature engineer and the iPad is QA's. When one is free, run `scripts/ui-test-one.sh AdsUITests` once. Its banner tests decline tracking, so they load ads through the `npa=1` path. |
+
+**Not run / limits**
+- **That Google honours `npa=1`.** It can't be seen from the app: the ads look the same. It rests on Google's documented signal and the SDK's API. No live ad was requested.
+- **On a device:**
+  - the test-device registration and the consent form there;
+  - `-PaperTackDebugLiveAds YES`, which was deliberately not run;
+  - the steps are in `docs/DEVICE_TEST_SCRIPTS.md`.
+- **Pre-existing, unchanged:** `AdsUITests.testNoBannerInABuildWithoutAdUnits` assumes a build without the owner's AdMob IDs. It holds in a clean copy, not in a checkout with `Signing.local.xcconfig`.
+- iPad, French and Spanish: no screen or string changed.
+
 ## 2026-12-04 — Accessibility pass, slice 4: text cut off at the largest size, in the browser and on Profile (Claude, feature engineer, PM team)
 
 Release checklist item 17, the PM's first item: clipped and cut-off text at accessibility sizes.
