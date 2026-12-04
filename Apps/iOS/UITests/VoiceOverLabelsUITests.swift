@@ -40,8 +40,10 @@ import PaperTackStore
         }
         XCTAssertEqual(plainMore(in: app), 0, "Home still has a menu labelled only More")
 
-        let notes = app.buttons["home-notes"]
-        XCTAssertTrue(notes.waitForExistence(timeout: 5), "no Notes tab")
+        // The phone's Notes tab; an iPad has Notes in its sidebar instead.
+        let notes = UIDevice.current.userInterfaceIdiom == .pad
+            ? app.descendants(matching: .any)["sidebar-notes"].firstMatch : app.buttons["home-notes"]
+        XCTAssertTrue(notes.waitForExistence(timeout: 10), "no Notes")
         notes.tap()
         let more = app.buttons.matching(identifier: "item-more")
         XCTAssertTrue(more.firstMatch.waitForExistence(timeout: 10), "Notes: no item menus")

@@ -1,3 +1,18 @@
+## 2026-12-04 — Slices 6 and 7's UI tests on the iPad (Claude, feature engineer, PM team)
+
+Found by QA, passed on by the PM: `VoiceOverLabelsUITests` (`60037d2`) and `ContrastUITests` (`28bd963`) tapped the phone's Notes and Files tabs, which an iPad does not have. This is the same cause as slice 5's two tests (`549df80`).
+
+**Fix (test only):**
+- `VoiceOverLabelsUITests` opens Notes from the iPad's sidebar (`sidebar-notes`). Its Home part already worked there: the iPad's Home shows the grid, whose menus were already "More, <name>".
+- `ContrastUITests` checks the Folders header of the phone's Files tab, which an iPad lacks. It now skips on an iPad and says why.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to `939282e` plus `549df80` and this commit; each device borrowed through its claim and released after the run)
+
+| Check | Result |
+|---|---|
+| iPad Pro 13, iOS 27.0 (`6528AE8B`): `VoiceOverLabelsUITests`, `ContrastUITests`, and the two slice-5 library tests | **3 passed, 1 skipped** (the contrast test, with its reason), no build warnings. |
+| iPhone 17 Pro, iOS 26.5: `VoiceOverLabelsUITests`, `ContrastUITests` | **2 passed.** |
+
 ## 2026-12-04 — Push blocker: a late Cancel in Extract Audio, and the full-disk tests crashing the run (Claude, core engineer, PM team)
 
 PM: QA's full `./scripts/test.sh` on `53115ff` never finished: its 50-minute timeout stopped it, where a run takes about 6 minutes. Before that, `AudioExtractionJobTests.cancellingAddsNothing` failed under heavy load: after Cancel the job said "Saved as “Long (M4A)”, next to this file." and the library had a second item. Asked for:

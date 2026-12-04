@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — slices 6 and 7's UI tests on the iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** `VoiceOverLabelsUITests` opens Notes from the iPad's sidebar. `ContrastUITests` skips on an iPad, since the Folders header is the phone's Files tab. iPad: 3 passed, 1 skipped; iPhone: 2 passed. Results: TEST_MATRIX "Slices 6 and 7's UI tests on the iPad".
+
 **Claude released — the paywall's navy price (`dbaf681`) seen in the Mac app (PM; release engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No code.** Drawn in the Mac app with Apple's local StoreKit products, light and dark, Monthly and then Yearly selected. Prices are $0.99 a month and $7.99 a year. The selected card's price is navy: 11.65:1 by day, 11.15:1 at night. Screenshots: `docs/screenshots/paywall-plans-mac-*.png`. Details: the "Seen in the Mac app" lines in TEST_MATRIX "Accessibility pass, slice 8 (part 1)".
 
 **Claude released — the push blocker: a late Cancel in Extract Audio, and the full-disk tests crashing the run (PM; core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** `cancellingAddsNothing` was a late Cancel the app ignored once the file was written; now nothing is added however late it comes. The full run on HEAD died with SIGBUS from my `RecoveryTests` detaching their disk under an open library; fixed. `TransferServerTests`' helper no longer waits for ever (QA's hang; cause not reproduced). Details: TEST_MATRIX "Push blocker".

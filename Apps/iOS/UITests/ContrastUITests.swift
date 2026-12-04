@@ -37,6 +37,9 @@ import PaperTackStore
     }
 
     func testTheFilesTabsFoldersHeaderIsReadable() async throws {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            throw XCTSkip("The Folders header is the phone's Files tab; an iPad has its sidebar instead.")
+        }
         let app = try await launch()
         defer { app.terminate() }
         let files = app.descendants(matching: .any)["home-files"].firstMatch
