@@ -557,5 +557,17 @@ enum Schema {
         ALTER TABLE flashcards ADD COLUMN picture_asset_id TEXT REFERENCES assets(id);
         ALTER TABLE flashcards ADD COLUMN picture_side TEXT;
         """),
+        // Documents and notebooks left read only (`ReadOnlyItems.swift`), so
+        // they open read only again: a row is the whole fact. A new table and
+        // nothing rebuilt, so every trigger stays; not synced, like reading
+        // positions: how this device shows a document, not a change to it.
+        // Gone with its item when the item is deleted for good. WITHOUT
+        // ROWID, so the library's indexes are exactly what they were.
+        Migration(version: 31, sql: """
+        CREATE TABLE read_only_items (
+            item_id TEXT PRIMARY KEY NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            modified_at REAL NOT NULL
+        ) WITHOUT ROWID;
+        """),
     ]
 }

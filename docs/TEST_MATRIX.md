@@ -1,3 +1,32 @@
+## 2026-12-03 — Read Only remembered per document (Claude, core engineer, PM team)
+
+Asked by the PM session. Follows "Read-only mode in the document editor", where Read Only lasted only while the document was open.
+
+**What it does**
+- **Reopening:** a document or notebook left read only opens read only again, after closing it or quitting the app, until Allow Editing (or the title menu's Read Only) turns it off.
+- **Where it is kept:** schema **v31**, `read_only_items`. `item_id` is the primary key (`ON DELETE CASCADE`), with `WITHOUT ROWID` so it adds no index. A row is the whole fact. `LibraryStore.isReadOnly` and `setReadOnly` take a document or notebook in the library only; a file item, a binned item or an unknown id is refused.
+- **Device state, not synced:** no trigger and no record type, like where a document was left (`reading_positions`, v23). No CloudKit change is needed. Locking moves no date, so Recent does not change, and the session is not told.
+- **In the editor:** `DocumentModel` reads it on its first load. `setReadOnly(_:)` writes before the window changes, and each write waits for the last, so the library and the window end on the last choice. `isReadOnly` is now `private(set)`: the title menu's toggle and Allow Editing both go through it.
+- **Decided:** Duplicate's copy opens for editing; the original stays read only. A copy is usually made to work on, and where a document was left does not go with it either. Backups do not carry it: a backup holds the documents as files, which come back as new documents. Kept through Recently Deleted and restore; gone when the document is deleted for good.
+- **No new strings.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `d683864` plus this commit. `0a0464e` (Flashcards in the app's navigation, nine files, none of these) landed meanwhile: its files were laid on the copy and the last row was run again.
+
+| Check | Result |
+|---|---|
+| New `ReadOnlyItemTests` (10): set and cleared; a notebook too; still there after reopening the store; not an edit (the item unchanged); only a document or notebook in the library; kept through Recently Deleted and gone with its item; Duplicate's copy editable; nothing queued for iCloud with sync on; a new library has the table; a v30 library opens at v31 with the same triggers and indexes | **Passed, 10 of 10**, with `ReadingPositionTests`, `FlashcardStoreTests`, `BrowserStoreTests`, `RecordingTests` beside them (51 tests, 0 failures). |
+| New `ReadOnlyDocumentTests` (4, Mac): a document left read only opens read only, then for editing once allowed; only the first load reads it; on and off at once end off in the library and the window; locking does not tell sync | **Passed, 4 of 4.** |
+| **Mutations** (each restored) | A rowid table (`WITHOUT ROWID` dropped): the v30 test fails on the indexes (a rowid table with a text key brings an automatic index). The model not reading the library on load: `aDocumentLeftReadOnlyOpensReadOnly` fails ("reopened.isReadOnly"). |
+| New iOS `ReadOnlyUITests.testADocumentLeftReadOnlyOpensReadOnlyAgain`, iPhone 17 Pro (a simulator booted for this run and shut down after; both booted ones were in other sessions' runs) (`scripts/ui-test-one.sh`, no `--seed`; its own library) | **Passed** (63 s). Read Only turned on, the library holding it, the app quit; reopened: the read-only bar, no tools, Document Tools off, the picture not movable. Allow Editing, the library clear, the app quit; reopened with the tools and no bar. |
+| `ReadOnlyUITests`, the two earlier tests, same run | **Passed, both** (37 s and 39 s), with `openReport` split into `makeReport` and `launch`. |
+| `./scripts/test.sh`, whole suite | **2,525 tests, 0 failures, 0 warnings, in two runs.** The first run stopped at 0% CPU in the UI bundle (load 150–180): five tests waited on the Neural Engine, four of them Vision recognition (`RecognitionWorkflowTests`, `OCRPanelTests`, `RecognitionLaunchTests`) and `TransferServerTests.stoppingEndsTheTransfer`. Nothing in the sample was app code. The other five bundles passed (86, 430, 358, 380, 525). `--filter "PaperTackUITests\."` at load 20: **746 passed**, the five in 0.2–9 s. |
+| iOS Simulator build | `xcodebuild build-for-testing -scheme PaperTack-iOS` for an iPhone 17 Pro simulator: **built.** The app has no warnings; the UI tests' only ones are `FilePicturesUITests.swift`'s two Sendable warnings, already there and claimed by QA. |
+| After `0a0464e`: `./scripts/test.sh --filter "PaperTackUITests\.\|ReadOnlyItemTests\|ReadingPositionTests"`, and the iOS build-for-testing again | **746 + 18 passed, 0 failures, 0 warnings; built.** |
+
+**Not verified:** the Mac by hand. Two windows on one document: locking in one changes the other only when it is opened again. Real iCloud (nothing is sent, which `ReadOnlyItemTests` pins against the pretend outbox).
+
 ## 2026-12-03 — Flashcards in the app's navigation (Claude, feature engineer, PM team)
 
 Asked by the PM session. Before this, the library's Flashcards view (the totals, Study All, each deck) opened only from Home's Flashcards card, and only once the library had cards. The sidebar row was left out because `RootView.swift` was claimed at the time.

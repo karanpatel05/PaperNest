@@ -20,6 +20,13 @@ import PaperTackStore
     /// "Third page" (18-point Helvetica from x = 72, baseline 140 points down
     /// a 612 × 792 page), and a picture on the first page.
     private func openReport(language: String = "en") async throws -> (XCUIApplication, LibraryStore, PageID) {
+        let (directory, store, _, first) = try await makeReport()
+        return (launch(directory, language: language), store, first)
+    }
+
+    /// The library `openReport` opens: its folder, the store, the document
+    /// and its first page.
+    private func makeReport() async throws -> (URL, LibraryStore, ItemID, PageID) {
         let directory = URL(fileURLWithPath: "/tmp/papertack-readonly-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
@@ -33,13 +40,18 @@ import PaperTackStore
         let staged = try store.assets.store(SyntheticDocuments.image(width: 100, height: 100, type: .png), kind: .png,
                                             originalFilename: nil)
         _ = try await store.placeImage(staged, on: first.id, frame: CGRect(x: 360, y: 300, width: 140, height: 140))
+        return (directory, store, item.id, first.id)
+    }
+
+    /// The app, opened on the report in `directory`.
+    private func launch(_ directory: URL, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
                                "-PaperTackDebugOpenItem", "Report", "-AppleLanguages", "(\(language))"]
         app.launch()
         XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.images["document-page-image"].waitForExistence(timeout: 15))
-        return (app, store, first.id)
+        return app
     }
 
     private func waitForPage(_ app: XCUIApplication, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -155,5 +167,49 @@ import PaperTackStore
             snap(app, "\(language)-read-only")
             app.terminate()
         }
+    }
+
+    /// Waits up to five seconds for the library to say whether the document
+    /// is read only: the app writes it before the window changes.
+    private func waitForStored(_ store: LibraryStore, _ item: ItemID, readOnly: Bool,
+                               file: StaticString = #filePath, line: UInt = #line) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        var stored = try await store.isReadOnly(item)
+        while stored != readOnly, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(200))
+            stored = try await store.isReadOnly(item)
+        }
+        XCTAssertEqual(stored, readOnly, "the library does not hold what was chosen", file: file, line: line)
+    }
+
+    /// Left read only, the document opens read only again after the app is
+    /// quit; once editing is allowed, it opens for editing again.
+    func testADocumentLeftReadOnlyOpensReadOnlyAgain() async throws {
+        let (directory, store, itemID, _) = try await makeReport()
+        var app = launch(directory)
+        waitForPage(app, "Page 1 of 3")
+        XCTAssertTrue(app.buttons["studio-tool-select"].exists, "it did not open for editing")
+        menuItem(app, "Read Only")
+        XCTAssertTrue(app.descendants(matching: .any)["editor-read-only-bar"].firstMatch.waitForExistence(timeout: 5))
+        try await waitForStored(store, itemID, readOnly: true)
+        app.terminate()
+
+        app = launch(directory)
+        let bar = app.descendants(matching: .any)["editor-read-only-bar"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), "it opened for editing")
+        XCTAssertFalse(app.buttons["studio-tool-select"].exists, "the tools are out")
+        XCTAssertFalse(app.buttons["editor-panels"].isEnabled, "Document Tools can be opened")
+        XCTAssertFalse(app.descendants(matching: .any)["movable-mark"].firstMatch.exists, "the picture can be picked up")
+        snap(app, "reopened-read-only")
+        app.buttons["editor-allow-editing"].tap()
+        XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 5), "the tools did not come back")
+        try await waitForStored(store, itemID, readOnly: false)
+        app.terminate()
+
+        app = launch(directory)
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["studio-tool-select"].waitForExistence(timeout: 10), "it opened read only again")
+        XCTAssertFalse(app.descendants(matching: .any)["editor-read-only-bar"].firstMatch.exists)
+        snap(app, "reopened-editable")
     }
 }

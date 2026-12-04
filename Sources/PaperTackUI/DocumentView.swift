@@ -1162,8 +1162,14 @@ struct DocumentView: View {
 
     /// Read Only on: what is being typed is saved first, then every tool
     /// is put down (`ReadOnlyClamp`). Off: the tools are back as they were.
+    /// Either way it is remembered for the next opening
+    /// (`DocumentModel.setReadOnly`).
     private func setReadOnly(_ on: Bool) {
-        if on { finishThen { model.isReadOnly = true } } else { model.isReadOnly = false }
+        if on {
+            finishThen { Task { await model.setReadOnly(true) } }
+        } else {
+            Task { await model.setReadOnly(false) }
+        }
     }
 
     /// In the tools' place while the document is read only: what it is, and
@@ -1174,7 +1180,7 @@ struct DocumentView: View {
                 .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(EditorChrome.navy)
             Spacer(minLength: 8)
-            Button { model.isReadOnly = false } label: {
+            Button { setReadOnly(false) } label: {
                 Text(L10n.editorAllowEditing).font(.app(.subheadline).weight(.semibold))
                     .frame(minHeight: 44).contentShape(Rectangle())
             }

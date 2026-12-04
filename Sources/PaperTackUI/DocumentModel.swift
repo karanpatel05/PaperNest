@@ -20,11 +20,15 @@ final class DocumentModel {
     private(set) var permissions = DocumentPermissions.unrestricted
     private(set) var hasLoaded = false
     /// Read Only (the GoodNotes quick wins): the editor offers reading only:
-    /// no tool, no mark moved or typed in, no page changed, no undo. Kept
-    /// while the document is open in this window, not between openings.
-    /// Words can still be selected and copied, links followed, pages turned
-    /// and bookmarked.
-    var isReadOnly = false
+    /// no tool, no mark moved or typed in, no page changed, no undo. Words
+    /// can still be selected and copied, links followed, pages turned and
+    /// bookmarked. Remembered per document on this device (schema v31,
+    /// `LibraryStore.isReadOnly`): read on the first load, so a document
+    /// left read only opens read only; changed through `setReadOnly(_:)`.
+    private(set) var isReadOnly = false
+    /// The last Read Only write, which the next one waits for, so the
+    /// library and the window end on the last choice made.
+    private var readOnlyWrite: Task<Void, Never>?
     var selectedPageID: PageID? {
         didSet { if selectedPageID != oldValue { keepReadingPosition() } }
     }
@@ -111,6 +115,10 @@ final class DocumentModel {
         do {
             item = try await store.item(itemID)
             pages = try await store.pages(of: itemID)
+            if !hasLoaded, readOnlyWrite == nil {
+                // Left read only, opened read only (device state, not synced).
+                isReadOnly = (try? await store.isReadOnly(itemID)) ?? false
+            }
             if !hasLoaded, selectedPageID == nil,
                let left = try? await store.readingPosition(of: itemID), pages.contains(where: { $0.id == left }) {
                 // Opened again where it was left; a search hit's page, below, still wins.
@@ -145,6 +153,22 @@ final class DocumentModel {
             guard !Task.isCancelled else { return }
             try? await store.setReadingPosition(pageID, of: itemID)
         }
+    }
+
+    /// Read Only on or off: remembered for the next opening first, then the
+    /// window changes. Device state, like where the document was left: not
+    /// an edit (its dates do not move), not synced, so the session is not
+    /// told. A choice that cannot be remembered (the document gone from the
+    /// library meanwhile) still changes this window.
+    func setReadOnly(_ on: Bool) async {
+        let previous = readOnlyWrite
+        let write = Task { [store, itemID] in
+            await previous?.value
+            try? await store?.setReadOnly(on, for: itemID)
+        }
+        readOnlyWrite = write
+        await write.value
+        isReadOnly = on
     }
 
     /// Shows the page a search hit asked for, if it is in this document.
