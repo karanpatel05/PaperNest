@@ -1,3 +1,28 @@
+## 2026-12-04 — Spanish at the largest size: "Eliminados recientemente" whole on the Files tab (Claude, feature engineer, PM team)
+
+Found by QA's French and Spanish check at Accessibility XXXL: on the phone's Files tab, "Eliminados recientemente" still broke in the middle of a word ("recientement" / "e"). It is the same class as `1b8b016`, which the English test can't see. French wraps whole.
+
+**Cause:** "recientemente" is wider than the room left in the row. At accessibility sizes the rows show words only (`1b8b016`), but they kept the 10 points of padding on each side that the glyph's layout used.
+
+**Fix** (`RootView.sidebarLabel`): at accessibility sizes the words-only rows have 2 points of padding each side instead of 10. "Eliminados" / "recientemente" now takes two lines, both whole. The default size is unchanged, and so is the iPad's sidebar, which is wider.
+
+**The test** (`AccessibilityTargetsUITests.testInSpanishAtTheLargestSizeRecentlyDeletedKeepsItsWordsWhole`, new, phone only):
+- In Spanish at XXXL, the row must read "Eliminados recientemente" and be less than twice the height of Favoritos.
+- Whole, the row is two lines; broken, it is three. A line is taller than the row's padding, so two lines stay under twice a one-line row and three go over.
+- The launch helper takes a language now.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, HEAD plus this commit; each device borrowed through its claim and released after the run)
+
+| Check | Result |
+|---|---|
+| The new test on HEAD's app, iPhone 17 Pro | **Failed:** the row was 204 points tall, against Favoritos' 88. The screenshot shows "Eliminados / recientement / e". (A first version with a 2.5× limit passed it, so the limit is now 2×.) |
+| With the fix | **Passed.** The screenshot shows "Eliminados / recientemente". |
+| iPhone 17 Pro: `AccessibilityTargetsUITests` (6), and `AppUITests` `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testBottomFilesReachesFolderCreationInEmptyLibrary` and `testSidebarNavigationKeepsWorkingAfterGoingBack` | **9 passed**, no build warnings. |
+| iPad Pro 13, iOS 27.0: `AccessibilityTargetsUITests` (6), `HomeToolsUITests.testIPadSidebarKeepsTheBrandAndFoldersIsOneDestination` | **6 passed, 1 skipped** (the Spanish test is phone only). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:** French at XXXL again (QA saw it whole before this change, and the change only adds room), and other languages.
+
 ## 2026-12-04 — Import… is ⌥⌘O on iPhone and iPad (Claude, feature engineer, PM team)
 
 Found in accessibility slice 3 (`16595fd`): on iPhone and iPad, UIKit gives an app that declares document types its own File ▸ Open… on ⌘O. That took the key from Import…, so a hardware keyboard's ⌘O did nothing, and UIKit logged the clash at every launch.

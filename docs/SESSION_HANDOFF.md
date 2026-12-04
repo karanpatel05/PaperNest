@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Spanish at the largest size: "Eliminados recientemente" whole on the Files tab (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** At accessibility sizes the words-only rows have 2 points of padding each side instead of 10, so "recientemente" fits. New Spanish test, which fails on the app before this change. Results: TEST_MATRIX "Spanish at the largest size".
+
 **Claude released — Import… is ⌥⌘O on iPhone and iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** UIKit's own Open… keeps ⌘O on iOS, and Import… no longer clashes with it. Add Pages keeps ⇧⌘O, and the Mac is unchanged. New `KeyboardShortcutUITests`: passed on the iPhone and the iPad; no MenuBuilder clash logged. Results: TEST_MATRIX "Import… is ⌥⌘O on iPhone and iPad".
 
 **Claude released — slices 6 and 7's UI tests on the iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** `VoiceOverLabelsUITests` opens Notes from the iPad's sidebar. `ContrastUITests` skips on an iPad, since the Folders header is the phone's Files tab. iPad: 3 passed, 1 skipped; iPhone: 2 passed. Results: TEST_MATRIX "Slices 6 and 7's UI tests on the iPad".

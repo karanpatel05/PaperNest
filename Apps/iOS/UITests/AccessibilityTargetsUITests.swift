@@ -25,10 +25,11 @@ import PaperTackStore
         return directory
     }
 
-    private func launch(_ directory: URL, size: String? = nil) -> XCUIApplication {
+    private func launch(_ directory: URL, size: String? = nil, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
+        let locale = ["en": "en_US", "fr": "fr_FR", "es": "es_ES"][language] ?? "en_US"
         var arguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
-                         "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+                         "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         if let size { arguments += ["-UIPreferredContentSizeCategoryName", size] }
         app.launchArguments = arguments
         app.launch()
@@ -154,6 +155,33 @@ import PaperTackStore
         XCTAssertGreaterThan(card.frame.width, 205, "the folder card is \(card.frame.width) points wide")
         let library = XCTAttachment(screenshot: app.screenshot())
         library.name = "library-axxxl"; library.lifetime = .keepAlways; add(library)
+    }
+
+    /// QA, 2026-12-04: in Spanish at the largest size "Eliminados
+    /// recientemente" still broke in the middle ("recientement" / "e"), a word
+    /// longer than the row, which the English test cannot see. Whole, it is
+    /// two lines; broken, three. A line is taller than the row's padding, so
+    /// two lines stay under twice the height of Favoritos (one line) and three
+    /// go over it. The phone's Files tab only: an iPad's sidebar is wider.
+    func testInSpanishAtTheLargestSizeRecentlyDeletedKeepsItsWordsWhole() async throws {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            throw XCTSkip("The Files tab is the phone's; an iPad's sidebar is wider.")
+        }
+        let app = launch(try await library(), size: "UICTContentSizeCategoryAccessibilityXXXL", language: "es")
+        defer { app.terminate() }
+        let menu = app.buttons["home-navigation-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30), "no Library menu at this size")
+        menu.tap()
+        let files = element("home-files", in: app)
+        XCTAssertTrue(files.waitForExistence(timeout: 10), "no Files in the Library menu")
+        files.tap()
+        let deleted = element("files-recently-deleted", in: app), favorites = element("files-favorites", in: app)
+        XCTAssertTrue(deleted.waitForExistence(timeout: 10) && favorites.exists, "no Files rows")
+        XCTAssertEqual(deleted.label, "Eliminados recientemente")
+        XCTAssertLessThan(deleted.frame.height, favorites.frame.height * 2,
+                          "Eliminados recientemente takes three lines: \(deleted.frame.height) points against Favoritos' \(favorites.frame.height)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "files-es-axxxl"; shot.lifetime = .keepAlways; add(shot)
     }
 
     /// At the default size nothing of that changes: the filters side by side,

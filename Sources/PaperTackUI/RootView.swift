@@ -744,7 +744,10 @@ public struct RootView: View {
         }
         .font(.app(.body))
         .foregroundStyle(selected ? Theme.accent : Theme.primaryText)
-        .padding(.horizontal, 10)
+        // Words only at accessibility sizes need the room the glyph's padding
+        // took: in Spanish "Eliminados recientemente" still broke as
+        // "recientement" / "e" on the phone's Files tab (QA, 2026-12-04).
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 2 : 10)
         .frame(minHeight: 36, alignment: .leading)
         .background(selected ? Theme.lavender : .clear,
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
