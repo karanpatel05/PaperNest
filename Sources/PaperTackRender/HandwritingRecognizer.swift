@@ -113,10 +113,12 @@ public struct HandwritingRecognizer: Sendable {
     }
 
     /// Reads the pen strokes among `strokes`, top line first. Empty when there
-    /// is no writing or nothing in it Vision can read.
-    public func recognize(_ strokes: [InkStroke]) async throws -> [Line] {
+    /// is no writing or nothing in it Vision can read. `priority` as for
+    /// `TextRecognizer`: `.someoneIsWaiting` for Convert to Text.
+    public func recognize(_ strokes: [InkStroke],
+                          priority: TextRecognizer.Priority = .background) async throws -> [Line] {
         guard let picture = Self.picture(of: strokes) else { return [] }
-        let lines = try await recognizer.recognizeOnADedicatedThread(picture.image)
+        let lines = try await recognizer.recognizeOnADedicatedThread(picture.image, priority: priority)
         let covers = picture.covers
         // `TextRecognizer` already gives boxes with a top-left origin, as
         // shares of the picture: back to source space with no further flip.

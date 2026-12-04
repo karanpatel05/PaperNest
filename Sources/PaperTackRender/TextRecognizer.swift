@@ -97,15 +97,42 @@ public struct TextRecognizer: Sendable {
     /// Anything calling this from an actor or a `Task` must use this rather
     /// than `recognize(_:)`. The queue is serial and shared, so it also keeps
     /// Vision's own capacity from being oversubscribed.
-    public func recognizeOnADedicatedThread(_ image: CGImage) async throws -> [RecognizedLine] {
+    ///
+    /// `priority`: `.someoneIsWaiting` for a reading a person asked for and is
+    /// waiting on (Recognize Text, Convert to Text); the background pass keeps
+    /// `.background`. Measured 2026-12-04: on a busy Mac a page at the
+    /// queue's utility priority took 127 s where it takes 1.6 s when the
+    /// machine is quiet (TEST_MATRIX, "Performance for 1-, 20- and 100-page
+    /// documents"; owner: "Yes, raise it").
+    public func recognizeOnADedicatedThread(_ image: CGImage, priority: Priority = .background) async throws -> [RecognizedLine] {
+        try await Self.onBlockingQueue(priority) { try self.recognize(image) }
+    }
+
+    /// How soon a reading is wanted.
+    public enum Priority: Sendable {
+        /// Nobody is waiting: the automatic pass over the library.
+        case background
+        /// A person asked for it and is waiting for the words.
+        case someoneIsWaiting
+
+        var qos: DispatchQoS { self == .someoneIsWaiting ? .userInitiated : .utility }
+    }
+
+    /// `work` on the serial recognition queue, run at `priority`'s quality of
+    /// service. One queue for both, so Vision still reads one page at a time;
+    /// a waiting reading runs ahead of the machine's other utility work, and
+    /// raises the queue while it does (`.enforceQoS`).
+    static func onBlockingQueue<T: Sendable>(_ priority: Priority,
+                                             _ work: @escaping @Sendable () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
-            Self.blockingQueue.async {
-                continuation.resume(with: Result { try self.recognize(image) })
+            blockingQueue.async(qos: priority.qos, flags: .enforceQoS) {
+                continuation.resume(with: Result { try work() })
             }
         }
     }
 
     /// Off the cooperative pool, so a blocking Vision call cannot starve it.
+    /// Utility unless a reading asks for more (`Priority`).
     private static let blockingQueue = DispatchQueue(label: "papertack.text-recognition", qos: .utility)
 
     /// Recognizes `image`, which must be the page's upright, uncropped source.

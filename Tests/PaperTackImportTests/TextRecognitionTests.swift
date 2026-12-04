@@ -94,4 +94,16 @@ import PaperTackTestSupport
             #expect(abs(a.box.x - b.box.x) < 0.01)
         }
     }
+
+    /// A reading someone is waiting for runs at user-initiated priority on
+    /// the recognition queue; the background pass stays at utility (owner,
+    /// 2026-12-04: "Yes, raise it"). On a busy Mac a utility reading was
+    /// starved: one page took 127 s.
+    @Test func aReadingSomeoneWaitsForRunsAheadOfTheBackground() async throws {
+        let waiting = try await TextRecognizer.onBlockingQueue(.someoneIsWaiting) { qos_class_self() }
+        let background = try await TextRecognizer.onBlockingQueue(.background) { qos_class_self() }
+        #expect(waiting == QOS_CLASS_USER_INITIATED)
+        #expect(background == QOS_CLASS_UTILITY)
+        #expect(TextRecognizer.Priority.someoneIsWaiting.qos == .userInitiated)
+    }
 }

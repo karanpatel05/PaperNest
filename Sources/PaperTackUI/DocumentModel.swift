@@ -108,7 +108,8 @@ final class DocumentModel {
                                              engineVersion: TextRecognizer.engineVersion, status: .failed,
                                              languages: languages, lines: [])
                 if let image = try await renderer.renderSourceForRecognition(page, pixelsPerPoint: 2) {
-                    result.lines = try await recognizer.recognizeOnADedicatedThread(image)
+                    // Someone asked and is waiting: ahead of the background pass.
+                    result.lines = try await recognizer.recognizeOnADedicatedThread(image, priority: .someoneIsWaiting)
                     result.status = .completed
                 }
                 try await store.saveRecognition(result)
@@ -553,7 +554,7 @@ final class DocumentModel {
             if case .ink(let stroke) = object.payload { return stroke }
             return nil
         }
-        let lines = try await HandwritingRecognizer(languages: choice.using).recognize(ink)
+        let lines = try await HandwritingRecognizer(languages: choice.using).recognize(ink, priority: .someoneIsWaiting)
         return HandwritingReading(strokes: strokes, lines: lines, unreadLanguages: choice.unavailable)
     }
 

@@ -1,3 +1,30 @@
+## 2026-12-04 — Recognize Text runs ahead of the background pass (Claude, core engineer, PM team)
+
+Owner: "Yes, raise it", answering whether Recognize Text, when someone is waiting for it, should run at a higher priority than the automatic background pass. The performance entry below found the reason: recognition ran on a `.utility` queue, and on a busy Mac one page took 127 s where it takes 1.6 s on a quiet one.
+
+**What changed**
+- **`TextRecognizer.recognizeOnADedicatedThread(_:priority:)`:** `.someoneIsWaiting` runs the reading at `.userInitiated`, and `.background`, the default, stays at `.utility`.
+- **Still one serial queue:** Vision still reads one page at a time, which is what keeps it from oversubscribing. A waiting reading raises the queue while it runs (`.enforceQoS`). At most it waits behind the one background page already being read.
+- **Asking for `.someoneIsWaiting`:**
+  - `DocumentModel.recognizeText`, which is Recognize Text, the OCR panel and a page's recognition from the text annotation sheet;
+  - Convert to Text, through `HandwritingRecognizer.recognize(_:priority:)`.
+- **Unchanged:** the automatic passes (`AutomaticTextRecognizer`, `AutomaticHandwritingRecognizer`) keep the default.
+- **No new strings, no schema change.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `a43bd13` plus this commit (`2ad0a6b`, QA's TEST_MATRIX entry, landed meanwhile; docs only).
+
+| Check | Result |
+|---|---|
+| New `TextRecognitionTests.aReadingSomeoneWaitsForRunsAheadOfTheBackground` | **Passed.** Work on the recognition queue runs at `QOS_CLASS_USER_INITIATED` for `.someoneIsWaiting` and `QOS_CLASS_UTILITY` for `.background`. |
+| **Mutation** (restored) | The queue told nothing (`blockingQueue.async` without `qos:`/`flags:`): the test fails, the waiting reading running at utility. |
+| The recognition suites (`TextRecognitionTests`, `HandwritingRecognitionTests`, `AutomaticTextRecognizerTests`, `AutomaticHandwritingRecognizerTests`, `RecognitionWorkflowTests`, `OCRPanelTests`, `HandwritingModelTests`) | **39 tests, 0 failures** (14 + 25). |
+| `./scripts/test.sh`, whole suite | **2,500 tests, 0 failures, 0 warnings** (735, 74, 421, 361, 391, 518). |
+| iOS `xcodebuild build-for-testing -scheme PaperTack-iOS` | **Built**, no warnings. |
+| iPad, French and Spanish | **Not run: left for QA's batch check.** No screen changed. |
+
+**Not verified:** a reading timed again on a busy machine. Loading the shared Mac on purpose would have upset the other sessions' runs; the test shows the priority the reading now gets, not the time it saves. Not on a device either.
 ## 2026-12-04 — Performance for 1-, 20- and 100-page documents (release checklist item 18) (Claude, core engineer, PM team)
 
 Owner: "release readiness" (performance, then recovery). Asked to measure time and peak memory for opening, turning pages, exporting and recognizing text.
