@@ -18,6 +18,7 @@ The owner's answers, 2026-12-04, passed on by the PM.
 |---|---|
 | `./scripts/test.sh --filter DesignTokenTests`, with the new `planPricesAreReadable(dark:)` | **9 tests passed, 0 warnings.** |
 | Mutation (restored): a selected plan's line back to the grey | **The new test failed:** 4.47:1 by day, and at night too. |
+| The paywall's navy price in French and Spanish (QA's batch check) | **Not looked at:** the paywall's plans do not load in the simulator (as this entry notes), and the StoreKit scheme hangs in a command-line run. `DesignTokenTests` passed. |
 
 **Not run:** the paywall's plans in the simulator (the products don't load there), and the Mac build (the change is a colour choice in a shared view).
 
@@ -76,6 +77,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, 
 | `SubscriptionUITests` (3), `DocumentUtilitiesUITests.testThePanelPassesAnAccessibilityAudit` | **4 passed.** |
 | The audit probe at the default size | Contrast flags **45 → 44**, all judged above. |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad, French and Spanish (QA's batch check: a copy of `939282e`) | **iPhone, English: `ContrastUITests` passed. French and Spanish, by a throwaway test on the iPhone:** the Files tab's "Dossiers" and "Carpetas" headers pass the contrast audit. There the audit flags only the tab bar's labels (Accueil, Notes, Scan, Navigateur; Inicio, Notas, Escanear, Navegador), which the English test also leaves to TEST_MATRIX. **iPad: failed on the test**, at the phone's Files tab, which an iPad does not have. |
 
 **Not run:**
 - Dark appearance in the simulator: the tokens are checked at night by the unit test.
@@ -120,6 +122,7 @@ From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd`, 
 | The new test on HEAD's app | **Failed three ways:** no "More, Art History" on Home, two menus labelled only "More" there, and Notes' item menus were all "More". |
 | The new test and nearby UI tests with the fix | **All passed, the UI test build without warnings:** `VoiceOverLabelsUITests` (1); `AppUITests` `testAFolderMadeInTheSidebarHoldsAMovedDocument` and `testHomeRecentOpensADocumentAndSeeAllShowsTheGrid`; `ReadOnlyUITests.testTheLibraryHasNoRenameForAReadOnlyDocument`. `AppUITests.testDocumentPagesDuplicateReorderDeleteAndExtract`, which uses the Pages list's menu by its identifier, **failed once** (it waited 10 s for page 1 to show as selected after Move Up), then **passed** when rerun on the same build (69 s). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad, French and Spanish (QA's batch check: a copy of `939282e`) | **iPhone, English: `VoiceOverLabelsUITests` passed. French and Spanish, by a throwaway test on the iPhone:** the menus read "Plus, Biology" and "Más, Biology", on Home and in Notes, and none is labelled only "Plus" or "Más". **iPad: failed on the test**, at the phone's Notes tab, which an iPad does not have; Home's "More, Biology" and "More, Art History" were found there before that step. |
 
 **Not run:**
 - VoiceOver itself, on a device or in the simulator.
@@ -138,6 +141,7 @@ The checks from "The Mac app as it would ship" (at `0d3ad13`), run again at HEAD
 | `spctl --assess --type execute -vv` | **"rejected"**, as expected for ad hoc. |
 | The archived app started directly, against the throwaway library its `0d3ad13` build made at 13:41 in `~/Library/Containers/com.example.papertack` | **Up after 10 s with its 900×572 window.** It reopened the library in its container (`Library.sqlite-shm` touched at 14:50:45), through the new launch-time recovery code. Nothing on stdout. **Quit cleanly on SIGTERM.** No crash report. |
 | `/usr/bin/log show` for that process and for sandbox refusals | **No sandbox refusal by PaperTack.** As before: App Intents can't reach `linkd`, and one kernel `IOUC AppleNVMeEANUC failed MACF` line. The only `deny` lines came from a system agent (`GamePolicyAgent`) reading other build folders under `~/Library/Caches/PaperTack`, not from PaperTack. |
+| The dev Mac app on a throwaway library (QA's batch check: a copy of `939282e`) | **It launched:** it built with no warnings, was still running 20 s later with no crash report, and opened the library at v32 with 6 items. It was quit afterwards. |
 
 **Not run / limits:** as at `0d3ad13`. The owner's distribution signing, upload, TestFlight and notarization are theirs (`docs/APPLE_SETUP.md` §6). The signed iCloud-on build needs their certificate and profile. The launch reopened an existing library rather than making a new one; the new-library path ran at `0d3ad13`.
 
@@ -187,6 +191,7 @@ A follow-up to `df422ee`, from the release docs writer's research, through the P
 | `./scripts/test.sh --filter "AdPolicyTests\|AdsGateTests"` | **Passed: 18 + 6.** `adsArePersonalisedOnlyWhenTrackingIsAllowed` now also checks the treatment for every `AdTrackingPermission` case: `.disabled` for denied, restricted and not determined, `.standard` for authorized. |
 | `xcodebuild build -scheme PaperTack-iOS`, Debug and Release, `generic/platform=iOS Simulator` | **BUILD SUCCEEDED, 0 warnings, both.** |
 | `./scripts/test.sh` (full) | **2,528 of 2,529 passed, 0 warnings.** Failed: `AudioExtractionJobTests.cancellingAddsNothing` again (also in the `df422ee` run). It passed alone straight after. **This is 2 of the last 3 full runs:** a recurring timing flake under load in code this change doesn't touch. Reported to the PM. |
+| `AdsUITests` (QA's batch check: a copy of `939282e`) | **iPad Pro 13 iOS 27.0: 6 of 6 passed. iPhone 17 Pro iOS 26.5: 6 of 6, one after a rerun.** `testAFullScreenAdFollowsAFinishedExport` failed once there: its tap on "Report" in the library did not open the document (in the recording Home stayed as it was), and it passed when run again. |
 
 **Not run / limits**
 - Whether Google applies the treatment can't be seen in the app: non-personalised ads look the same.
@@ -281,6 +286,7 @@ Apple requires these reasons on iOS, iPadOS, tvOS, visionOS and watchOS, not on 
 | `xcodegen generate`, then `xcodebuild -resolvePackageDependencies -scheme PaperTack-iOS` | `Package.resolved`: GoogleMobileAds 13.13.0, **UMP 3.1.0**. |
 | `xcodebuild build -scheme PaperTack-iOS -configuration Debug -destination 'generic/platform=iOS Simulator'` | **BUILD SUCCEEDED, 0 warnings.** The only "duplicate" in the log is Xcode's own `-no_warn_duplicate_libraries` flag. |
 | `./scripts/test.sh` (full) | **5 of 6 test modules passed, 2,167 tests, 0 warnings.** The sixth, `PaperTackImportTests`, **crashed partway** (signal 11). The crash report (`swiftpm-testing-helper-2026-12-04-142702.ips`) faults inside Apple's `TextToSpeech` framework, on a main-queue block. Run alone straight after: **362 of 362 passed**. None of that module's code is touched by this slice. Reported to the PM as a system-framework crash under load. |
+| QA's batch check (a copy of `939282e`) | **`PrivacyManifestTests`, `EntitlementsTests`, `AdPolicyTests` and `DesignTokenTests` passed** (36 tests). The built iOS app's `PrivacyInfo.xcprivacy` passes `plutil -lint`. It has tracking off, no tracking domains and no collected data types, with reasons for file timestamps (C617.1), boot time (35F9.1), disk space (E174.1) and user defaults (CA92.1). The dev Mac app, which SwiftPM builds (`build-mac-app.sh`), has no manifest; `project.yml` adds it to both Xcode targets. |
 
 **Not run / limits**
 - The iOS archive's privacy report, which needs the owner's signing. Step 1 of "Before you submit" in `docs/APP_PRIVACY_ANSWERS.md`.
