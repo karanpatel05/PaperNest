@@ -14,7 +14,12 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
   - **Needs the owner:** the archive was signed ad hoc. Signing with Apple Distribution, the upload to App Store Connect and TestFlight, the iCloud-on build (it needs a development certificate and profile), and any Developer ID notarization are yours. The steps are in `docs/APPLE_SETUP.md` §6.
 - [ ] M2 sync verified on two devices: create, rename, offline edit, conflict copy, delete/restore, account sign-out
 - [ ] M3 notebooks verified, including Apple Pencil on hardware
-- [ ] M4 OCR in en/fr/es checked against fixtures. Searchable PDF alignment and DOCX open in Word (or a compatible editor).
+- [ ] M4 OCR in en/fr/es checked against fixtures. Searchable PDF alignment and DOCX open in Word (or a compatible editor). **Checked on the Mac on 2026-12-04** (TEST_MATRIX "M4: recognition in en, fr and es…"):
+  - recognition reads clean synthetic pages with 0–0.25% character errors and poor scans with 0.8–1.1%, every French accented word exactly; the one Spanish miss is "n.º" read as "n.°";
+  - every word searched for in the exported searchable PDF is found within 3 points of where it was printed;
+  - the editable Word layout opens in Cocoa's Word reader (TextEdit's, `textutil`) with its words, accents and page breaks, and in Quick Look;
+  - the picture layout opens only in Quick Look, because Cocoa's reader drops pictures from every Word file.
+  - **Not done:** Word itself, or any editor that shows a Word file's pictures (none on this Mac); recognition on iOS.
 - [ ] M5 subscriptions: purchase, restore, renewal, expiry, refund/revocation, grace period. Local StoreKit tests plus sandbox. Results kept separate from live App Store checks.
   - **Local StoreKit tests, Mac app: passed on 2026-12-04** (TEST_MATRIX "Subscriptions against the local StoreKit store"; scheme `PaperTack-MacSubscriptions`, no simulator). Covered: purchase with the free week, cancellation, expiry, refund (Apple's revocation), an ordinary renewal, Ask to Buy, a failed purchase, restore with nothing in memory, and billing retry with and without grace. Every Pro feature unlocks and locks again with the subscription, and Pro shows no ads. The fixture carries the owner's US prices ($0.99 a month, $7.99 a year).
   - **Not proven locally:** the iOS app's run of the same tests (compiled only, this time; the shared iPhone runs iOS 26.5, where these tests have failed before); recovering from a billing issue (the local store was unreliable); Family Sharing revocation (no local equivalent).

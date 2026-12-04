@@ -1,3 +1,75 @@
+## 2026-12-04 — M4: recognition in en, fr and es, the searchable PDF's alignment, both Word layouts opened; low memory (Claude, core engineer, PM team)
+
+PM: checklist M4, taken over from the release engineer's list. Measure text recognition in English, French and Spanish against synthetic fixtures; check the searchable PDF's alignment by searching the exported file; open both Word layouts in an editor available here. Then low-memory recovery if it can be done in a simulator or on the Mac, or mark it device-only.
+
+**Recognition accuracy** (new `RecognitionAccuracyTests`)
+- **The pages:** eight lines a language of everyday document text, with that language's accents and punctuation ("n°", "main-d'œuvre", "¿Tiene…?", "señor Núñez"). Each is drawn two ways:
+  - **clean:** Letter, 200 dpi, black on white;
+  - **scan:** 150 dpi, grey paper, turned 0.8°, 2,500 specks, JPEG at quality 0.5.
+- **The reading:** the app's recognizer (Vision, accurate, with language correction) on its own queue (`recognizeOnADedicatedThread`), as Recognize Text uses it, with the languages it asks for by default (en, fr, es) and with the page's language first.
+- **The scores:**
+  - **CER** is character edit distance over the characters printed;
+  - **WER** is word errors over the words printed, punctuation at a word's ends set aside;
+  - **accented words** are words with a non-ASCII letter that were read exactly.
+  - Curly and straight quotes count as the same; Vision returns straight ones.
+
+| Language | Page | Languages asked | CER | WER | Accented words |
+|---|---|---|---|---|---|
+| English | clean | default | 0.00% | 0.00% | (none) |
+| English | scan | default | 0.84% | 0.00% | (none) |
+| French | clean | default / fr first | 0.00% | 0.00% | 14 of 14 |
+| French | scan | default / fr first | 1.10% | 0.00% | 14 of 14 |
+| Spanish | clean | default / es first | 0.25% | 1.43% | 10 of 11 |
+| Spanish | scan | default / es first | 1.01% | 1.43% | 10 of 11 |
+
+- **The errors, all of them:**
+  - **Spanish "n.º":** read as "n.°", a degree sign for the look-alike ordinal indicator. That is the one word missed, on both pages.
+  - **On the scans:** a speck read as punctuation ("2026:" for "2026.", "dossiers.."), and one as a bullet before "Keep"; "¿ Tiene" got a space.
+- **No difference** from putting the page's language first.
+- **The test** fails above 2% CER on a clean page or 5% on a scan. Two runs gave the same figures.
+
+**The searchable PDF's alignment** (new `RecognizedTextExportTests.eachWordIsFoundWhereItWasPrinted`)
+- **The flow:** a page of three printed lines a language is imported as an image and read as Recognize Text reads it (the page's source at 2 px a point, the page's language first, the result saved), then exported as a PDF.
+- **The check:** each of 5–6 words a language ("émise", "élève", "reçu", "reunión", "Núñez"…) is searched for in the exported file with PDFKit, the engine Preview uses. Each must be found once, its middle within 1% of the page (about 6 by 8 points) of where the word was **drawn**, and about as wide.
+- **Independent of the recognizer:** the places come from the drawing (Core Text's offsets for each word), not from what the recognizer reported.
+- **Result: every word found once.** The furthest middle was 1.6 points across and 2.8 points down (English), 0.7 and 2.4 (French), 1.0 and 2.2 (Spanish).
+
+**Word: both layouts opened** (new `RecognizedTextExportTests.bothWordLayoutsOpenOnThisMac`, and by hand)
+- **What is here:** neither Word nor Pages, LibreOffice or another Word editor is on this Mac. What can open a .docx is Cocoa's Word reader (the one TextEdit and `textutil` use) and Quick Look.
+- **Editable text** (a French page and a Spanish page, really read):
+  - Cocoa's reader gives back all six lines in order, accents intact, with the page break read as one (a form feed) between the pages.
+  - `textutil -convert txt` gives the same (`^L` at the break).
+  - Quick Look draws both pages' words.
+- **Pictures:**
+  - **Cocoa's reader drops every picture from every Word file, its own included.** Measured: a file Cocoa wrote with a picture reads back with none, and its package has no media part. So it cannot judge this layout: `textutil -info` reports 2 characters.
+  - **Quick Look draws the first page's picture:** the test measures ink in its top fifth (2.1%) and none below (0.000%), and the thumbnail was looked at.
+  - The package holds one JPEG a page (`unzip -l`); `DocxPageImagesTests` already checks its structure.
+- **Quick Look draws a box where the editable layout's page break is.** It does the same for a page break in a Word file Cocoa wrote itself. The file's break is the standard `<w:br w:type="page"/>`, which Cocoa reads back as a page break, so this is Quick Look's thumbnail, not the file.
+- **Not done:** opening the picture layout in an editor. Nothing here can show a Word file's pictures except Quick Look, which is a viewer.
+
+**No fault found in the app's code. This slice adds tests only.**
+
+**Low memory**
+- **The app has no memory-warning handling:** no `didReceiveMemoryWarningNotification` observer, no memory-pressure source, no `NSCache`. A warning in the middle of import, export or recognition changes nothing, and the work goes on.
+- **If the system ends the app instead,** that is an app quit. "Recovery: a full disk and an import cut off" covers it: the states a quit leaves, and a real `kill -9` run, five imports killed mid-way, which left the library whole.
+- **The page cache does not grow with what it holds.** `ThumbnailCache` keeps up to 240 rendered pages by count, not by size. A throwaway probe, not committed, turned pages through it at screen size (2,000 px) on the Mac:
+  - 100 scanned pages: the cache's images add up to 1,238 MB of bitmap, and the process's footprint did not grow;
+  - 60 pages of incompressible noise photos: 739 MB of bitmap, and the footprint grew 27 MB.
+  - So the renderer's images are not held decoded, and the cache is not a source of memory pressure.
+- **Found, not changed:** an export the system ends partway leaves its working folder (`PaperTackExport-…`) in the app's temporary directory. Nothing removes it at the next launch. The system clears that directory in time.
+- **Not testable here:** real memory pressure, with the system ending the app while it works. The Simulator's "Simulate Memory Warning" posts only the warning, which the app does not observe. **Device-only.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `87fd2df` plus this commit. `048e397` (two screens at the largest text size) and `df422ee` (ads) landed after the runs; this commit is tests and docs only.
+
+| Check | Result |
+|---|---|
+| New `RecognitionAccuracyTests` (3 languages) | **Passed**, as in the table. |
+| New `RecognizedTextExportTests` (alignment in 3 languages; Word) | **Passed**, as above. |
+| `./scripts/test.sh`, first whole run | **The import tests stopped** (signal 5): `ScanImageProcessorTests.manyPagesCanBeGivenTheAutoLookAtOnce` has a watchdog that ends the run if 48 Auto looks are not done in three minutes ("automatic adjustment is waiting on Vision"). The new tests then called the recognizer's blocking `recognize` on Swift concurrency's threads, three languages at once. A reading that holds those threads while Vision works can leave Vision none to finish on, which is the hazard that watchdog exists for. The app never does that: Recognize Text reads on the recognizer's own queue. The tests now read the same way, with the same figures. Every other bundle passed. |
+| `./scripts/test.sh`, whole suite again | **2,520 tests, 0 failures, 0 warnings** (746, 74, 427, 362, 393, 518). |
+| iOS | **Not run.** Recognition was measured with the Mac's Vision; the tests are not in the iOS `PaperTack-Canvas` bundle. |
 ## 2026-12-04 — Ads: debug builds never request live ads; non-personalised ads without tracking (Claude, release engineer, PM team)
 
 Two requests from the PM, built together because they meet in `GoogleAds.swift`.
