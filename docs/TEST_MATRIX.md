@@ -1,3 +1,26 @@
+## 2026-12-04 — Accessibility pass, slice 8 (part 1): the owner's answers on the paywall and the title menu (Claude, feature engineer, PM team)
+
+The owner's answers, 2026-12-04, passed on by the PM.
+
+**The paywall's selected plan:** its price line is now navy on a selected card (`ProPaywallView.planDetailColour(selected:)`), and stays the theme's secondary grey on a plain one.
+- On `Theme.selection`, navy measures **11.53:1 by day and 10.08:1 at night**. The grey was 4.47:1 and 4.32:1.
+- The theme's deep violet was considered; at night it is only 3.52:1.
+
+**The title menu at the largest text size:** the owner decided to **leave it as it is**. Presentation stays reachable by scrolling, and the menu is not to be reordered.
+
+**Not in this part:**
+- **Import…'s key on iPhone and iPad:** the owner chose ⇧⌘O, but that is already Add Pages (`PaperTackCommands`). The question went to the PM: either move Add Pages to ⌥⌘O on iOS (my pick), or give Import… ⌥⌘O instead.
+- **The Mac VoiceOver check:** the screen-access request for the PaperTack dev app expired without an answer, twice.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`; the commits since `28bd963` touch neither file)
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh --filter DesignTokenTests`, with the new `planPricesAreReadable(dark:)` | **9 tests passed, 0 warnings.** |
+| Mutation (restored): a selected plan's line back to the grey | **The new test failed:** 4.47:1 by day, and at night too. |
+
+**Not run:** the paywall's plans in the simulator (the products don't load there), and the Mac build (the change is a colour choice in a shared view).
+
 ## 2026-12-04 — Accessibility pass, slice 7: contrast (Claude, feature engineer, PM team)
 
 Release checklist item 17, the PM's contrast item: fix what the design system's tokens allow, and list what would change the approved look.

@@ -98,6 +98,18 @@ import UIKit
         }
     }
 
+    /// The paywall's plan prices: grey on a plain card, navy on a selected one
+    /// (owner, 2026-12-04: 4.5:1 by day and at night; the grey was 4.47:1 and
+    /// 4.32:1 on `Theme.selection`).
+    @MainActor @Test(arguments: [false, true])
+    func planPricesAreReadable(dark: Bool) {
+        for (selected, background) in [(false, Theme.surface), (true, Theme.selection)] {
+            let colour = ProPaywallView.planDetailColour(selected: selected)
+            let ratio = Self.contrast(Self.rgb(colour, dark: dark), Self.rgb(background, dark: dark))
+            #expect(ratio >= 4.5, "\(selected ? "a selected" : "a") plan's price is \(ratio):1 \(dark ? "at night" : "by day")")
+        }
+    }
+
     @Test func systemSecondaryTextDoesNotGrow() throws {
         let pattern = try Regex(#"\.foregroundStyle\(\.secondary\)"#)
         let count = try Self.sourceLines().reduce(0) { $0 + $1.text.matches(of: pattern).count }

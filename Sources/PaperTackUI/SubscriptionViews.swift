@@ -103,6 +103,12 @@ struct ProPaywallView: View {
             }
         }
     }
+
+    /// A plan's price line: the theme's secondary grey, or navy on a selected
+    /// card, where the grey on `Theme.selection` was 4.47:1 by day and 4.32:1
+    /// at night (owner, 2026-12-04: "darken its price line").
+    static func planDetailColour(selected: Bool) -> Color { selected ? Theme.navy : Theme.secondaryText }
+
     private func plan(_ product: Product) -> some View {
         let isSelected = selected?.id == product.id
         return Button { selectedID = product.id } label: {
@@ -110,7 +116,7 @@ struct ProPaywallView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle").foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(product.isAnnual ? L10n.proYearly : L10n.proMonthly).font(.app(.headline))
-                    Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(Theme.secondaryText)
+                    Text(product.billingLabel).font(.app(.subheadline)).foregroundStyle(Self.planDetailColour(selected: isSelected))
                 }.fixedSize(horizontal: false, vertical: true)
             }.padding(18).frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
                 .background(isSelected ? Theme.selection : Theme.surface, in: RoundedRectangle(cornerRadius: 18))
