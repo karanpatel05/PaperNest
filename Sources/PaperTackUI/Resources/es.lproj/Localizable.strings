@@ -129,7 +129,7 @@
 "settings.spaceUsed" = "Espacio usado";
 "settings.storage.footer" = "Tu biblioteca se guarda en este dispositivo. Los documentos eliminados permanecen en Eliminados recientemente durante %d días.";
 "settings.exportAll" = "Exportar todos los documentos…";
-"settings.exportAll.footer" = "Crea un archivo ZIP con cada documento en PDF, con tus cambios, cada otro archivo tal como lo añadiste, tus grabaciones y tarjetas de estudio, y los marcadores y el historial del navegador. Guarda una copia en un lugar seguro como respaldo.";
+"settings.exportAll.footer" = "Crea un archivo ZIP con cada documento en PDF, con tus cambios, cada otro archivo tal como lo añadiste, tus grabaciones, y los marcadores y el historial del navegador. Guarda una copia en un lugar seguro como respaldo.";
 "settings.backup.archiveName" = "Respaldo de %1$@ %2$@";
 "settings.language" = "Idioma";
 "settings.language.change" = "Cambiar idioma…";
@@ -2032,51 +2032,6 @@
 "template.owner" = "Responsable";
 "template.due" = "Plazo";
 "template.done" = "Hecho";
-
-/* Flashcards */
-"flashcards.menu" = "Tarjetas de estudio…";
-"flashcards.title" = "Tarjetas de estudio";
-"flashcards.empty.title" = "No hay tarjetas";
-"flashcards.empty.message" = "Añade una tarjeta con una pregunta en el anverso y su respuesta en el reverso, y estudia las que toque repasar.";
-"flashcards.new" = "Nueva tarjeta";
-"flashcards.edit" = "Editar tarjeta";
-"flashcards.front" = "Anverso";
-"flashcards.back" = "Reverso";
-"flashcards.frontPrompt" = "Pregunta";
-"flashcards.backPrompt" = "Respuesta";
-"flashcards.study" = "Estudiar";
-"flashcards.summary" = "Para hoy: %1$lld · Nuevas: %2$lld";
-"flashcards.cards" = "Tarjetas: %lld";
-"flashcards.nothingDue" = "No hay nada que estudiar ahora. Vuelve cuando toque repasar alguna tarjeta.";
-"flashcards.progress" = "Tarjeta %1$lld de %2$lld";
-"flashcards.showAnswer" = "Mostrar respuesta";
-"flashcards.again" = "Otra vez";
-"flashcards.hard" = "Difícil";
-"flashcards.good" = "Bien";
-"flashcards.easy" = "Fácil";
-"flashcards.finished.title" = "Terminado por ahora";
-"flashcards.finished.message" = "Tarjetas estudiadas: %lld.";
-"flashcards.nextDue" = "Próxima tarjeta: %@.";
-"flashcards.delete" = "Eliminar tarjeta";
-"flashcards.failed" = "No se pudo guardar la tarjeta.";
-"flashcards.footer" = "Las tarjetas se sincronizan con iCloud cuando la sincronización está activada, y las copias de seguridad las incluyen.";
-"flashcards.save" = "Guardar";
-"flashcards.makeFromSelection" = "Crear tarjeta de estudio…";
-"flashcards.added" = "Añadida a las tarjetas de estudio";
-"flashcards.handwritingRead" = "Palabras leídas de tu escritura en este dispositivo. Revísalas antes de guardar.";
-"flashcards.handwritingUnread" = "No se pudo leer ninguna palabra de la escritura. Escríbelas tú.";
-"flashcards.handwritingPro" = "La escritura a mano se lee con PaperTack Pro, así que en esta tarjeta solo están las palabras escritas con teclado.";
-"flashcards.picture" = "Imagen";
-"flashcards.picture.front" = "En el anverso";
-"flashcards.picture.back" = "En el reverso";
-"flashcards.picture.remove" = "Quitar imagen";
-"flashcards.picture.iCloud" = "La imagen aún se está descargando de iCloud.";
-"flashcards.handwritingProPicture" = "La escritura a mano se lee con PaperTack Pro. Su imagen está en esta tarjeta.";
-"flashcards.studyAll" = "Estudiar todo";
-"flashcards.decks" = "Mazos";
-"flashcards.deckDetail" = "Pendientes: %1$lld · Nuevas: %2$lld · Tarjetas: %3$lld";
-"flashcards.library.empty" = "Crea tarjetas desde un cuaderno o documento: Tarjetas de estudio… en el menú de su título, o selecciona algo en una página con el lazo y elige Crear tarjeta de estudio.";
-"flashcards.readFailed" = "No se pudieron leer las tarjetas de estudio.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Marcadores";

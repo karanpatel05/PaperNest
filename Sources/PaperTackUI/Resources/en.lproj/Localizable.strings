@@ -129,7 +129,7 @@
 "settings.spaceUsed" = "Space Used";
 "settings.storage.footer" = "Your library is stored on this device. Deleted documents stay in Recently Deleted for %d days.";
 "settings.exportAll" = "Export All Documents…";
-"settings.exportAll.footer" = "Creates a ZIP file with every document as a PDF, including your edits, every other file exactly as you added it, your recordings and flashcards, and the web browser’s bookmarks and History. Keep a copy somewhere safe as a backup.";
+"settings.exportAll.footer" = "Creates a ZIP file with every document as a PDF, including your edits, every other file exactly as you added it, your recordings, and the web browser’s bookmarks and History. Keep a copy somewhere safe as a backup.";
 "settings.backup.archiveName" = "%1$@ Backup %2$@";
 "settings.language" = "Language";
 "settings.language.change" = "Change Language…";
@@ -2032,51 +2032,6 @@
 "template.owner" = "Owner";
 "template.due" = "Due";
 "template.done" = "Done";
-
-/* Flashcards */
-"flashcards.menu" = "Flashcards…";
-"flashcards.title" = "Flashcards";
-"flashcards.empty.title" = "No Flashcards";
-"flashcards.empty.message" = "Add a card with a question on the front and its answer on the back, then study the cards that are due.";
-"flashcards.new" = "New Card";
-"flashcards.edit" = "Edit Card";
-"flashcards.front" = "Front";
-"flashcards.back" = "Back";
-"flashcards.frontPrompt" = "Question";
-"flashcards.backPrompt" = "Answer";
-"flashcards.study" = "Study";
-"flashcards.summary" = "Due today: %1$lld · New: %2$lld";
-"flashcards.cards" = "Cards: %lld";
-"flashcards.nothingDue" = "Nothing to study now. Come back when cards are due.";
-"flashcards.progress" = "Card %1$lld of %2$lld";
-"flashcards.showAnswer" = "Show Answer";
-"flashcards.again" = "Again";
-"flashcards.hard" = "Hard";
-"flashcards.good" = "Good";
-"flashcards.easy" = "Easy";
-"flashcards.finished.title" = "All Done for Now";
-"flashcards.finished.message" = "Cards studied: %lld.";
-"flashcards.nextDue" = "Next card due %@.";
-"flashcards.delete" = "Delete Card";
-"flashcards.failed" = "The card could not be saved.";
-"flashcards.footer" = "Flashcards sync with iCloud when sync is on, and backups include them.";
-"flashcards.save" = "Save";
-"flashcards.makeFromSelection" = "Make Flashcard…";
-"flashcards.added" = "Added to Flashcards";
-"flashcards.handwritingRead" = "Words read from your handwriting on this device. Check them before saving.";
-"flashcards.handwritingUnread" = "No words could be read in the handwriting. Type them instead.";
-"flashcards.handwritingPro" = "Handwriting is read into words with PaperTack Pro, so only the typed words are on this card.";
-"flashcards.picture" = "Picture";
-"flashcards.picture.front" = "On the Front";
-"flashcards.picture.back" = "On the Back";
-"flashcards.picture.remove" = "Remove Picture";
-"flashcards.picture.iCloud" = "The picture is still downloading from iCloud.";
-"flashcards.handwritingProPicture" = "Handwriting is read into words with PaperTack Pro. The picture of it is on this card.";
-"flashcards.studyAll" = "Study All";
-"flashcards.decks" = "Decks";
-"flashcards.deckDetail" = "Due: %1$lld · New: %2$lld · Cards: %3$lld";
-"flashcards.library.empty" = "Make cards from a notebook or document: Flashcards… in its title menu, or select something on a page with the lasso and choose Make Flashcard.";
-"flashcards.readFailed" = "The flashcards couldn’t be read.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Bookmarks";

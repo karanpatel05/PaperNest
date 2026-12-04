@@ -1,3 +1,40 @@
+## 2026-12-04 — Remove flashcards: the screens (Claude, feature engineer, PM team)
+
+Owner, 2026-12-04: "remove flashcards completely". This is the UI half. The core engineer removes the store, sync, schema and `FlashcardCSV` next; until then they stay, and their tests still pass.
+
+**What went**
+- **Screens:** `FlashcardsSheet.swift` (a deck, the card editor, study), `LibraryFlashcards.swift` (the library's place and Home's card), `SelectionFlashcard.swift` (Make Flashcard from the lasso), `FlashcardPictures.swift`, `FlashcardStrings.swift`.
+- **Ways in:**
+  - `DocumentView.swift`: the title menu's Flashcards… and its sheet.
+  - `PageSelectionOverlay.swift`: the lasso's Make Flashcard, its "Added to Flashcards" notice and its paywall.
+  - `RootView.swift`: back to its state before the Flashcards place (`c2bb37f`). That removes the sidebar row, the phone's Files row, the place, and the sitting and nil-selection handling added for it.
+  - `LibraryHome.swift`: Home's card.
+  - `TwoToneIcon.swift`: the row's glyph.
+- **Backups:** `AutoBackup.swift` no longer writes each document's flashcards as CSV with their pictures.
+- **Tests:**
+  - `FlashcardsUITests`, `FlashcardEditorKeyboardUITests`, `FlashcardStudyTests` and `SelectionFlashcardTests` are deleted.
+  - Read Only's two deck tests are deleted, and its UI test for the Flashcards place.
+  - `testRenamePropertiesAndFlashcardsAreLocked` became `testRenameAndPropertiesAreLocked`, keeping its rename and properties checks.
+  - `TwoToneIconTests` no longer lists the glyph.
+- **Strings:** the 43 `flashcards.*` keys in en, fr and es. The Export All footer no longer lists flashcards ("your recordings, and the web browser’s bookmarks…"; "vos enregistrements, ainsi que…"; "tus grabaciones, y los marcadores…"). Committed from HEAD's files minus these lines: the shared files still hold another session's Playlists reorder.
+- **Docs:** the Flashcards entry in `docs/CLEAN_NATIVE_DESIGN.md` gives way to a short note that they were removed. `scripts/ui-test-one.sh`'s examples now name `ReadOnlyUITests`.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `b51682f` plus this commit (the strings files are HEAD's minus the lines above). QA's test-only commits `e652af4` and `c02c948` then landed (a new shared `SettledTap.swift`, no flashcard references). The copy was synced to `c02c948`, the UI test target was rebuilt with no warnings, and `HomeToolsUITests.testHomeHasOneBrandAndProfileRemainsReachable` and `ReadOnlyUITests.testRenameAndPropertiesAreLocked` passed again on the iPhone.
+
+| Check | Result |
+|---|---|
+| `grep -ri flashcard` over `Sources/PaperTackUI`, `Apps` and `Tests/PaperTackUITests` | **Nothing left.** |
+| `./scripts/test.sh`, whole suite | **2,525 tests passed (six test runs, 0 failures, 0 warnings),** `LocalizationTests` included (no unused keys). |
+| UI tests on iPhone 17 Pro, English: `ReadOnlyUITests` (7) and the Home, Files and sidebar tests listed | **12 passed, 1 skipped.** Passed: `ReadOnlyUITests` all 7 (`testRenameAndPropertiesAreLocked` among them); `AppUITests` `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testBottomFilesReachesFolderCreationInEmptyLibrary` and `testSidebarNavigationKeepsWorkingAfterGoingBack`; `HomeToolsUITests.testHomeHasOneBrandAndProfileRemainsReachable`; `TransferAndWebUITests.testWiFiTransferAndTheWebBrowserAreInTheSidebarOrOnThePhonesHome`. Skipped: `testDashboardCanReturnToTheSameSidebarScope`, which runs only on iPad. |
+| iOS Simulator build (the UI tests' build); `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| Looked at | **No flashcards anywhere, on a library whose store still holds cards.** iPhone 17 Pro: Home has no Flashcards card, the Files tab lists All Documents, Favorites and Recently Deleted, the title menu goes from Properties… to Print…, and a lasso selection's ⋯ menu goes from Convert to Text to Cut. Mac dev app: the sidebar has its six places, then Web Browser and Wi-Fi Transfer; Home has no card. |
+
+**Not run: left for QA's batch check:**
+- iPad.
+- French and Spanish (the Export All footer).
+
 ## 2026-12-04 — Card editor: "On the Back" with the keyboard up on iPhone (Claude, feature engineer, PM team)
 
 Owner: "Fix those two bugs first". The report (QA, 2026-12-04): in Make Flashcard on an iPhone, with the keyboard up, the form could not lift "On the Back" above the keyboard.

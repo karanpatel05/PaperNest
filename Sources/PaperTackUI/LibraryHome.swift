@@ -12,8 +12,6 @@ struct DashboardView: View {
     var openFile: (LibraryStore.ItemSummary) -> Void
     var showLibrary: () -> Void
     var showFolders: () -> Void
-    /// The library's Flashcards, a place in the main area (`RootView`).
-    var showFlashcards: () -> Void
     var openFolder: (Folder) -> Void
     var newFolder: () -> Void
     var renameFolder: (Folder) -> Void
@@ -29,8 +27,6 @@ struct DashboardView: View {
     @State private var renaming: LibraryStore.ItemSummary?
     @State private var renameText = ""
     @State private var exporting: LibraryStore.ItemSummary?
-    /// The library's cards counted, for the Flashcards card; nil until read.
-    @State private var flashcards: HomeFlashcardsCard.Summary?
 
     /// The approved Home preview shows three; See All opens the complete library.
     private var recent: [LibraryStore.ItemSummary] {
@@ -49,12 +45,6 @@ struct DashboardView: View {
             }
             HomeQuickActionsRow(actions: quickActions, tinted: compact)
             recentSection
-            // Every deck's cards, once the library has any; it opens the
-            // library's Flashcards, as the sidebar's row and the phone's
-            // Files tab do.
-            if let flashcards, flashcards.cards > 0 {
-                HomeFlashcardsCard(summary: flashcards, open: showFlashcards)
-            }
             if !model.folders.isEmpty { foldersSection }
             // The phone has no sidebar to keep these in (owner, 2026-11-29).
             if compact { HomeTransferAndWebSection(model: model) }
@@ -62,12 +52,7 @@ struct DashboardView: View {
         .foregroundStyle(Theme.navy)
         // A search submitted from Home belongs to that library visit. Returning
         // Home must not leave an invisible filter on later folder navigation.
-        .onAppear {
-            model.searchText = ""
-            Task { await loadFlashcards() }
-        }
-        // Read again once the library is open and whenever it changes.
-        .task(id: "\(model.session.environment != nil)-\(model.session.changeToken)") { await loadFlashcards() }
+        .onAppear { model.searchText = "" }
         .sheet(isPresented: $creatingNotebook, onDismiss: openCreatedNotebook) {
             NotebookCreationSheet(model: model) { createdItemID = $0 }
         }
@@ -97,11 +82,6 @@ struct DashboardView: View {
             }
         }
         #endif
-    }
-
-    private func loadFlashcards() async {
-        guard let summary = await HomeFlashcardsCard.summary(in: model.session), summary != flashcards else { return }
-        flashcards = summary
     }
 
     // MARK: - Header

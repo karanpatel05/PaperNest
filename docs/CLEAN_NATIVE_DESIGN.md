@@ -1,14 +1,10 @@
-## Flashcards, a place in the library — Claude (feature engineer), 2026-12-03
+## Flashcards removed — owner, 2026-12-04
 
-The library's Flashcards (every deck, Study All) were reachable only from Home's card. They are now a place, shown in the main area like Folders.
-
-- **iPad and Mac:** a **Flashcards** row among the sidebar's places, after Favorites, with Recently Deleted still last. Its glyph is two cards, one turned behind the other (`TwoToneGlyph.flashcards`), slate, violet when selected, like the rows around it. No count beside it.
-- **iPhone:** a **Flashcards** row on the Files tab, after Favorites. The Files tab lists the places (2026-11-29), and Flashcards is one now. The bottom bar keeps its five tabs. Back leads to Files, with Files lit.
-- **Home's Flashcards card** opens the same place, as See All opens Folders: the sidebar row lights on iPad and the Mac; on iPhone the place is pushed over Home. It is no longer a sheet with Done.
-- **Calls made here, not by the owner — change them if they are wrong:**
-  - **The row is always there**, like Favorites and Recently Deleted when they are empty. With no cards the place says how to make them. Home's card is a summary, so it still appears only once the library has cards. A row that came and went with the cards would also vanish from under the selection when the last card was deleted there.
-  - **iPhone's way in is the Files tab**, not the Notes tab: decks belong to documents as well as notebooks, and Notes lists notebooks only.
-  - **No due count beside the row.** Favorites counts items; for Flashcards it could be cards due today or all cards, and that is the owner's choice.
+Owner: "remove flashcards completely". Every flashcard entry point is gone:
+- the sidebar row and the phone's Files row (the sidebar has its six places again);
+- Home's card;
+- the title menu's Flashcards…;
+- the lasso's Make Flashcard.
 
 ## Wi-Fi Transfer and Web Browser in the left sidebar; transfer by QR code — owner, 2026-11-29
 

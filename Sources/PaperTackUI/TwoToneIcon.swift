@@ -10,9 +10,6 @@ enum TwoToneGlyph: CaseIterable {
     /// Wi-Fi Transfer and the web browser (owner, 2026-11-29): the sidebar's
     /// rows and the phone's Home.
     case wifi, browser
-    /// The library's Flashcards (2026-12-03): the sidebar's row and the
-    /// phone's Files tab.
-    case flashcards
 
     enum Tone { case soft, mid, strong }
 
@@ -116,14 +113,6 @@ enum TwoToneGlyph: CaseIterable {
             equator.addLine(to: CGPoint(x: 20.6, y: 12))
             lines.addPath(equator.strokedPath(line))
             return [Layer(path: Path(ellipseIn: disc), tone: .mid), Layer(path: lines, tone: .strong)]
-        case .flashcards:
-            // Two cards: one behind, upper right, turned 10° up at its
-            // right; one in front, upright, lower left, leaving the top and
-            // the right of the one behind in view.
-            let turn = CGAffineTransform(translationX: 15, y: 8).rotated(by: -10 * .pi / 180).translatedBy(x: -15, y: -8)
-            let behind = Self.polygon([(8, 3, 2), (22, 3, 2), (22, 13, 2), (8, 13, 2)]).applying(turn)
-            return [Layer(path: behind, tone: .mid),
-                    Layer(path: Self.polygon([(2, 11, 2), (16, 11, 2), (16, 21, 2), (2, 21, 2)]), tone: .strong)]
         }
     }
 

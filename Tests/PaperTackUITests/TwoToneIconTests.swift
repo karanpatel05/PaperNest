@@ -26,10 +26,10 @@ import Testing
         #expect("\(IconPalette.accent.mid)" != "\(IconPalette.inactive.mid)")
     }
 
-    /// The home's door, the pencil's band, the folder's front and the front
-    /// flashcard are the strong tone; the body behind them is lighter.
+    /// The home's door, the pencil's band and the folder's front are the
+    /// strong tone; the body behind them is lighter.
     @Test func theFrontLayerIsTheStrongTone() {
-        for glyph in [TwoToneGlyph.home, .notes, .folder, .newNote, .importFile, .wifi, .browser, .flashcards] {
+        for glyph in [TwoToneGlyph.home, .notes, .folder, .newNote, .importFile, .wifi, .browser] {
             #expect(glyph.layers.last?.tone == .strong, "\(glyph)")
         }
     }

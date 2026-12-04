@@ -277,11 +277,10 @@ import PaperTackStore
         XCTAssertTrue(readOnlyBar(app).exists, "no longer read only")
     }
 
-    /// Read only, the name, the description and the cards stay as they are:
-    /// no Rename, the description to read, cards to study and not to add.
-    func testRenamePropertiesAndFlashcardsAreLocked() async throws {
-        let (directory, store, itemID, _) = try await makeReport()
-        _ = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: itemID)
+    /// Read only, the name and the description stay as they are: no Rename,
+    /// the description to read and not to change.
+    func testRenameAndPropertiesAreLocked() async throws {
+        let (directory, _, _, _) = try await makeReport()
         let app = launch(directory)
         defer { app.terminate() }
         waitForPage(app, "Page 1 of 3")
@@ -301,14 +300,6 @@ import PaperTackStore
         snap(app, "read-only-properties")
         app.buttons["properties-done"].tap()
         XCTAssertTrue(app.buttons["properties-done"].waitForNonExistence(timeout: 5))
-
-        menuItem(app, "Flashcards…")
-        XCTAssertTrue(app.buttons["flashcards-study"].waitForExistence(timeout: 10), "the cards cannot be studied")
-        XCTAssertFalse(app.buttons["flashcards-new"].exists, "a card can be made while read only")
-        XCTAssertFalse(app.buttons["flashcard-0"].exists, "a card opens to be edited while read only")
-        XCTAssertTrue(app.descendants(matching: .any)["flashcard-0"].firstMatch.exists, "the card is not listed")
-        snap(app, "read-only-flashcards")
-        app.buttons["flashcards-done"].tap()
         XCTAssertTrue(readOnlyBar(app).exists, "no longer read only")
     }
 
@@ -387,49 +378,5 @@ import PaperTackStore
         XCTAssertTrue(favorite.waitForExistence(timeout: 5), "organising it was refused")
         XCTAssertFalse(rename.exists)
         favorite.tap()
-    }
-
-    /// A read-only notebook's deck in the library's Flashcards: its card is
-    /// there to study, not to open or add to; another notebook's deck
-    /// beside it still has New (owner, 2026-12-03: "Yes, lock everything
-    /// except reading").
-    func testTheFlashcardsPlaceLocksAReadOnlyDocumentsDeck() async throws {
-        let directory = URL(fileURLWithPath: "/tmp/papertack-readonly-\(UUID())")
-        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        do {
-            let store = try LibraryStore(directory: directory)
-            let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))]
-            let biology = try await store.createItem(kind: .notebook, name: "Biology", pages: page, assets: [])
-            let art = try await store.createItem(kind: .notebook, name: "Art", pages: page, assets: [])
-            _ = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: biology.id)
-            _ = try await store.addFlashcard(front: "Line", back: "A point moving", to: art.id)
-            try await store.setReadOnly(true, for: biology.id)
-        }
-        let app = XCUIApplication()
-        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
-                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        defer { app.terminate() }
-        let home = app.descendants(matching: .any)["home-flashcards"].firstMatch
-        XCTAssertTrue(home.waitForExistence(timeout: 30), "no Flashcards card on Home")
-        for _ in 0..<8 where !home.isHittable { app.swipeUp() }
-        home.tap()
-        // Decks by name: Art, then Biology.
-        let biology = app.descendants(matching: .any)["library-flashcards-deck-1"].firstMatch
-        XCTAssertTrue(biology.waitForExistence(timeout: 10), "the Flashcards place did not open")
-        biology.tap()
-        XCTAssertTrue(app.buttons["flashcards-study"].waitForExistence(timeout: 10), "Biology's deck cannot be studied")
-        XCTAssertTrue(app.descendants(matching: .any)["flashcard-0"].firstMatch.exists, "Biology's card is not listed")
-        XCTAssertFalse(app.buttons["flashcard-0"].exists, "Biology's card opens to be edited while read only")
-        XCTAssertFalse(app.buttons["flashcards-new"].exists, "a card can be made in a read-only notebook")
-        snap(app, "flashcards-place-read-only")
-        app.buttons["flashcards-done"].tap()
-
-        let art = app.descendants(matching: .any)["library-flashcards-deck-0"].firstMatch
-        XCTAssertTrue(art.waitForExistence(timeout: 10))
-        art.tap()
-        XCTAssertTrue(app.buttons["flashcards-new"].waitForExistence(timeout: 10), "no New in an editable notebook's deck")
-        XCTAssertTrue(app.buttons["flashcard-0"].exists, "Art's card does not open to be edited")
-        app.buttons["flashcards-done"].tap()
     }
 }

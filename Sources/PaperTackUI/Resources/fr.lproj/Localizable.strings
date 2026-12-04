@@ -129,7 +129,7 @@
 "settings.spaceUsed" = "Espace utilisé";
 "settings.storage.footer" = "Votre bibliothèque est stockée sur cet appareil. Les documents supprimés restent dans Supprimés récemment pendant %d jours.";
 "settings.exportAll" = "Exporter tous les documents…";
-"settings.exportAll.footer" = "Crée un fichier ZIP contenant chaque document au format PDF, avec vos modifications, chaque autre fichier tel que vous l’avez ajouté, vos enregistrements et vos cartes mémoire, ainsi que les signets et l’historique du navigateur. Conservez-en une copie en lieu sûr comme sauvegarde.";
+"settings.exportAll.footer" = "Crée un fichier ZIP contenant chaque document au format PDF, avec vos modifications, chaque autre fichier tel que vous l’avez ajouté, vos enregistrements, ainsi que les signets et l’historique du navigateur. Conservez-en une copie en lieu sûr comme sauvegarde.";
 "settings.backup.archiveName" = "Sauvegarde %1$@ %2$@";
 "settings.language" = "Langue";
 "settings.language.change" = "Changer de langue…";
@@ -2032,51 +2032,6 @@
 "template.owner" = "Responsable";
 "template.due" = "Échéance";
 "template.done" = "Fait";
-
-/* Flashcards */
-"flashcards.menu" = "Cartes mémoire…";
-"flashcards.title" = "Cartes mémoire";
-"flashcards.empty.title" = "Aucune carte";
-"flashcards.empty.message" = "Ajoutez une carte avec une question au recto et sa réponse au verso, puis révisez les cartes à revoir.";
-"flashcards.new" = "Nouvelle carte";
-"flashcards.edit" = "Modifier la carte";
-"flashcards.front" = "Recto";
-"flashcards.back" = "Verso";
-"flashcards.frontPrompt" = "Question";
-"flashcards.backPrompt" = "Réponse";
-"flashcards.study" = "Réviser";
-"flashcards.summary" = "À revoir aujourd’hui : %1$lld · Nouvelles : %2$lld";
-"flashcards.cards" = "Cartes : %lld";
-"flashcards.nothingDue" = "Rien à réviser pour l’instant. Revenez quand des cartes seront à revoir.";
-"flashcards.progress" = "Carte %1$lld sur %2$lld";
-"flashcards.showAnswer" = "Voir la réponse";
-"flashcards.again" = "À revoir";
-"flashcards.hard" = "Difficile";
-"flashcards.good" = "Bien";
-"flashcards.easy" = "Facile";
-"flashcards.finished.title" = "Terminé pour l’instant";
-"flashcards.finished.message" = "Cartes révisées : %lld.";
-"flashcards.nextDue" = "Prochaine carte : %@.";
-"flashcards.delete" = "Supprimer la carte";
-"flashcards.failed" = "La carte n’a pas pu être enregistrée.";
-"flashcards.footer" = "Les cartes se synchronisent avec iCloud quand la synchronisation est activée, et les sauvegardes les incluent.";
-"flashcards.save" = "Enregistrer";
-"flashcards.makeFromSelection" = "Créer une carte mémoire…";
-"flashcards.added" = "Ajoutée aux cartes mémoire";
-"flashcards.handwritingRead" = "Mots lus dans votre écriture sur cet appareil. Vérifiez-les avant d’enregistrer.";
-"flashcards.handwritingUnread" = "Aucun mot n’a pu être lu dans l’écriture. Saisissez-les plutôt.";
-"flashcards.handwritingPro" = "L’écriture manuscrite est lue avec PaperTack Pro ; seuls les mots saisis figurent sur cette carte.";
-"flashcards.picture" = "Image";
-"flashcards.picture.front" = "Au recto";
-"flashcards.picture.back" = "Au verso";
-"flashcards.picture.remove" = "Supprimer l’image";
-"flashcards.picture.iCloud" = "L’image est encore en cours de téléchargement depuis iCloud.";
-"flashcards.handwritingProPicture" = "L’écriture manuscrite est lue avec PaperTack Pro. Son image figure sur cette carte.";
-"flashcards.studyAll" = "Tout réviser";
-"flashcards.decks" = "Paquets";
-"flashcards.deckDetail" = "À revoir : %1$lld · Nouvelles : %2$lld · Cartes : %3$lld";
-"flashcards.library.empty" = "Créez des cartes depuis un carnet ou un document : Cartes mémoire… dans le menu de son titre, ou sélectionnez quelque chose sur une page au lasso et choisissez Créer une carte mémoire.";
-"flashcards.readFailed" = "Impossible de lire les cartes mémoire.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Signets";

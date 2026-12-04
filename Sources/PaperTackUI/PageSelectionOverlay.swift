@@ -44,14 +44,6 @@ struct PageSelectionOverlay: View {
     @State private var handlePage: Page?
     /// Shown for a moment after the selection is kept as a sticker.
     @State private var stickerSaved = false
-    /// A new flashcard from the selection's words, in the card editor.
-    @State private var flashcardRequest: FlashcardEditorRequest?
-    /// Saved in the editor, to be said once the editor has closed.
-    @State private var flashcardSaved = false
-    /// Shown for a moment after that card is saved.
-    @State private var flashcardAdded = false
-    /// Make Flashcard on a selection of handwriting alone, without Pro.
-    @State private var proFeature: ProFeature?
 
     private var objects: [PageObject] {
         model.selectedPageObjects.filter { object in
@@ -71,13 +63,6 @@ struct PageSelectionOverlay: View {
             .sheet(item: $linkRequest) { request in
                 MarkLinkSheet(model: model, request: request, undoManager: undoManager) {}
             }
-            // Said once the editor has closed, so the words are seen in full.
-            .sheet(item: $flashcardRequest, onDismiss: {
-                if flashcardSaved { flashcardSaved = false; flashcardWasAdded() }
-            }) { request in
-                SelectionFlashcardSheet(model: model, request: request) { flashcardSaved = true }
-            }
-            .proPaywall($proFeature)
     }
 
     /// The lasso and what it holds; the sheets it opens are in `body`, so
@@ -147,8 +132,6 @@ struct PageSelectionOverlay: View {
                 }
                 if stickerSaved, !visible.isNull, !visible.isEmpty {
                     notice(L10n.stickerSaved, id: "selection-sticker-saved")
-                } else if flashcardAdded, !visible.isNull, !visible.isEmpty {
-                    notice(L10n.flashcardsAdded, id: "selection-flashcard-added")
                 }
                 if selected.isEmpty, points.isEmpty, MarkupClipboard.shared.hasContent, !visible.isNull, !visible.isEmpty {
                     pasteButton.nightFilter(isNight)
@@ -258,13 +241,6 @@ struct PageSelectionOverlay: View {
                         Label(L10n.handwritingConvert, systemImage: "character.cursor.ibeam")
                     }
                     .accessibilityIdentifier("selection-convert-text")
-                }
-                // Typed words or pen ink to put on a card's front.
-                if SelectionFlashcard.canMake(from: selected) {
-                    Button { makeFlashcard() } label: {
-                        Label(L10n.flashcardsMakeFromSelection, systemImage: "rectangle.on.rectangle.angled")
-                    }
-                    .accessibilityIdentifier("selection-make-flashcard")
                 }
                 editingItems
                 Divider()
@@ -590,39 +566,6 @@ struct PageSelectionOverlay: View {
         }
     }
 
-    /// Make Flashcard: the card editor with the selection's words on the
-    /// front, handwriting read on this device when Pro allows, and anything
-    /// drawn as a picture; the selection and the page stay as they are.
-    /// Handwriting alone without Pro and no picture of it (it could not be
-    /// drawn) shows the paywall instead, as Convert to Text does.
-    private func makeFlashcard() {
-        let objects = selected, ids = selectedIDs, snapshot = page
-        guard !isSaving else { return }
-        let canRead = SubscriptionStore.shared.allows(.textRecognition)
-        isSaving = true
-        Task {
-            let picture = SelectionFlashcard.wantsPicture(objects)
-                ? try? await model.flashcardPicture(of: ids, on: snapshot) : nil
-            isSaving = false
-            guard let request = SelectionFlashcard.request(for: objects, canRead: canRead, picture: picture, read: { [model] in
-                await SelectionFlashcard.read(objects, model: model)
-            }) else {
-                proFeature = .textRecognition
-                return
-            }
-            flashcardRequest = request
-        }
-    }
-
-    private func flashcardWasAdded() {
-        Task {
-            flashcardAdded = true
-            AccessibilityNotification.Announcement(L10n.flashcardsAdded).post()
-            try? await Task.sleep(for: .seconds(2.5))
-            flashcardAdded = false
-        }
-    }
-
     /// Keeps the selection as one of your own stickers, for the Stickers
     /// panel; the selection stays as it is.
     private func saveAsSticker() {
@@ -672,8 +615,7 @@ struct PageSelectionOverlay: View {
     }
 }
 
-/// Where a notice over the page goes ("Added to Flashcards", a sticker
-/// kept). At the top of what shows, unless the selection bar is there, as it
+/// Where a notice over the page goes (a sticker kept). At the top of what shows, unless the selection bar is there, as it
 /// is when the selection is near the top: then just above the bar if that
 /// fits, else just below it. Seen on an iPhone (2026-12-02): at the top, the
 /// bar hid the notice behind it.

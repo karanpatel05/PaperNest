@@ -134,34 +134,6 @@ import PaperTackTestSupport
         #expect(try await env.store.pages(of: id).first?.transform == rotated, "the edit itself stays")
     }
 
-    /// A document's deck while it is read only: cards are studied, not made,
-    /// edited or deleted; the deck follows the document as it changes.
-    @Test func aReadOnlyDocumentsCardsAreStudiedNotEdited() async throws {
-        let (session, env, id, directory) = try await notebook()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let model = DocumentModel(itemID: id, session: session)
-        await model.load()
-        let deck = FlashcardDeck(document: model)
-        #expect(deck.editsCards)
-        #expect(await deck.add(front: "Cell", back: "Unit of life"))
-        let card = try #require(deck.cards.first)
-
-        await model.setReadOnly(true)
-        #expect(!deck.editsCards)
-        #expect(await !deck.add(front: "Osmosis", back: ""))
-        #expect(await !deck.update(card, front: "Cell", back: "Changed"))
-        await deck.delete(card)
-        let kept = try await env.store.flashcards(of: id)
-        #expect(kept.map(\.id) == [card.id] && kept.first?.back == "Unit of life", "made, edited or deleted while read only")
-        deck.problem = nil
-        #expect(await deck.review(card, grade: .good), "studying stays allowed")
-        #expect(try await env.store.flashcards(of: id).first?.schedule.reviews == 1)
-
-        await model.setReadOnly(false)
-        #expect(deck.editsCards)
-        #expect(await deck.add(front: "Osmosis", back: ""))
-    }
-
     /// Add Pages from files asks before each file: once the document is
     /// read only, the rest are not added.
     @Test func addPagesStopsOnceTheDocumentIsReadOnly() async throws {
@@ -180,30 +152,5 @@ import PaperTackTestSupport
         #expect(try await env.store.pages(of: id).count == 2, "the second file went in after Read Only came on")
         await library.importFiles([first], into: id, canAddPages: { false })
         #expect(try await env.store.pages(of: id).count == 2)
-    }
-
-    /// A deck opened from the library (no document screen) is locked the
-    /// same way when its document is read only: no card made, edited or
-    /// deleted, a review kept; unlocked, it edits again once it reads the
-    /// cards again.
-    @Test func aDeckOpenedFromTheLibraryIsLockedWhileItsDocumentIsReadOnly() async throws {
-        let (session, env, id, directory) = try await notebook()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let card = try await env.store.addFlashcard(front: "Cell", back: "Unit of life", to: id)
-        try await env.store.setReadOnly(true, for: id)
-        let deck = FlashcardDeck(itemID: id, store: env.store, changed: { session.didChange() })
-        await deck.refresh()
-        #expect(deck.itemIsReadOnly && !deck.editsCards)
-        #expect(await !deck.add(front: "Osmosis", back: ""))
-        #expect(await !deck.update(card, front: "Cell", back: "Changed"))
-        await deck.delete(card)
-        #expect(try await env.store.flashcards(of: id).map(\.back) == ["Unit of life"])
-        deck.problem = nil
-        #expect(await deck.review(try #require(deck.cards.first), grade: .good), "studying stays allowed")
-
-        try await env.store.setReadOnly(false, for: id)
-        await deck.refresh()
-        #expect(deck.editsCards)
-        #expect(await deck.add(front: "Osmosis", back: ""))
     }
 }

@@ -9,8 +9,8 @@
 #   --device <udid|name>  default: an iPhone nobody else is using (see sim-common.sh)
 #   --seed                re-seed ui-test-ios.sh's /tmp libraries first
 #   --no-build            run the last build again (test code unchanged)
-# e.g. scripts/ui-test-one.sh FlashcardsUITests/testMakeACardStudyItAndNothingIsDue
-#      scripts/ui-test-one.sh --device "iPad Pro 13-inch (M5)" FlashcardsUITests
+# e.g. scripts/ui-test-one.sh ReadOnlyUITests/testReadOnlyPutsTheToolsAwayAndKeepsThePageAsItIs
+#      scripts/ui-test-one.sh --device "iPad Pro 13-inch (M5)" ReadOnlyUITests
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
