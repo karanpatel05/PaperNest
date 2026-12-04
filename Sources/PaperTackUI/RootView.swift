@@ -39,6 +39,10 @@ public struct RootView: View {
     /// card. Shown in the detail column; on a phone it is pushed over Home
     /// or Files, whichever it was opened from.
     @State private var flashcardsVisible = false
+    /// Study All on show in the Flashcards place. Held here, not in the
+    /// place, so choosing Flashcards (again, or after leaving it) ends the
+    /// sitting, as Home and the lists go back to their top.
+    @State private var flashcardsStudying = false
     /// The split view's columns; a document's Hide Toolbars hides the
     /// sidebar (`HideAppSidebarAction`) and gives back what was shown.
     /// `.all` to begin with, as the split view chose before it had a
@@ -288,7 +292,7 @@ public struct RootView: View {
                                        downloadFolder: browserDownloadFolder, open: openDownload,
                                        bottomBarTop: showsHome ? compactBarTop : .infinity)
                     } else if flashcardsVisible {
-                        LibraryFlashcardsView(session: model.session)
+                        LibraryFlashcardsView(session: model.session, studying: $flashcardsStudying)
                     } else if dashboardVisible && !showsHome {
                         ScrollView {
                             dashboard(compact: false).padding(24)
@@ -689,6 +693,9 @@ public struct RootView: View {
                 model.path = []
                 dashboardVisible = false
                 foldersVisible = false
+                // Every way in comes here: the place starts at its top, with
+                // no sitting, also when it is chosen again while on show.
+                flashcardsStudying = false
                 flashcardsVisible = true
             case .library(let scope):
                 browserVisible = false
@@ -700,9 +707,13 @@ public struct RootView: View {
                 model.sidebarSelection = scope
             case nil:
                 // Compact navigation clears selection when returning Home
-                // (and Back from a place pushed over Home or Files).
-                browserVisible = false
-                flashcardsVisible = false
+                // (and Back from a place pushed over Home or Files). On iPad
+                // and the Mac a click in the sidebar's empty space lands here
+                // too: the place on show stays.
+                if showsHome {
+                    browserVisible = false
+                    flashcardsVisible = false
+                }
                 model.sidebarSelection = nil
             }
             }

@@ -49,6 +49,8 @@ extension L10n {
     static var flashcardsDecks: String { tr("flashcards.decks") }
     static func flashcardsDeckDetail(_ due: Int, _ new: Int, _ cards: Int) -> String { tr("flashcards.deckDetail", due, new, cards) }
     static var flashcardsLibraryEmpty: String { tr("flashcards.library.empty") }
+    /// A read of the cards failed: not the same as having none.
+    static var flashcardsReadFailed: String { tr("flashcards.readFailed") }
 }
 
 extension FlashcardGrade {

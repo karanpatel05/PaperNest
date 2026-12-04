@@ -1,3 +1,45 @@
+## 2026-12-03 — Flashcards: the review's leads on `0a0464e` and `d683864` (Claude, feature engineer, PM team)
+
+Asked by the PM session, from a review of the two commits. The review's points were leads, so each was tried before anything was changed. Under the owner's lighter-proof rule of 2026-12-03, UI tests ran on the iPhone only.
+
+**What changed, by lead**
+1. **A click in the sidebar's empty space on iPad or the Mac** could hand the sidebar `nil` and drop the Flashcards place (or the browser), leaving no row lit (`RootView`'s `case nil`). **Not reproduced.** On the Mac, background clicks in that space cleared the list's grey band but never reached the binding, and full-screen control was not granted. **Changed anyway, as the review suggested:** `case nil` clears the browser and Flashcards only on the phone, where it means Back. Nothing changes on the phone. On iPad and the Mac a `nil` now leaves the place on show.
+2. **A document received on the iPhone while Flashcards is on show** opens through Home's column (`homeDocument`). **Not reproduced, so not changed.** With the HEAD build on iPhone 17 Pro, a PDF was dropped in the app's `Documents/Inbox` and the app brought back to the front. The file opened over Flashcards whether that was pushed from Home or from Files, and Back returned to Flashcards, then to Home or Files. A fix (opening it on the main area's path instead) was written and taken out again.
+3. **Choosing Flashcards again during a sitting kept the sitting. Reproduced** on the Mac with the HEAD build. **Fixed:** the sitting (`studying`) is now held by `RootView` and passed to the place. Every way into Flashcards ends it, as Home and the lists go back to their top. A first try, a new `.id` for the place, did not work: the pushed study screen outlived it (seen on the Mac).
+4. **`d683864` also rewired the title menu's Flashcards… and Make Flashcard**, not only adding an initializer. The sentence in "Flashcards in the app's navigation" is corrected below, and the whole `FlashcardsUITests` class ran with it in place.
+5. **"Reads the cards again whenever the library changes" had no test.** The code and its comment now say what is tested: the first read, and the counts after a sitting. A change from elsewhere while the place is on show is not tested. The line in "Flashcards in the app's navigation" is corrected to match.
+6. **`FlashcardsSheet.swift` hardening:**
+   - **`changed:` has no default** (`FlashcardDeck(itemID:)`, `FlashcardDeck(libraryStore:)`, `FlashcardsSheet(itemID:)`), so a caller cannot leave sync out. Every caller already passed one.
+   - **The study screen sets `saving` in the button's action**, before the grading Task starts, so two quick taps cannot grade a card twice. The double tap itself was not driven in a test.
+7. **The per-deck sheet and failed reads:**
+   - **The per-deck sheet** now reads its cards again on the session's change token (an optional `@Environment(LibrarySession.self)`), not only when it opens. A change from elsewhere while it is open is not tested.
+   - **A failed read** now sets `FlashcardDeck.readFailed`, and the deck sheet and the library's place say "The flashcards couldn’t be read." rather than showing the no-cards state. The cards already shown stay. New key `flashcards.readFailed` (en/fr/es).
+- **Also:** the deck sheet's New Card and Study, and the study screen's Show Answer, use `Theme.filledAction`. In dark mode they were white on light violet (found in "Flashcards navigation, the checks left open").
+- **Merged with core's Read Only lock (`250912a`),** which changed `FlashcardsSheet.swift` too. The shared tree's copy had no conflict markers, and against `250912a` it showed only this slice's changes. It was verified and committed from that state.
+
+**Results**
+
+All runs used `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `250912a` plus this commit (the Mac and lead-2 checks ran on `94e90e2`). The strings files are HEAD's plus the one key.
+
+| Check | Result |
+|---|---|
+| New `FlashcardStudyTests.aFailedReadIsToldApartFromAnEmptyDeck` | **Passed.** The flashcards table is dropped behind the store's back. The library's deck keeps its card and says `readFailed`; a deck opened afterwards says `readFailed` with no cards. **Mutation (restored):** without `readFailed = true` it fails twice. |
+| `./scripts/test.sh --filter "FlashcardStudyTests\|TwoToneIconTests\|LocalizationTests"` | **17 tests in 3 suites passed.** |
+| `./scripts/test.sh`, whole suite | **2,530 tests passed (six test runs, 0 failures, 0 warnings).** |
+| `FlashcardsUITests`, whole class, iPhone 17 Pro, English | **All 5 passed** (picture on a card 62 s, navigation 40 s, lasso 35 s, make and study 39 s, the library's Flashcards from Home 29 s). That includes the title menu and Make Flashcard cases with `d683864`'s rewiring. The build's only warnings are `FilePicturesUITests.swift`'s four, which predate this change. |
+| Mac by eye, dev app on a throwaway library, the system in dark | **Lead 3, HEAD build:** Study All, then the Flashcards row again: the sitting stayed. **With this change:** the same steps show the place's top. Study All, Home, then Flashcards also shows the place, not the sitting. **Lead 1:** see above, not reproduced. |
+| Lead 2 by hand, iPhone 17 Pro, HEAD build | See lead 2: the received file opened over Flashcards, and Back worked, from Home and from Files. |
+| `./scripts/build-mac-app.sh`; iOS Simulator build (`sim-try.sh`) | **Built, no warnings** (HEAD `250912a` plus this change). |
+
+**Not run: left for QA's batch check:**
+- iPad. The navigation test has a new iPad-only step for lead 3, not run.
+- French and Spanish (the new string included).
+
+**Not verified:**
+- A real click in the Mac sidebar's empty space (lead 1).
+- A double tap on a grade.
+- A change from elsewhere reaching an open deck sheet or place.
+
 ## 2026-12-03 — Read Only locks everything except reading, and review fixes (Claude, core engineer, PM team)
 
 Owner, through the PM: "Yes, lock everything except reading". Also the fixes from a review of `e3e8f64` (Read Only) and `854e165` (Hide Toolbars).
@@ -83,13 +125,13 @@ Asked by the PM session. Before this, the library's Flashcards view (the totals,
 - **iPad and Mac:** the sidebar has a Flashcards row among the places, after Favorites; Recently Deleted stays last. It shows the library's Flashcards in the main area, the way Folders does, and its row lights.
 - **iPhone:** the Files tab has a Flashcards row after Favorites. It is pushed over Files, with Files still lit, and Back returns to Files. The bottom bar keeps its five tabs.
 - **Home's Flashcards card** opens the same place: on iPad and Mac it lights the sidebar row, as See All does for Folders; on iPhone it is pushed over Home. It is no longer a sheet with Done.
-- **The row is always shown, and the place is the same everywhere.** With no cards, the place shows the empty state that says how to make cards. Home's card still appears only once there are cards. Study All pushes onto the main area's stack. Choosing another place, or another tab on the phone, leaves the sitting, and coming back shows the place, not the sitting. The place reads the cards again whenever the library changes.
+- **The row is always shown, and the place is the same everywhere.** With no cards, the place shows the empty state that says how to make cards. Home's card still appears only once there are cards. Study All pushes onto the main area's stack. Choosing another place, or another tab on the phone, leaves the sitting, and coming back shows the place, not the sitting. The place reads the cards when shown and again on the session's change token. Tested: the first read and the counts after a sitting; a change from elsewhere while it is on show is not (corrected in "Flashcards: the review's leads").
 - **New glyph:** `TwoToneGlyph.flashcards`, two cards with one turned behind the other. **Strings:** none new; it reuses "Flashcards" (en/fr/es).
 - **Files:** `RootView.swift` (`SidebarDestination.flashcards`, `flashcardsVisible`), `LibraryFlashcards.swift` (`LibraryFlashcardsSheet` became `LibraryFlashcardsView`, with no navigation stack or Done of its own), `LibraryHome.swift` (`showFlashcards`), `TwoToneIcon.swift`. Design note: top entry of `docs/CLEAN_NATIVE_DESIGN.md`.
 
 **Results**
 
-All from `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD plus this commit. UI tests ran with HEAD at `c2bb37f`. The unit tests and Mac build ran again after `d683864`, which only added a `FlashcardsSheet(model:)` initializer this change does not call.
+All from `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD plus this commit. UI tests ran with HEAD at `c2bb37f`. The unit tests and Mac build ran again after `d683864`. That commit also rewired the title menu's Flashcards… (`DocumentView.swift`) and Make Flashcard (`SelectionFlashcard.swift`) to `FlashcardDeck(document:)`, not only adding an initializer, as this line first said; the whole `FlashcardsUITests` class ran with it in place in "Flashcards: the review's leads".
 
 | Check | Result |
 |---|---|

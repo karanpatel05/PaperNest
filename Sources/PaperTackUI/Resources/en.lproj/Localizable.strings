@@ -2076,6 +2076,7 @@
 "flashcards.decks" = "Decks";
 "flashcards.deckDetail" = "Due: %1$lld · New: %2$lld · Cards: %3$lld";
 "flashcards.library.empty" = "Make cards from a notebook or document: Flashcards… in its title menu, or select something on a page with the lasso and choose Make Flashcard.";
+"flashcards.readFailed" = "The flashcards couldn’t be read.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Bookmarks";

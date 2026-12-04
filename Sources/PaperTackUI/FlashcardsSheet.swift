@@ -34,15 +34,19 @@ final class FlashcardDeck {
     private(set) var pictureURLs: [AssetID: URL] = [:]
     /// Something to tell the person (a card that could not be saved), once.
     var problem: String?
+    /// The last read of the cards failed. The cards already shown stay, and
+    /// none shown is not the same as none kept: the sheets say so.
+    private(set) var readFailed = false
 
-    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void = {}) {
+    /// `changed` has no default, so a caller cannot leave sync out.
+    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void) {
         scope = .item(itemID)
         self.store = store
         self.changed = changed
     }
 
     /// Every deck in the library.
-    init(libraryStore store: LibraryStore?, changed: @escaping () -> Void = {}) {
+    init(libraryStore store: LibraryStore?, changed: @escaping () -> Void) {
         scope = .library
         self.store = store
         self.changed = changed
@@ -71,12 +75,17 @@ final class FlashcardDeck {
 
     func refresh() async {
         guard let store else { return }
-        switch scope {
-        case .item(let id):
-            cards = (try? await store.flashcards(of: id)) ?? cards
-        case .library:
-            cards = (try? await store.allFlashcards()) ?? cards
-            decks = (try? await store.flashcardDecks().map { FlashcardDeckName(id: $0.id, name: $0.name) }) ?? decks
+        do {
+            switch scope {
+            case .item(let id):
+                cards = try await store.flashcards(of: id)
+            case .library:
+                cards = try await store.allFlashcards()
+                decks = try await store.flashcardDecks().map { FlashcardDeckName(id: $0.id, name: $0.name) }
+            }
+            readFailed = false
+        } catch {
+            readFailed = true
         }
         var urls: [AssetID: URL] = [:]
         for picture in cards.compactMap(\.picture) where urls[picture.assetID] == nil {
@@ -221,12 +230,15 @@ enum FlashcardIntervalText {
 struct FlashcardsSheet: View {
     @State private var deck: FlashcardDeck
     @Environment(\.dismiss) private var dismiss
+    /// For its change token: the deck is read again when the library changes
+    /// while the sheet is open (another window, sync), not only when it opens.
+    @Environment(LibrarySession.self) private var session: LibrarySession?
     @State private var editing: FlashcardEditorRequest?
     @State private var studying = false
 
     /// `changed` is told after each change is saved (the session's
     /// `didChange`, so sync looks at once).
-    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void = {}) {
+    init(itemID: ItemID, store: LibraryStore?, changed: @escaping () -> Void) {
         _deck = State(initialValue: FlashcardDeck(itemID: itemID, store: store, changed: changed))
     }
 
@@ -249,7 +261,7 @@ struct FlashcardsSheet: View {
                     Button(L10n.ok, role: .cancel) {}
                 }
         }
-        .task { await deck.refresh() }
+        .task(id: session?.changeToken) { await deck.refresh() }
         .toolPanelAppearance()
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 420)
@@ -269,11 +281,15 @@ struct FlashcardsSheet: View {
     }
 
     @ViewBuilder private var content: some View {
-        if deck.cards.isEmpty {
+        if deck.readFailed && deck.cards.isEmpty {
+            AppEmptyState(title: L10n.flashcardsReadFailed, systemImage: "exclamationmark.triangle")
+                .accessibilityIdentifier("flashcards-read-failed")
+        } else if deck.cards.isEmpty {
             AppEmptyState(title: L10n.flashcardsEmptyTitle, systemImage: "rectangle.on.rectangle.angled",
                           description: L10n.flashcardsEmptyMessage) {
                 Button(L10n.flashcardNew) { editing = FlashcardEditorRequest(card: nil) }
                     .buttonStyle(.borderedProminent)
+                    .tint(Theme.filledAction)
                     .accessibilityIdentifier("flashcards-new-empty")
             }
             .accessibilityIdentifier("flashcards-empty")
@@ -289,6 +305,8 @@ struct FlashcardsSheet: View {
                         Label(L10n.flashcardsStudy, systemImage: "brain.head.profile").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    // White on the accent was hard to read in dark mode.
+                    .tint(Theme.filledAction)
                     .disabled(due + min(new, FlashcardStudyQueue.newLimit) == 0)
                     .accessibilityIdentifier("flashcards-study")
                 } footer: {
@@ -581,6 +599,7 @@ struct FlashcardStudyView: View {
                 } else {
                     Button { showingBack = true } label: { Text(L10n.flashcardShowAnswer).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent)
+                        .tint(Theme.filledAction)
                         .controlSize(.large)
                         .accessibilityIdentifier("flashcard-show-answer")
                 }
@@ -603,7 +622,13 @@ struct FlashcardStudyView: View {
         let now = Date()
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(FlashcardGrade.allCases, id: \.self) { grade in
-                Button { Task { await answer(card, grade) } } label: {
+                // Saving is set before the answer's work starts, so a second
+                // quick tap cannot grade the card twice.
+                Button {
+                    guard !saving else { return }
+                    saving = true
+                    Task { await answer(card, grade) }
+                } label: {
                     VStack(spacing: 2) {
                         Text(grade.title).font(.app(.body).weight(.semibold))
                         Text(verbatim: FlashcardIntervalText.after(card.schedule, grade: grade, at: now))
@@ -619,8 +644,8 @@ struct FlashcardStudyView: View {
         }
     }
 
+    /// Called with `saving` already set (see `grades`).
     private func answer(_ card: Flashcard, _ grade: FlashcardGrade) async {
-        saving = true
         defer { saving = false }
         guard await deck.review(card, grade: grade) else { return }
         queue?.answer(grade)

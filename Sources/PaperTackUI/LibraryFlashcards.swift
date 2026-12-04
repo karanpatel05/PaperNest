@@ -15,7 +15,9 @@ import SwiftUI
 struct LibraryFlashcardsView: View {
     private let session: LibrarySession
     @State private var deck: FlashcardDeck
-    @State private var studying = false
+    /// A sitting on show (Study All), held by `RootView`: choosing
+    /// Flashcards again ends it.
+    @Binding private var studying: Bool
     @State private var opened: FlashcardDeckName?
     /// The library's cards have been read once: until then the place shows
     /// nothing rather than saying there are none.
@@ -24,8 +26,9 @@ struct LibraryFlashcardsView: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     #endif
 
-    init(session: LibrarySession) {
+    init(session: LibrarySession, studying: Binding<Bool>) {
         self.session = session
+        _studying = studying
         _deck = State(initialValue: FlashcardDeck(libraryStore: session.environment?.store,
                                                   changed: { session.didChange() }))
     }
@@ -52,9 +55,11 @@ struct LibraryFlashcardsView: View {
                                                            set: { if !$0 { deck.problem = nil } })) {
                 Button(L10n.ok, role: .cancel) {}
             }
-            // Read again whenever the library changes: the place stays on
-            // show beside the sidebar while cards are made in a document,
-            // arrive from iCloud or are studied here.
+            // Read when shown, and again on the session's change token
+            // (this window's changes, other windows', sync's), as the
+            // library's lists are. Tested: the first read and the counts
+            // after a sitting. Not tested: a change from elsewhere while the
+            // place is on show.
             .task(id: session.changeToken) {
                 await deck.refresh()
                 loaded = true
@@ -68,6 +73,9 @@ struct LibraryFlashcardsView: View {
     @ViewBuilder private var content: some View {
         if !loaded {
             Color.clear
+        } else if deck.readFailed && deck.cards.isEmpty {
+            AppEmptyState(title: L10n.flashcardsReadFailed, systemImage: "exclamationmark.triangle")
+                .accessibilityIdentifier("library-flashcards-read-failed")
         } else if deck.cards.isEmpty {
             AppEmptyState(title: L10n.flashcardsEmptyTitle, systemImage: "rectangle.on.rectangle.angled",
                           description: L10n.flashcardsLibraryEmpty) { EmptyView() }

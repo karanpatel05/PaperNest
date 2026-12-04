@@ -427,9 +427,9 @@ import PaperTackStore
     /// Flashcards is a place of its own: the iPad's sidebar row, a row on
     /// the phone's Files tab. It is there with no cards, saying how to make
     /// them. With a card it shows it, its row (iPad) or Files (phone) lit;
-    /// a sitting begun there gives way when another place is chosen, and
-    /// coming back shows the place, not the sitting. On a phone Back leaves
-    /// it for Files, still lit.
+    /// a sitting begun there gives way when another place is chosen, or (on
+    /// iPad) when Flashcards is chosen again, and coming back shows the
+    /// place, not the sitting. On a phone Back leaves it for Files, still lit.
     func testFlashcardsInTheNavigation() async throws {
         let directory = URL(fileURLWithPath: "/tmp/papertack-flashcards-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
@@ -496,6 +496,16 @@ import PaperTackStore
         XCTAssertTrue(good.waitForExistence(timeout: 5))
         XCTAssertTrue(good.isHittable, "the grades are covered")
         snap(app, "nav-studying")
+
+        // iPad: the row chosen again mid-sitting goes back to the place's
+        // top, as Home and the lists do; then a sitting is begun again.
+        if isPad {
+            row.tap()
+            XCTAssertTrue(summary.waitForExistence(timeout: 10), "choosing Flashcards again did not show the place")
+            XCTAssertTrue(wait(5) { !card.exists }, "the sitting stayed when Flashcards was chosen again")
+            element("library-flashcards-study", in: app).tap()
+            XCTAssertTrue(card.waitForExistence(timeout: 10), "no card to study the second time")
+        }
 
         // Another place chosen: the sitting and the place give way.
         if isPad {

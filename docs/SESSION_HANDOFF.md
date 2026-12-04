@@ -58,6 +58,21 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Flashcards: the review's leads on `0a0464e` and `d683864` (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; one new string (`flashcards.readFailed`).**
+- Reproduced and fixed: choosing Flashcards again during a sitting kept the sitting. `RootView` now holds the sitting state.
+- Not reproduced:
+  - a click in the sidebar's empty space. Changed anyway, as the review suggested: `case nil` clears places only on the phone.
+  - a document received on the iPhone while Flashcards was on show. It worked, so nothing was changed.
+- `FlashcardsSheet.swift`:
+  - no `changed:` defaults;
+  - grading guarded against a double tap;
+  - the deck sheet reads again on the change token;
+  - a failed read is told apart from no cards;
+  - the prominent buttons use `Theme.filledAction`.
+  It was merged with core's Read Only lock (`250912a`) before committing.
+- iPad, French and Spanish are left for QA's batch check.
+- Results: TEST_MATRIX "Flashcards: the review's leads".
+
 **Claude released — Read Only locks everything except reading, and the review fixes to Read Only and Hide Toolbars (owner: "Yes, lock everything except reading", 2026-12-03, through the PM; core engineer, PM team). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** The model refuses every edit of a read-only document (`DocumentModel.store` is nil while it is on; reads and the library's own calls use `libraryStore`), turning it on clears the document's undo history, and Add Pages, a photo, scanned pages or recognition already under way stop. Rename is gone, Properties is read only, Recordings has no Delete, flashcards are studied but not made, edited or deleted. Document Tools opens with the reading tools only (Compress, Convert, Compare, Attachments, Layers, Signatures, Export), which also makes Export work in the iPad's and Mac's column. The Pencil's shortcuts are off. Hide Toolbars' corner button sits below the bars that stay; find or Document Tools brings the toolbars back. **Left for the owner:** Favorite stays allowed; studying stays allowed (the PM's call); the library's own Flashcards and Rename still change a read-only document from outside it. Details: TEST_MATRIX "Read Only locks everything except reading".
 
 **Claude released — Flashcards navigation, the checks left open (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** Looked at on the Mac in dark, and on the iPhone in dark at accessibility-large. Three fixes in `LibraryFlashcards.swift`:

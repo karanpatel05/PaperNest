@@ -2076,6 +2076,7 @@
 "flashcards.decks" = "Paquets";
 "flashcards.deckDetail" = "À revoir : %1$lld · Nouvelles : %2$lld · Cartes : %3$lld";
 "flashcards.library.empty" = "Créez des cartes depuis un carnet ou un document : Cartes mémoire… dans le menu de son titre, ou sélectionnez quelque chose sur une page au lasso et choisissez Créer une carte mémoire.";
+"flashcards.readFailed" = "Impossible de lire les cartes mémoire.";
 
 /* Web browser bookmarks */
 "webBookmarks.title" = "Signets";

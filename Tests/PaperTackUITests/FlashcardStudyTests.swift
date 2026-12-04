@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import SQLite3
 import Testing
 import PaperTackCore
 import PaperTackStore
@@ -188,5 +189,37 @@ import PaperTackStore
         let fresh = Flashcard(itemID: ItemID(rawValue: "other"), front: "Q3", back: "", createdAt: now, modifiedAt: now)
         let counts = FlashcardDeck.counts(of: [learnt, later, fresh], at: now, calendar: utc)
         #expect(counts.due == 1 && counts.new == 1, "\(counts)")
+    }
+
+    /// A read that fails is not a deck with no cards: `readFailed` says so,
+    /// and the cards already shown stay. The flashcards table is dropped
+    /// behind the store's back so its next read fails.
+    @Test func aFailedReadIsToldApartFromAnEmptyDeck() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PaperTackDeckReadFails-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = LibrarySession(libraryURL: directory)
+        await session.bootstrap()
+        let env = try #require(session.environment)
+        let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 600, height: 800), content: .template(.blank))]
+        let biology = try await env.store.createItem(kind: .notebook, name: "Biology", pages: page, assets: [])
+        _ = try await env.store.addFlashcard(front: "Cell", back: "Unit of life", to: biology.id)
+
+        let shown = FlashcardDeck(libraryStore: env.store, changed: {})
+        await shown.refresh()
+        #expect(shown.cards.count == 1 && !shown.readFailed)
+
+        var database: OpaquePointer?
+        try #require(sqlite3_open_v2(directory.appendingPathComponent(LibraryStore.databaseFilename).path,
+                                     &database, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+        defer { sqlite3_close(database) }
+        try #require(sqlite3_exec(database, "DROP TABLE flashcards", nil, nil, nil) == SQLITE_OK)
+
+        await shown.refresh()
+        #expect(shown.readFailed, "a failed read is told")
+        #expect(shown.cards.count == 1, "the cards already shown stay")
+
+        let opened = FlashcardDeck(itemID: biology.id, store: env.store, changed: {})
+        await opened.refresh()
+        #expect(opened.readFailed && opened.cards.isEmpty, "a deck opened now says it could not read, not that it has none")
     }
 }
