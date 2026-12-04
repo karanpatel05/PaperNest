@@ -1,3 +1,30 @@
+## 2026-12-04 — Strings format: .strings kept for the first release (release checklist) (Claude, release engineer, PM team)
+
+Release checklist, "String Catalog migration done (or `.strings` kept deliberately)". **The PM's decision (2026-12-04): keep `.strings` and `.stringsdict` deliberately, rather than migrate to String Catalogs now.** No code or strings changed.
+
+**What there is**
+- `Sources/PaperTackUI/Resources/{en,fr,es}.lproj/Localizable.strings` (1,720 keys each) and `Localizable.stringsdict` (plurals).
+- `InfoPlist.strings` in en, fr and es for both apps (`Apps/iOS/Resources`, `Apps/Mac/Resources`).
+- `project.yml` sets `LOCALIZATION_PREFERS_STRING_CATALOGS: NO`. No `.xcstrings` file exists.
+
+**Why not migrate now**
+- **`LocalizationTests` already guards what a catalog would** (`Tests/PaperTackUITests/LocalizationTests.swift`):
+  - every key the code references exists in every language;
+  - all languages have the same keys and the same format arguments;
+  - no key in the table is unused;
+  - `item.pageCount` pluralises per language, including French's singular 0;
+  - French typography.
+- **The risk is late and visible; the gain isn't.** A conversion this late would rewrite every key in three languages, while the translations wait on native-speaker review (a separate checklist item).
+
+**Results**
+
+| Command | Outcome |
+|---|---|
+| `./scripts/test.sh --filter LocalizationTests` (clean copy with the code of `d1c88ba`) | **Passed: 5 tests** (the plural test's 8 cases count as one). |
+| The same suite in today's full `./scripts/test.sh` runs | Passed in every run. |
+
+**Later:** migrate with Xcode's String Catalog migration after the first release, in a change of its own. Then check `L10n`'s lookups and rerun `LocalizationTests`.
+
 ## 2026-12-04 — Ads follow-up: Google's Publisher Privacy Treatment set from the tracking decision (Claude, release engineer, PM team)
 
 A follow-up to `df422ee`, from the release docs writer's research, through the PM. Google's current iOS pages no longer mention `npa=1`. The control they document is the Publisher Privacy Treatment: `publisherPrivacyPersonalizationState = .disabled` "turns off ads personalization for all ad requests" (developers.google.com/admob/ios/targeting).
