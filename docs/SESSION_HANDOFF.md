@@ -58,6 +58,13 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Flashcards navigation, the checks left open (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** Looked at on the Mac in dark, and on the iPhone in dark at accessibility-large. Three fixes in `LibraryFlashcards.swift`:
+- Home's Flashcards card can now be pressed through accessibility on the Mac (AXPress did nothing while it was wrapped in `accessibilityElement(children: .ignore)`).
+- The empty state fills the main area on the Mac.
+- Study All uses `Theme.filledAction`; in dark it was white on light violet.
+- **Seen, not changed:** `Home/HomeFolders.swift`'s folder cards use the same wrapping; `FlashcardsSheet.swift`'s New Card, Study and Show Answer are white on light violet in dark.
+- Results: "Follow-up the same day" in the TEST_MATRIX entry "Flashcards in the app's navigation".
+
 **Claude released — Read Only remembered per document (core engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. Schema v31 used (`read_only_items`, device state, not synced): the next migration is v32. No CloudKit change.** A document or notebook left read only opens read only again, until Allow Editing. `DocumentModel` reads it on its first load and writes it before the window changes (`setReadOnly`; `isReadOnly` is now `private(set)`). Not an edit: no date moves, sync is not told. Kept through Recently Deleted. **Decided:** Duplicate's copy opens for editing (a copy is usually made to work on, and where a document was left does not go with it either); a backup holds documents as files, which come back as new documents, so it does not carry it. Another device opens the document as it was left there. Details: TEST_MATRIX "Read Only remembered per document".
 
 **Claude released — Flashcards in the app's navigation (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** The library's Flashcards are now a place in the main area. On iPad and Mac there is a sidebar row after Favorites, always shown; with no cards the empty state says how to make them. On iPhone there is a row on the Files tab, and the bottom bar is unchanged. Home's card opens the same place instead of a sheet. `LibraryFlashcardsSheet` became `LibraryFlashcardsView`, which lives in the detail column's stack. **For anyone adding a place to `RootView`:** every spot that clears `browserVisible` also clears `flashcardsVisible`, `case nil` included (the phone's Back). Results: top entry of `docs/TEST_MATRIX.md`.

@@ -54,7 +54,24 @@ All from `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD pl
 | Looked at, iPad (en) | The row with its glyph; the place in the main area with a large title; the empty state; decks and Study All; a sitting beside the sidebar with Flashcards lit. |
 | French and Spanish at iPhone width (iPhone 17e, 390 points) | **Looked at:** "Cartes mémoire" and "Tarjetas de estudio" fit the Files rows on one line. In each place the title fits the bar, and the empty state's long description wraps over four or five lines without cutting off. |
 
-**Not verified:** the Mac by eye (it builds, but the sidebar row and place were not looked at in a running Mac app); VoiceOver; accessibility text sizes (the row then shows words only, like its neighbours); dark mode.
+**Follow-up the same day: the checks left open (asked by the PM). Three fixes, all in `LibraryFlashcards.swift`.** All runs used `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `116b312` plus this commit. The Mac runs and the dark and large-text runs used throwaway libraries: synthetic samples, plus three cards (one due, two new) that a `--cards` option added. That option was in the copy's `papertack-seed` only and is not committed.
+- **Fixed: Home's Flashcards card could not be pressed through accessibility on the Mac.** It wrapped its button in an element of its own (`accessibilityElement(children: .ignore)`). AXPress, which VoiceOver sends, did nothing, while See All responded to the same press. The label and value now sit on the button itself, as on the Transfer & Web cards. The card has been like this since "Flashcards in the library" (`2d5f8dc`). Folder cards (`Home/HomeFolders.swift`, not changed here) use the same wrapping.
+- **Fixed: on the Mac the empty state did not fill the main area.** The library background sat only behind its words, a dark box on the split view's slate (seen in dark). The place now fills the area, as Favorites' empty state does.
+- **Fixed: in dark mode Study All was white on light violet** (`Theme.accent`), hard to read. It is now on `Theme.filledAction`, the fill the theme keeps for white labels, as Redact and the OCR panel use. **Not changed, same problem in dark:** the deck sheet's New Card and Study, and the study screen's Show Answer (`FlashcardsSheet.swift`).
+
+| Check | Result |
+|---|---|
+| Mac by eye, dev app (`run-mac-app.sh`), the system in dark | **Looked at, after the fixes.** The sidebar row lights with its glyph. The place shows "Due today: 1 · New: 2" and the two decks. Study All, Show Answer, Good: card 2 of 3. Home chosen mid-sitting: Home shows "Due today: 0 · New: 2", and Flashcards chosen again shows the place, not the sitting. Home's card opens the place with the row lit. A library with no cards: the empty state fills the area. The window's toolbar strip is lighter than the content, as on Folders. |
+| iPhone 17e in dark at accessibility-large (`simctl ui`; both reset to light and large afterwards) | **Looked at.** At this size the bottom bar is the Library menu, and Files is reached through it. The Files row and its glyph read clearly. Home's card wraps onto two lines. The place is readable, Study All included, after the fix. The empty state's words wrap over five lines. The running app stayed light until it was relaunched. |
+| `testTheLibrarysFlashcardsFromHome` and `testFlashcardsInTheNavigation`, rerun after the fixes, iPhone 17e | **Passed** (42 s, 70 s). Home's card is still found, read and tapped through its identifier and value. |
+| `./scripts/test.sh --filter PaperTackUITests` | **746 tests in 150 suites passed, no warnings** (HEAD `116b312` plus this change). |
+| `./scripts/build-mac-app.sh`; iOS Simulator build (`sim-try.sh`, iPhone 17e) | **Built, no warnings.** |
+
+**Not verified:**
+- VoiceOver itself. Only AXPress, the press it sends, was tried.
+- The iPad after the fixes. Its UI tests ran before them; the iPad that was free was QA's.
+- The Mac in light mode. The system was in dark; light was seen on iPhone and iPad.
+- Accessibility text sizes on the iPad and the Mac.
 
 ## 2026-12-03 — The title menu's Flashcards… tells sync (Claude, core engineer, PM team)
 

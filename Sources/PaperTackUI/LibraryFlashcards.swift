@@ -32,6 +32,10 @@ struct LibraryFlashcardsView: View {
 
     var body: some View {
         content
+            // The whole main area: on the Mac the empty state is only as big
+            // as its words, and the background stopped there (seen in dark,
+            // 2026-12-03: a dark box on the split view's slate).
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .scrollContentBackground(.hidden)
             .background(Theme.libraryBackground)
             .navigationTitle(L10n.flashcardsTitle)
@@ -78,6 +82,10 @@ struct LibraryFlashcardsView: View {
                         Label(L10n.flashcardsStudyAll, systemImage: "brain.head.profile").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    // The fill behind a white label (`Theme.filledAction`): in
+                    // the dark the accent is a light violet, and white on it
+                    // could hardly be read (seen 2026-12-03).
+                    .tint(Theme.filledAction)
                     .disabled(counts.due + min(counts.new, FlashcardStudyQueue.newLimit) == 0)
                     .accessibilityIdentifier("library-flashcards-study")
                 }
@@ -138,12 +146,14 @@ struct HomeFlashcardsCard: View {
     }
 
     var body: some View {
+        // Named and valued on the button itself, as Transfer & Web's cards
+        // are. Wrapped in an element of its own (`children: .ignore`) it lost
+        // the button's press on the Mac: AXPress, which VoiceOver sends, did
+        // nothing (seen 2026-12-03).
         Button(action: open) { card }
             .buttonStyle(PremiumButtonStyle())
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.flashcardsTitle)
             .accessibilityValue(L10n.flashcardsSummary(summary.due, summary.new))
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-flashcards")
     }
 
