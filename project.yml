@@ -125,6 +125,8 @@ targets:
       # drops an outline it writes (iOS 27.0, 2026-12-03).
       - path: Tests/PaperTackExportTests/OutlineExportTests.swift
       - path: Tests/Support/HandWrittenPDF.swift
+      # Release checklist item 18, on iOS: opt-in (TEST_RUNNER_PAPERTACK_BENCH=1).
+      - path: Tests/PaperTackUITests/PerformanceBenchmarks.swift
     dependencies:
       - target: PaperTack-iOS
       - package: PaperTackKit

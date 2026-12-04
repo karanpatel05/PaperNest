@@ -15,7 +15,7 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
 - [ ] French and Spanish reviewed by native speakers. Long French strings checked for truncation on iPhone SE-size screens.
 - [ ] Accessibility audit: VoiceOver labels, Dynamic Type, contrast, keyboard navigation (iPad and Mac)
-- [ ] Performance recorded for 1/20/100-page documents (device, time, peak memory)
+- [ ] Performance recorded for 1/20/100-page documents (device, time, peak memory). **Mac and iOS Simulator recorded on 2026-12-04** (TEST_MATRIX "Performance for 1-, 20- and 100-page documents"; re-run with `PAPERTACK_BENCH=1 ./scripts/test.sh --filter PerformanceBenchmarks`). Opening, turning pages, export and import take milliseconds a page. Recognize Text takes 1.4–2.2 s a page on the Mac and 3.6–5.3 s on the Simulator. **Device: not run (no device).**
 - [ ] Storage-full, low-memory and interrupted-import recovery tested on device
 - [ ] Privacy manifest and App Privacy answers confirmed. No document text or identifiers in logs.
 - [ ] String Catalog migration done (or `.strings` kept deliberately)

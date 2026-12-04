@@ -1,3 +1,77 @@
+## 2026-12-04 — Performance for 1-, 20- and 100-page documents (release checklist item 18) (Claude, core engineer, PM team)
+
+Owner: "release readiness" (performance, then recovery). Asked to measure time and peak memory for opening, turning pages, exporting and recognizing text.
+
+**How it was measured**
+- **The harness:** `PerformanceBenchmarks` (new, opt-in), in `Tests/PaperTackUITests` and in the iOS `PaperTack-Canvas` bundle. It is off in normal runs; turn it on with `PAPERTACK_BENCH=1 ./scripts/test.sh --filter PerformanceBenchmarks`, or on iOS `TEST_RUNNER_PAPERTACK_BENCH=1 xcodebuild test -scheme PaperTack-Canvas -only-testing:PaperTack-CanvasTests/PerformanceBenchmarks`. Results print as `BENCH` lines.
+- **Documents, synthetic only:**
+  - **text PDF:** Letter pages of 44 lines of 11-point Helvetica as real text (0.3 MB at 100 pages);
+  - **scanned PDF:** each page one 1,700 × 2,200 JPEG of the same text at 200 dpi (80.7 MB at 100 pages).
+- **Steps, each the app's own code:**
+  - **import:** `DocumentImporter`;
+  - **library open:** `LibrarySession.bootstrap`, empty;
+  - **open:** `DocumentModel.load()` plus its first page at screen size;
+  - **turn every page:** `renderThumbnail` at 2,000 px, which is what `ThumbnailCache` asks for the page view;
+  - **export PDF unchanged:** the original handed back;
+  - **export PDF redrawn:** A4 paper, so every page is drawn;
+  - **recognize text:** Recognize Text's reading, `renderSourceForRecognition` at 2× and `TextRecognizer` (Vision, accurate, en-US).
+- **Memory:**
+  - **Peak:** the process's physical footprint (`task_vm_info.phys_footprint`), sampled every 2 ms during the step. It includes the test process and the fixtures held in memory: about 14 MB at the start on the Mac, about 235 MB on the simulator, where the app hosts the tests.
+  - **Added:** that peak less the footprint just before the step. It is the figure to compare.
+- **Builds:** Debug, as tests build. Most of the time is in system frameworks (PDFKit, Core Graphics, Vision), which are optimised either way.
+
+**Results: Mac (Apple silicon), Debug, load 3–18**
+
+| Pages | Kind | Open | Turn every page | Export unchanged | Export redrawn (A4) | Recognize text |
+|---|---|---|---|---|---|---|
+| 1 | text | 5 ms, +12 MB | 4 ms, +12 MB | 51 ms, +3 MB | 6 ms, +0 MB | 1.6 s, +101 MB (first use of Vision) |
+| 1 | scan | 34 ms, +36 MB | 39 ms, +35 MB | 2 ms, +0 MB | 13 ms, +25 MB | 1.5 s, +31 MB |
+| 20 | text | 4 ms, +12 MB | 70 ms (3 ms a page), +12 MB | 57 ms, +4 MB | 90 ms, +0 MB | 27.7 s (1.4 s a page), +52 MB |
+| 20 | scan | 35 ms, +27 MB | 0.69 s (35 ms a page), +40 MB | 9 ms, +0 MB | 0.24 s, +29 MB | 28.9 s (1.4 s a page), +37 MB |
+| 100 | text | 5 ms, +12 MB | 0.34 s (3 ms a page), +12 MB | 0.27 s, +48 MB | 0.45 s, +2 MB | 155.5 s (1.6 s a page), +131 MB |
+| 100 | scan | 49 ms, +37 MB | 5.16 s (52 ms a page), +40 MB | 58 ms, +0 MB | 1.69 s, +35 MB | 216.7 s (2.2 s a page), +33 MB |
+
+- **The other steps on the Mac:**
+  - import took 2–74 ms, at most for the 80.7 MB scan;
+  - an empty library opened in 16–38 ms;
+  - the highest peak was 440 MB, in the 100-page scan run, with about 160 MB of it the fixture's own bytes held by the test.
+- **Recognition read every line:** 4,421 of 4,400 on the 100-page text, where some lines came back in two pieces, and 4,406 on the scans.
+
+**Results: iOS Simulator, iPhone 17 Pro, iOS 26.5, Debug (shared iPhone)**
+
+| Pages | Kind | Open | Turn every page | Export unchanged | Export redrawn (A4) | Recognize text |
+|---|---|---|---|---|---|---|
+| 1 | text | 20 ms, +12 MB | 5 ms, +12 MB | 37 ms, +1 MB | 7 ms, +0 MB | 5.3 s, +169 MB (first use of Vision) |
+| 1 | scan | 57 ms, +35 MB | 43 ms, +35 MB | 4 ms, +0 MB | 22 ms, +14 MB | 3.6 s, +36 MB |
+| 20 | text | 4 ms, +12 MB | 68 ms (3 ms a page), +12 MB | 58 ms, +4 MB | 80 ms, +0 MB | 76.1 s (3.8 s a page), +41 MB |
+| 20 | scan | 44 ms, +35 MB | 0.89 s (44 ms a page), +35 MB | 9 ms, +0 MB | 0.49 s, +24 MB | 74.4 s (3.7 s a page), +36 MB |
+| 100 | text | 7 ms, +12 MB | 0.54 s (5 ms a page), +12 MB | 0.39 s, +29 MB | 0.46 s, +0 MB | 399.1 s (4.0 s a page), +47 MB |
+| 100 | scan | 75 ms, +35 MB | 4.26 s (43 ms a page), +35 MB | 53 ms, +0 MB | 2.12 s, +66 MB | 438.6 s (4.4 s a page), +35 MB |
+
+- **The other steps on iOS:** import took 2–88 ms. The simulator's footprint includes the app hosting the tests, so its peaks run 235–523 MB, while the steps' own added memory is what the table gives.
+- **Recognition is slower there** because the simulator runs Vision without the Neural Engine. A device's figures will differ.
+
+**Device: not run (no device).** iPad, Mac by hand: not run.
+
+**What was looked at, and not changed**
+- **No hot spot in PaperTack's own code.** Recognition is 95% of the time and is Vision's.
+  - A probe on one scanned page at low load timed Vision alone at 1.31–1.55 s, `TextRecognizer.recognize` with its word boxes at 1.34–1.38 s, and through its queue at 1.34–1.43 s.
+  - Opening, turning, export and import are milliseconds a page.
+- **For a decision, not done:**
+  - **The queue's priority:** recognition runs on a `.utility` queue (`TextRecognizer.blockingQueue`). On a busy machine it was starved: a first run, at load 30 with two simulators testing, took 127 s for one page and 11.7 s a page for twenty. Recognize Text that someone is waiting for could run at `.userInitiated`, and the automatic background pass stay at `.utility`.
+  - **The resolution:** recognition at 2× is a quality choice; less would be faster.
+- **No leak was looked for beyond these runs.** The footprint before each run rose with the fixtures and Vision's model, not step by step.
+
+**Checks**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `98e10c3` plus this commit.
+
+| Check | Result |
+|---|---|
+| `PerformanceBenchmarks` on the Mac, run twice | **Passed both times.** The first ran at load 7–33, with the queue starvation above; the table is the second, at load 3–18 (446 s). |
+| `PerformanceBenchmarks` on the shared iPhone 17 Pro simulator, iOS 26.5 | **Passed** (1,013 s). Recognition read 4,436 of 4,400 lines on the 100-page text and 4,407 on the scans. |
+| `./scripts/test.sh`, whole suite (the benchmark is off) | **2,498 tests, 1 failure, 0 warnings** (734, 74, 421, 360, 391, 518; the benchmark is counted in the first and skipped). The failure was `MediaPlaybackTests.playingWritesThePlaceDown`: it waits in real time for playback to pass a mark within 15 s, and the machine was at load 40–60 from other sessions. It **passed on its own** (6.7 s) straight after. Nothing in this slice touches playback. |
+| iOS build (the Canvas bundle with the app) | **Built**, as part of the simulator run. |
 ## 2026-12-04 — Accessibility pass, slice 1: keyboard shortcuts (Claude, feature engineer, PM team)
 
 Release checklist item 17, keyboard on iPad and Mac. Asked by the PM.
