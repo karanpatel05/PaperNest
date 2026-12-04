@@ -29,9 +29,9 @@ import PaperTackTestSupport
     /// A document and a kept file, each imported onto a full disk: refused as
     /// not enough space, not as a file that cannot be read, with nothing of
     /// either added and nothing left in staging. With room again, both land.
-    @Test func importOnAFullDiskSaysSoAndAddsNothing() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func importOnAFullDiskSaysSoAndAddsNothing() async throws { try await onSmallDisk { try await importOnAFullDiskSaysSoAndAddsNothing(on: $0) } }
+
+    private func importOnAFullDiskSaysSoAndAddsNothing(on disk: SmallDisk) async throws {
         let store = try LibraryStore(directory: disk.root.appendingPathComponent("Library", isDirectory: true))
         let importer = DocumentImporter(store: store)
         let kept = try await importer.importItem(.data(SyntheticDocuments.textPDF(pages: ["Kept"]), name: "Kept.pdf"))
@@ -63,9 +63,9 @@ import PaperTackTestSupport
 
     /// The import as someone does it, through the library screen's model:
     /// the alert says the disk is full, in words, and names the file.
-    @Test func theImportAlertSaysTheDiskIsFull() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func theImportAlertSaysTheDiskIsFull() async throws { try await onSmallDisk { try await theImportAlertSaysTheDiskIsFull(on: $0) } }
+
+    private func theImportAlertSaysTheDiskIsFull(on disk: SmallDisk) async throws {
         let session = LibrarySession(libraryURL: disk.root.appendingPathComponent("Library", isDirectory: true))
         await session.bootstrap()
         let env = try #require(session.environment, "the library did not open")
@@ -91,9 +91,9 @@ import PaperTackTestSupport
     /// files that do not fit are named in the alert as not enough space,
     /// rather than left out of the folder without a word, and the library
     /// stays whole.
-    @Test func restoringABackupOntoAFullDiskSaysWhatWasLeftOut() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func restoringABackupOntoAFullDiskSaysWhatWasLeftOut() async throws { try await onSmallDisk { try await restoringABackupOntoAFullDiskSaysWhatWasLeftOut(on: $0) } }
+
+    private func restoringABackupOntoAFullDiskSaysWhatWasLeftOut(on disk: SmallDisk) async throws {
         let session = LibrarySession(libraryURL: disk.root.appendingPathComponent("Library", isDirectory: true))
         await session.bootstrap()
         let env = try #require(session.environment, "the library did not open")
@@ -127,9 +127,9 @@ import PaperTackTestSupport
     /// what a PDF context that cannot write would otherwise leave. Nothing is
     /// left in the folder. With room again, each export succeeds and opens
     /// whole.
-    @Test func exportOnAFullDiskSaysSoAndLeavesNothing() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func exportOnAFullDiskSaysSoAndLeavesNothing() async throws { try await onSmallDisk { try await exportOnAFullDiskSaysSoAndLeavesNothing(on: $0) } }
+
+    private func exportOnAFullDiskSaysSoAndLeavesNothing(on disk: SmallDisk) async throws {
         let (library, env, item, pages) = try await Self.libraryWithPhoto()
         defer { try? FileManager.default.removeItem(at: library) }
         let exports = disk.root.appendingPathComponent("Exports", isDirectory: true)
@@ -180,9 +180,9 @@ import PaperTackTestSupport
 
     /// The backup folder's disk is full. Copying the archive there fails
     /// with the disk's reason and leaves no part of it in the folder.
-    @Test func aBackupCopyOntoAFullDiskLeavesNoPartialArchive() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func aBackupCopyOntoAFullDiskLeavesNoPartialArchive() async throws { try await onSmallDisk { try await aBackupCopyOntoAFullDiskLeavesNoPartialArchive(on: $0) } }
+
+    private func aBackupCopyOntoAFullDiskLeavesNoPartialArchive(on disk: SmallDisk) async throws {
         let folder = disk.root.appendingPathComponent("Backups", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let archive = try Self.looseFile(named: "PaperTack Backup.zip", bytes: 2 << 20)
@@ -206,9 +206,9 @@ import PaperTackTestSupport
     /// Automatic backup into a folder on a full disk: the failure says there
     /// is not enough space, nothing is counted as written, and the next try
     /// is held off as for any failure. With room, the next one is saved.
-    @Test func automaticBackupOntoAFullDiskSaysSo() async throws {
-        let disk = try SmallDisk()
-        defer { disk.detach() }
+    @Test func automaticBackupOntoAFullDiskSaysSo() async throws { try await onSmallDisk { try await automaticBackupOntoAFullDiskSaysSo(on: $0) } }
+
+    private func automaticBackupOntoAFullDiskSaysSo(on disk: SmallDisk) async throws {
         let suite = "RecoveryTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -235,6 +235,20 @@ import PaperTackTestSupport
     }
 
     // MARK: - Helpers
+
+    /// Runs `body` with a small disk of its own, then detaches it once
+    /// nothing `body` left behind has a file open on it: a library session's
+    /// background passes go on after the test, holding its database open.
+    private func onSmallDisk(_ body: (SmallDisk) async throws -> Void) async throws {
+        let disk = try SmallDisk()
+        do {
+            try await body(disk)
+        } catch {
+            await disk.detachWhenFree()
+            throw error
+        }
+        await disk.detachWhenFree()
+    }
 
     /// A library on the Mac's own disk holding one photo, too big to fit in
     /// the room `SmallDisk.fullnesses` leaves however it is written.
@@ -331,6 +345,27 @@ final class SmallDisk {
     }
 
     deinit { detach() }
+
+    /// Detaches once nothing on the volume is open any more. A forced detach
+    /// under a library still open took the storage from under SQLite's
+    /// mapped index, and the next read of it stopped the whole test run with
+    /// SIGBUS (2026-12-04: a session's background recognition, writing after
+    /// its test had ended). A plain detach refuses while files are open, so it
+    /// is tried until it goes, and forced only after a minute.
+    @MainActor func detachWhenFree() async {
+        guard mounted else { return }
+        for attempt in 1...120 {
+            if (try? Self.hdiutil("detach", "-quiet", root.path)) != nil {
+                mounted = false
+                try? FileManager.default.removeItem(at: folder)
+                if attempt > 1 { print("SMALLDISK | detached after \(attempt) tries") }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        print("SMALLDISK | still in use after a minute: forced")
+        detach()
+    }
 
     func detach() {
         if mounted {

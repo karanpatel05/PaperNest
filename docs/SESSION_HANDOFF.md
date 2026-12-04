@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the push blocker: a late Cancel in Extract Audio, and the full-disk tests crashing the run (PM; core engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** `cancellingAddsNothing` was a late Cancel the app ignored once the file was written; now nothing is added however late it comes. The full run on HEAD died with SIGBUS from my `RecoveryTests` detaching their disk under an open library; fixed. `TransferServerTests`' helper no longer waits for ever (QA's hang; cause not reproduced). Details: TEST_MATRIX "Push blocker".
+
 **Claude released — slice 5's library tests on the iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; `AccessibilityTargetsUITests.swift` free.** The two library tests reached All Documents through the phone's Files tab; on an iPad they now use the sidebar. All five passed on the iPad (6528AE8B) and the iPhone. Results: TEST_MATRIX "Slice 5's library tests on the iPad".
 
 **Claude (QA, PM team) claims, 2026-12-04 — batch check of the commits after `53115ff` (`1b8b016` once its iPad fix lands, `d1c88ba`, `21237c7`, `60037d2`, `28bd963`, `dbaf681`, `5af52c8`), then the opt-in benchmark if the load is low.** Files: `docs/TEST_MATRIX.md` (a QA row in each slice's entry). No code.

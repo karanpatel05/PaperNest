@@ -1,3 +1,65 @@
+## 2026-12-04 — Push blocker: a late Cancel in Extract Audio, and the full-disk tests crashing the run (Claude, core engineer, PM team)
+
+PM: QA's full `./scripts/test.sh` on `53115ff` never finished: its 50-minute timeout stopped it, where a run takes about 6 minutes. Before that, `AudioExtractionJobTests.cancellingAddsNothing` failed under heavy load: after Cancel the job said "Saved as “Long (M4A)”, next to this file." and the library had a second item. Asked for:
+- a full run on a clean copy of HEAD while the load is low;
+- whether that failure is the app or the test, and a fix;
+- the cause of anything else that fails.
+
+**1. The full run on HEAD (`af38a9f`) did not finish either.**
+- **What happened:** the copy matched HEAD file for file. The run started at load 3, and the load rose to 49 from other sessions while it ran.
+  - Five bundles passed: 1,781 tests (74, 427, 362, 393, 525).
+  - **The UI-model bundle stopped with SIGBUS** after 468 of its tests had finished. It reports no totals.
+- **The crash report** (`swiftpm-testing-helper-2026-12-04-162718.ips`):
+  - `EXC_BAD_ACCESS`, `KERN_MEMORY_ERROR`, in SQLite's `walIndexTryHdr`, reading its memory-mapped WAL index;
+  - called from `LibraryStore.saveRecognition`, from `AutomaticTextRecognizer.recognizeMissing`, from `LibrarySession.startBackgroundTextWork`.
+- **The cause is in my own tests, `RecoveryTests` (`1fca858`).**
+  - Two of them open a `LibrarySession` on the small disk image: the import alert, and the backup restore.
+  - That session's background passes go on after the test: text recognition of the imported photos, and handwriting after a 3-second quiet period. They hold the library's database open.
+  - The tests' `defer` force-detached the image (`hdiutil detach -force`) at once. When a pass then touched the database, its mapped index had no storage behind it, which is SIGBUS and the end of the whole bundle.
+  - At low load the passes finished first, which is why earlier full runs passed; under load they did not.
+- **The fix:** each full-disk test now gets its disk from `onSmallDisk`. That detaches only once nothing on the volume is open: a plain `hdiutil detach`, which refuses while files are open, is tried every half second, and forced only after a minute (`SmallDisk.detachWhenFree`).
+  - In the run below the import alert and the restore needed 2 and 4 tries; their sessions still had the database open when the tests ended.
+
+**What stopped QA's run is a different matter: a hang, not this crash.**
+- **The evidence:** QA's log ends mid-line, with no crash line and no summary, so the process was alive but silent until the 50-minute timeout.
+  - My full-disk tests had all passed earlier in that run.
+  - The two tests started and never finished were `TransferServerTests.stoppingEndsTheTransfer` and `MediaPlaybackTests.timesReadAsAPlayerShowsThem`. The second's start line is the one cut off, and it is a 3 ms test.
+- **What could wait for ever:** `stoppingEndsTheTransfer` stops the Wi-Fi Transfer server and then sends it a request through the file's own `raw` helper, which had no timeout. It counted only a `.failed` connection as an error.
+  - Measured here, a refused connection does end (the receive gets `ECONNREFUSED`), so that is not the hang.
+  - A connection neither answered nor closed would still wait for ever.
+- **Changed:** the helper now gives up after 15 seconds with a failure, and counts `.waiting` as an error. Any such wait is now a failing test with a reason, not a stopped run.
+- **Not reproduced:** the test passed in every run of mine (0.3–0.5 s), so what held it in QA's run is unknown.
+
+**2. `cancellingAddsNothing`: both the test and the app.**
+- **The test's race:** it cancels once it sees progress past 1%. Progress reaches the main actor by `Task { @MainActor }`, so under load it arrives late, and the test cancelled after the conversion had already written its last sample.
+- **The app's gap (`AudioExtractionJob`):** the writer checks for Cancel between samples only.
+  - A Cancel once the last sample was written was ignored, both while the file was finished and while it was added to the library.
+  - The item was added and "Saved as…" said.
+  - **The Info sheet also cancels the job when it closes.** Closed at that moment, the item landed and nobody was told.
+- **The fix, with Cancel taking effect however late it comes:**
+  - **After the write:** a Cancel then means nothing is imported (`Task.checkCancellation()`).
+  - **During the import:** a Cancel then takes the new item out again, for good (`moveToRecentlyDeleted`, then `deletePermanently`). It does not stay in Recently Deleted. Should taking it out fail, it stays and is reported as saved.
+  - **The seam:** `AudioExtractionJob.afterStep` (tests only, nil otherwise) lets a test cancel at exactly those two points instead of racing for them.
+- **New tests:**
+  - `aCancelAfterTheFileIsWrittenAddsNothing`: no item, no message, and the import never ran (`seen == [.written]`);
+  - `aCancelDuringTheImportTakesTheItemOutAgain`: no item, none in Recently Deleted, no message.
+  - The original test is unchanged and now holds whenever its Cancel comes.
+- **Mutations** (each restored):
+  - Without the take-out after the import, the second test fails: "Saved as…" and the item left. That is QA's failure.
+  - Without the check after the write, the first test fails: the import ran, and the take-out had to undo it.
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `af38a9f` plus this commit. `939282e`, `4139969` and `549df80` landed after the runs (an iOS UI test and docs).
+
+| Check | Result |
+|---|---|
+| `./scripts/test.sh` on HEAD `af38a9f`, unchanged | **Did not finish:** the UI-model bundle stopped with SIGBUS, as above; the other five passed (1,781 tests). 295 s, load 3 at the start and 49 at the end. |
+| `AudioExtractionJobTests`, `RecoveryTests` | **12 tests, 0 failures** (6 + 6). |
+| `./scripts/test.sh` with the two fixes (before the transfer change) | **2,534 tests, 0 failures, 0 warnings** (753, 74, 427, 362, 393, 525), 168 s, at load 23–35. One full-disk test's disk was busy for 16 tries (8 s) after it ended. |
+| `TransferServerTests`, with the timeout | **11 tests, 0 failures.** |
+| `./scripts/test.sh`, with this commit | **2,534 tests, 1 failure, 0 warnings** (753, 74, 427, 362, 393, 525), 145 s, at load 17–29. No crash. The failure was `DebugLaunchTests.onceShownItIsLeftAlone`, not touched here. It sleeps 120 ms and assumes `DebugLaunch.open`'s loop (50 ms between checks) has already seen the document on screen; under load that check came after the test had closed it, so it opened it again. Its suite **passed on its own** straight after. It is a timing race in that test and is left for its owner. |
+| iOS | Not built: no iOS-only code changed. `AudioExtractionRow.swift` is shared and builds in the run above. |
 ## 2026-12-04 — Slice 5's library tests on the iPad (Claude, feature engineer, PM team)
 
 Found by QA's iPad batch at `41af0ea` (iPad Pro 13, iOS 27.0, `6528AE8B`). This blocked the owner's push.

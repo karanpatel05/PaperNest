@@ -37,10 +37,24 @@ enum AudioExtractionOffer: Equatable {
 }
 
 /// One extraction at a time: how far it has got, then what came of it.
+///
+/// **Cancel means nothing is added, however late it comes.** The writer
+/// stops only between samples, so a Cancel can arrive after the last one:
+/// while the file is finished, or while it is added to the library. Either
+/// way the person was shown Cancel and took it, and the sheet that would say
+/// "Saved as…" may be the one whose closing cancelled. So a Cancel once the
+/// file is written adds nothing, and one during the import takes the new item
+/// out again, for good.
 @MainActor @Observable final class AudioExtractionJob {
     private(set) var progress: Double?
     private(set) var result: String?
     @ObservationIgnored private var work: Task<Void, Never>?
+
+    /// The points a late Cancel can fall between.
+    enum Step { case written, imported }
+    /// Tests only: called at each `Step`, so a test can cancel at exactly
+    /// that moment rather than racing the work for it.
+    @ObservationIgnored var afterStep: (@MainActor (Step) async -> Void)?
 
     /// Writes the sound of `source` as an M4A and adds it to the library
     /// beside the item it came from. The original is only read.
@@ -65,7 +79,18 @@ enum AudioExtractionOffer: Equatable {
                         if self.progress != nil { self.progress = value }
                     }
                 }
+                await afterStep?(.written)
+                // Cancelled after the last sample, while the file was being
+                // finished: nothing is added.
+                try Task.checkCancellation()
                 let item = try await FileItemImporter(store: store).importFile(at: output, into: folder)
+                await afterStep?(.imported)
+                // Cancelled while it was being added: taken out again, so
+                // nothing appears that nobody was told about. Should taking it
+                // out fail, it stays and is reported as saved.
+                if Task.isCancelled, (try? await Self.takeOut(item.id, from: store)) != nil {
+                    throw CancellationError()
+                }
                 session.didChange()
                 result = L10n.audioSaved(item.name)
             } catch is CancellationError {
@@ -82,6 +107,13 @@ enum AudioExtractionOffer: Equatable {
 
     func cancel() {
         work?.cancel()
+    }
+
+    /// Removes an item this job has just added, for good: it never reached
+    /// Recently Deleted as far as anyone saw.
+    private static func takeOut(_ id: ItemID, from store: LibraryStore) async throws {
+        try await store.moveToRecentlyDeleted([id])
+        try await store.deletePermanently([id])
     }
 }
 

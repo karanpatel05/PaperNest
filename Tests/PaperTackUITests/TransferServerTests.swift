@@ -75,7 +75,18 @@ import PaperTackTestSupport
         return try await withCheckedThrowingContinuation { continuation in
             let once = OnceResume(continuation)
             connection.stateUpdateHandler = { state in
-                if case .failed(let error) = state { once.fail(error) }
+                switch state {
+                case .failed(let error), .waiting(let error): once.fail(error)
+                default: break
+                }
+            }
+            // A connection that is neither answered nor closed would keep this
+            // waiting for ever, and one wait like that cost a whole test run
+            // (QA's, 2026-12-04, stopped by its 50-minute timeout with this
+            // file's `stoppingEndsTheTransfer` unfinished). It fails instead.
+            queue.asyncAfter(deadline: .now() + Self.answerTimeout) {
+                connection.cancel()
+                once.fail(URLError(.timedOut))
             }
             connection.start(queue: queue)
             connection.send(content: request, completion: .contentProcessed { _ in })
@@ -93,6 +104,8 @@ import PaperTackTestSupport
             read()
         }
     }
+
+    private static let answerTimeout: TimeInterval = 15
 
     private final class Received: @unchecked Sendable { var data = Data() }
 

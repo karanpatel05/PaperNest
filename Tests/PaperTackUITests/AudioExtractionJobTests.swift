@@ -73,7 +73,10 @@ import PaperTackTestSupport
         #expect(try await store.items(in: .all).contains { $0.item.name == "Walk (M4A)" })
     }
 
-    /// Cancelled part-way: nothing said, nothing added.
+    /// Cancelled part-way: nothing said, nothing added. Under load the
+    /// progress this waits for can reach the main actor after the file is
+    /// already written; that Cancel adds nothing either (the two tests below
+    /// take each late moment on purpose).
     @Test func cancellingAddsNothing() async throws {
         let (root, session, store) = try await session()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -87,5 +90,53 @@ import PaperTackTestSupport
         #expect(await waitFor(timeout: .seconds(30)) { job.progress == nil })
         #expect(job.result == nil)
         #expect(try await store.items(in: .all).count == 1, "something was added after Cancel")
+    }
+
+    /// QA's failure (2026-12-04, under heavy load): Cancel came after the
+    /// last sample was written, and the item was added and reported saved.
+    /// Now that Cancel adds nothing and says nothing.
+    @Test func aCancelAfterTheFileIsWrittenAddsNothing() async throws {
+        let (root, session, store) = try await session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = try file(SyntheticDocuments.wavAudio(seconds: 2, sampleRate: 44_100), named: "Walk.wav")
+        _ = try await FileItemImporter(store: store).importFile(at: source)
+        let summary = try #require(try await store.items(in: .all).first)
+        let job = AudioExtractionJob()
+        var seen: [AudioExtractionJob.Step] = []
+        job.afterStep = { step in
+            seen.append(step)
+            if step == .written { job.cancel() }
+        }
+        job.start(.convert, from: source, for: summary, in: session)
+        #expect(await waitFor(timeout: .seconds(30)) { job.progress == nil }, "it never finished")
+        // Not imported and then taken out again: never imported at all.
+        #expect(seen == [.written], "it went on to import: \(seen)")
+        #expect(job.result == nil, "\(job.result ?? "")")
+        #expect(try await store.items(in: .all).map(\.item.name) == ["Walk"], "something was added after Cancel")
+        #expect(try await store.integrityCheck().isEmpty)
+    }
+
+    /// Cancel while the new file was being added (the sheet closing at that
+    /// moment cancels too): the item is taken out again, not left for
+    /// someone to find, nor in Recently Deleted.
+    @Test func aCancelDuringTheImportTakesTheItemOutAgain() async throws {
+        let (root, session, store) = try await session()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = try file(SyntheticDocuments.wavAudio(seconds: 2, sampleRate: 44_100), named: "Walk.wav")
+        _ = try await FileItemImporter(store: store).importFile(at: source)
+        let summary = try #require(try await store.items(in: .all).first)
+        let job = AudioExtractionJob()
+        var seen: [AudioExtractionJob.Step] = []
+        job.afterStep = { step in
+            seen.append(step)
+            if step == .imported { job.cancel() }
+        }
+        job.start(.convert, from: source, for: summary, in: session)
+        #expect(await waitFor(timeout: .seconds(30)) { job.progress == nil }, "it never finished")
+        #expect(seen == [.written, .imported], "the import never happened: \(seen)")
+        #expect(job.result == nil, "\(job.result ?? "")")
+        #expect(try await store.items(in: .all).map(\.item.name) == ["Walk"], "the item was left after Cancel")
+        #expect(try await store.items(in: .recentlyDeleted).isEmpty, "it was left in Recently Deleted")
+        #expect(try await store.integrityCheck().isEmpty)
     }
 }
