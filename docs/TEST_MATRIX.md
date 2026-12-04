@@ -1,3 +1,43 @@
+## 2026-12-04 — Subscriptions against the local StoreKit store, and the owner's prices (release checklist M5) (Claude, release engineer, PM team)
+
+Release checklist M5, local part. **Apple's local StoreKit store only:** no sandbox, no TestFlight, no App Store. `Subscriptions.plist` is unchanged (no product IDs, no legal URLs), so purchasing stays off in every build.
+
+**What changed**
+- `Tests/Fixtures/PaperTack.storekit`: the owner's US prices (2026-12-02), monthly `0.99` (was 3.99) and yearly `7.99` (was 24.99). The free one-week introductory offer is unchanged. It is the only offer the paywall describes (`docs/PRO_SUBSCRIPTIONS.md`).
+- `docs/PRODUCT_SPEC.md` and `docs/APPLE_SETUP.md`: US $0.99 a month and $7.99 a year. The Canadian prices and the introductory offer are marked "not decided (owner)" instead of the brief's figures. The brief (`CLAUDE_CODE_PROMPT.md`) is unchanged, as CLAUDE.md asks, so it still says $3.99 and $24.99.
+- `project.yml`: a new macOS test bundle, `PaperTack-MacSubscriptionTests`, hosted in the Mac app. It compiles the same `Apps/iOS/SubscriptionTests` with the fixture. Its scheme is `PaperTack-MacSubscriptions`: Debug, debugger on, a throwaway library in the app's sandbox. **No simulator.**
+- `Apps/iOS/SubscriptionTests/SubscriptionStoreKitTests.swift`: 3 tests became 4.
+  - **New:** the prices and the free week as StoreKit gives them, then an ordinary renewal (`ownersPricesAndAnOrdinaryRenewal`).
+  - **At every step, both ways:** every `ProFeature` unlocks (`allows`) or is refused by name (`require` throws `ProAccessError`), and `Ads.seesAds` is false for Pro and true without it. Before, only `hasProAccess` was checked.
+  - **Restore with nothing in memory:** a second `SubscriptionStore`, as after a relaunch or on another device, has no Pro until `restore()`, then has it.
+  - **Bought in the app:** the second purchase in the refund test and the purchase in the billing tests now go through `SubscriptionStore.purchase`, as the paywall does, instead of `SKTestSession.buyProduct`.
+  - The billing tests now set legal URLs, so ads are checked there too.
+- `docs/PRO_SUBSCRIPTIONS.md` (Tests) and `docs/RELEASE_CHECKLIST.md` (M5): what is proven, what isn't, and what needs the owner.
+
+**Results**
+
+| Command | Outcome |
+|---|---|
+| `xcodebuild test -project PaperTack.xcodeproj -scheme PaperTack-MacSubscriptions -destination 'platform=macOS'` (Xcode 27.2, macOS 26.6.2, clean copy at `125e408` plus this slice) | **Passed: 4 tests, 5 cases, in 11 s** (run 12). All 4 also passed in the 3 runs before it (11-1 to 11-3). Those runs still had the billing-recovery step described below, marked as a known issue. Pro arrived through the store's own listeners 0.0–0.6 s after `purchase()` returned. |
+| Build warnings in that run | **None from PaperTack's code.** A clean build shows one warning from Apple's `StoreKitTest.framework/Headers/SKTestTransaction.h:34` (`SKPaymentTransactionState` deprecated in macOS 15), raised while compiling Apple's module. The iOS target imports the same header. |
+| `xcodebuild build-for-testing -scheme PaperTack-Subscriptions -destination 'generic/platform=iOS Simulator'` | **Test build succeeded.** No warnings from PaperTack's code; the same Apple header warning (`SKPaymentTransactionState`, deprecated in iOS 18). **Built, not run.** |
+| `./scripts/test.sh --filter "SubscriptionStateTests\|AdsGateTests\|AdPolicyTests\|LocalizationTests"` | **Passed: 31 tests in 4 suites, no warnings.** |
+| `./scripts/test.sh` (full) | **Passed: 2,500 tests in 394 suites, no warnings** (exit 0). |
+| A plain `swift test` probe that opens `SKTestSession` (scratch package) | **Fails:** `SKInternalErrorDomain Code=1` on saving the configuration, then `.unknown`. The local store needs an app around it, so these tests stay app-hosted. |
+
+**Found on the way (the Mac's local store, not app bugs)**
+- `SKTestSession.buyProduct`, a purchase made off the device, fails in the Mac app: `ASOctaneSupportXPCService.TransactionError Code=3`, "Off-device purchase … failed". Purchases made in the app work.
+- After `clearTransactions()`, the Mac app's StoreKit sometimes kept answering from before. A purchase made next succeeded in the session but was missing from `Transaction.currentEntitlements` and `Transaction.latest`, and every direct purchase failed in two runs. `AppStore.sync()` right after clearing (`freshSession()`) fixed it in every later run.
+- Even then, a purchase can reach `currentEntitlements` about 0.5 s after `purchase()` returns. The app copes: its status listener brings Pro in, and the paywall closes on `.onChange(of: store.hasProAccess)`. The tests wait for that, without asking for a refresh, and fail if it takes 5 s or more. **For the PM:** in that half second the paywall still shows Free and its Continue button is enabled again. A store that took the verified purchase's own transaction would close that gap. Not changed here: `SubscriptionStore.swift` logic is outside this slice.
+- **Recovering from a billing issue** (`resolveIssueForTransaction`) brought Pro back in only 8 of 18 tries. Either the store never marked its renewal as having a purchase issue (so nothing could be resolved), or it answered `NoTransactionFound`, or it reported auto-renew off just after. Left out of the tests. **For sandbox.**
+
+**Not run / limits**
+- **The iOS app's run** of these tests. They compile for the iOS Simulator (above) but were not run. The shared iPhone 17 Pro `63992C10` runs iOS 26.5, where `docs/PRO_SUBSCRIPTIONS.md` records SKInternalErrorDomain Code=3 for these tests, and it was claimed by another session. The iOS 27.0 iPad is QA's.
+- Family Sharing revocation has no local equivalent; the local store's refund is the revocation tested.
+- Sandbox, TestFlight, real products and the live App Store: none. They need the owner's App Store Connect setup (products, prices, sandbox testers, agreements).
+- **Owner decisions:** the Canadian prices; whether any introductory offer stays (the brief's $19.99 first year is now dearer than the $7.99 year; in each country or region a subscription takes one introductory offer at a time); the real product IDs and the privacy, terms and support URLs in `Subscriptions.plist`.
+- iPad, French and Spanish: nothing on screen changed in this slice (no UI and no strings).
+
 ## 2026-12-04 — Release docs drafts: privacy, terms and support pages, App Privacy answers, device test scripts, third-party notices (Claude, release docs writer, PM team)
 
 The owner asked for these through the PM ("Yes, draft them"). **They are drafts.** Nothing was published or uploaded. Each legal page says on its face that a lawyer must review it before it is published. `Subscriptions.plist` is unchanged, so purchasing stays off until real legal URLs exist.

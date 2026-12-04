@@ -12,6 +12,9 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 - [ ] M3 notebooks verified, including Apple Pencil on hardware
 - [ ] M4 OCR in en/fr/es checked against fixtures. Searchable PDF alignment and DOCX open in Word (or a compatible editor).
 - [ ] M5 subscriptions: purchase, restore, renewal, expiry, refund/revocation, grace period. Local StoreKit tests plus sandbox. Results kept separate from live App Store checks.
+  - **Local StoreKit tests, Mac app: passed on 2026-12-04** (TEST_MATRIX "Subscriptions against the local StoreKit store"; scheme `PaperTack-MacSubscriptions`, no simulator). Covered: purchase with the free week, cancellation, expiry, refund (Apple's revocation), an ordinary renewal, Ask to Buy, a failed purchase, restore with nothing in memory, and billing retry with and without grace. Every Pro feature unlocks and locks again with the subscription, and Pro shows no ads. The fixture carries the owner's US prices ($0.99 a month, $7.99 a year).
+  - **Not proven locally:** the iOS app's run of the same tests (compiled only, this time; the shared iPhone runs iOS 26.5, where these tests have failed before); recovering from a billing issue (the local store was unreliable); Family Sharing revocation (no local equivalent).
+  - **Needs the owner:** sandbox and TestFlight checks need the real products, sandbox testers and agreements in App Store Connect. `Subscriptions.plist` stays empty, so purchasing stays off. Also undecided: the Canadian prices, and whether any introductory offer stays (the brief's $19.99 first year is now dearer than the $7.99 year).
 - [ ] Support, privacy and terms URLs exist and are linked from the paywall and Settings
 - [ ] French and Spanish reviewed by native speakers. Long French strings checked for truncation on iPhone SE-size screens.
 - [ ] Accessibility audit: VoiceOver labels, Dynamic Type, contrast, keyboard navigation (iPad and Mac)

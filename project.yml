@@ -110,6 +110,27 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/PaperTack
         BUNDLE_LOADER: $(TEST_HOST)
+  PaperTack-MacSubscriptionTests:
+    # The same app-hosted StoreKit tests as PaperTack-SubscriptionTests, in
+    # the Mac app: Apple's local test store needs an app around it (a plain
+    # `swift test` gets SKInternalErrorDomain 1), and this needs no simulator.
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Apps/iOS/SubscriptionTests
+      - path: Tests/Fixtures/PaperTack.storekit
+        buildPhase: resources
+    dependencies:
+      - target: PaperTack-macOS
+      - package: PaperTackKit
+        product: PaperTackUI
+    settings:
+      base:
+        PRODUCT_NAME: PaperTackMacSubscriptionTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAPERTACK_BUNDLE_ID).macsubscriptiontests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/PaperTack.app/Contents/MacOS/PaperTack
+        BUNDLE_LOADER: $(TEST_HOST)
   PaperTack-CanvasTests:
     type: bundle.unit-test
     platform: iOS
@@ -198,6 +219,23 @@ schemes:
       debugEnabled: true
       targets:
         - PaperTack-SubscriptionTests
+
+  PaperTack-MacSubscriptions:
+    build:
+      targets:
+        PaperTack-macOS: all
+    run:
+      config: Debug
+      storeKitConfiguration: Tests/Fixtures/PaperTack.storekit
+      commandLineArguments:
+        # A throwaway library inside the app's sandbox, never the real one.
+        "-PaperTackDebugTemporaryLibrary 5E0C3B1A-7D2F-4C8E-9A61-3F4B2D7C9E10": true
+        "-PaperTackDebugSkipWelcome YES": true
+    test:
+      config: Debug
+      debugEnabled: true
+      targets:
+        - PaperTack-MacSubscriptionTests
 
   PaperTack-Canvas:
     build:

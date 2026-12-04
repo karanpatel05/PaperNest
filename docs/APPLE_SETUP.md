@@ -86,13 +86,15 @@ build with the three lines above. The two-device checklist is in TEST_MATRIX.
 
 - Create the app records for iOS and macOS under the same bundle ID (universal purchase).
 - Create **one subscription group** containing two auto-renewable subscriptions: Pro Monthly and Pro Annual. Choose the product IDs yourself; the code reads them from configuration, never hard-coded.
-- Proposed prices (configuration proposals only):
+- Prices (US set by the owner on 2026-12-02; the local StoreKit test file `Tests/Fixtures/PaperTack.storekit` uses the same US prices):
 
   | Plan | US | Canada |
   |---|---|---|
-  | Monthly | $3.99 | CA$5.49 |
-  | Annual | $24.99 | CA$34.99 |
-  | Introductory first annual term (optional) | $19.99 | CA$26.99 |
+  | Monthly | $0.99 | not decided (owner) |
+  | Annual | $7.99 | not decided (owner) |
+  | Introductory offer | not decided (owner) | not decided (owner) |
+
+  The brief proposed CA$5.49 / CA$34.99 alongside the old US prices, and an optional first annual term at US$19.99 / CA$26.99. That first term is now dearer than the $7.99 regular year, so it can't be used as written. In each country or region a subscription can carry only one introductory offer at a time. The app's paywall advertises a free week only if that offer is a **free, one-week trial** (`docs/PRO_SUBSCRIPTIONS.md`). The local test file has one, and it is the only kind of offer the app describes.
 
 - Localize the subscription display names and descriptions in English, French and Spanish.
 - Create Sandbox testers. For StoreKit local testing, a `.storekit` file will be added in M5.

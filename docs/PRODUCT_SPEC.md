@@ -80,7 +80,7 @@ Pro is one subscription covering iPhone, iPad and Mac (universal purchase). Pric
 | | Additional annotation tools |
 | | iCloud sync |
 
-Proposed launch prices (configuration proposals, not market facts): US $3.99 per month or $24.99 per year; Canada CA$5.49 per month or CA$34.99 per year. An optional introductory first annual term is US$19.99 / CA$26.99. The app shows only offers StoreKit actually returns for the customer. There is no lifetime or weekly plan.
+Launch prices, set by the owner on 2026-12-02: **US $0.99 per month or $7.99 per year.** These replace the brief's proposals ($3.99 and $24.99). **Not decided yet (owner):** the Canadian prices (the brief's CA$5.49 and CA$34.99 went with the old US prices), and whether any introductory offer stays. The brief's optional first annual term at US$19.99 / CA$26.99 now costs more than the $7.99 regular year, so it can't stand as written. The app advertises a free week only when App Store Connect has a free one-week introductory offer (`docs/PRO_SUBSCRIPTIONS.md`), and in each country or region a subscription can carry only one introductory offer at a time. The app shows only the prices and offers StoreKit actually returns for the customer, and it never works out a discount or a "per month" figure from them. There is no lifetime or weekly plan.
 
 When Pro expires, documents stay viewable and ordinary export keeps working. New premium operations stop, and nothing is deleted or locked away. A route to download existing iCloud documents remains available.
 
