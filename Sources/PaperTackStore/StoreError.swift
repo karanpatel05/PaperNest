@@ -34,6 +34,9 @@ public enum StoreError: Error, Equatable, Sendable {
     /// A link to a page that is not there to go to: deleted, or in a
     /// document in Recently Deleted.
     case linkTargetMissing
+    /// The document is read only on this device (`ReadOnlyItems.swift`): its
+    /// name and its flashcards stay as they are until editing is allowed.
+    case readOnly
     case io(String)
     /// A migration left dangling references behind; the library is rolled
     /// back to its previous, consistent version.

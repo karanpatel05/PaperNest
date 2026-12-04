@@ -1,3 +1,31 @@
+## 2026-12-03 — A read-only document locked from outside the editor too (Claude, core engineer, PM team)
+
+Owner: "Yes, lock everything except reading". Asked by the PM after "Read Only locks everything except reading", which locked the editor only.
+
+**What it does**
+- **The store refuses it, wherever it is asked from.** `LibraryStore.rename` and `addFlashcard`, `updateFlashcard` and `deleteFlashcard` throw the new `StoreError.readOnly` for a document left read only on this device (`refuseIfReadOnly`, inside each write's transaction). That covers the library, Home, the Flashcards place and anything added later.
+- **Allowed while read only:** studying a card (`reviewFlashcard`). So is organising, the PM's call: Favorite, a colour label, moving to a folder, moving to Recently Deleted and restoring. Restored, it is still read only. Sync's own apply path is untouched: a rename made on another device still arrives.
+- **The library:** All Documents' and Home's item menus leave Rename out for a read-only document (`ItemSummary.isReadOnly`). Turning Read Only on or off reloads what is on screen (`LibrarySession.deviceStateDidChange`), so the menu follows at once. Nothing is queued for sync and no text is read.
+- **The Flashcards place:** a deck opened from the library reads its document's read-only state with its cards (`FlashcardDeck.itemIsReadOnly`). For a read-only document it has no New, a card does not open to be edited and has no Delete, and studying stays. A document's own deck still follows its editor's switch live.
+- **No schema change, no new strings.**
+
+**Results**
+
+All from `~/Library/Caches/PaperTack/verify-core`, a git-free copy of HEAD `fec3f6f` plus this commit (first built on `250912a`; `cb8bb1c` and `fec3f6f` landed meanwhile and were laid on the copy before the last runs).
+
+| Check | Result |
+|---|---|
+| New `ReadOnlyItemTests` (3 more, 13 in all) | **Passed, 13 of 13.** The 3 new ones:<br>• **Name and cards kept:** read only, Rename, a new card, an edit and a delete each throw `readOnly`; the name and the card are unchanged; a review is kept. Allowed editing, all four work.<br>• **Organising allowed:** Favorite, a red label and a folder are kept while read only; through Recently Deleted and back it is read only still.<br>• **The list says so:** `items(in:)` marks the locked document and not the other. |
+| `ReadOnlyDocumentTests.lockingQueuesNothingButTheScreensReload` (replaces `lockingDoesNotTellSync`) | **Passed.** With sync on, locking and unlocking each move the session's change token, and the pending sync keys stay as they were. With `FlashcardStoreTests`, `FlashcardStudyTests` and `LibraryStoreTests`: 16 + 57 tests, 0 failures. |
+| New `ReadOnlyDocumentTests.aDeckOpenedFromTheLibraryIsLockedWhileItsDocumentIsReadOnly` | **Passed.** A deck made the library's way (no document screen) for a read-only notebook: `itemIsReadOnly`, no edits; New, Edit and Delete refused; a review kept. After unlocking and reading the cards again, it adds a card. |
+| **Mutations** (each restored) | `refuseIfReadOnly` made a no-op: the name-and-cards test fails 7 times. The deck ignoring `itemIsReadOnly`: the library-deck test fails (its writes are still refused by the store underneath). |
+| `./scripts/test.sh`, whole suite | **2,532 tests, 0 failures, 0 warnings** on `250912a` (750, 86, 433, 358, 380, 525); **2,534 tests, 0 failures, 0 warnings** again on `fec3f6f` with the Flashcards place lock (752, 86, 433, 358, 380, 525). |
+| New iOS `ReadOnlyUITests.testTheLibraryHasNoRenameForAReadOnlyDocument`, shared iPhone 17 Pro, English (first run, on `250912a`) | **Passed** (41 s). All Documents' menu offers Rename. The document is opened and made read only; back in All Documents its menu has no Rename. Add to Favorites and Remove from Favorites work from it while read only, which also closes each menu. The first run failed on the test itself: a tap on the window's top edge did not close the menu. The test now closes each menu by choosing Favorite. |
+| iOS UI tests on the shared iPhone 17 Pro, English, on `fec3f6f` with the Flashcards place lock: `testTheLibraryHasNoRenameForAReadOnlyDocument`, new `testTheFlashcardsPlaceLocksAReadOnlyDocumentsDeck`, `testRenamePropertiesAndFlashcardsAreLocked` | **Passed, 3 of 3** (43 s, 27 s, 52 s). New Flashcards place test: from Home's Flashcards card, the read-only Biology deck lists its card to study, with no New and no row that opens; the editable Art deck beside it has New and its card opens. |
+| iOS Simulator build; Mac app | iOS: `xcodebuild build-for-testing -scheme PaperTack-iOS` **built**, no warnings, on `250912a` and again for the last UI run. Mac: `./scripts/build-mac-app.sh` **built**, no warnings, on the final code. |
+| iPad, French and Spanish | **Not run: left for QA's batch check.** No new strings. |
+
+**Not verified:** the Mac's library menu by hand; Home's menu (same change as All Documents', not driven by a test); a rename arriving from another device for a document read only here (sync's apply path is not changed, but nothing was run against it).
 ## 2026-12-03 — Flashcards: the review's leads on `0a0464e` and `d683864` (Claude, feature engineer, PM team)
 
 Asked by the PM session, from a review of the two commits. The review's points were leads, so each was tried before anything was changed. Under the owner's lighter-proof rule of 2026-12-03, UI tests ran on the iPhone only.

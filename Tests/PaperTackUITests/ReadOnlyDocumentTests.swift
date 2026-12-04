@@ -67,16 +67,22 @@ import PaperTackTestSupport
         #expect(try await !env.store.isReadOnly(id))
     }
 
-    /// Device state, not an edit: the session is not told.
-    @Test func lockingDoesNotTellSync() async throws {
-        let (session, _, id, directory) = try await notebook()
+    /// Device state, not an edit: with sync on nothing is queued for
+    /// iCloud, but the screens reload, so the library's Rename follows it.
+    @Test func lockingQueuesNothingButTheScreensReload() async throws {
+        let (session, env, id, directory) = try await notebook()
         defer { try? FileManager.default.removeItem(at: directory) }
+        try await env.store.syncSetEnabled(true)
         let model = DocumentModel(itemID: id, session: session)
         await model.load()
-        let token = session.changeToken
+        let queued = try await env.store.syncPendingKeys().map(\.key)
+        var token = session.changeToken
         await model.setReadOnly(true)
+        #expect(session.changeToken != token, "the library is not told to reload")
+        token = session.changeToken
         await model.setReadOnly(false)
-        #expect(session.changeToken == token)
+        #expect(session.changeToken != token)
+        #expect(try await env.store.syncPendingKeys().map(\.key) == queued, "queued for iCloud")
     }
 
     // MARK: - Everything locked except reading (owner, 2026-12-03)
@@ -174,5 +180,30 @@ import PaperTackTestSupport
         #expect(try await env.store.pages(of: id).count == 2, "the second file went in after Read Only came on")
         await library.importFiles([first], into: id, canAddPages: { false })
         #expect(try await env.store.pages(of: id).count == 2)
+    }
+
+    /// A deck opened from the library (no document screen) is locked the
+    /// same way when its document is read only: no card made, edited or
+    /// deleted, a review kept; unlocked, it edits again once it reads the
+    /// cards again.
+    @Test func aDeckOpenedFromTheLibraryIsLockedWhileItsDocumentIsReadOnly() async throws {
+        let (session, env, id, directory) = try await notebook()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let card = try await env.store.addFlashcard(front: "Cell", back: "Unit of life", to: id)
+        try await env.store.setReadOnly(true, for: id)
+        let deck = FlashcardDeck(itemID: id, store: env.store, changed: { session.didChange() })
+        await deck.refresh()
+        #expect(deck.itemIsReadOnly && !deck.editsCards)
+        #expect(await !deck.add(front: "Osmosis", back: ""))
+        #expect(await !deck.update(card, front: "Cell", back: "Changed"))
+        await deck.delete(card)
+        #expect(try await env.store.flashcards(of: id).map(\.back) == ["Unit of life"])
+        deck.problem = nil
+        #expect(await deck.review(try #require(deck.cards.first), grade: .good), "studying stays allowed")
+
+        try await env.store.setReadOnly(false, for: id)
+        await deck.refresh()
+        #expect(deck.editsCards)
+        #expect(await deck.add(front: "Osmosis", back: ""))
     }
 }

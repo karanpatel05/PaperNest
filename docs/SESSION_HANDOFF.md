@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — a read-only document locked from outside the editor too (owner: "Yes, lock everything except reading"; core engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.** The store refuses `rename` and making, editing or deleting a flashcard for a document left read only (`StoreError.readOnly`); studying and organising (Favorite, label, folder, Recently Deleted) stay allowed. All Documents' and Home's menus leave Rename out (`ItemSummary.isReadOnly`); locking reloads the screens (`LibrarySession.deviceStateDidChange`). The Flashcards place's deck sheet has no New, Edit or Delete for such a deck (`FlashcardDeck.itemIsReadOnly`, read with the cards). Details: TEST_MATRIX "A read-only document locked from outside the editor too".
+
 **Claude released — Flashcards: the review's leads on `0a0464e` and `d683864` (feature engineer, PM team, 2026-12-03). COMMITTED in the commit that carries this line, not pushed; files free. No schema change; one new string (`flashcards.readFailed`).**
 - Reproduced and fixed: choosing Flashcards again during a sitting kept the sitting. `RootView` now holds the sitting state.
 - Not reproduced:

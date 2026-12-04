@@ -26,6 +26,14 @@ final class FlashcardDeck {
     /// lock everything except reading"). Read each time it is asked, so a
     /// sheet left open follows the document. Set by `init(document:)`.
     private var isLocked: @MainActor () -> Bool = { false }
+    /// Set by `init(document:)`: the open document says whether it is read
+    /// only (`isLocked`). Otherwise the library says, as the cards are read.
+    private var followsDocument = false
+    /// For a deck opened without its document's screen (the library's
+    /// Flashcards place): the document was read only when its cards were
+    /// last read (`LibraryStore.isReadOnly`), so the deck is locked the same
+    /// way, from outside the editor too.
+    private(set) var itemIsReadOnly = false
     private(set) var cards: [Flashcard] = []
     /// The notebooks and documents with cards, by name (`.library` only).
     private(set) var decks: [FlashcardDeckName] = []
@@ -61,11 +69,13 @@ final class FlashcardDeck {
         let session = model.session
         self.init(itemID: model.itemID, store: session.environment?.store, changed: { session.didChange() })
         isLocked = { [weak model] in model?.isReadOnly ?? false }
+        followsDocument = true
     }
 
     /// Cards can be made, edited and deleted: not while the document is read
-    /// only. Studying them is allowed either way.
-    var editsCards: Bool { !isLocked() }
+    /// only, whether it is open or the deck was opened from the library.
+    /// Studying them is allowed either way.
+    var editsCards: Bool { followsDocument ? !isLocked() : !itemIsReadOnly }
 
     /// The notebook or document, for one deck.
     var itemID: ItemID? {
@@ -79,6 +89,7 @@ final class FlashcardDeck {
             switch scope {
             case .item(let id):
                 cards = try await store.flashcards(of: id)
+                itemIsReadOnly = try await store.isReadOnly(id)
             case .library:
                 cards = try await store.allFlashcards()
                 decks = try await store.flashcardDecks().map { FlashcardDeckName(id: $0.id, name: $0.name) }

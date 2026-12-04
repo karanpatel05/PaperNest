@@ -194,6 +194,14 @@ public final class LibrarySession {
         await sync?.appBecameActive()
     }
 
+    /// Something kept for this device only changed (a document turned read
+    /// only or back): everything on screen reloads, so the library offers
+    /// Rename again or no longer does. Not an edit: nothing for sync and no
+    /// text to read.
+    func deviceStateDidChange() {
+        changeToken &+= 1
+    }
+
     /// Another device's changes were written to the library, or a file
     /// finished downloading: everything on screen reloads, and nothing is
     /// reported back to sync as a local edit.

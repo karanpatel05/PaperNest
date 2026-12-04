@@ -413,9 +413,14 @@ struct LibraryView: View {
             Button(L10n.recover) { Task { await model.recover([summary.id]) } }
             Button(L10n.deletePermanently, role: .destructive) { confirmingDelete = summary }
         } else {
-            Button(L10n.rename) {
-                renameText = summary.item.name
-                renaming = summary
+            // A document left read only keeps its name (owner, 2026-12-03:
+            // "Yes, lock everything except reading"); organising it is not
+            // changing it, so the rest stays.
+            if !summary.isReadOnly {
+                Button(L10n.rename) {
+                    renameText = summary.item.name
+                    renaming = summary
+                }
             }
             Button(summary.item.isFavorite ? L10n.removeFavorite : L10n.addFavorite) {
                 Task { await model.setFavorite(summary.id, !summary.item.isFavorite) }

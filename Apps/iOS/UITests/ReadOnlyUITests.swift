@@ -340,4 +340,96 @@ import PaperTackStore
         while Date() < deadline, eraser.value as? String != "Selected" { usleep(100_000) }
         XCTAssertEqual(eraser.value as? String, "Selected", "the Pencil does nothing once editing is allowed")
     }
+
+    /// A read-only document keeps its name from the library too: locked in
+    /// the editor, it is back in All Documents with no Rename in its menu
+    /// (the library reloads as it changes), and organising it stays (owner,
+    /// 2026-12-03: "Yes, lock everything except reading"; the PM's call on
+    /// organising).
+    func testTheLibraryHasNoRenameForAReadOnlyDocument() async throws {
+        let (directory, _, _, _) = try await makeReport()
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+        let seeAll = app.buttons["home-see-all"]
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 30), "Home did not open")
+        for _ in 0..<8 where !seeAll.isHittable { app.swipeUp() }
+        seeAll.tap()
+        let more = app.buttons["item-more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "the document is not listed")
+        let rename = app.buttons["Rename…"]
+        // Each menu is closed by choosing Favorite in it, which is also
+        // organising, and so allowed read only.
+        more.tap()
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "no Rename to take away")
+        app.buttons["Add to Favorites"].tap()
+        XCTAssertTrue(rename.waitForNonExistence(timeout: 5), "the menu stayed open")
+
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Report")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 5), "no document to open")
+        cell.tap()
+        XCTAssertTrue(app.buttons["editor-find"].waitForExistence(timeout: 30), "the document did not open")
+        menuItem(app, "Read Only")
+        XCTAssertTrue(readOnlyBar(app).waitForExistence(timeout: 5))
+        app.buttons["editor-back"].tap()
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "not back in All Documents")
+
+        more.tap()
+        let unfavorite = app.buttons["Remove from Favorites"]
+        XCTAssertTrue(unfavorite.waitForExistence(timeout: 5), "the menu did not open, or Favorite was not kept")
+        XCTAssertFalse(rename.exists, "Rename is offered for a read-only document")
+        snap(app, "library-menu-read-only")
+        unfavorite.tap()
+        more.tap()
+        let favorite = app.buttons["Add to Favorites"]
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5), "organising it was refused")
+        XCTAssertFalse(rename.exists)
+        favorite.tap()
+    }
+
+    /// A read-only notebook's deck in the library's Flashcards: its card is
+    /// there to study, not to open or add to; another notebook's deck
+    /// beside it still has New (owner, 2026-12-03: "Yes, lock everything
+    /// except reading").
+    func testTheFlashcardsPlaceLocksAReadOnlyDocumentsDeck() async throws {
+        let directory = URL(fileURLWithPath: "/tmp/papertack-readonly-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        do {
+            let store = try LibraryStore(directory: directory)
+            let page: [LibraryStore.NewPage] = [.init(sourceSize: CGSize(width: 612, height: 792), content: .template(.lined))]
+            let biology = try await store.createItem(kind: .notebook, name: "Biology", pages: page, assets: [])
+            let art = try await store.createItem(kind: .notebook, name: "Art", pages: page, assets: [])
+            _ = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: biology.id)
+            _ = try await store.addFlashcard(front: "Line", back: "A point moving", to: art.id)
+            try await store.setReadOnly(true, for: biology.id)
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-PaperTackLibraryPath", directory.path, "-PaperTackDebugSkipWelcome", "YES",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        defer { app.terminate() }
+        let home = app.descendants(matching: .any)["home-flashcards"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 30), "no Flashcards card on Home")
+        for _ in 0..<8 where !home.isHittable { app.swipeUp() }
+        home.tap()
+        // Decks by name: Art, then Biology.
+        let biology = app.descendants(matching: .any)["library-flashcards-deck-1"].firstMatch
+        XCTAssertTrue(biology.waitForExistence(timeout: 10), "the Flashcards place did not open")
+        biology.tap()
+        XCTAssertTrue(app.buttons["flashcards-study"].waitForExistence(timeout: 10), "Biology's deck cannot be studied")
+        XCTAssertTrue(app.descendants(matching: .any)["flashcard-0"].firstMatch.exists, "Biology's card is not listed")
+        XCTAssertFalse(app.buttons["flashcard-0"].exists, "Biology's card opens to be edited while read only")
+        XCTAssertFalse(app.buttons["flashcards-new"].exists, "a card can be made in a read-only notebook")
+        snap(app, "flashcards-place-read-only")
+        app.buttons["flashcards-done"].tap()
+
+        let art = app.descendants(matching: .any)["library-flashcards-deck-0"].firstMatch
+        XCTAssertTrue(art.waitForExistence(timeout: 10))
+        art.tap()
+        XCTAssertTrue(app.buttons["flashcards-new"].waitForExistence(timeout: 10), "no New in an editable notebook's deck")
+        XCTAssertTrue(app.buttons["flashcard-0"].exists, "Art's card does not open to be edited")
+        app.buttons["flashcards-done"].tap()
+    }
 }

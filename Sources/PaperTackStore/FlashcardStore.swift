@@ -90,6 +90,7 @@ extension LibraryStore {
         let (front, back) = try Self.sides(front, back, hasPicture: staged != nil)
         return try db.transaction {
             guard let item = try item(itemID), !item.isDeleted, item.kind != .file else { throw StoreError.itemNotFound }
+            try refuseIfReadOnly(itemID)
             let timestamp = now()
             // Later than every card already there, so the order holds even
             // when the clock does not move between two cards.
@@ -119,6 +120,7 @@ extension LibraryStore {
         if let staged = picture.staged { try Self.checkPicture(staged.asset) }
         return try db.transaction {
             guard let card = try flashcards(of: itemID).first(where: { $0.id == id }) else { throw StoreError.itemNotFound }
+            try refuseIfReadOnly(itemID)
             let timestamp = now()
             let kept: FlashcardPicture? = switch picture {
             case .unchanged: card.picture
@@ -139,6 +141,8 @@ extension LibraryStore {
     }
 
     /// Records an answer: where the card stands after `grade`, answered now.
+    /// Allowed while the document is read only: studying a card is not
+    /// changing it (making, editing and deleting are refused then).
     @discardableResult
     public func reviewFlashcard(_ id: Flashcard.ID, of itemID: ItemID, grade: FlashcardGrade) throws -> Flashcard {
         try db.transaction {
@@ -159,6 +163,7 @@ extension LibraryStore {
     /// uses it.
     public func deleteFlashcard(_ id: Flashcard.ID, of itemID: ItemID) throws {
         try db.transaction {
+            try refuseIfReadOnly(itemID)
             let removed = try db.run("DELETE FROM flashcards WHERE item_id = ? AND id = ?",
                                      [.text(itemID.rawValue), .text(id.rawValue)])
             guard removed > 0 else { throw StoreError.itemNotFound }

@@ -152,4 +152,68 @@ import PaperTackCore
         try await store.setReadOnly(true, for: item)
         #expect(try await store.isReadOnly(item))
     }
+
+    // MARK: - Locked from outside the editor too (owner, 2026-12-03)
+
+    /// Read only, the document keeps its name and its cards wherever the
+    /// change is asked from; a card is still studied. Allowed editing, each
+    /// works again.
+    @Test func aReadOnlyDocumentKeepsItsNameAndCards() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let item = try await document(store)
+        let card = try await store.addFlashcard(front: "Cell", back: "Unit of life", to: item.id)
+        try await store.setReadOnly(true, for: item.id)
+
+        await #expect(throws: StoreError.readOnly) { try await store.rename(item.id, to: "Renamed") }
+        await #expect(throws: StoreError.readOnly) { try await store.addFlashcard(front: "Osmosis", back: "", to: item.id) }
+        await #expect(throws: StoreError.readOnly) {
+            try await store.updateFlashcard(card.id, of: item.id, front: "Cell", back: "Changed")
+        }
+        await #expect(throws: StoreError.readOnly) { try await store.deleteFlashcard(card.id, of: item.id) }
+        #expect(try await store.item(item.id)?.name == "Report")
+        let kept = try await store.flashcards(of: item.id)
+        #expect(kept.map(\.id) == [card.id] && kept.first?.back == "Unit of life")
+        _ = try await store.reviewFlashcard(card.id, of: item.id, grade: .good)
+        #expect(try await store.flashcards(of: item.id).first?.schedule.reviews == 1, "studying is not changing it")
+
+        try await store.setReadOnly(false, for: item.id)
+        #expect(try await store.rename(item.id, to: "Renamed").name == "Renamed")
+        try await store.updateFlashcard(card.id, of: item.id, front: "Cell", back: "Changed")
+        _ = try await store.addFlashcard(front: "Osmosis", back: "", to: item.id)
+        try await store.deleteFlashcard(card.id, of: item.id)
+        #expect(try await store.flashcards(of: item.id).map(\.front) == ["Osmosis"])
+    }
+
+    /// Organising is not changing it (the PM's call): Favorite, a colour
+    /// label, a folder and Recently Deleted stay allowed while it is read
+    /// only; restored, it is read only still.
+    @Test func organisingAReadOnlyDocumentIsAllowed() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let item = try await document(store)
+        let folder = try await store.createFolder(named: "Kept")
+        try await store.setReadOnly(true, for: item.id)
+        try await store.setFavorite(item.id, true)
+        try await store.setColorLabel(.red, for: [item.id])
+        try await store.move([item.id], to: folder.id)
+        let organised = try #require(try await store.item(item.id))
+        #expect(organised.isFavorite && organised.colorLabel == .red && organised.folderID == folder.id)
+        try await store.moveToRecentlyDeleted([item.id])
+        try await store.restore([item.id])
+        #expect(try await store.isReadOnly(item.id))
+    }
+
+    /// The library's list says which documents are read only, so it can
+    /// leave Rename out for them.
+    @Test func theLibrarysListSaysWhichAreReadOnly() async throws {
+        let dir = TempDirectory()
+        let store = try LibraryStore(directory: dir.url)
+        let locked = try await document(store)
+        let open = try await document(store)
+        try await store.setReadOnly(true, for: locked.id)
+        let summaries = try await store.items(in: .all)
+        #expect(summaries.first { $0.id == locked.id }?.isReadOnly == true)
+        #expect(summaries.first { $0.id == open.id }?.isReadOnly == false)
+    }
 }

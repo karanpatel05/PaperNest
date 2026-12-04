@@ -162,6 +162,8 @@ public actor LibraryStore {
         public var coverPage: Page?
         /// Set only for `file` items, which have bytes instead of pages.
         public var file: FilePayload?
+        /// Left read only on this device (`ReadOnlyItems.swift`): no Rename.
+        public var isReadOnly = false
         public var id: ItemID { item.id }
     }
 
@@ -185,7 +187,8 @@ public actor LibraryStore {
             let cover = try db.query("SELECT \(Self.pageColumns) FROM pages WHERE item_id = ? AND deleted_at IS NULL ORDER BY sort_key, id LIMIT 1",
                                      [.text(item.id.rawValue)], map: decodePage).first
             return ItemSummary(item: item, pageCount: count, coverPage: cover,
-                               file: item.kind == .file ? try filePayload(item.id) : nil)
+                               file: item.kind == .file ? try filePayload(item.id) : nil,
+                               isReadOnly: try isReadOnly(item.id))
         }
     }
 
@@ -241,6 +244,7 @@ public actor LibraryStore {
     public func rename(_ id: ItemID, to proposed: String) throws -> LibraryItem {
         try db.transaction {
             guard var item = try item(id) else { throw StoreError.itemNotFound }
+            try refuseIfReadOnly(id)
             let siblings = try namesInFolder(item.folderID, excluding: id)
             item.name = NameDeduplicator.uniqueName(proposed, existing: siblings)
             item.modifiedAt = now()

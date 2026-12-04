@@ -339,7 +339,10 @@ struct DashboardView: View {
 
     @ViewBuilder private func actions(_ summary: LibraryStore.ItemSummary) -> some View {
         Button(L10n.open) { open(summary) }
-        Button(L10n.rename) { renameText = summary.item.name; renaming = summary }
+        // A document left read only keeps its name; organising it stays.
+        if !summary.isReadOnly {
+            Button(L10n.rename) { renameText = summary.item.name; renaming = summary }
+        }
         Button(summary.item.isFavorite ? L10n.removeFavorite : L10n.addFavorite) {
             Task { await model.setFavorite(summary.id, !summary.item.isFavorite) }
         }

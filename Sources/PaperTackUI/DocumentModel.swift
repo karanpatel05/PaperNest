@@ -172,8 +172,9 @@ final class DocumentModel {
 
     /// Read Only on or off: remembered for the next opening first, then the
     /// window changes. Device state, like where the document was left: not
-    /// an edit (its dates do not move), not synced, so the session is not
-    /// told. A choice that cannot be remembered (the document gone from the
+    /// an edit (its dates do not move) and not synced, so sync is not told;
+    /// the screens reload (`LibrarySession.deviceStateDidChange`), so the
+    /// library's Rename follows it. A choice that cannot be remembered (the document gone from the
     /// library meanwhile) still changes this window.
     ///
     /// Turning it on also clears this document's undo history in
@@ -190,6 +191,8 @@ final class DocumentModel {
         readOnlyWrite = write
         await write.value
         isReadOnly = on
+        // The library shows it too (no Rename for a read-only document).
+        session.deviceStateDidChange()
         if on {
             undoManager?.removeAllActions(withTarget: self)
             historyDidChange()
