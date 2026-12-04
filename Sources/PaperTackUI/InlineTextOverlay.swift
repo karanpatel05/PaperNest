@@ -157,7 +157,11 @@ struct InlineTextOverlay: View {
             .frame(width: 18, height: 18)
             .frame(width: 44, height: 44).contentShape(Rectangle())
             .position(x: shown.x, y: shown.y)
-            .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .local)
+            // The overlay's space, as the move and resize handles use. `.local`
+            // gave the same here (the gesture comes after `.position`, so its
+            // space was the whole overlay), but would move with the handle if
+            // the two lines were ever swapped.
+            .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named(Self.space))
                 .onChanged { value in
                     PageGestures.moved()
                     let point = value.location.applying(sourceToView.inverted())

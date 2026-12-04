@@ -1,3 +1,21 @@
+## 2026-12-04 — The callout's point handle in the same space (Claude, feature engineer, PM team)
+
+Follow-up to "Inline text box handles keep to the finger" (`8cd98b6`), after QA's note that the callout's point handle also uses `.local`.
+
+- **It was not affected.** Its gesture comes after `.position`, so its local space was already the whole overlay, which stays put. `CalloutUITests` already required the dragged spot to land within 16 points of the target.
+- **Changed anyway, for consistency:** it now uses the overlay's named space, like the move and resize handles. The coordinates are the same, and it can no longer go wrong if the two lines are ever swapped. The commit carries a one-line comment saying so.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `8cd98b6` plus this commit.
+
+| Check | Result |
+|---|---|
+| `CalloutUITests.testACalloutIsPlacedTypedAndItsPointMoved` and `AppUITests.testInlineTextHandlesMoveResizeAndOutsideTapSaves`, iPhone 17 Pro, English | The handles test **passed** (62 s). The callout test **failed before the drag**, at line 93: the callout's words were not found to select once typed. This is the known iPhone failure already recorded on older HEADs ("Older than this commit", `fe10ccb`, line 92), so the point handle's drag is **not exercised on iPhone**. No build warnings. |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run: left for QA's batch check:** iPad, where the callout test reaches the drag.
+
 ## 2026-12-04 — Inline text box handles keep to the finger (Claude, feature engineer, PM team)
 
 Found by QA: the same 30-point drag on a text box's resize handle grew the box by anything from +3.5 to +30 points on the iPad, and by +13 or +14 on the iPhone. Assigned by the PM.

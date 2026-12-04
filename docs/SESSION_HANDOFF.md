@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — the callout's point handle in the same named space (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** It was not affected, because its gesture came after `.position`. Changed for consistency with the move and resize handles. Results: TEST_MATRIX "The callout's point handle in the same space".
+
 **Claude released — inline text box handles keep to the finger (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No schema change, no new strings.**
 - The move and resize handles now measure their drag in the overlay's named space, not in the handle, which moves with the box.
 - `testInlineTextHandlesMoveResizeAndOutsideTapSaves` now asks for each move and resize to match the drag within 6 points, measured against the page. It passed 3 runs in a row on iPhone 17 Pro.
