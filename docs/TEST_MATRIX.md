@@ -1,3 +1,52 @@
+## 2026-12-04 — Accessibility pass, slice 4: text cut off at the largest size, in the browser and on Profile (Claude, feature engineer, PM team)
+
+Release checklist item 17, the PM's first item: clipped and cut-off text at accessibility sizes.
+
+**Audit:** XCUITest's accessibility audit (the slice 2 probe, not committed), now at Accessibility XL and at the largest size, XXXL. On iPhone 17 Pro in English, it covered Home and its Import File menu, Profile, the paywall, Settings, the Files tab, the library grid, its Import menu, the browser, the editor and its tools, and the title menu. At accessibility sizes the phone's tab bar becomes a Library menu, and the slice 2 probe never got past it to Files, the library or Import. It now does. Every flagged screen was then checked against its screenshot, and every screenshot was checked by eye for text the audit missed.
+
+**Fixed here**
+- **The browser's privacy note was cut off at XXXL** ("…a search engine. The…"). With no bookmarks it stood alone, not in a scroll view, so it was cut short once it didn't fit. Now (`WebPageSheet.start`) the words stay in the middle when they fit and scroll when they don't (`ViewThatFits`). At XL it fitted before and still fits: the audit flags it there too, but the screenshot shows it whole, ending "Sync is on."
+- **Profile's "PaperTack Pro" broke in the middle of a word at XXXL** ("PaperTac" / "k Pro"). The audit doesn't flag this. The title now sits under the mark when the two don't fit on one line (`ProfileView.proTitle`, the same rule as Home's headings in slice 2).
+  - XXXL: the mark is on top, then "PaperTack" / "Pro".
+  - XL: the mark sat beside a two-line "PaperTack" / "Pro"; it now sits above a one-line "PaperTack Pro".
+  - Default size: unchanged (screenshots).
+- **Title menu at XXXL** (the PM's item): a system menu showing about 4½ of its 18 items (Rename to half of Reading View); the rest, Presentation included, are reached by scrolling it. Nothing runs off the screen, and QA's `PresentationUITests.testPresentingInFrenchAndSpanish` reaches Presentation at XXXL. Bringing Presentation above the fold means reordering or regrouping the menu: left on the owner's list.
+
+**Found, for the next slice: words broken mid-word at XXXL**
+- The Files tab's folder rows ("Coursewo" / "rk"). The iPad sidebar already shows words only at accessibility sizes (`usesLargeSidebar`); the phone's Files tab doesn't.
+- The library's filter chips ("Rece" / "nt", "Favor" / "ites") and folder cards ("Coursew" / "ork").
+
+**Not real** (flagged by the audit; the screenshots show nothing cut off)
+- Home's search field and the browser's address field: both placeholders fit.
+- The Files tab's All Documents and Recently Deleted: they wrap between words.
+- The editor's tools panel (one flag at XXXL, three at XL, with no element named): the list ends at the Export / Save button and scrolls.
+- The Import menus, which are system menus, wrap cleanly.
+
+**Clipped-text counts**
+
+| Size | Before | After |
+|---|---|---|
+| Accessibility XL | 9 | 9 (the privacy note's flag there is the false positive above) |
+| Accessibility XXXL | 7 | 6 |
+
+**The test** (`AccessibilityTargetsUITests.testAtTheLargestSizeTheBrowsersPrivacyNoteIsWhole`, new): at XXXL it opens the browser through the Library menu and runs Xcode's clipped-text audit. That audit must not flag the privacy note. Profile's title has no test: its accessibility element includes the mark, which VoiceOver doesn't see, so no UI test can tell where its line breaks. It was checked on screenshots instead.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of `16595fd` plus this commit. All runs were on iPhone 17 Pro, in English. Commits `1284888` to `87fd2df` have landed since and touch none of this slice's files.
+
+| Check | Result |
+|---|---|
+| The new browser test on HEAD's app | **Failed:** the audit flagged the privacy note as clipped. |
+| `AccessibilityTargetsUITests` (3), `SubscriptionUITests` (3), `WebPageUITests` start page, tabs, and French and Spanish (3), `TransferAndWebUITests.testWiFiTransferAndTheWebBrowserAreInTheSidebarOrOnThePhonesHome` | **12 passed**; the UI test build had no warnings. |
+| The audit probe at XL, XXXL and the default size | Counts above. **Default size: Profile and the browser look the same as before** (screenshots). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+
+**Not run:**
+- The Mac by eye, though both views are shared with it.
+- iPad, French and Spanish: left for QA's batch check.
+- The unit suite: no logic changed.
+
 ## 2026-12-04 — A debug launch option for a full disk (Claude, core engineer, PM team)
 
 Owner: "Add the hook", answering whether QA should have a way to see the no-space messages from "Recovery: a full disk and an import cut off" (below) without filling a disk.

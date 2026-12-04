@@ -53,6 +53,30 @@ import PaperTackStore
         }
     }
 
+    /// Found by the audit at the largest text size (2026-12-04): with no
+    /// bookmarks, the empty browser's privacy note stopped after a few lines
+    /// ("…The…"). Xcode's own clipped-text audit must not find it cut off.
+    func testAtTheLargestSizeTheBrowsersPrivacyNoteIsWhole() async throws {
+        let app = launch(try await library(), size: "UICTContentSizeCategoryAccessibilityXXXL")
+        defer { app.terminate() }
+        let menu = app.buttons["home-navigation-menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30), "no Library menu at this size")
+        menu.tap()
+        let browser = element("browser-tab", in: app)
+        XCTAssertTrue(browser.waitForExistence(timeout: 5), "no Web Browser in the Library menu")
+        browser.tap()
+        let note = element("web-privacy", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 15), "no privacy note")
+        var clipped: [String] = []
+        try app.performAccessibilityAudit(for: .textClipped) { issue in
+            if issue.element?.identifier == "web-privacy" { clipped.append(issue.compactDescription) }
+            return true // the address field's placeholder is flagged too, and fits (TEST_MATRIX)
+        }
+        XCTAssertEqual(clipped, [], "the privacy note is cut off")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "browser-axxxl"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     /// At an accessibility size, See All goes under the heading, which keeps
     /// its words whole, rather than squeezing it beside the heading.
     func testAtAnAccessibilitySizeSeeAllGoesUnderTheHeading() async throws {

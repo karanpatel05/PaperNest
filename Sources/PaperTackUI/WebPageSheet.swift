@@ -270,7 +270,15 @@ struct WebBrowserView: View {
     @ViewBuilder private var start: some View {
         let kept = BrowserBookmarks.shared.bookmarks
         if kept.isEmpty {
-            startWords
+            // In the middle when the words fit. At the largest text sizes
+            // they do not, and on their own the privacy note was cut off
+            // after a few lines ("…The…", accessibility audit, 2026-12-04):
+            // then they scroll.
+            ViewThatFits(in: .vertical) {
+                startWords
+                ScrollView { startWords.frame(maxWidth: .infinity) }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
         } else {
             ScrollView {
                 VStack(spacing: Theme.Space.lg) {

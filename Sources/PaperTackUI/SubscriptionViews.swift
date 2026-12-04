@@ -174,11 +174,25 @@ struct ProfileView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await store.refresh() } } }
     }
 
+    /// "PaperTack Pro" beside the mark, or under it when the two do not fit
+    /// on one line: beside it at the largest text sizes, "PaperTack" broke
+    /// in the middle ("PaperTac" / "k Pro", accessibility audit, 2026-12-04).
+    private var proTitle: some View {
+        let title = Text(L10n.proTitle)
+        return ViewThatFits(in: .horizontal) {
+            Label { title } icon: { BrandMark.image(size: proMarkSize) }
+            VStack(alignment: .leading, spacing: 8) {
+                BrandMark.image(size: proMarkSize)
+                title.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     private func subscriptionCard(at now: Date) -> some View {
         let state = store.state
         let kind = state.displayKind(at: now)
         return VStack(alignment: .leading, spacing: 16) {
-            Label { Text(L10n.proTitle) } icon: { BrandMark.image(size: proMarkSize) }
+            proTitle
                 .font(.app(.title2).bold()).foregroundStyle(Theme.accent)
             if !store.hasLoaded { ProgressView(L10n.proLoading) }
             else if !store.lastRefreshSucceeded && state.productID == nil {
