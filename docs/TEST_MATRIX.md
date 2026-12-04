@@ -1,3 +1,28 @@
+## 2026-12-04 — Import… is ⌥⌘O on iPhone and iPad (Claude, feature engineer, PM team)
+
+Found in accessibility slice 3 (`16595fd`): on iPhone and iPad, UIKit gives an app that declares document types its own File ▸ Open… on ⌘O. That took the key from Import…, so a hardware keyboard's ⌘O did nothing, and UIKit logged the clash at every launch.
+
+Owner, 2026-12-04, through the PM: Import… gets a working key on iOS, with nothing else changed. Option (b): Import… is ⌥⌘O on iPhone and iPad. Add Pages keeps ⇧⌘O everywhere. The Mac is unchanged: ⌘O Import…, ⇧⌘O Add Pages. The owner first picked ⇧⌘O, which is already Add Pages.
+
+**Change** (`PaperTackCommands.importModifiers`): ⌥⌘O on iOS, ⌘O on the Mac.
+- **No PaperTack clash:** no other command or view uses ⌥⌘O. The ⌥⌘ keys in use are the tools' 0–9, Document Tools' I, and moving a page with ↑ and ↓.
+- **No UIKit clash:** none was logged after the change, on either simulator.
+- **The key reaches the app on the iPad:** the system doesn't take it.
+- **In the menu:** it is the menu command's own shortcut, so the system lists it in the iPad's menu bar and in the list shown while ⌘ is held. Not looked at.
+
+**The test** (`KeyboardShortcutUITests.testOptionCommandOOpensImport`, new): on Home, ⌥⌘O must open the file importer. Home shows no Cancel button before the press, and the importer's Cancel button must appear within 20 s.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to HEAD plus this commit; each device borrowed through its claim and released after the run)
+
+| Check | Result |
+|---|---|
+| The new test on HEAD's app, iPhone 17 Pro | **Failed:** ⌥⌘O did not open Import. |
+| With the change: iPhone 17 Pro (iOS 26.5) and iPad Pro 13 (iOS 27.0) | **Passed on both**, no build warnings. |
+| `UIKit:MenuBuilder` in each simulator's log after the change (two launches on each) | **No clash logged.** Before the change, every launch logged the ⌘O clash (327 messages on the iPhone and 149 on the iPad in a day). |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** The Mac's key is unchanged. |
+
+**Not run:** the iPad's menu bar, looked at to see ⌥⌘O listed; iOS 17–25.
+
 ## 2026-12-04 — Slices 6 and 7's UI tests on the iPad (Claude, feature engineer, PM team)
 
 Found by QA, passed on by the PM: `VoiceOverLabelsUITests` (`60037d2`) and `ContrastUITests` (`28bd963`) tapped the phone's Notes and Files tabs, which an iPad does not have. This is the same cause as slice 5's two tests (`549df80`).

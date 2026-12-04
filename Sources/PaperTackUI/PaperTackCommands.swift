@@ -22,6 +22,19 @@ public struct PaperTackCommands: Commands {
 
     public init(isLocked: Bool = false) { self.isLocked = isLocked }
 
+    /// Import… is ⌘O on the Mac. On iPhone and iPad, UIKit gives an app that
+    /// declares document types its own File ▸ Open… on ⌘O, and that took the
+    /// key: UIKit logged the clash at every launch and ⌘O did nothing
+    /// (accessibility pass, 2026-12-04). There Import… is ⌥⌘O (owner,
+    /// 2026-12-04); ⇧⌘O stays Add Pages everywhere.
+    static var importModifiers: EventModifiers {
+        #if os(iOS)
+        [.command, .option]
+        #else
+        .command
+        #endif
+    }
+
     public var body: some Commands {
         CommandGroup(after: .newItem) {
             Button(L10n.importFiles) {
@@ -30,7 +43,7 @@ public struct PaperTackCommands: Commands {
                     library?.isShowingFileImporter = true
                 }
             }
-            .keyboardShortcut("o", modifiers: .command)
+            .keyboardShortcut("o", modifiers: Self.importModifiers)
             .disabled(library == nil)
 
             Button(L10n.addPages) { editable?.showAddPages() }

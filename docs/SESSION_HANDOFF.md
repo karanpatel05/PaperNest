@@ -58,6 +58,8 @@ file-preview work has a `FileKind.prepareTemporaryCopy` in it.
 
 ### Current claims
 
+**Claude released — Import… is ⌥⌘O on iPhone and iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** UIKit's own Open… keeps ⌘O on iOS, and Import… no longer clashes with it. Add Pages keeps ⇧⌘O, and the Mac is unchanged. New `KeyboardShortcutUITests`: passed on the iPhone and the iPad; no MenuBuilder clash logged. Results: TEST_MATRIX "Import… is ⌥⌘O on iPhone and iPad".
+
 **Claude released — slices 6 and 7's UI tests on the iPad (feature engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free.** `VoiceOverLabelsUITests` opens Notes from the iPad's sidebar. `ContrastUITests` skips on an iPad, since the Folders header is the phone's Files tab. iPad: 3 passed, 1 skipped; iPhone: 2 passed. Results: TEST_MATRIX "Slices 6 and 7's UI tests on the iPad".
 
 **Claude released — the paywall's navy price (`dbaf681`) seen in the Mac app (PM; release engineer, PM team, 2026-12-04). COMMITTED in the commit that carries this line, not pushed; files free. No code.** Drawn in the Mac app with Apple's local StoreKit products, light and dark, Monthly and then Yearly selected. Prices are $0.99 a month and $7.99 a year. The selected card's price is navy: 11.65:1 by day, 11.15:1 at night. Screenshots: `docs/screenshots/paywall-plans-mac-*.png`. Details: the "Seen in the Mac app" lines in TEST_MATRIX "Accessibility pass, slice 8 (part 1)".
