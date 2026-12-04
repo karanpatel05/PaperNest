@@ -210,7 +210,7 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
           <li>PaperTack has <strong>no account</strong> and <strong>no server of its own</strong>. We never receive your documents, notes, recordings or anything you write.</li>
           <li>Your library is stored <strong>on your device</strong>. If you turn on iCloud sync, a copy is also kept in <strong>your own private iCloud storage</strong>, which we can't read.</li>
           <li>Text recognition, handwriting reading and transcription happen <strong>on your device</strong>.</li>
-          <li>The free version on iPhone and iPad shows <strong>ads from Google</strong>, and Google collects some device and usage data to show them. Pro subscribers see no ads, and the Mac app has no ad software at all.</li>
+          <li>The free version on iPhone and iPad shows <strong>ads from Google</strong>, and Google collects some device and usage data to show them. Ads are <strong>personalised only if you allow tracking</strong>. Pro subscribers see no ads, and the Mac app has no ad software at all.</li>
           <li>Purchases are handled by <strong>Apple</strong>. We never see your payment details.</li>
         </ul>
       </section>
@@ -278,16 +278,17 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
           <li><strong>Diagnostics</strong>, such as crash and performance data about the ads.</li>
         </ul>
         <p>Google uses this to show and measure ads and for analytics. Apps that use Google’s services also share information such as the app’s name with Google. Google explains its use of this data in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>.</p>
+        <p>Google’s SDK collects this data whether or not the ads you see are personalised. Google says non-personalised ads aren’t based on your past behaviour and don’t use identifiers to choose ads, but still use them to limit how often you see an ad and for aggregated reporting (<a href="https://support.google.com/admob/answer/7676680">Google: personalised and non-personalised ads</a>).</p>
         <p>Google does not receive your documents, notes, recordings or anything you write in PaperTack.</p>
         <h3>Your consent and choices</h3>
         <ul>
-          <li><strong>Google’s consent form.</strong> Where the law requires consent for ads, such as in the European Economic Area, the UK and Switzerland, Google’s consent form appears before any ad is requested. You can change your choices later in Profile → <strong>Ad Privacy Choices</strong>, which appears wherever Google requires it. <span class="ph">[[OWNER: if you publish a US state regulations message in AdMob, say here how US users opt out]]</span></li>
+          <li><strong>Google’s consent form.</strong> Where the law requires consent for ads, such as in the European Economic Area, the UK and Switzerland, Google’s consent form appears before any ad is requested, and what you choose there governs the ads you see. PaperTack’s tracking rule below can only make ads less personalised than you chose, never more. You can change your choices later in Profile → <strong>Ad Privacy Choices</strong>, which appears wherever Google requires it. <span class="ph">[[OWNER: if you publish a US state regulations message in AdMob, say here how US users opt out]]</span></li>
           <li><strong>Apple’s tracking prompt.</strong> After Google’s consent step, the free app asks once, through Apple’s App Tracking Transparency prompt, whether PaperTack may track you. Pro subscribers never see this prompt, and the Mac app never shows it.
             <ul>
-              <li>If you <strong>allow</strong> tracking, Google may use your device’s advertising identifier to show ads that are more relevant to you and to measure them across apps and websites of other companies.</li>
-              <li>If you <strong>don’t allow</strong> tracking, PaperTack doesn’t ask again and Google’s SDK doesn’t send your advertising identifier. You still see ads, and the app works the same. Google may still choose ads using other information, such as the app you’re using and your approximate location.</li>
+              <li>If you <strong>allow</strong> tracking, PaperTack asks Google for personalised ads. Google may use your device’s advertising identifier to show ads that are more relevant to you and to measure them across apps and websites of other companies.</li>
+              <li>If you <strong>don’t allow</strong> tracking, haven’t answered the prompt yet, or turn tracking off later, PaperTack asks Google for <strong>non-personalised ads only</strong>, and Google’s SDK doesn’t send your advertising identifier. Non-personalised ads are chosen from the context, such as the app you’re using and your general location, not from your past behaviour. You still see ads, and the app works the same. PaperTack doesn’t show the prompt again.</li>
             </ul>
-            You can change this at any time in your device’s Settings → Privacy &amp; Security → Tracking.</li>
+            You can change this at any time in your device’s Settings → Privacy &amp; Security → Tracking. PaperTack checks it again before every ad request.</li>
           <li><strong>Google’s ad settings.</strong> You can review how Google personalises ads in <a href="https://adssettings.google.com">Google’s ad settings</a>.</li>
           <li><strong>No ads at all:</strong> PaperTack Pro removes ads on every device.</li>
         </ul>
