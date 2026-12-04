@@ -88,7 +88,8 @@ import PaperTackStore
         text.tap()
         text.typeText("Thanks, merged")
         snap(app, "writing")
-        app.buttons["comment-reply-save"].tap()
+        // Settled first: the keyboard moves the sheet after typing (SettledTap.swift).
+        app.buttons["comment-reply-save"].tapWhenSettled(in: app)
         XCTAssertTrue(text.waitForNonExistence(timeout: 5), "the reply editor stayed open")
         try await waitFor("the reply was not saved") { try await replies(store, page) == ["Agreed, fixed it", "Thanks, merged"] }
         let mine = app.buttons["comment-reply-1"]
@@ -97,12 +98,12 @@ import PaperTackStore
         snap(app, "thread")
 
         // Changed.
-        mine.tap()
+        mine.tapWhenSettled(in: app)
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         XCTAssertEqual(text.value as? String, "Thanks, merged")
         text.tap()
         text.typeText(" today")
-        app.buttons["comment-reply-save"].tap()
+        app.buttons["comment-reply-save"].tapWhenSettled(in: app)
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))
         try await waitFor("the change was not saved") {
             let now = try await replies(store, page)
@@ -110,7 +111,7 @@ import PaperTackStore
         }
 
         // Deleted.
-        mine.tap()
+        mine.tapWhenSettled(in: app)
         XCTAssertTrue(text.waitForExistence(timeout: 5))
         app.buttons["comment-reply-delete"].tap()
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))

@@ -118,6 +118,13 @@ SPLIT_LIBRARY=/tmp/papertack-file-tools-split-library
 rm -rf "$SPLIT_LIBRARY"
 swift run --scratch-path "$SCRATCH" papertack-seed "$SPLIT_LIBRARY" "$FIXTURES/Split target.pdf"
 rm -rf "$FIXTURES"
+
+# The PDF form and workspace tests open "Interactive Form" from a library of
+# their own (scripts/seed-pdf-workspace-ui.sh seeds the same one on its own).
+# Without it the app made an empty library and the form test failed.
+PDF_WORKSPACE_LIBRARY=/tmp/papertack-pdf-workspace-ui
+rm -rf "$PDF_WORKSPACE_LIBRARY"
+swift run --scratch-path "$SCRATCH" papertack-seed "$PDF_WORKSPACE_LIBRARY" "Tests/Fixtures/Interactive Form.pdf"
 # scripts/ui-test-one.sh --seed stops here, before the build and the run.
 [[ "${PAPERTACK_SEED_ONLY:-}" == 1 ]] && exit 0
 

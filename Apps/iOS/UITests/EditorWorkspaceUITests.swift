@@ -304,7 +304,8 @@ import PaperTackStore
         pen.tap(); pen.tap()
         let settings = app.scrollViews["tool-panel-scroll"]
         let finger = app.switches["studio-finger-drawing"]
-        for _ in 0..<8 where !finger.isHittable { settings.swipeUp() }
+        // A drag, not swipeUp(): XCTest refuses to swipe the iPad's panel (SettledTap.swift).
+        for _ in 0..<8 where !finger.isHittable { settings.dragUp(in: app) }
         XCTAssertTrue(finger.isHittable)
         if finger.value as? String != "1" {
             finger.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()

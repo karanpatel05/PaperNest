@@ -156,7 +156,21 @@ import PaperTackStore
         let (shownHost, port, code) = try shown(in: app)
         XCTAssertFalse(shownHost.hasPrefix("127."), "the address shown is the loopback, which a computer cannot reach")
         XCTAssertTrue(LocalNetwork.isLocal(shownHost), "\(shownHost) is not a local-network address")
-        XCTAssertTrue(any("wifi-notice", in: app).exists, "nothing says transfers are not encrypted")
+        // The notice is the list's last row, built only once scrolled to on an
+        // iPad's sheet: looked for there, then the list goes back to the top,
+        // where the warnings and the activity lead.
+        let list = app.collectionViews.containing(.any, identifier: "wifi-address").firstMatch
+        let area = list.exists ? list.frame : app.frame
+        func drag(_ dy: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: area.midX, dy: area.midY - dy / 2))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)))
+        }
+        let notice = any("wifi-notice", in: app)
+        for _ in 0..<6 where !notice.exists { drag(-area.height * 0.4) }
+        XCTAssertTrue(notice.exists, "nothing says transfers are not encrypted")
+        let address = any("wifi-address", in: app)
+        for _ in 0..<6 where !(address.exists && address.isHittable) { drag(area.height * 0.4) }
         snap(app, "screen")
 
         // Through the loopback (see the note at the top).

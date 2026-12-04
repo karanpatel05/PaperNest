@@ -341,14 +341,23 @@ final class AppUITests: XCTestCase {
         // bottom; the Pages row can start under it, or below the fold on a
         // phone, until the options are scrolled.
         let bar = app.buttons["export-destination-save"]
-        for _ in 0..<4 where !range.exists || (bar.exists && range.frame.maxY > bar.frame.minY) { app.swipeUp() }
+        // Scrolled inside the options, not the screen's middle: on an iPad they
+        // are the column at the right, and a swipe in the middle moved the page.
+        let options = app.collectionViews.containing(.button, identifier: "export-format-pdf").firstMatch
+        let area = options.exists ? options.frame : app.frame
+        func scroll(up: Bool) {
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: area.midX, dy: area.midY + (up ? 1 : -1) * area.height * 0.2))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: (up ? -1 : 1) * area.height * 0.35)))
+        }
+        for _ in 0..<4 where !range.exists || (bar.exists && range.frame.maxY > bar.frame.minY) { scroll(up: true) }
         range.tap()
         XCTAssertTrue(range.isSelected)
         XCTAssertFalse(all.isSelected)
         // On a phone the format tiles may have scrolled out of sight.
-        for _ in 0..<4 where !jpeg.exists { app.swipeDown() }
+        for _ in 0..<4 where !jpeg.exists { scroll(up: false) }
         XCTAssertTrue(jpeg.isSelected, "a pages tap changed the format")
-        for _ in 0..<4 where !all.exists || (bar.exists && all.frame.maxY > bar.frame.minY) { app.swipeUp() }
+        for _ in 0..<4 where !all.exists || (bar.exists && all.frame.maxY > bar.frame.minY) { scroll(up: true) }
         all.tap()
 
         let copy = app.buttons["export-destination-copy"]
@@ -1077,8 +1086,10 @@ final class AppUITests: XCTestCase {
             XCTAssertTrue(name.waitForExistence(timeout: 5))
             name.tap()
             name.typeText(title)
-            app.buttons["notebook-paper-lined"].tap()
-            app.buttons["notebook-create"].tap()
+            // Settled first: the keyboard moves the sheet after typing (SettledTap.swift).
+            let sheetForm = app.collectionViews.containing(.textField, identifier: "notebook-name").firstMatch
+            app.buttons["notebook-paper-lined"].tapWhenSettled(in: app, scrolling: sheetForm)
+            app.buttons["notebook-create"].tapWhenSettled(in: app)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
 
             func openAdd() {
@@ -1149,15 +1160,16 @@ final class AppUITests: XCTestCase {
             shot.name = "page-comment-editor-\(language)"
             shot.lifetime = .keepAlways
             add(shot)
-            app.buttons["comment-save"].tap()
+            // After typing, every tap waits for the sheet to settle (SettledTap.swift).
+            app.buttons["comment-save"].tapWhenSettled(in: app)
             XCTAssertTrue(row(app).waitForExistence(timeout: 5))
-            row(app).tap()
+            row(app).tapWhenSettled(in: app)
             XCTAssertTrue(text.waitForExistence(timeout: 5))
             XCTAssertEqual(text.value as? String, "Review this page")
             text.tap()
             text.typeText(" cancelled")
-            app.buttons["comment-cancel"].tap()
-            row(app).tap()
+            app.buttons["comment-cancel"].tapWhenSettled(in: app)
+            row(app).tapWhenSettled(in: app)
             XCTAssertTrue(text.waitForExistence(timeout: 5))
             XCTAssertEqual(text.value as? String, "Review this page")
             text.tap()
@@ -1165,11 +1177,15 @@ final class AppUITests: XCTestCase {
             let savedText = try XCTUnwrap(text.value as? String).trimmingCharacters(in: .whitespacesAndNewlines)
             XCTAssertTrue(savedText.contains("Review this page"))
             XCTAssertTrue(savedText.contains("updated"))
-            app.buttons["comment-save"].tap()
+            // After typing, every tap waits for the sheet to settle (SettledTap.swift).
+            app.buttons["comment-save"].tapWhenSettled(in: app)
             XCTAssertTrue(row(app).waitForExistence(timeout: 5))
-            row(app).tap()
+            row(app).tapWhenSettled(in: app)
             XCTAssertTrue(text.waitForExistence(timeout: 5))
-            app.buttons["comment-delete"].tap()
+            // Delete is the editor's last row, built only once scrolled to when
+            // the keyboard fills the sheet (Spanish, iPad).
+            let editorForm = app.collectionViews.containing(.textView, identifier: "comment-text").firstMatch
+            app.buttons["comment-delete"].tapWhenSettled(in: app, scrolling: editorForm)
             XCTAssertTrue(app.staticTexts["comments-empty"].waitForExistence(timeout: 5))
             app.buttons["comments-history"].tap()
             try XCTUnwrap(app.buttons.matching(identifier: "notebook-undo").allElementsBoundByIndex.first { $0.isHittable }).tap()
@@ -2303,9 +2319,12 @@ extension AppUITests {
         let move = app.descendants(matching: .any)["inline-text-move"].firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 5))
         XCTAssertTrue(move.isHittable, "Movement belongs to the explicit handle")
+        // The selected box brings the keyboard, which can move the page: the
+        // drag starts once the handle is still (SettledTap.swift).
+        XCTAssertNotNil(move.settledFrame(), "the move handle did not come to rest")
         let moveStart = move.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         moveStart.press(forDuration: 0.15, thenDragTo: moveStart.withOffset(CGVector(dx: 35, dy: 30)))
-        app.buttons["inline-text-done"].tap()
+        app.buttons["inline-text-done"].tapWhenSettled(in: app)
         XCTAssertTrue(mark.waitForExistence(timeout: 10))
         wait(for: [expectation(for: NSPredicate { _, _ in
             abs(mark.frame.minX - original.minX) > 12 && abs(mark.frame.minY - original.minY) > 12
@@ -2318,6 +2337,7 @@ extension AppUITests {
         let resize = app.descendants(matching: .any)["inline-text-resize"].firstMatch
         XCTAssertTrue(resize.waitForExistence(timeout: 5))
         XCTAssertTrue(resize.isHittable, "Resizing belongs to the corner handle")
+        XCTAssertNotNil(resize.settledFrame(), "the resize handle did not come to rest")
         let resizeStart = resize.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         resizeStart.press(forDuration: 0.15, thenDragTo: resizeStart.withOffset(CGVector(dx: 40, dy: 35)))
         // An outside paper tap commits and deselects without using Done.
@@ -2424,7 +2444,8 @@ extension AppUITests {
         XCTAssertTrue(create.waitForExistence(timeout: 10)); create.tap()
         let name = app.textFields["notebook-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10)); name.tap(); name.typeText(title)
-        app.buttons["notebook-create"].tap()
+        // Settled first: the keyboard moves the sheet after typing (SettledTap.swift).
+        app.buttons["notebook-create"].tapWhenSettled(in: app)
         XCTAssertTrue(app.buttons["editor-text-box"].waitForExistence(timeout: 20))
     }
 
@@ -2862,7 +2883,8 @@ extension AppUITests {
         shot.name = "round-eraser-controls"; shot.lifetime = .keepAlways; add(shot)
         let form = app.scrollViews["tool-panel-scroll"]
         let finger = app.switches["studio-finger-drawing"]
-        for _ in 0..<8 where !finger.isHittable { form.swipeUp() }
+        // A drag, not swipeUp(): XCTest refuses to swipe the iPad's panel (SettledTap.swift).
+        for _ in 0..<8 where !finger.isHittable { form.dragUp(in: app) }
         XCTAssertTrue(finger.isHittable)
         if finger.value as? String != "1" {
             finger.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()

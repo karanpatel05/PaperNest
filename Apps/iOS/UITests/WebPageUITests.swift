@@ -596,7 +596,8 @@ import PaperTackStore
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Rename asked for no name")
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "Harbour notes")
-        app.alerts.buttons["OK"].firstMatch.tap()
+        // Settled first: the keyboard moves the alert after typing (SettledTap.swift).
+        app.alerts.buttons["OK"].firstMatch.tapWhenSettled(in: app)
         let renamed = NSPredicate(format: "label CONTAINS %@", "Harbour notes")
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: renamed, object: app.buttons["web-bookmark-0"])], timeout: 5)
 

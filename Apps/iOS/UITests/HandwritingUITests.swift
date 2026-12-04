@@ -68,7 +68,8 @@ import PaperTackStore
         // At the largest text size the Lasso's panel is a small scrolling
         // popover, and Select All is below what it shows.
         let panel = app.scrollViews.containing(NSPredicate(format: "identifier == %@", "studio-lasso-select-all")).firstMatch
-        for _ in 0..<6 where !selectAll.isHittable && panel.exists { panel.swipeUp(velocity: .slow) }
+        // A drag, not swipeUp(): XCTest refuses to swipe the iPad's panel (SettledTap.swift).
+        for _ in 0..<6 where !selectAll.isHittable && panel.exists { panel.dragUp(in: app) }
         press(selectAll)
         let more = app.buttons["selection-more"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "no selection bar", file: file, line: line)
@@ -246,7 +247,8 @@ import PaperTackStore
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "the Lasso's panel did not open", file: file, line: line)
         // On a phone the panel is a sheet, and Select All sits below its fold.
         let panel = app.scrollViews.containing(NSPredicate(format: "identifier == %@", "studio-lasso-select-all")).firstMatch
-        for _ in 0..<6 where !selectAll.isHittable && panel.exists { panel.swipeUp(velocity: .slow) }
+        // A drag, not swipeUp(): XCTest refuses to swipe the iPad's panel (SettledTap.swift).
+        for _ in 0..<6 where !selectAll.isHittable && panel.exists { panel.dragUp(in: app) }
         press(selectAll)
         XCTAssertTrue(app.buttons["selection-more"].waitForExistence(timeout: 5), "no selection bar", file: file, line: line)
     }

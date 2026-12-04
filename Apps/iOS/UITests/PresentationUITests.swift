@@ -50,6 +50,17 @@ import PaperTackStore
         XCTAssertTrue(title.waitForExistence(timeout: 10), "no title to open the menu from", file: file, line: line)
         title.tap()
         let menuItem = app.buttons[item]
+        // At the largest text the menu is a short scrolling panel under the title
+        // (on iPad about 520 points tall), and its last items are built only once
+        // scrolled to, since Contents, Hide Toolbars and Read Only joined it. The
+        // drag starts inside the panel, a little below the title.
+        if !menuItem.waitForExistence(timeout: 3) {
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: title.frame.midX, dy: min(title.frame.maxY + 320, app.frame.maxY - 100)))
+            for _ in 0..<6 where !(menuItem.exists && menuItem.isHittable) {
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
+            }
+        }
         XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "\(item) is not in the title menu", file: file, line: line)
         menuItem.tap()
         let page = app.descendants(matching: .any)["presentation.page"].firstMatch

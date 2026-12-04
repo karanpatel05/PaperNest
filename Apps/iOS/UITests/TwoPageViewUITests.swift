@@ -59,7 +59,8 @@ import PaperTackStore
         let alert = app.alerts["Go to Page…"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.textFields.firstMatch.typeText(String(number))
-        alert.buttons["Go"].tap()
+        // Settled first: the keyboard moves the alert after typing (SettledTap.swift).
+        alert.buttons["Go"].tapWhenSettled(in: app)
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
     }
 

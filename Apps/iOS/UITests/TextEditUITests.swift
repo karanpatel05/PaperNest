@@ -86,7 +86,8 @@ import PaperTackStore
         editor.typeText("45")
         XCTAssertEqual(editor.value as? String, "45", "the editor holds the wrong words")
         snap(app, "retyping")
-        app.buttons["inline-text-done"].tap()
+        // Settled first: the keyboard moves the sheet after typing (SettledTap.swift).
+        app.buttons["inline-text-done"].tapWhenSettled(in: app)
         XCTAssertTrue(editor.waitForNonExistence(timeout: 10))
         try await waitFor("the new words were not saved") { try await edits(store, page).first?.text == "45" }
         let after = try await edits(store, page).map(\.text)

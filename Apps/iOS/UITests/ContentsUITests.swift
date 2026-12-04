@@ -1,4 +1,5 @@
 import PDFKit
+import UIKit
 import XCTest
 import PaperTackCore
 import PaperTackStore
@@ -17,24 +18,42 @@ import PaperTackStore
             .write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
+    /// The pages as a PDF whose table of contents has Introduction on page 1
+    /// and Results on page 3, written by Core Graphics' PDF context. Added with
+    /// PDFKit and written with `dataRepresentation()`, the outline is dropped on
+    /// iOS 27.0 (a probe had 2 entries before writing, none after re-reading;
+    /// 2026-12-04), and Contents then had nothing of the file's own to list.
+    private static func outlinedReport(_ pages: [String]) throws -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let consumer = try XCTUnwrap(CGDataConsumer(data: data as CFMutableData))
+        let context = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &box, nil))
+        for text in pages {
+            context.beginPDFPage(nil)
+            UIGraphicsPushContext(context)
+            context.translateBy(x: 0, y: box.height)
+            context.scaleBy(x: 1, y: -1)
+            (text as NSString).draw(at: CGPoint(x: 72, y: 72), withAttributes: [.font: UIFont.systemFont(ofSize: 24)])
+            UIGraphicsPopContext()
+            context.endPDFPage()
+        }
+        let outline: [String: Any] = [kCGPDFOutlineChildren as String: [
+            [kCGPDFOutlineTitle as String: "Introduction", kCGPDFOutlineDestination as String: 1],
+            [kCGPDFOutlineTitle as String: "Results", kCGPDFOutlineDestination as String: 3],
+        ]]
+        CGPDFContextSetOutline(context, outline as CFDictionary)
+        context.closePDF()
+        return data as Data
+    }
+
     /// A three-page PDF, with a table of contents when `outline` is set:
     /// Introduction on page 1, Results on page 3.
     private func openReport(outline: Bool, language: String = "en") async throws -> (XCUIApplication, LibraryStore, ItemID) {
         let directory = URL(fileURLWithPath: "/tmp/papertack-contents-\(UUID())")
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
         let store = try LibraryStore(directory: directory)
-        var data = SyntheticDocuments.textPDF(pages: ["Introduction to tides", "The middle of it", "Results and tables"])
-        if outline, let document = PDFDocument(data: data) {
-            let root = PDFOutline()
-            for (index, (label, page)) in [("Introduction", 0), ("Results", 2)].enumerated() {
-                let entry = PDFOutline()
-                entry.label = label
-                if let target = document.page(at: page) { entry.destination = PDFDestination(page: target, at: .zero) }
-                root.insertChild(entry, at: index)
-            }
-            document.outlineRoot = root
-            data = document.dataRepresentation() ?? data
-        }
+        let words = ["Introduction to tides", "The middle of it", "Results and tables"]
+        let data = outline ? try Self.outlinedReport(words) : SyntheticDocuments.textPDF(pages: words)
         let asset = try store.assets.store(data, kind: .pdf, originalFilename: "Report.pdf")
         let item = try await store.createItem(kind: .document, name: "Report", pages: (0..<3).map {
             .init(sourceSize: CGSize(width: 612, height: 792), content: .pdfPage(asset.id, index: $0))

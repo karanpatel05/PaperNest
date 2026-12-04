@@ -93,7 +93,10 @@ import PaperTackStore
         snap(app, "save-prompt-en")
         name.tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Agenda page")
-        prompt.buttons["Save"].tap()
+        // Settled first, at its centre, until the prompt closes: the keyboard moves
+        // the alert after typing, and tapped as an element XCTest took the prompt
+        // for an interruption and its default handler tapped Cancel (SettledTap.swift).
+        prompt.buttons["Save"].tapUntilClosed(prompt, in: app)
         let saved = try await eventually("the template was not saved", { try await store.savedTemplates() }) { $0.count == 1 }
         XCTAssertEqual(saved.first?.name, "Agenda page")
         XCTAssertEqual(saved.first?.objects.count, 1)
