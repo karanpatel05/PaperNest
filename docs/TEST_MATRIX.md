@@ -1,3 +1,16 @@
+## 2026-12-04 — Landing page: `lang="en"`, and the artifact meta removed (Claude, release docs writer, PM team)
+
+Asked by the PM after republishing `1284888`. `website/index.html` now has `<html lang="en">` after the doctype, so screen readers read it as English. The `<meta name="claude:viewport-fit-sides">` line, left over from an artifact export, is gone. Nothing else changed.
+
+| Check | Result |
+|---|---|
+| `git diff website/index.html` | **Two lines:** `<html lang="en">` added, the `claude:` meta removed. |
+| The page in the browser pane, read by script | **`lang` is `en`; standards mode (`CSS1Compat`); UTF-8; no `claude:` meta left.** Title and headline unchanged. |
+
+**Not run:**
+- An HTML validator.
+- A real phone.
+
 ## 2026-12-04 — Landing page fixes and stale docs, after GitHub Pages went live (Claude, release docs writer, PM team)
 
 The PM asked for this after the owner chose GitHub Pages; the site is live at `https://karanpatel05.github.io/PaperTack/`, built from `website/` on `gh-pages`. Static site and docs only; no app code, no build.
