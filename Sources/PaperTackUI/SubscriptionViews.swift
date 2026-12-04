@@ -64,7 +64,7 @@ struct ProPaywallView: View {
                         if store.isBusy { ProgressView(L10n.proLoading) }
                         if let message = store.message { Text(message).font(.app(.callout)).accessibilityIdentifier("pro-message") }
                         Button { dismiss() } label: { TapTargetText(L10n.proContinueFree) }
-                            .accessibilityIdentifier("pro-continue-free")
+                            .frame(minHeight: 44).accessibilityIdentifier("pro-continue-free")
                         Text(L10n.proFreeDetail).font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     SubscriptionLinks(store: store)
@@ -216,11 +216,11 @@ private struct SubscriptionLinks: View {
     var body: some View {
         VStack(spacing: 12) {
             Button { Task { await store.restore() } } label: { TapTargetText(L10n.proRestore) }
-                .disabled(store.isBusy).accessibilityIdentifier("pro-restore")
+                .disabled(store.isBusy).frame(minHeight: 44).accessibilityIdentifier("pro-restore")
             if showsManagement { ManageSubscriptionButton() }
-            if let url = store.configuration.termsURL { Link(destination: url) { TapTargetText(L10n.proTerms) } }
-            if let url = store.configuration.privacyURL { Link(destination: url) { TapTargetText(L10n.proPrivacy) } }
-            if let url = store.configuration.supportURL { Link(destination: url) { TapTargetText(L10n.proSupport) } }
+            if let url = store.configuration.termsURL { Link(destination: url) { TapTargetText(L10n.proTerms) }.frame(minHeight: 44) }
+            if let url = store.configuration.privacyURL { Link(destination: url) { TapTargetText(L10n.proPrivacy) }.frame(minHeight: 44) }
+            if let url = store.configuration.supportURL { Link(destination: url) { TapTargetText(L10n.proSupport) }.frame(minHeight: 44) }
         }.font(.app(.callout)).frame(maxWidth: .infinity)
     }
 }
@@ -229,7 +229,7 @@ private struct ManageSubscriptionButton: View {
     // Apple’s account subscription management route works on iOS and macOS.
     var body: some View {
         Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) { TapTargetText(L10n.proManage) }
-            .accessibilityIdentifier("pro-manage")
+            .frame(minHeight: 44).accessibilityIdentifier("pro-manage")
     }
 }
 
@@ -263,15 +263,24 @@ private extension ProSubscriptionState.Kind {
     }
 }
 
-/// A plain button's or link's words, 44 points tall inside it, so the whole
-/// height takes the tap. A height set outside a button or link only makes
-/// room around the words, which stay all there is to touch: 17 points for
-/// Restore Purchases (accessibility audit, 2026-12-04).
+/// A plain button's or link's words. On iOS they are 44 points tall inside
+/// it, so the whole height takes the tap. A height set outside a button or
+/// link only makes room around the words, which stay all there is to touch:
+/// 19 points for Restore Purchases (accessibility audit, 2026-12-04).
+///
+/// Not on the Mac: there a button's label sets the height of its bordered
+/// bezel, which grew to 44 points. Each call site keeps its outer 44-point
+/// frame for the Mac's room around the control; on iOS that frame has
+/// nothing left to add.
 private struct TapTargetText: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
+        #if os(iOS)
         Text(text).frame(minHeight: 44).contentShape(Rectangle())
+        #else
+        Text(text)
+        #endif
     }
 }

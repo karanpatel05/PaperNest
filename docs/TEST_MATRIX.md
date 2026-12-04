@@ -1,3 +1,29 @@
+## 2026-12-04 — Accessibility pass, slice 2 follow-up: the Mac's subscription buttons (Claude, feature engineer, PM team)
+
+Found by looking at the Mac after `f9577a2` (slice 2), whose entry listed the Mac as not looked at.
+
+**Cause:** slice 2 put a 44-point frame inside the labels of the subscription buttons and links (`TapTargetText`), so that the whole height takes the tap on iOS. On the Mac, an unstyled `Button` is a bordered push button whose label sets the height of its bezel. Profile's Restore Purchases and the paywall's Continue with Free grew into 44-point boxes, taller than every other button there. The Links have no bezel, so they looked the same.
+
+**Fix** (`SubscriptionViews.swift`):
+- `TapTargetText` sets the inner height on iOS only.
+- Each call site has its outer `.frame(minHeight: 44)` back. On the Mac that renders as before slice 2. On iOS the outer frame adds nothing, since the label is already 44 points tall.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `f9577a2` plus this commit. The dev Mac app ran on a throwaway library.
+
+| Check | Result |
+|---|---|
+| The Mac with `f9577a2`, looked at | **Restore Purchases on Profile was a bordered box about 46 points tall**, against about 20 for Upgrade to Pro and Done. |
+| The Mac with the fix, looked at | **Restore Purchases on Profile, and Continue with Free and Restore Purchases on the paywall, are normal push buttons**, the height of Try Again and Done. Manage Subscription is unchanged. Home's See All sits beside "Recent Documents"; it is plain-styled, so it has no bezel to grow. |
+| `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPhone 17 Pro, English: `AccessibilityTargetsUITests` (2) and `SubscriptionUITests` (3) | **5 passed, no build warnings.** Restore and Manage are still at least 44 points tall. |
+| Looked at, from slice 2's probe | **iPhone Home at the default size is the same before and after slice 2**, apart from the clock, greeting and dates. |
+
+**Not run:**
+- Whole suite: the change is iOS/Mac layout in one view file, with no logic.
+- iPad, French and Spanish: left for QA's batch check.
+
 ## 2026-12-04 — Accessibility pass, slice 2: small tap targets and Home's headings at large text (Claude, feature engineer, PM team)
 
 Release checklist item 17. Asked by the PM; the owner said to go ahead with the next slice.
