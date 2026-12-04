@@ -86,6 +86,13 @@ import PaperTackStore
     }
 
     private func openAllDocuments(_ app: XCUIApplication) {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad has All Documents in its sidebar, and no Files tab.
+            let row = element("sidebar-documents", in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: 30), "no All Documents in the sidebar")
+            row.tap()
+            return
+        }
         if !element("home-files", in: app).exists, app.buttons["home-navigation-menu"].waitForExistence(timeout: 30) {
             app.buttons["home-navigation-menu"].tap() // the tab bar is a Library menu at accessibility sizes
         }
@@ -110,27 +117,34 @@ import PaperTackStore
     func testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole() async throws {
         let app = launch(try await library(), size: "UICTContentSizeCategoryAccessibilityXXXL")
         defer { app.terminate() }
-        if !element("home-files", in: app).exists, app.buttons["home-navigation-menu"].waitForExistence(timeout: 30) {
-            app.buttons["home-navigation-menu"].tap()
-        }
-        let files = element("home-files", in: app)
-        XCTAssertTrue(files.waitForExistence(timeout: 30), "no Files")
-        files.tap()
-        XCTAssertTrue(element("sidebar-folder", in: app).waitForExistence(timeout: 10), "no folder row")
-        // The folder row is the one whose word broke. The audit also flags
-        // All Documents, which is whole on screen (TEST_MATRIX, slice 5).
-        var clipped: [String] = []
-        try app.performAccessibilityAudit(for: .textClipped) { issue in
-            if issue.element?.identifier == "sidebar-folder" { clipped.append(issue.element?.label ?? "") }
-            return true
-        }
-        XCTAssertEqual(clipped, [], "the folder's name is cut off")
-        let rows = XCTAttachment(screenshot: app.screenshot())
-        rows.name = "files-axxxl"; rows.lifetime = .keepAlways; add(rows)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // An iPad has no Files tab: its sidebar has shown words only at
+            // accessibility sizes all along (`usesLargeSidebar`), so only the
+            // library is checked there.
+            openAllDocuments(app)
+        } else {
+            if !element("home-files", in: app).exists, app.buttons["home-navigation-menu"].waitForExistence(timeout: 30) {
+                app.buttons["home-navigation-menu"].tap()
+            }
+            let files = element("home-files", in: app)
+            XCTAssertTrue(files.waitForExistence(timeout: 30), "no Files")
+            files.tap()
+            XCTAssertTrue(element("sidebar-folder", in: app).waitForExistence(timeout: 10), "no folder row")
+            // The folder row is the one whose word broke. The audit also flags
+            // All Documents, which is whole on screen (TEST_MATRIX, slice 5).
+            var clipped: [String] = []
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                if issue.element?.identifier == "sidebar-folder" { clipped.append(issue.element?.label ?? "") }
+                return true
+            }
+            XCTAssertEqual(clipped, [], "the folder's name is cut off")
+            let rows = XCTAttachment(screenshot: app.screenshot())
+            rows.name = "files-axxxl"; rows.lifetime = .keepAlways; add(rows)
 
-        let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
-        XCTAssertTrue(documents.waitForExistence(timeout: 10), "no All Documents in Files")
-        documents.tap()
+            let documents = app.cells.containing(.any, identifier: "files-documents").firstMatch
+            XCTAssertTrue(documents.waitForExistence(timeout: 10), "no All Documents in Files")
+            documents.tap()
+        }
         let recent = element("library-filter-recent", in: app), favorites = element("library-filter-favorites", in: app)
         XCTAssertTrue(recent.waitForExistence(timeout: 10) && favorites.exists, "no filters")
         XCTAssertGreaterThanOrEqual(favorites.frame.minY, recent.frame.maxY - 1,

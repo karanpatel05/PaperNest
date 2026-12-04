@@ -1,3 +1,23 @@
+## 2026-12-04 — Slice 5's library tests on the iPad (Claude, feature engineer, PM team)
+
+Found by QA's iPad batch at `41af0ea` (iPad Pro 13, iOS 27.0, `6528AE8B`). This blocked the owner's push.
+
+**The failures:** `AccessibilityTargetsUITests.testAtTheDefaultSizeTheLibraryFiltersStaySideBySide` and `testAtTheLargestSizeFilesAndTheLibraryKeepTheirWordsWhole` both stopped at "no Files" (lines 93–94 and 117–118). Neither could find `home-files`.
+
+**Cause: the tests, not the app.** Both reached All Documents through the phone's Files tab, or through the Library menu at accessibility sizes. An iPad has neither; it has a sidebar. The browser test had the same assumption, and QA fixed it in `af38a9f`.
+
+**Fix (test only):**
+- On an iPad, both tests open All Documents from the sidebar (`sidebar-documents`).
+- The largest-size test checks the Files tab's folder row on the phone only. The iPad's sidebar has shown words only at accessibility sizes all along (`usesLargeSidebar`).
+- The filter and folder-card checks run on both.
+
+**Results** (from `~/Library/Caches/PaperTack/verify-feature`, synced to `939282e` plus this commit; each device borrowed through its claim and released after the run)
+
+| Check | Result |
+|---|---|
+| `AccessibilityTargetsUITests` (5), iPad Pro 13, iOS 27.0 (`6528AE8B`) | **5 passed**, no build warnings. |
+| The same, iPhone 17 Pro, iOS 26.5 (`63992C10`) | **5 passed.** |
+
 ## 2026-12-04 — Accessibility pass, slice 8 (part 1): the owner's answers on the paywall and the title menu (Claude, feature engineer, PM team)
 
 The owner's answers, 2026-12-04, passed on by the PM.
