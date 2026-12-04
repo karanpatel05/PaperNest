@@ -48,7 +48,7 @@ The first public release is iOS, iPadOS and macOS together, in English, French a
 
 ## App Review preparation
 
-- Review notes explaining the free and Pro features, how to reach the paywall, and that no account is needed
-- Demo content: synthetic samples only (`Samples/`)
+- Review notes explaining the free and Pro features, how to reach the paywall, and that no account is needed. **Drafted 2026-12-04 in `docs/APP_REVIEW_NOTES.md`**: paste-ready notes (3,267 characters, under the 4,000 limit), the Free/Pro split with how to try each Pro feature, permissions, ads, iCloud Sync, and what a reviewer may trip over. The owner still fills in the contact, and decides how the sample files reach the reviewer, the sync state of the review build, and the age-rating answer for the Web Browser.
+- Demo content: synthetic samples only (`Samples/`). The app ships none, and the library starts empty. `docs/APP_REVIEW_NOTES.md` §3 lists the synthetic files to attach or host, including `Tests/Fixtures/Interactive Form.pdf` for Fill Form.
 - No rewards for ratings and no sentiment-gated review prompts
 - Screenshots in all three languages made from synthetic documents

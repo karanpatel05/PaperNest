@@ -1,3 +1,30 @@
+## 2026-12-04 — App Review notes drafted (docs only) (Claude, core engineer, PM team)
+
+PM: write `docs/APP_REVIEW_NOTES.md` for the release checklist's "App Review preparation" items. No builds or simulators for this.
+
+**What it holds**
+- **Paste-ready notes** for App Store Connect's "Notes" field: 3,267 characters, under the 4,000 limit. They cover what PaperTack does, that there is no account, Free and Pro, the paywall, trying each Pro feature, permissions, ads, and what may look odd.
+- **The full Free/Pro table** from `ProFeature.swift`, with how a reviewer reaches each Pro feature and where its check is.
+- **The permissions:** each purpose string and when it is asked, what is not asked for (speech recognition), the iOS background modes and the Mac sandbox entitlements.
+- **What a reviewer may trip over:** ads, iCloud Sync, Wi-Fi Transfer, the Web Browser, recordings, received files, the free mark, the app lock.
+- **Placeholders `[OWNER: …]`:** the App Review contact, how the synthetic sample files reach the reviewer (attachment or a hosted link), the review build's sync state, product IDs and prices, live legal URLs, and the age-rating answer for the browser.
+- `RELEASE_CHECKLIST.md`: the two "App Review preparation" lines point to it.
+
+**How it was checked.** No build or run. Every statement was checked against the code at `41af0ea` or the docs it cites:
+- the Pro list and its checks (`ProFeature.swift`; `grep` for every `allows`/`require`/`proMark`);
+- the paywall's entry points (`LibraryHome.swift`'s Profile button, `RootView.presentFirstProOfferIfEligible`, `ProUpgradeCard`);
+- each path's menu names (the en `Localizable.strings` and `DocumentView`'s Document Tools sections);
+- the purpose strings (`Apps/iOS/Info.plist`, `Apps/Mac/Info.plist`, `Apps/Mac/PaperTack.entitlements`) and the code that asks for each;
+- ads (`docs/PRO_SUBSCRIPTIONS.md`, `df422ee`);
+- Wi-Fi Transfer's code (`TransferAccess`: six cryptographically random digits, a 30-second lockout after five wrong tries);
+- the browser (https only, private).
+
+**Found while checking, for the PM and the owner:**
+- **The age rating:** the Web Browser opens any https address, so the age-rating questionnaire's question on unrestricted web access is answered Yes unless it is restricted. Nothing in the docs mentioned it before; it is an owner decision in the notes.
+- **Only three Pro tools carry the "Pro" tag** in Document Tools: Redact, Find & Redact and Compress. The others say so only when tapped.
+- **The Tools sheet** (`ToolsSheet`, with Merge Documents, Extract Pages and Split choosers) is opened only by the debug launch option `-PaperTackDebugShowTools`; nothing in the interface opens it. Merging is reached from the library's Select instead, and the notes describe that path.
+
+**Not verified:** none of it was seen in a running build for this slice. Section 1 must be read against the review build before it is pasted.
 ## 2026-12-04 — Privacy page and App Privacy answers: non-personalised ads without tracking, after `df422ee` (Claude, release docs writer, PM team)
 
 Asked by the PM once `df422ee` landed (owner: "Yes, non-personalised"). Docs and the static site only. The draft notice and the `noindex` line stay.
