@@ -20,6 +20,7 @@ Found by QA's French and Spanish check at Accessibility XXXL: on the phone's Fil
 | iPhone 17 Pro: `AccessibilityTargetsUITests` (6), and `AppUITests` `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `testBottomFilesReachesFolderCreationInEmptyLibrary` and `testSidebarNavigationKeepsWorkingAfterGoingBack` | **9 passed**, no build warnings. |
 | iPad Pro 13, iOS 27.0: `AccessibilityTargetsUITests` (6), `HomeToolsUITests.testIPadSidebarKeepsTheBrandAndFoldersIsOneDestination` | **6 passed, 1 skipped** (the Spanish test is phone only). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** |
+| iPad (QA's batch check: a copy of `98ce20c`, a throwaway test in Spanish at Accessibility XXXL) | **Whole on the iPad too:** the sidebar shows "Eliminados" / "recientemente" on two lines, both words whole (screenshot looked at). `AccessibilityTargetsUITests` 5 passed and 1 skipped (the Spanish test is phone-only); `testIPadSidebarKeepsTheBrandAndFoldersIsOneDestination` passed. |
 
 **Not run:** French at XXXL again (QA saw it whole before this change, and the change only adds room), and other languages.
 
@@ -45,6 +46,7 @@ Owner, 2026-12-04, through the PM: Import… gets a working key on iOS, with not
 | With the change: iPhone 17 Pro (iOS 26.5) and iPad Pro 13 (iOS 27.0) | **Passed on both**, no build warnings. |
 | `UIKit:MenuBuilder` in each simulator's log after the change (two launches on each) | **No clash logged.** Before the change, every launch logged the ⌘O clash (327 messages on the iPhone and 149 on the iPad in a day). |
 | `./scripts/build-mac-app.sh` | **Built, no warnings.** The Mac's key is unchanged. |
+| iPad (QA's batch check: a copy of `98ce20c`, iPad Pro 13 iOS 27.0) | **⌥⌘O opens Import…:** `KeyboardShortcutUITests.testOptionCommandOOpensImport` passed. **UIKit's launch log has no MenuBuilder message at all** over the run's ten launches, where every launch before logged the ⌘O clash (Open… against Import…). **The menu showing ⌥⌘O: not seen.** Holding ⌘ from XCTest brought up no overlay and no menu bar, and a swipe down from the top did not open the menu bar in the simulator. |
 
 **Not run:** the iPad's menu bar, looked at to see ⌥⌘O listed; iOS 17–25.
 
