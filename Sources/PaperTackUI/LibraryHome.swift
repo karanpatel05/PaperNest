@@ -298,22 +298,37 @@ struct DashboardView: View {
 
     // MARK: - Pieces
 
+    /// The title with See All beside it, or under it when the two do not
+    /// fit on one line: beside it at accessibility sizes, "Recent Documents"
+    /// broke in the middle of a word (accessibility audit, 2026-12-04).
     private func sectionHeader<Trailing: View>(_ title: String, identifier: String,
                                                @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.app(.headline)).accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(identifier)
-            Spacer(minLength: 8)
-            trailing().font(.app(.subheadline)).frame(minHeight: 44)
+        let heading = Text(title).font(.app(.headline)).accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(identifier)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                heading
+                Spacer(minLength: 8)
+                trailing().font(.app(.subheadline))
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                heading.fixedSize(horizontal: false, vertical: true)
+                trailing().font(.app(.subheadline))
+            }
         }
     }
 
+    /// 44 points tall inside the button, so the whole of it takes the tap:
+    /// a height set outside the button only made room around the words,
+    /// which were all there was to touch (18 points; accessibility audit,
+    /// 2026-12-04).
     private var seeAllLabel: some View {
         HStack(spacing: 4) {
             Text(L10n.homeSeeAll)
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).accessibilityHidden(true)
         }
         .foregroundStyle(Theme.accent)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 

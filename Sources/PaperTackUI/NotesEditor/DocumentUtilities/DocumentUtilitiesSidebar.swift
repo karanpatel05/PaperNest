@@ -705,7 +705,9 @@ struct UtilitiesToggleButton: View {
     /// ⌥⌘I, as Pages and Keynote show and hide their inspector. It was ⌥⌘0,
     /// which Select also has (⌥⌘0…9 pick the tools, in toolbar order), and
     /// ⌘0 is Zoom to Fit.
-    static let shortcut: KeyEquivalent = "i"
+    /// Nonisolated, as the tools' keys are (`NotesEditorToolbar.shortcut`), so
+    /// tests read it without the main actor.
+    nonisolated static var shortcut: KeyEquivalent { "i" }
     @Binding var isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Off while a tool is busy or the document is read only; the plain

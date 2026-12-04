@@ -1,3 +1,55 @@
+## 2026-12-04 — Accessibility pass, slice 2: small tap targets and Home's headings at large text (Claude, feature engineer, PM team)
+
+Release checklist item 17. Asked by the PM; the owner said to go ahead with the next slice.
+
+**Audit:** XCUITest's own accessibility audit (`performAccessibilityAudit(for: .all)`), run from a throwaway probe test that is not committed. It ran on iPhone 17 Pro in English, at the default text size and at Accessibility XL. It covered Home, Profile, the paywall, Settings, the Files tab, the library grid, the import menu, the web browser, the editor with its tools, and the title menu. **98 issues before this slice:** 44 contrast, 36 Dynamic Type, 13 clipped text, 4 hit region, 1 element detection.
+
+**Real, fixed here**
+- **Hit regions:** Home's two See All buttons (Recent Documents and Folders) were 17.7 points tall. Profile's Restore Purchases and Manage Subscription were 19. Each was as tall as its words.
+  - **Cause:** their `.frame(minHeight: 44)` sat outside the Button or Link. That makes room around the words, but only the words take the tap.
+  - **Fix:** the frame and a `contentShape` go inside the label: `LibraryHome.seeAllLabel`, and `TapTargetText` in `SubscriptionViews.swift`. `TapTargetText` serves Restore, Manage, Terms, Privacy, Support and the paywall's Continue Free. The paywall shares the same links.
+- **"Recent Documents" broke in the middle of a word at Accessibility XL**, squeezed beside See All. The heading was 132 points tall.
+  - **Fix:** Home's section headers use `ViewThatFits`. See All stays beside the heading when both fit, and goes under it when they don't.
+  - At the default size Home looks the same.
+- **Slice 1's test warnings:** `EditorToolSettingsTests` read `UtilitiesToggleButton.shortcut`, a main-actor static, from nonisolated tests. That gave 4 warnings, which slice 1's entry missed. It said "0 warnings" because its whole-suite run reused a build whose warnings had printed in an earlier filtered run. The property is now `nonisolated`, as the tools' keys are.
+
+**Left alone, with reasons**
+- **Clipped text (12 after):** the audit flags these, but nothing is cut off on the screenshots:
+  - Home's search field and the browser's address field (both placeholders).
+  - The browser's privacy line.
+  - The Files tab's rows (All Documents, Recently Deleted, a folder).
+  - Three in the editor's tools at Accessibility XL, for which the audit names no element.
+- **Dynamic Type (38 after):** these flag text in the app's own font, Plus Jakarta Sans. That font scales with the text size (`AppUITests.testPremiumHomeAtLargestTextSize`, and the Accessibility XL screenshots).
+- **Element detection (1):** "Potentially inaccessible text" in the browser. The audit names no element.
+- **Contrast (44, unchanged):** owner's call, because the colours come from `docs/CLEAN_NATIVE_DESIGN.md`. 35 name no element. The ones that do:
+  - The editor's page number "1".
+  - The library grid's "Recent" chip, and its New Note and Import File buttons.
+  - The browser's Save as PDF, which is disabled and so exempt.
+- **The title menu at Accessibility XL** shows five items at a time and scrolls; it does not run off the screen. The probe didn't find Presentation in it (`document-present`), so whether it can be reached there is still open.
+
+**The test** (`AccessibilityTargetsUITests`, new): builds its own library under `/tmp`.
+- `testSeeAllAndTheSubscriptionLinksAreAtLeast44PointsTall`: both See All buttons, and Profile's Restore and Manage, are each at least 44 points tall.
+- `testAtAnAccessibilitySizeSeeAllGoesUnderTheHeading`: at Accessibility XL, the heading reads "Recent Documents", See All sits below it, and See All is at least 44 points tall.
+
+**Results**
+
+From `~/Library/Caches/PaperTack/verify-feature`, a git-free copy of HEAD `26d4750` plus this commit. All UI runs were on iPhone 17 Pro, in English.
+
+| Check | Result |
+|---|---|
+| `AccessibilityTargetsUITests` on HEAD's app | **Both failed.** See All 17.7 and 17.7 points, Restore and Manage 19. At Accessibility XL, See All sat beside the heading (heading 132 points tall) and was 39.3 points tall. |
+| `AccessibilityTargetsUITests` with the fix | **2 passed.** |
+| Nearby UI tests: `SubscriptionUITests` (3), `HomeToolsUITests` (5), `AppUITests` `testPremiumHomeAtLargestTextSize`, `testHomeRecentOpensADocumentAndSeeAllShowsTheGrid` and `testHomeHasOneSetOfQuickActionsAndFourPhoneTabs`, `ReadOnlyUITests.testTheLibraryHasNoRenameForAReadOnlyDocument` | **11 passed, 1 skipped.** Skipped: `testIPadSidebarKeepsTheBrandAndFoldersIsOneDestination`, which runs only on iPad. |
+| The audit probe again, with the fix | **Hit region 4 → 0.** Clipped text 13 → 12, Dynamic Type 36 → 38 (Home's layout at Accessibility XL changed), contrast 44 and element detection 1 unchanged. |
+| `./scripts/test.sh --filter "EditorToolSettingsTests\|LocalizationTests\|DesignTokenTests"`, after the `nonisolated` change | **35 tests passed, 0 warnings.** |
+| `./scripts/test.sh`, whole suite, final code | **2,500 tests passed (six test runs, 0 failures), 0 warnings.** Then `EditorToolSettingsTests.swift` was touched and its suite run again, so the test module was compiled anew: **24 tests passed, 0 warnings.** |
+| `./scripts/build-mac-app.sh`; `scripts/build-ios-sim-app.sh`, final code | **Both built, no warnings.** |
+| Looked at (iPhone screenshots) | **Default Home unchanged.** At Accessibility XL, See All sits under "Recent Documents" and the heading's words stay whole. |
+
+**Not run:**
+- The Mac by eye, though `LibraryHome` and the subscription views are shared with it.
+- iPad, French and Spanish: left for QA's batch check.
+
 ## 2026-12-04 — Recognize Text runs ahead of the background pass (Claude, core engineer, PM team)
 
 Owner: "Yes, raise it", answering whether Recognize Text, when someone is waiting for it, should run at a higher priority than the automatic background pass. The performance entry below found the reason: recognition ran on a `.utility` queue, and on a busy Mac one page took 127 s where it takes 1.6 s on a quiet one.
