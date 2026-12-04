@@ -137,6 +137,9 @@ import Testing
         let allowed = tracking == .authorized
         #expect(AdPersonalization.nonPersonalizedOnly(tracking: tracking) == !allowed, "\(tracking)")
         #expect(AdPersonalization.requestParameters(tracking: tracking) == (allowed ? [:] : ["npa": "1"]), "\(tracking)")
+        // Google's Publisher Privacy Treatment: off unless tracking is allowed,
+        // and then Google's default, never a forced "personalised".
+        #expect(AdPersonalization.treatment(tracking: tracking) == (allowed ? .standard : .disabled), "\(tracking)")
     }
 
     @Test func everyTrackingAnswerIsCovered() {

@@ -68,7 +68,7 @@ From [Apple's App Privacy Details page](https://developer.apple.com/app-store/ap
 
 Owner, 2026-12-04: "Yes, non-personalised".
 
-- **Personalised ads only with tracking allowed.** Every banner and full-screen ad request carries Google's `npa=1`, which asks for non-personalised ads, unless Apple's tracking status is *authorized* (`AdPersonalization.nonPersonalizedOnly`, `GoogleAds.request()`).
+- **Personalised ads only with tracking allowed.** Unless Apple's tracking status is *authorized*, before every banner and full-screen ad request PaperTack sets Google's Publisher Privacy Treatment to `.disabled`, which "turns off ads personalization for all ad requests" ([targeting](https://developers.google.com/admob/ios/targeting)). It also adds `npa=1` to the request (`AdPersonalization`, `GoogleAds.request()`, since the follow-up to `df422ee`). When tracking is allowed, the treatment is Google's default, never a forced "personalised".
   - Denied, restricted and not yet answered all count as not allowed.
   - The status is read again for every request, so a change in Settings applies to the next ad.
 - **Google's consent form still governs** where it applies (EEA, UK, Switzerland). PaperTack's rule can only narrow what the user chose there, never widen it.
@@ -79,7 +79,7 @@ Owner, 2026-12-04: "Yes, non-personalised".
 - **Effect on the answers: none.** Google says non-personalised ads aren't based on past behaviour and don't use identifiers to choose ads. It also says they still use them for frequency capping and aggregated reporting ([Google: personalised and non-personalised ads](https://support.google.com/admob/answer/7676680)). So the SDK still collects the same types, and Device ID is still used for tracking for people who allow it. The table below stays as it is.
 - **For the engineers: `npa=1` isn't on Google's current iOS pages.** Neither the EU consent page ([Mobile Ads SDK for iOS: EU consent](https://developers.google.com/admob/ios/eu-consent)) nor the targeting page mentions it (both read 2026-12-04).
   - The targeting page instead offers the Publisher Privacy Treatment API: `publisherPrivacyPersonalizationState` set to `.disabled` "turns off ads personalization for all ad requests" ([targeting](https://developers.google.com/admob/ios/targeting)).
-  - The behaviour described here is what the code sends. Whether Google still honours `npa=1` on iOS is not confirmed by a current Google page.
+  - **Done (2026-12-04, release engineer):** the code now sets `publisherPrivacyPersonalizationState` from the same decision. In SDK 13.13.0 the Swift names are `MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState` and `PublisherPrivacyPersonalizationState` (`.default`, `.enabled`, `.disabled`). `npa=1` is kept on the request as well, which does no harm. Whether Google still honours `npa=1` on iOS is not confirmed by a current Google page.
 
 ### Proposed answers
 
@@ -104,7 +104,7 @@ Notes on these answers:
 - **Pro users** don't get the SDK started (`AdAudience.seesAds`, `GoogleAds.prepare()`). The label still has to describe the free app.
 - **Purchases → Purchase History: not collected.** StoreKit runs on the device and no purchase data leaves it through PaperTack. Apple's own records of the purchase are Apple's ([App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)).
 - **User Content (photos, audio, other content) and Browsing History: not collected.** They stay on the device or in the user's private iCloud; see "How collected is decided" above.
-- **App Tracking Transparency:** the free app shows Apple's prompt after Google's consent step, never at launch, and never to a Pro user (`GoogleAds.gatherConsentThenStart`). Declining changes nothing in the app, which keeps to [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#5.1.2) ("must not require" tracking to unlock features). The only effect is that its ads are requested as non-personalised (`npa=1`), as they are for anyone who hasn't allowed tracking.
+- **App Tracking Transparency:** the free app shows Apple's prompt after Google's consent step, never at launch, and never to a Pro user (`GoogleAds.gatherConsentThenStart`). Declining changes nothing in the app, which keeps to [guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#5.1.2) ("must not require" tracking to unlock features). The only effect is that its ads are requested as non-personalised (Google's Publisher Privacy Treatment `.disabled`, plus `npa=1`), as they are for anyone who hasn't allowed tracking.
 
 ### Privacy Choices URL (optional field)
 

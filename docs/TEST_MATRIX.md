@@ -1,3 +1,27 @@
+## 2026-12-04 — Ads follow-up: Google's Publisher Privacy Treatment set from the tracking decision (Claude, release engineer, PM team)
+
+A follow-up to `df422ee`, from the release docs writer's research, through the PM. Google's current iOS pages no longer mention `npa=1`. The control they document is the Publisher Privacy Treatment: `publisherPrivacyPersonalizationState = .disabled` "turns off ads personalization for all ad requests" (developers.google.com/admob/ios/targeting).
+
+**What changed**
+- `AdPersonalization.treatment(tracking:)` (PaperTackCore) gives `.disabled` unless tracking is `.authorized`, and then `.standard`.
+- `GoogleAds.applyPersonalization()` maps `.standard` to the SDK's `.default` and `.disabled` to `.disabled`, and sets it on `MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState`. It runs before the SDK starts and again at the start of every `GoogleAds.request()`, so a change in Settings applies to the next ad.
+- **Never `.enabled`.** With tracking allowed, Google's default treatment applies. In Europe the consent form's answer keeps governing, and this only narrows it.
+- `npa=1` stays on each request, as the PM asked; it does no harm.
+- Swift names checked against the SDK 13.13.0 headers (`GADRequestConfiguration.h`): `PublisherPrivacyPersonalizationState` with `.default` (0), `.enabled` (1) and `.disabled` (2), and `RequestConfiguration.publisherPrivacyPersonalizationState`.
+- Docs: the ads lines of `docs/PRO_SUBSCRIPTIONS.md`, `docs/DEVICE_TEST_SCRIPTS.md` (script 6) and `docs/APP_PRIVACY_ANSWERS.md`. The engineers' note there is marked done. The privacy page's wording, "asks Google for non-personalised ads", already fits.
+
+**Results** (clean copy with the code of `d1c88ba` plus this change)
+
+| Command | Outcome |
+|---|---|
+| `./scripts/test.sh --filter "AdPolicyTests\|AdsGateTests"` | **Passed: 18 + 6.** `adsArePersonalisedOnlyWhenTrackingIsAllowed` now also checks the treatment for every `AdTrackingPermission` case: `.disabled` for denied, restricted and not determined, `.standard` for authorized. |
+| `xcodebuild build -scheme PaperTack-iOS`, Debug and Release, `generic/platform=iOS Simulator` | **BUILD SUCCEEDED, 0 warnings, both.** |
+| `./scripts/test.sh` (full) | **2,528 of 2,529 passed, 0 warnings.** Failed: `AudioExtractionJobTests.cancellingAddsNothing` again (also in the `df422ee` run). It passed alone straight after. **This is 2 of the last 3 full runs:** a recurring timing flake under load in code this change doesn't touch. Reported to the PM. |
+
+**Not run / limits**
+- Whether Google applies the treatment can't be seen in the app: non-personalised ads look the same.
+- `AdsUITests` is in QA's batch, as the PM arranged.
+
 ## 2026-12-04 — Accessibility pass, slice 5: words broken mid-word at the largest size, in the Files tab and the library (Claude, feature engineer, PM team)
 
 Release checklist item 17. Found in slice 4's audit at the largest text size (Accessibility XXXL); the PM asked for it next.

@@ -103,6 +103,7 @@ final class GoogleAds: NSObject, AdService {
         let testDevices = Self.debugTestDevices
         if !testDevices.isEmpty { MobileAds.shared.requestConfiguration.testDeviceIdentifiers = testDevices }
         #endif
+        Self.applyPersonalization()
         _ = await MobileAds.shared.start()
         isReady = true
         await loadInterstitial()
@@ -139,11 +140,14 @@ final class GoogleAds: NSObject, AdService {
     }
     #endif
 
-    /// Every banner and full-screen ad request: non-personalised (`npa=1`)
-    /// unless tracking is allowed, read afresh each time because it can be
-    /// changed in Settings. Where Google's consent form applies, its answer
-    /// still governs; this only ever narrows it.
+    /// Every banner and full-screen ad request: non-personalised unless
+    /// tracking is allowed, read afresh each time because it can be changed
+    /// in Settings. Two signals: Google's Publisher Privacy Treatment on the
+    /// SDK's request configuration (the control Google documents), and `npa=1`
+    /// on the request. Where Google's consent form applies, its answer still
+    /// governs; both only ever narrow it.
     static func request() -> Request {
+        applyPersonalization()
         let request = Request()
         let parameters = AdPersonalization.requestParameters(tracking: trackingPermission())
         if !parameters.isEmpty {
@@ -152,6 +156,17 @@ final class GoogleAds: NSObject, AdService {
             request.register(extras)
         }
         return request
+    }
+
+    /// `.disabled` unless tracking is allowed, then Google's `.default`
+    /// (`AdPersonalization.treatment`). Applies to the requests that follow.
+    private static func applyPersonalization() {
+        let state: PublisherPrivacyPersonalizationState
+        switch AdPersonalization.treatment(tracking: trackingPermission()) {
+        case .standard: state = .default
+        case .disabled: state = .disabled
+        }
+        MobileAds.shared.requestConfiguration.publisherPrivacyPersonalizationState = state
     }
 
     private static func trackingPermission() -> AdTrackingPermission {

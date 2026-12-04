@@ -147,9 +147,24 @@ public enum AdPersonalization {
     }
 
     /// The extra parameters for every banner and full-screen ad request:
-    /// Google's `npa=1` asks for non-personalised ads.
+    /// Google's `npa=1` asks for non-personalised ads. Kept alongside
+    /// `treatment` below, which is the control Google documents today.
     public static func requestParameters(tracking: AdTrackingPermission) -> [String: String] {
         nonPersonalizedOnly(tracking: tracking) ? ["npa": "1"] : [:]
+    }
+
+    /// Google's Publisher Privacy Treatment, set on the SDK's request
+    /// configuration before each request (`publisherPrivacyPersonalizationState`).
+    public enum Treatment: Equatable, Sendable {
+        /// Google's default treatment: personalised where tracking and consent
+        /// allow it. Never `.enabled`, which could press past a consent answer.
+        case standard
+        /// Personalisation off for every ad request.
+        case disabled
+    }
+
+    public static func treatment(tracking: AdTrackingPermission) -> Treatment {
+        nonPersonalizedOnly(tracking: tracking) ? .disabled : .standard
     }
 }
 

@@ -308,7 +308,7 @@ Checklist item: "M5 subscriptions: purchase, restore, renewal, expiry, refund/re
    *Expected:*
    - In the US and Canada, normally no consent form appears.
    - Apple's tracking prompt appears once, with nothing else on screen and never at launch. It reads: "PaperTack is free with ads. Allowing tracking lets Google show ads that are more relevant to you. Your documents are never used for ads." Choose **Allow** on a test device (see step 0).
-   - Since 2026-12-04, ads are personalised only when tracking is allowed. After **Ask App Not to Track**, or with tracking off in Settings, every ad is requested as non-personalised (Google's `npa=1`). The ads still appear and look the same. To check, turn PaperTack's tracking off in Settings → Privacy & Security → Tracking: the banner must keep showing.
+   - Since 2026-12-04, ads are personalised only when tracking is allowed. After **Ask App Not to Track**, or with tracking off in Settings, every ad is requested as non-personalised (Google's Publisher Privacy Treatment set to off, plus `npa=1`). The ads still appear and look the same. To check, turn PaperTack's tracking off in Settings → Privacy & Security → Tracking: the banner must keep showing.
 2. Look at the bottom of Home, Folders and the library's lists.
    *Expected:* a banner with a **Test mode** label. If there's no label, don't tap; wait for registration and try later.
 3. Open a document, the scanner and a sheet.
