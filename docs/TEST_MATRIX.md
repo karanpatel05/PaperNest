@@ -1170,6 +1170,20 @@ Owner: "release readiness" (performance, then recovery). Asked to measure time a
 - **The other steps on iOS:** import took 2–88 ms. The simulator's footprint includes the app hosting the tests, so its peaks run 235–523 MB, while the steps' own added memory is what the table gives.
 - **Recognition is slower there** because the simulator runs Vision without the Neural Engine. A device's figures will differ.
 
+**Results: iOS Simulator, iPad Pro 13, iOS 27.0, Debug (QA's batch check, a copy of `98ce20c`, 18:20–18:29, load 2–5, 493 s)**
+
+| Pages | Kind | Open | Turn every page | Export unchanged | Export redrawn (A4) | Recognize text |
+|---|---|---|---|---|---|---|
+| 1 | text | 16 ms, +12 MB | 6 ms, +12 MB | 33 ms, +1 MB | 12 ms, +0 MB | 3.1 s, +160 MB (first use of Vision) |
+| 1 | scan | 64 ms, +36 MB | 60 ms, +36 MB | 9 ms, +0 MB | 39 ms, +14 MB | 2.0 s, +35 MB |
+| 20 | text | 9 ms, +12 MB | 82 ms (4 ms a page), +12 MB | 89 ms, +6 MB | 0.19 s, +0 MB | 40.8 s (2.0 s a page), +40 MB |
+| 20 | scan | 59 ms, +36 MB | 1.15 s (57 ms a page), +36 MB | 29 ms, +0 MB | 0.68 s, +29 MB | 39.3 s (2.0 s a page), +35 MB |
+| 100 | text | 5 ms, +12 MB | 0.37 s (4 ms a page), +12 MB | 0.40 s, +31 MB | 0.87 s, +1 MB | 194.3 s (1.9 s a page), +34 MB |
+| 100 | scan | 53 ms, +35 MB | 5.30 s (53 ms a page), +35 MB | 0.12 s, +1 MB | 3.25 s, +65 MB | 194.7 s (1.9 s a page), +67 MB |
+
+- **The other steps on the iPad:** import took 2–81 ms, at most for the 78.4 MB scan, and an empty library opened in 21–27 ms. Peaks ran 62–320 MB, with the app hosting the tests.
+- **Recognition read every line:** 4,592 of 4,400 on the 100-page text, some lines coming back in two pieces, and 4,687 on the scans. It took about 2 s a page, half the shared iPhone's 4 s on iOS 26.5 above.
+
 **Device: not run (no device).** iPad, Mac by hand: not run.
 
 **What was looked at, and not changed**
