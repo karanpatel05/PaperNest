@@ -200,7 +200,7 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
   </div>
 
   <div class="doc">
-    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#contact">Contact us</a></li><li><a href="#purchases">Purchases and Pro</a></li><li><a href="#sync">iCloud sync</a></li><li><a href="#backups">Exporting and backups</a></li><li><a href="#wifi">Wi-Fi Transfer</a></li><li><a href="#data">Your data</a></li><li><a href="#ads">Ads</a></li><li><a href="#more">More</a></li></ol></nav>
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#contact">Contact us</a></li><li><a href="#purchases">Purchases and Pro</a></li><li><a href="#sync">iCloud sync</a></li><li><a href="#backups">Exporting and backups</a></li><li><a href="#wifi">Wi-Fi Transfer</a></li><li><a href="#data">Your data</a></li><li><a href="#ai">AI features</a></li><li><a href="#ads">Ads</a></li><li><a href="#more">More</a></li></ol></nav>
     <article class="prose">
 
       <section id="contact" class="contact">
@@ -298,7 +298,7 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
         <details class="qa" id="where">
           <summary>Where are my documents kept?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
           <div class="answer">
-            <p>In PaperTack’s library on your device. If you turn on iCloud sync, also in your private iCloud storage. They are never sent to us, and you don’t need an account. Text recognition and transcription happen on the device. Our <a href="privacy.html">privacy policy</a> has the details.</p>
+            <p>In PaperTack’s library on your device. If you turn on iCloud sync, also in your private iCloud storage. They are never sent to us, and you don’t need an account. Text recognition, transcription and the AI features happen on the device. Our <a href="privacy.html">privacy policy</a> has the details.</p>
           </div>
         </details>
         <details class="qa" id="delete">
@@ -309,6 +309,46 @@ td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
               <li><strong>Everything in iCloud:</strong> Settings → iCloud Sync → Delete iCloud Data…. Documents on your devices stay.</li>
               <li><strong>Everything on a device:</strong> delete the PaperTack app. Copies in your device’s backups or in ZIP files you exported remain until you delete them.</li>
             </ul>
+          </div>
+        </details>
+      </section>
+
+      <section id="ai">
+        <h2>AI features</h2>
+        <details class="qa" id="ai-what">
+          <summary>What do the AI features do, and where do they run?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ul>
+              <li><strong>Smart names</strong> (free): after an import, a suggested name, folder and label. Nothing changes until you choose Use Name.</li>
+              <li><strong>Key Details</strong> (Pro): the important values on a receipt, invoice or business card, each shown on its page, with Add to Contacts and Add to Calendar.</li>
+              <li><strong>Summarize</strong> and <strong>Ask This Document</strong> (Pro): a summary, or answers to your questions, citing the pages they come from. A recording’s transcript can be summarised too, with times you can play.</li>
+              <li><strong>People, Places and Organizations</strong> in Find &amp; Redact (Pro, part of Redact).</li>
+              <li><strong>Translate Page</strong> (free).</li>
+            </ul>
+            <p>All of them run on your device. Nothing is sent to us or to Google. See <a href="privacy.html#ai">AI features</a> in our privacy policy.</p>
+          </div>
+        </details>
+        <details class="qa" id="ai-missing">
+          <summary>Why don’t I see Summarize, Ask, Key Details or name suggestions?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <ul>
+              <li>They need <strong>Apple Intelligence</strong>: an iPhone, iPad or Mac that supports it, on iOS 26, iPadOS 26 or macOS 26 or later, with Apple Intelligence turned on in Settings. Right after you turn it on, the system may still be downloading its model.</li>
+              <li>Summarize, Ask and Key Details are part of PaperTack Pro.</li>
+              <li>Name suggestions appear only for a document that already has text, such as a PDF with text, typed notes, or a scan whose text has been recognised.</li>
+            </ul>
+            <p>Translate Page and the names in Find &amp; Redact don’t need Apple Intelligence.</p>
+          </div>
+        </details>
+        <details class="qa" id="ai-contacts">
+          <summary>Does Add to Contacts or Add to Calendar give PaperTack access to my contacts?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>No. On iPhone and iPad, Apple’s own new-contact or new-event screen opens, and nothing is saved unless you save it there. PaperTack can’t read your contacts or calendars. On the Mac, the contact or event opens in Contacts or Calendar, where you choose whether to add it.</p>
+          </div>
+        </details>
+        <details class="qa" id="translate">
+          <summary>How does Translate Page work?<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+          <div class="answer">
+            <p>Open a page and choose <strong>Translate Page</strong>. It works on iOS 18, iPadOS 18, macOS 15 and later. PaperTack recognises the page’s language, which you can change, and translates it into the language you pick, on your device. If a language isn’t on your device yet, choose <strong>Download Languages</strong> and the system downloads it first. The translation can be selected and copied; it isn’t saved.</p>
           </div>
         </details>
       </section>
